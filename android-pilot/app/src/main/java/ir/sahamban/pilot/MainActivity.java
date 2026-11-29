@@ -40,7 +40,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_FILE = 3040;
     private static final int CREATE_BACKUP_FILE = 3041;
     private static final int MAX_BACKUP_BYTES = 256 * 1024;
-    private static final String BACKUP_FILENAME_REGEX = "sahamban-local-backup-v1-[0-9]{8}T[0-9]{6}Z\\\\.json";
+    private static final String BACKUP_FILENAME_REGEX = "sahamban-local-backup-v1-[0-9]{8}T[0-9]{6}Z\\.json";
     private static final Set<String> BACKUP_KEYS = new HashSet<>(Arrays.asList(
         "sahamban-broker-holdings-v1",
         "sahamban-broker-holdings-v1-previous",
