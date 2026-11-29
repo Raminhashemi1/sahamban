@@ -40,7 +40,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_FILE = 3040;
     private static final int CREATE_BACKUP_FILE = 3041;
     private static final int MAX_BACKUP_BYTES = 256 * 1024;
-    private static final String BACKUP_FILENAME = "sahamban-local-backup-v1.json";
+    private static final String BACKUP_FILENAME_REGEX = "sahamban-local-backup-v1-[0-9]{8}T[0-9]{6}Z\\\\.json";
     private static final Set<String> BACKUP_KEYS = new HashSet<>(Arrays.asList(
         "sahamban-broker-holdings-v1",
         "sahamban-broker-holdings-v1-previous",
@@ -159,7 +159,7 @@ public final class MainActivity extends Activity {
             }
             JSONObject request = new JSONObject(raw);
             if (!"save-local-backup".equals(request.optString("type")) ||
-                !BACKUP_FILENAME.equals(request.optString("filename")) ||
+                !request.optString("filename").matches(BACKUP_FILENAME_REGEX) ||
                 !"application/json".equals(request.optString("mimeType"))) {
                 throw new JSONException("INVALID_EXPORT_REQUEST");
             }
@@ -175,7 +175,7 @@ public final class MainActivity extends Activity {
             Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             create.addCategory(Intent.CATEGORY_OPENABLE);
             create.setType("application/json");
-            create.putExtra(Intent.EXTRA_TITLE, BACKUP_FILENAME);
+            create.putExtra(Intent.EXTRA_TITLE, request.optString("filename"));
             try {
                 startActivityForResult(create, CREATE_BACKUP_FILE);
                 replyProxy.postMessage("{\"type\":\"save-result\",\"status\":\"picker_opened\"}");
