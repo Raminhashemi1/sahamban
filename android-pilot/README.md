@@ -7,7 +7,7 @@ https://raminhashemi1.github.io/sahamban/
 ## Strict scope
 
 - This is **not** a signed production release for Myket, Cafe Bazaar, or Google Play.
-  The owner-approved permanent Android package ID is `ir.sahmino.app`;
+  The owner-approved permanent Android package ID is `ir.sahmino.app`; the debug pilot uses the separate ID `ir.sahmino.app.pilot` so it installs alongside prior builds without replacing their data;
   the build-generated debug certificate is temporary and must **not** become
   the production signing key.
 - No checkout, Pro subscription, account registration or payments are added.
