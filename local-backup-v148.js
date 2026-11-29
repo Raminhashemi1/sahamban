@@ -155,7 +155,7 @@
   byId('sb148Export').addEventListener('click',()=>{
    try{
     const snapshot=createSnapshot(win.localStorage),encoded=JSON.stringify(snapshot,null,2);
-    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
     const filename='sahamban-local-backup-v1-'+stamp+'.json';
     pendingSummary=snapshotSummary(snapshot);
     if(nativeBackup&&typeof nativeBackup.postMessage==='function'){
