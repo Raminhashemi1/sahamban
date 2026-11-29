@@ -182,7 +182,7 @@ test('Android WebView export uses the native save picker bridge and reports comp
  h.fire('sb148Export');
  assert.equal(sent.length,1);
  assert.equal(sent[0].type,'save-local-backup');
- assert.equal(sent[0].filename,'sahamban-local-backup-v1.json');
+ assert.match(sent[0].filename,/^sahamban-local-backup-v1-\\d{8}T\\d{6}Z\\.json$/);
  assert.equal(sent[0].mimeType,'application/json');
  const exported=JSON.parse(sent[0].content);
  assert.equal(exported.format,api.FORMAT);
@@ -206,7 +206,7 @@ test('Android native export cancellation, failure, unavailable and denial are ne
  }
 });
 
-test('Android native export request contains only the allowlisted backup snapshot and fixed metadata',()=>{
+test('Android native export request contains only the allowlisted snapshot and a unique timestamped filename',()=>{
  const listeners={},sent=[];
  const bridge={postMessage(raw){sent.push(JSON.parse(raw));},addEventListener(name,fn){listeners[name]=fn;}};
  const privateValue='DO_NOT_EXPORT_TOKEN_987';
@@ -214,11 +214,32 @@ test('Android native export request contains only the allowlisted backup snapsho
  h.fire('sb148Export');
  assert.equal(sent.length,1);
  assert.deepEqual(Object.keys(sent[0]).sort(),['content','filename','mimeType','type'].sort());
- assert.equal(sent[0].filename,'sahamban-local-backup-v1.json');
+ assert.match(sent[0].filename,/^sahamban-local-backup-v1-\\d{8}T\\d{6}Z\\.json$/);
  assert.equal(sent[0].mimeType,'application/json');
  assert.equal(JSON.stringify(sent[0]).includes(privateValue),false);
  assert.deepEqual(Object.keys(JSON.parse(sent[0].content).items),['sahamban-v1']);
  assert.equal(h.state.getItem('third-party-secret'),privateValue);
+});
+
+
+test('native export reports broker holdings presence and includes stored broker data',()=>{
+ const sent=[],listeners={};
+ const bridge={postMessage(raw){sent.push(JSON.parse(raw));},addEventListener(name,fn){listeners[name]=fn;}};
+ const broker={version:2,created:'2026-11-29',holdings:[{symbol:'فولاد',quantity:2,buy:100,current:110}]};
+ const h=uiHarness({'sahamban-broker-holdings-v1':JSON.stringify(broker),'sahamban-v1':JSON.stringify(alert)},bridge);
+ h.fire('sb148Export');
+ const payload=JSON.parse(sent[0].content);
+ assert.equal(payload.items['sahamban-broker-holdings-v1'],JSON.stringify(broker));
+ assert.match(h.element('sb148Status').textContent,/دارایی کارگزاری: در فایل موجود است/);
+ assert.match(sent[0].filename,/^sahamban-local-backup-v1-\\d{8}T\\d{6}Z\\.json$/);
+});
+
+test('native export explicitly warns when broker holdings are absent from this WebView storage',()=>{
+ const sent=[],listeners={};
+ const bridge={postMessage(raw){sent.push(JSON.parse(raw));},addEventListener(name,fn){listeners[name]=fn;}};
+ const h=uiHarness({'sahamban-v1':JSON.stringify(alert)},bridge);
+ h.fire('sb148Export');
+ assert.match(h.element('sb148Status').textContent,/دارایی کارگزاری: در حافظه این صفحه پیدا نشد/);
 });
 
 test('oversized selected backup reports measured size and refuses before parsing or changing storage',async()=>{
