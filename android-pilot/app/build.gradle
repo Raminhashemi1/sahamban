@@ -22,6 +22,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Install the pilot alongside any existing app; avoids debug-signature update conflicts.
+            applicationIdSuffix '.pilot'
+            versionNameSuffix '-side-by-side'
+        }
         release {
             // Never publish an unsigned/automatically debug-signed release.
             minifyEnabled false
