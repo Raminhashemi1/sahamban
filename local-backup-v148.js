@@ -127,16 +127,20 @@
  }
  function mount(win){
   const doc=win.document,byId=id=>doc.getElementById(id),status=s=>{byId('sb148Status').textContent=s;};
-  let pending=null,generation=0;
+  let pending=null,generation=0,pendingSummary='';
   const nativeBackup=win.sahambanNativeBackup;
+  const snapshotSummary=snapshot=>{
+   const keys=Object.keys(snapshot.items),hasBroker=keys.includes('sahamban-broker-holdings-v1');
+   return 'بخش‌های ذخیره‌شده: '+keys.length+'؛ دارایی کارگزاری: '+(hasBroker?'در فایل موجود است':'در حافظه این صفحه پیدا نشد');
+  };
   if(nativeBackup&&typeof nativeBackup.addEventListener==='function'){
    nativeBackup.addEventListener('message',event=>{
     try{
      const result=JSON.parse(String(event.data||''));
      if(result.type!=='save-result')return;
      const messages={
-      picker_opened:'محل ذخیره فایل را در پنجره Android انتخاب کنید.',
-      saved:'فایل پشتیبان با موفقیت در محل انتخاب‌شده ذخیره شد.',
+      picker_opened:'محل ذخیره فایل را در پنجره Android انتخاب کنید. '+pendingSummary,
+      saved:'فایل پشتیبان با موفقیت ذخیره شد. '+pendingSummary,
       cancelled:'ذخیره فایل لغو شد؛ اطلاعات مرورگر تغییر نکرد.',
       busy:'یک عملیات ذخیره‌سازی دیگر در حال انجام است.',
       unavailable:'انتخاب‌گر ذخیره فایل در این دستگاه در دسترس نیست.',
@@ -151,20 +155,23 @@
   byId('sb148Export').addEventListener('click',()=>{
    try{
     const snapshot=createSnapshot(win.localStorage),encoded=JSON.stringify(snapshot,null,2);
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+    const filename='sahamban-local-backup-v1-'+stamp+'.json';
+    pendingSummary=snapshotSummary(snapshot);
     if(nativeBackup&&typeof nativeBackup.postMessage==='function'){
      nativeBackup.postMessage(JSON.stringify({
       type:'save-local-backup',
-      filename:'sahamban-local-backup-v1.json',
+      filename,
       mimeType:'application/json',
       content:encoded
      }));
-     status('درخواست ذخیره به Android ارسال شد؛ محل ذخیره فایل را انتخاب کنید.');
+     status('درخواست ذخیره به Android ارسال شد؛ '+pendingSummary);
      return;
     }
     const url=win.URL.createObjectURL(new Blob([encoded],{type:'application/json;charset=utf-8'}));
     const a=doc.createElement('a');a.href=url;a.download='sahamban-local-backup-v1.json';doc.body.append(a);a.click();a.remove();
     win.setTimeout(()=>win.URL.revokeObjectURL(url),1000);
-    status('پشتیبان محلی آماده دانلود شد؛ فایل JSON رمزگذاری نشده است. شامل '+Object.keys(snapshot.items).length+' بخش ذخیره‌شده، بدون صدای ضبط‌شده. اگر در محیط نصب‌شده پنجره ذخیره باز نشد، از نسخه مرورگر استفاده کنید.');
+    status('پشتیبان محلی آماده دانلود شد؛ فایل JSON رمزگذاری نشده است. '+pendingSummary+'؛ بدون صدای ضبط‌شده. اگر در محیط نصب‌شده پنجره ذخیره باز نشد، از نسخه مرورگر استفاده کنید.');
    }catch(e){status('پشتیبان‌گیری ناموفق: '+e.message);}
   });
   byId('sb148File').addEventListener('change',async()=>{
