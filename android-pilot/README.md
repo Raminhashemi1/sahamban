@@ -18,7 +18,7 @@ https://raminhashemi1.github.io/sahamban/
 - WebView file imports use Android's system file picker. Local backup export
   uses AndroidX `WebMessageListener`, restricted to the exact HTTPS GitHub Pages
   origin and main frame, then Android's `ACTION_CREATE_DOCUMENT` picker. The
-  native handler accepts only the known backup filename/schema, allowlisted
+  native handler accepts only the timestamped backup filename/schema, allowlisted
   local-storage keys and a 256 KiB maximum; it exposes no general-purpose
   JavaScript interface and requests no broad storage permission. Browser Blob
   download remains the fallback outside the Android wrapper. CI validates the
