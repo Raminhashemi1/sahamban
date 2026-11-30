@@ -152,6 +152,20 @@
     }catch(_){}
    });
   }
+  byId('sb148Diagnostic').addEventListener('click',()=>{
+   const lines=[];
+   try{
+    lines.push('مبدأ: '+win.location.origin);
+    lines.push('تعداد کلیدهای localStorage: '+win.localStorage.length);
+    for(const key of KEYS){
+     const raw=win.localStorage.getItem(key);
+     if(raw===null){lines.push(key+': موجود نیست');continue;}
+     try{validateOne(key,raw);lines.push(key+': موجود، معتبر، '+raw.length+' نویسه');}
+     catch(e){lines.push(key+': موجود اما نامعتبر، '+raw.length+' نویسه ('+e.message+')');}
+    }
+   }catch(e){lines.push('خواندن localStorage ممکن نشد: '+e.message);}
+   status('گزارش تشخیصی فقط‌خواندنی؛ هیچ داده‌ای تغییر نکرد.\\n'+lines.join('\\n'));
+  });
   byId('sb148Export').addEventListener('click',()=>{
    try{
     const snapshot=createSnapshot(win.localStorage),encoded=JSON.stringify(snapshot,null,2);
