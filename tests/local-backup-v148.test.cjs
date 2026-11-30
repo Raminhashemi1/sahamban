@@ -91,8 +91,11 @@ test('web HTML and service worker use the same locally cached backup module',()=
  const sw=fs.readFileSync('sw.js','utf8');
  assert.match(html,/id="sb148LocalBackup"/);
  for(const id of ['sb148Export','sb148File','sb148Restore','sb148Status'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(html,/local-backup-v148\.js\?v=148\.5/);
- assert.match(sw,/local-backup-v148\.js\?v=148\.5/);
+ const htmlBackupVersion=html.match(/local-backup-v148\.js\?v=([0-9.]+)/);
+ const swBackupVersion=sw.match(/local-backup-v148\.js\?v=([0-9.]+)/);
+ assert.ok(htmlBackupVersion,'HTML must load the local backup module');
+ assert.ok(swBackupVersion,'service worker must cache the local backup module');
+ assert.equal(htmlBackupVersion[1],swBackupVersion[1],'HTML and service worker must use the same backup module version');
  assert.match(html,/رمزگذاری نشده/);
 });
 
