@@ -6,8 +6,8 @@ const read=(p)=>fs.readFileSync(p,'utf8');
 
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
  const m=read('android-pilot/app/src/main/AndroidManifest.xml');
- assert.match(m,/android\\.permission\\.INTERNET/);
- assert.doesNotMatch(m,/android\\.permission\\.(READ_|WRITE_|CAMERA|RECORD_AUDIO|ACCESS_FINE_LOCATION)/);
+ assert.match(m,/android\.permission\.INTERNET/);
+ assert.doesNotMatch(m,/android\.permission\.(READ_|WRITE_|CAMERA|RECORD_AUDIO|ACCESS_FINE_LOCATION)/);
  assert.match(m,/android:usesCleartextTraffic="false"/);
  assert.match(m,/android:allowBackup="false"/);
  assert.equal((m.match(/android:exported="true"/g)||[]).length,1);
@@ -25,11 +25,11 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
   'getContentResolver().openOutputStream','MAX_BACKUP_BYTES',
   'BACKUP_FILENAME_REGEX','validateBackupSnapshot(content)'
  ])assert.ok(java.includes(guard),guard);
- assert.match(java,/BACKUP_KEYS\\.contains\\(key\\)/);
- assert.match(java,/sourceOrigin\\.getHost\\(\\)/);
+ assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
+ assert.match(java,/sourceOrigin\.getHost\(\)/);
  assert.ok(java.indexOf('reportBackupResult("saved")')>java.indexOf('catch (Exception error)'));
  const readme=read('android-pilot/README.md');
- assert.doesNotMatch(readme,/Backup export\\s+and downloads are NOT yet verified/);
+ assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
 });
@@ -41,10 +41,10 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
   'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
   assert.ok(build.includes(envName),envName);
- assert.match(build,/signingConfigs\\s*\\{/);
- assert.match(build,/signingConfig signingConfigs\\.release/);
- assert.doesNotMatch(build,/storePassword\\s+['"][^'"]+['"]/);
- assert.doesNotMatch(build,/keyPassword\\s+['"][^'"]+['"]/);
+ assert.match(build,/signingConfigs\s*\{/);
+ assert.match(build,/signingConfig signingConfigs\.release/);
+ assert.doesNotMatch(build,/storePassword\s+['"][^'"]+['"]/);
+ assert.doesNotMatch(build,/keyPassword\s+['"][^'"]+['"]/);
  assert.match(build,/sahminoVersionCode/);
  assert.match(build,/sahminoVersionName/);
  const debug=read('.github/workflows/android-pilot-debug.yml');
@@ -60,6 +60,6 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.match(release,/bundleRelease/);
  assert.match(release,/apksigner verify/);
  assert.match(release,/sha256sum/);
- assert.match(release,/actions\\/upload-artifact@v4/);
+ assert.match(release,/actions\/upload-artifact@v4/);
  assert.match(release,/production-release/);
 });
