@@ -107,7 +107,7 @@ path that creates a production-signed package. It does not run on pushes or pull
 requests and does not submit anything to a store.
 
 Before dispatching it, the owner must configure the following Actions secrets
-in the `production-release` environment:
+in the `production-release` environment. Configure required reviewers / deployment protection for this environment in GitHub Settings if a human approval gate is desired. The workflow itself:
 
 - `SAHMINO_RELEASE_KEYSTORE_BASE64`: base64 encoding of the owner's production
   JKS/keystore file (encode locally; never commit the file).
