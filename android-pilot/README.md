@@ -98,3 +98,33 @@ Record the device model, Android version, Android System WebView/Chrome version,
 | Update | Install a newer debug build over the pilot without clearing app data. | App updates in place and synthetic local state remains intact. |
 
 Never clear WebView storage, uninstall the existing PWA, or run restore against a real portfolio during acceptance. A debug APK is for testing only and must not be distributed as a store release.
+
+
+## Owner-signed production release workflow
+
+The separate manual workflow `.github/workflows/android-release.yml` is the only
+path that creates a production-signed package. It does not run on pushes or pull
+requests and does not submit anything to a store.
+
+Before dispatching it, the owner must configure the following Actions secrets
+in the `production-release` environment:
+
+- `SAHMINO_RELEASE_KEYSTORE_BASE64`: base64 encoding of the owner's production
+  JKS/keystore file (encode locally; never commit the file).
+- `SAHMINO_RELEASE_STORE_PASSWORD`
+- `SAHMINO_RELEASE_KEY_ALIAS`
+- `SAHMINO_RELEASE_KEY_PASSWORD`
+
+The owner must also choose the store-approved `versionCode` and `versionName`
+and select APK, AAB, or both only after checking the current requirements in
+each store's publisher panel. The workflow validates inputs, decodes the key
+only into the ephemeral runner's temporary directory, builds with Java 17 /
+Gradle 8.11.1 / Android SDK 35, verifies package signatures, prints only public
+certificate information and SHA-256 digests, uploads the signed build artifacts,
+and removes the temporary keystore. It does **not** create a GitHub Release or
+submit to Myket/Cafe Bazaar.
+
+Never paste the keystore or any signing password into chat, issues, pull
+requests, repository files, or workflow logs. Keep an encrypted offline backup
+of the keystore and independently verify that it can be restored before
+relying on it for updates.
