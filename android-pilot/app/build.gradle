@@ -2,6 +2,18 @@ plugins {
     id 'com.android.application'
 }
 
+// Release credentials are injected only by the protected GitHub Actions environment.
+// No keystore or password is stored in this repository.
+def releaseStoreFilePath = System.getenv('SAHMINO_RELEASE_STORE_FILE')
+def releaseStorePassword = System.getenv('SAHMINO_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('SAHMINO_RELEASE_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('SAHMINO_RELEASE_KEY_PASSWORD')
+def releaseSigningConfigured = [releaseStoreFilePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { value -> value != null && !value.trim().isEmpty() }
+
+def requestedVersionCode = providers.gradleProperty('sahminoVersionCode').getOrElse('1').toInteger()
+def requestedVersionName = providers.gradleProperty('sahminoVersionName').getOrElse('0.1.0-pilot')
+
 android {
     // Keep the source/resource namespace stable; applicationId is the store identity.
     namespace 'ir.sahamban.pilot'
@@ -12,13 +24,24 @@ android {
         applicationId 'ir.sahmino.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0-pilot'
+        versionCode requestedVersionCode
+        versionName requestedVersionName
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -28,7 +51,11 @@ android {
             versionNameSuffix '-side-by-side'
         }
         release {
-            // Never publish an unsigned/automatically debug-signed release.
+            // Release signing is enabled only when all owner-provided credentials exist.
+            // The release workflow fails closed before Gradle if any credential is missing.
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
         }
     }
