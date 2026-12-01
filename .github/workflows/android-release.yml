@@ -136,13 +136,21 @@ jobs:
           jarsigner -verify -verbose -certs "$AAB"
           sha256sum "$AAB"
 
-      - name: Upload signed release artifacts (not a store submission)
+      - name: Upload signed APK (not a store submission)
+        if: inputs.output_format == 'apk' || inputs.output_format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-v${{ inputs.version_name }}-${{ inputs.version_code }}
-          path: |
-            android-pilot/app/build/outputs/apk/release/app-release.apk
-            android-pilot/app/build/outputs/bundle/release/app-release.aab
+          name: sahmino-production-release-apk-v${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: android-pilot/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload signed AAB (not a store submission)
+        if: inputs.output_format == 'aab' || inputs.output_format == 'both'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sahmino-production-release-aab-v${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: android-pilot/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
 
