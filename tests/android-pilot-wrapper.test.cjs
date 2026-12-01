@@ -6,8 +6,8 @@ const read=(p)=>fs.readFileSync(p,'utf8');
 
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
  const m=read('android-pilot/app/src/main/AndroidManifest.xml');
- assert.match(m,/android\.permission\.INTERNET/);
- assert.doesNotMatch(m,/android\.permission\.(READ_|WRITE_|CAMERA|RECORD_AUDIO|ACCESS_FINE_LOCATION)/);
+ assert.match(m,/android\\.permission\\.INTERNET/);
+ assert.doesNotMatch(m,/android\\.permission\\.(READ_|WRITE_|CAMERA|RECORD_AUDIO|ACCESS_FINE_LOCATION)/);
  assert.match(m,/android:usesCleartextTraffic="false"/);
  assert.match(m,/android:allowBackup="false"/);
  assert.equal((m.match(/android:exported="true"/g)||[]).length,1);
@@ -25,23 +25,41 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
   'getContentResolver().openOutputStream','MAX_BACKUP_BYTES',
   'BACKUP_FILENAME_REGEX','validateBackupSnapshot(content)'
  ])assert.ok(java.includes(guard),guard);
- assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
- assert.match(java,/sourceOrigin\.getHost\(\)/);
+ assert.match(java,/BACKUP_KEYS\\.contains\\(key\\)/);
+ assert.match(java,/sourceOrigin\\.getHost\\(\\)/);
  assert.ok(java.indexOf('reportBackupResult("saved")')>java.indexOf('catch (Exception error)'));
  const readme=read('android-pilot/README.md');
- assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
+ assert.doesNotMatch(readme,/Backup export\\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
 });
 
-test('Android pilot uses the owner-approved permanent package ID, no production signing and no checkout',()=>{
+test('Android release uses the permanent ID and owner-injected signing credentials only',()=>{
  const build=read('android-pilot/app/build.gradle');
  assert.ok(build.includes("applicationId 'ir.sahmino.app'"));
  assert.ok(build.includes("applicationIdSuffix '.pilot'"));
- assert.doesNotMatch(build,/signingConfigs|storePassword|keyPassword/);
- const wf=read('.github/workflows/android-pilot-debug.yml');
- assert.match(wf,/assembleDebug/);
- assert.doesNotMatch(wf,/assembleRelease|bundleRelease|publishRelease|marketplace/);
- assert.match(wf,/upload-artifact/);
- assert.match(read('android-pilot/README.md'),/not.*signed production release/i);
+ for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
+  'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
+  assert.ok(build.includes(envName),envName);
+ assert.match(build,/signingConfigs\\s*\\{/);
+ assert.match(build,/signingConfig signingConfigs\\.release/);
+ assert.doesNotMatch(build,/storePassword\\s+['"][^'"]+['"]/);
+ assert.doesNotMatch(build,/keyPassword\\s+['"][^'"]+['"]/);
+ assert.match(build,/sahminoVersionCode/);
+ assert.match(build,/sahminoVersionName/);
+ const debug=read('.github/workflows/android-pilot-debug.yml');
+ assert.match(debug,/assembleDebug/);
+ assert.doesNotMatch(debug,/assembleRelease|bundleRelease|publishRelease/);
+ const release=read('.github/workflows/android-release.yml');
+ assert.match(release,/workflow_dispatch:/);
+ assert.doesNotMatch(release,/pull_request:|push:/);
+ for(const secret of ['SAHMINO_RELEASE_KEYSTORE_BASE64','SAHMINO_RELEASE_STORE_PASSWORD',
+  'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
+  assert.ok(release.includes(secret),secret);
+ assert.match(release,/assembleRelease/);
+ assert.match(release,/bundleRelease/);
+ assert.match(release,/apksigner verify/);
+ assert.match(release,/sha256sum/);
+ assert.match(release,/actions\\/upload-artifact@v4/);
+ assert.match(release,/production-release/);
 });
