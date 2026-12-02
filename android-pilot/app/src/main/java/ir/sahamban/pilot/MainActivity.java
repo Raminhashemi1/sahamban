@@ -36,7 +36,7 @@ import java.util.Set;
  * no general-purpose JavaScript interface or filesystem permission is exposed.
  */
 public final class MainActivity extends Activity {
-    private static final String START_URL = "https://raminhashemi1.github.io/sahamban/";
+    private static final String START_URL = BuildConfig.SAHMINO_START_URL;
     private static final int PICK_FILE = 3040;
     private static final int CREATE_BACKUP_FILE = 3041;
     private static final int MAX_BACKUP_BYTES = 256 * 1024;
