@@ -136,3 +136,6 @@ The debug workflow can build a side-by-side pilot that opens `/sahamban/saf-acce
 
 
 Build note (2026-12-02): the isolated synthetic SAF debug pilot build completed successfully in GitHub Actions run 46939670476 and published artifact `sahmino-android-pilot-debug-UNSIGNED-FOR-STORE` (SHA-256 `049aea80c601656e8cb1c4f2d4d88c163d3887e7562b71a344f34977c9640179`). This confirms CI build only. The APK remains test-only, debug-signed, package `ir.sahmino.app.pilot`, expires from artifact storage on 2026-12-09, and is not distributable to stores. Physical SAF picker/save/cancel/file-inspection acceptance on the owner's device is still required.
+
+
+Physical device acceptance update (2026-12-03): The owner completed the isolated synthetic SAF flow on a Samsung Galaxy S23 FE. The Android picker opened, a JSON file matching `sahamban-local-backup-v1-<timestamp>.json` was found and read with the expected synthetic marker and single TEST-ONLY record, and a second picker request was cancelled with the explicit result that no file was saved. This is PASS for the isolated synthetic SAF save/find/read/cancel path only. It does not validate production portfolio export, import/restore, or the signed store Release Candidate. Do not restore the synthetic file into the production app.
