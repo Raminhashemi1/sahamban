@@ -13,6 +13,8 @@ def releaseSigningConfigured = [releaseStoreFilePath, releaseStorePassword, rele
 
 def requestedVersionCode = providers.gradleProperty('sahminoVersionCode').getOrElse('1').toInteger()
 def requestedVersionName = providers.gradleProperty('sahminoVersionName').getOrElse('0.1.0-pilot')
+def pilotStartUrl = providers.gradleProperty('sahminoStartUrl').getOrElse('https://raminhashemi1.github.io/sahamban/')
+if (!pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')) throw new GradleException('Pilot start URL must stay on the trusted Sahmino HTTPS path.')
 
 android {
     // Keep the source/resource namespace stable; applicationId is the store identity.
@@ -26,6 +28,7 @@ android {
         targetSdk 35
         versionCode requestedVersionCode
         versionName requestedVersionName
+        buildConfigField 'String', 'SAHMINO_START_URL', '\"' + pilotStartUrl + '\"'
     }
 
     compileOptions {
