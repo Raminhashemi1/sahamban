@@ -4,6 +4,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=(p)=>fs.readFileSync(p,'utf8');
 
+test('SAF acceptance debug pilot is isolated from production data and uses the trusted path',()=>{
+ const gradle=read('android-pilot/app/build.gradle');
+ assert.match(gradle,/sahminoStartUrl/);
+ assert.match(gradle,/startsWith\('https:\/\/raminhashemi1\\.github\\.io\/sahamban\/'\)/);
+ const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ assert.match(java,/BuildConfig\\.SAHMINO_START_URL/);
+ const page=read('saf-acceptance-test.html');
+ assert.match(page,/SAHMINO-SAF-TEST-20261202-ONLY-SYNTHETIC/);
+ assert.match(page,/window\\.sahambanNativeBackup/);
+ assert.doesNotMatch(page,/localStorage|indexedDB|fetch\\(/);
+ const workflow=read('.github/workflows/android-pilot-debug.yml');
+ assert.match(workflow,/saf-acceptance-test\\.html/);
+});
+
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
  const m=read('android-pilot/app/src/main/AndroidManifest.xml');
  assert.match(m,/android\.permission\.INTERNET/);
