@@ -13,7 +13,9 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
  const page=read('saf-acceptance-test.html');
  assert.match(page,/SAHMINO-SAF-TEST-20261202-ONLY-SYNTHETIC/);
  assert.match(page,/window\\.sahambanNativeBackup/);
- assert.doesNotMatch(page,/localStorage|indexedDB|fetch\\(/);
+ assert.ok(!page.includes('localStorage'));
+ assert.ok(!page.includes('indexedDB'));
+ assert.ok(!page.includes('fetch('));
  const workflow=read('.github/workflows/android-pilot-debug.yml');
  assert.match(workflow,/saf-acceptance-test\\.html/);
 });
