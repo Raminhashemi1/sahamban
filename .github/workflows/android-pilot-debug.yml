@@ -10,6 +10,8 @@ on:
       - 'tests/local-backup-v148.test.cjs'
       - 'tests/android-pilot-wrapper.test.cjs'
       - 'tests/local-backup-v148.test.cjs'
+      - 'saf-acceptance-test.html'
+      - 'android-pilot/README.md'
       - 'local-backup-v148.js'
       - 'index.html'
       - 'sw.js'
@@ -22,6 +24,8 @@ on:
       - 'sw.js'
       - 'tests/local-backup-v148.test.cjs'
       - 'tests/android-pilot-wrapper.test.cjs'
+      - 'saf-acceptance-test.html'
+      - 'android-pilot/README.md'
       - '.github/workflows/android-pilot-debug.yml'
 permissions:
   contents: read
