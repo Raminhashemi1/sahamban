@@ -126,7 +126,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
 
-      - name: Verify AAB signature and print digest
+      - name: Verify AAB signature and print certificate fingerprint
         if: inputs.output_format == 'aab' || inputs.output_format == 'both'
         shell: bash
         run: |
@@ -134,6 +134,7 @@ jobs:
           AAB="android-pilot/app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           jarsigner -verify -verbose -certs "$AAB"
+          keytool -printcert -jarfile "$AAB"
           sha256sum "$AAB"
 
       - name: Upload signed APK (not a store submission)
