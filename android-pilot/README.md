@@ -133,3 +133,6 @@ relying on it for updates.
 ## Isolated synthetic SAF acceptance pilot
 
 The debug workflow can build a side-by-side pilot that opens `/sahamban/saf-acceptance-test.html` instead of the production PWA. That page constructs one fixed synthetic snapshot in memory and sends it through the same origin-scoped Android SAF bridge; it does not read or write localStorage and does not access the user's portfolio. Install only the debug `.pilot` package alongside the production app. Use it to save the JSON in Downloads, inspect the marker `SAHMINO-SAF-TEST-20261202-ONLY-SYNTHETIC`, then open the picker a second time and cancel. Do not import/restore the test file into the production app. This test APK is temporary, debug-signed, and not for store distribution.
+
+
+Build note (2026-12-02): the isolated synthetic SAF debug pilot is not distributable until the dedicated Android pilot workflow completes successfully and publishes its APK artifact. A failed test run must not be treated as a build.
