@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون ایمن ذخیره‌سازی SAF سهمینو</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:680px;margin:32px auto;padding:0 18px;line-height:1.8;color:#18212b}
+button{display:block;width:100%;padding:14px;margin:14px 0;border:0;border-radius:10px;background:#175cd3;color:white;font-size:16px}
+button:disabled{opacity:.5}#status{padding:12px;background:#f1f5f9;border-radius:8px;white-space:pre-wrap}
+small{color:#475569}
+</style></head>
+<body>
+<h2>آزمون مستقل SAF — فقط داده ساختگی</h2>
+<p>این صفحه فقط یک رکورد ساختگی می‌سازد و آن را از طریق پل بومی Android برای ذخیره در فایل JSON می‌فرستد. به localStorage، سبد واقعی و فایل‌های کاربر دسترسی ندارد.</p>
+<p><b>نشانگر آزمایش:</b> SAHMINO-SAF-TEST-20261202-ONLY-SYNTHETIC</p>
+<button id="save" disabled>۱. ذخیره فایل آزمایشی در Downloads</button>
+<button id="cancel" disabled>۲. بازکردن دوباره پنجره برای آزمون لغو</button>
+<div id="status">در حال بررسی پل ذخیره‌سازی Android…</div>
+<small>پس از ذخیره، در برنامه Files پوشه Downloads را بررسی کن. فایل آزمایشی فقط یک داده ساختگی دارد.</small>
+<script>
+(()=> {
+ const status=document.getElementById('status'),save=document.getElementById('save'),cancel=document.getElementById('cancel');
+ const bridge=window.sahambanNativeBackup;
+ let busy=false, saved=false;
+ const snapshot={format:'sahamban-local-backup',schema:1,items:{'sahamban-v1':JSON.stringify({synthetic:true,marker:'SAHMINO-SAF-TEST-20261202-ONLY-SYNTHETIC',symbol:'TEST-ONLY',quantity:7,buy:1234,current:1250})}};
+ function send(){
+  if(!bridge||busy){status.textContent='پل Android در دسترس نیست یا درخواست قبلی باز است.';return;}
+  busy=true;save.disabled=true;cancel.disabled=true;
+  const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  bridge.postMessage(JSON.stringify({type:'save-local-backup',filename:'sahamban-local-backup-v1-'+now+'.json',mimeType:'application/json',content:JSON.stringify(snapshot)}));
+  status.textContent='درخواست به Android ارسال شد. پنجره ذخیره را کامل کن یا لغو کن.';
+ }
+ if(bridge&&typeof bridge.postMessage==='function'){
+  save.disabled=false;status.textContent='پل بومی Android شناسایی شد. این صفحه فقط snapshot ساختگی صادر می‌کند.';
+  save.addEventListener('click',send);cancel.addEventListener('click',send);
+  if(typeof bridge.addEventListener==='function')bridge.addEventListener('message',event=>{
+   let result;try{result=JSON.parse(event.data)}catch{return}
+   if(result.type!=='save-result')return;
+   busy=false;save.disabled=false;cancel.disabled=false;
+   if(result.status==='saved'){saved=true;status.textContent='ذخیره موفق گزارش شد. اکنون وجود فایل JSON در Downloads را بررسی کن.';cancel.disabled=false;}
+   else if(result.status==='cancelled'){status.textContent='لغو پنجره با موفقیت ثبت شد؛ هیچ فایلی ذخیره نشد.';}
+   else if(result.status==='picker_opened'){status.textContent='پنجره ذخیره Android باز شد؛ مقصد Downloads را انتخاب و ذخیره کن، یا بازگشت/لغو را بزن.';busy=true;save.disabled=true;cancel.disabled=true;}
+   else{status.textContent='نتیجه پل Android: '+result.status;}
+  });
+ } else status.textContent='پل بومی Android در این محیط وجود ندارد. این صفحه را فقط در APK آزمایشی SAF باز کن.';
+})();
+</script></body></html>
