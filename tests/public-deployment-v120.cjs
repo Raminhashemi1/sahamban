@@ -27,6 +27,9 @@ function check(condition, label) { assert.ok(condition, label); report.checks.pu
 async function main() {
   const { bytes: index } = await fetchAsset('index.html');
   check(index.toString('utf8').includes('install.html'), 'public app links to installation entry');
+  const publicIndex = index.toString('utf8');
+  check(publicIndex.includes('ارتباط با تیم پشتیبانی سهمینو'), 'public homepage contains visible support section');
+  check(publicIndex.includes('https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform'), 'public support section links to the feedback form');
   const { bytes: install } = await fetchAsset('install.html');
   const installText = install.toString('utf8');
   check(/نصب سهمینو/.test(installText) && /Add to Home Screen/.test(installText),
