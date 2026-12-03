@@ -79,3 +79,18 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.match(release,/actions\/upload-artifact@v4/);
  assert.match(release,/production-release/);
 });
+
+test('support form uses main-frame navigation and external HTTPS browser policy',()=>{
+ const html=read('index.html');
+ const section=html.match(/<section[^>]*id="supportContactV1"[\s\S]*?<\/section>/);
+ assert.ok(section);
+ const link=section[0].match(/<a\b[^>]*>/);
+ assert.ok(link);
+ assert.match(link[0],/href="https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/viewform(?:\?[^"]*)?"/);
+ assert.match(link[0],/target="_self"/);
+ const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ assert.ok(java.includes('if (!request.isForMainFrame()) return false'));
+ assert.ok(java.includes('TrustedNavigation.isInternal(target.toString())'));
+ assert.ok(java.includes('Intent.ACTION_VIEW, target'));
+ assert.ok(java.includes('Intent.CATEGORY_BROWSABLE'));
+});
