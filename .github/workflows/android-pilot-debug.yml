@@ -73,3 +73,16 @@ jobs:
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Build separate homepage support acceptance APK
+        run: gradle -p android-pilot --no-daemon -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/ :app:assembleDebug
+      - name: Verify debug APK signature and digest
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android-pilot/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahmino-support-homepage-debug-NOT-FOR-STORE
+          path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
