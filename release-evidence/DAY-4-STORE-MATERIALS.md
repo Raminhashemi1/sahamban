@@ -236,3 +236,16 @@
 - بررسی پنل ناشر مایکت و کافه‌بازار و تکمیل فیلدهای شناسه، رده‌بندی و الزامات جاری.
 
 این موارد ساخته یا حدس زده نمی‌شوند. تا دریافت شواهد، وضعیت روز چهارم BLOCKED_OWNER_ACCEPTANCE است؛ روز چهارم به‌عنوان PASS بسته نمی‌شود. آزمون شبکه ضعیف طبق تصمیم قبلی مالک خارج از دامنه است و مانع محسوب نمی‌شود.
+
+## ۲۳. بسته امضاشده جدید و اصلاح branding — ۲۰۲۶-۱۲-۰۴
+
+- [x] بسته نهایی نامزد: `1.0.4`, `versionCode=5`, `applicationId=ir.sahmino.app`.
+- [x] APK و AAB هر دو با secrets موجود در Environment `production-release` ساخته و امضا شدند؛ fingerprint و SHA-256 در `release-evidence/DAY-3-SIGNED-RELEASE.md` ثبت شده‌اند.
+- [x] آیکون launcher native از `icon.svg` به VectorDrawable تبدیل و در Manifest به `android:icon` و `android:roundIcon` وصل شد.
+- [x] label نسخه تولیدی «سهمینو» است؛ label نسخه Debug «سهمینو (آزمایشی)» باقی می‌ماند.
+- [x] آزمون‌های رگرسیون icon/label و Android Debug build روی RC موفق شدند.
+- [ ] تطبیق fingerprint با نسخه 1.0.2 نصب‌شده و پذیرش update روی دستگاه مالک هنوز مدرک نسخه‌محور ندارد.
+- [ ] پذیرش end-to-end backup/export/preview واقعی PWA در WebView همین APK امضاشده هنوز فیزیکی اثبات نشده؛ SAF مستقل و preview در Chrome قبلی تکرار نمی‌شوند.
+- [ ] اسکرین‌شات واقعی از همین APK و تأیید آیکون داخل بسته هنوز تهیه نشده است.
+
+**مرز:** ساخت امضاشده موفق است؛ این موضوع به‌معنی PASS روز چهارم، تأیید continuity امضا، ارسال فروشگاهی یا انتشار عمومی نیست.
