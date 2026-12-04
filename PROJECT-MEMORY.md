@@ -635,7 +635,7 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - WebKit run 47392466392: SUCCESS.
 - Android Debug wrapper/backup build run 47392466388: SUCCESS.
 - Asset inventory، synthetic 20/100 holdings، broker amounts، quote-basis، risk و indicators نیز SUCCESS.
-- پس از تغییرات مستنداتی اخیر، Smoke روی commit جاری نیز با run 47395235542 اجرا شده و job اصلی smoke SUCCESS است؛ Browser cleanup هنوز در حال پایان است.
+- پس از تغییرات مستنداتی اخیر، Smoke و Browser روی commit جاری در run 47395235542 هر دو SUCCESS شدند؛ WebKit روی run 47395235555 نیز SUCCESS شد.
 
 ### گزارش‌های جاری و لینک‌ها
 - release-evidence/DAY-1-ANDROID-SAF-ACCEPTANCE.md
