@@ -8,6 +8,7 @@ on:
     paths:
       - 'index.html'
       - 'install.html'
+      - 'privacy.html'
       - 'manifest.webmanifest'
       - 'icon-192.png'
       - 'icon-512.png'
