@@ -126,9 +126,9 @@ workflow امن آماده است اما اجرای آن روی commit فعلی 
 - گزارش‌های روز اول و دوم ایجاد شدند: `release-evidence/DAY-1-ANDROID-SAF-ACCEPTANCE.md` و `release-evidence/DAY-2-RELEASE-CANDIDATE.md`.
 
 ### ساخت نهایی پس از اصلاح branding
-- نامزد بعدی: `1.0.4`, `versionCode=5`, خروجی هر دو قالب APK و AAB.
-- workflow اصلی `.github/workflows/android-release.yml` پس از ساخت اول به حالت امن قبلی خود یعنی فقط `workflow_dispatch` بازگردانده شد؛ آزمون رگرسیون مخزن این سیاست را الزام می‌کند.
-- برای اجرای یک‌باره workflow دستی محافظت‌شده، dispatcher موقت ایجاد شده و در حال اجراست؛ پس از dispatch و ساخت، خود dispatcher و فایل درخواست یک‌باره حذف می‌شوند. هیچ trigger دائمی خودکار برای Release باقی نمی‌ماند.
+- بسته نهایی `1.0.4`, `versionCode=5` در هر دو قالب APK و AAB ساخته، امضا و verify شد؛ گزارش کامل در `release-evidence/DAY-3-SIGNED-RELEASE.md` است.
+- workflow اصلی `.github/workflows/android-release.yml` به حالت امن فقط `workflow_dispatch` بازگردانده شد؛ آزمون رگرسیون مخزن این سیاست را الزام می‌کند.
+- dispatcher موقت فقط برای dispatch همین اجرای دستی ساخته شد، با موفقیت dispatch کرد و سپس همراه فایل درخواست یک‌باره حذف شد. هیچ trigger دائمی خودکار برای Release باقی نمانده است.
 
 ### موانع واقعی که همچنان بازند
 1. پذیرش end-to-end جریان پشتیبان واقعی PWA در WebView روی APK امضاشده نهایی؛ شواهد قبلی SAF مستقل و preview در Chrome تکرار نمی‌شوند.
@@ -137,4 +137,4 @@ workflow امن آماده است اما اجرای آن روی commit فعلی 
 4. سه اسکرین‌شات واقعی از APK نهایی و تأیید آیکون داخل بسته.
 5. بررسی/ارسال در پنل مایکت و کافه‌بازار و دریافت رسید واقعی.
 
-**وضعیت فعلی:** بخش ساخت امضاشده و CI منبع از حالت BLOCKED خارج شده است. انتشار فروشگاهی هنوز `BLOCKED_OWNER_AND_DEVICE_ACCEPTANCE` است؛ هیچ ارسال فروشگاهی انجام نشده و checkout/پرداخت/SKU خاموش باقی مانده‌اند.
+**وضعیت فعلی:** بخش ساخت امضاشده و CI منبع از حالت BLOCKED خارج شده است. انتشار فروشگاهی هنوز `BLOCKED_OWNER_AND_DEVICE_ACCEPTANCE` است؛ هیچ ارسال فروشگاهی انجام نشده و checkout/پرداخت/SKU خاموش باقی مانده‌اند. آخرین بسته نامزد قابل استفاده فقط `1.0.4/code5` است؛ `1.0.3/code4` کنار گذاشته شده است.
