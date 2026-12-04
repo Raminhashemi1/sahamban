@@ -45,8 +45,6 @@ jobs:
       - name: Validate release inputs and required owner secrets
         shell: bash
         env:
-          VERSION_CODE: ${{ env.VERSION_CODE }}
-          VERSION_NAME: ${{ env.VERSION_NAME }}
           KEYSTORE_B64: ${{ secrets.SAHMINO_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.SAHMINO_RELEASE_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SAHMINO_RELEASE_KEY_ALIAS }}
@@ -149,7 +147,7 @@ jobs:
         if: inputs.output_format == 'apk' || inputs.output_format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-apk-v${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          name: sahmino-production-release-apk-v${{ inputs.version_name || '1.0.3' }}-${{ inputs.version_code || '4' }}
           path: android-pilot/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
