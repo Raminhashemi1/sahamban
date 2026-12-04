@@ -139,3 +139,8 @@ Build note (2026-12-02): the isolated synthetic SAF debug pilot build completed 
 
 
 Physical device acceptance update (2026-12-03): The owner completed the isolated synthetic SAF flow on a Samsung Galaxy S23 FE. The Android picker opened, a JSON file matching `sahamban-local-backup-v1-<timestamp>.json` was found and read with the expected synthetic marker and single TEST-ONLY record, and a second picker request was cancelled with the explicit result that no file was saved. This is PASS for the isolated synthetic SAF save/find/read/cancel path only. It does not validate production portfolio export, import/restore, or the signed store Release Candidate. Do not restore the synthetic file into the production app.
+
+
+## ثبت تصاویر واقعی بسته امضاشده 1.0.4
+
+برای تولید سه تصویر واقعی از همان APK امضاشده Release، workflow موجود `.github/workflows/android-pilot-debug.yml` دارای job محافظت‌شده `release-screenshot-capture` است. این job فقط وقتی اجرا می‌شود که push به main شامل عبارت دقیق `[capture-screenshots]` در پیام commit باشد؛ سپس artifact اجرای امضای تولیدی 47393245621 را دریافت می‌کند، SHA-256 مورد انتظار را کنترل می‌کند، APK را روی Android 15/API 35 emulator نصب می‌کند و سه screenshot واقعی می‌گیرد. تصاویر به‌عنوان artifact مستقل نگهداری می‌شوند و پیش از ارسال فروشگاهی باید از نظر محتوای نمایشی، ابعاد و نبود خطا بازبینی شوند. این capture، پذیرش فیزیکی روی گوشی مالک را جایگزین نمی‌کند.
