@@ -25,6 +25,12 @@ Depending on the available data source and the features enabled in the installed
 - The app does not require brokerage passwords, one-time passcodes, session cookies or API keys. Do not enter these credentials.
 - No claim is made that prices are real-time or guaranteed.
 
+## Current candidate package — 4 December 2026
+- Package ID: `ir.sahmino.app`
+- Candidate version: `1.0.4`, `versionCode=5`
+- Support / issue-report form: https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform?usp=header (existing tested form; it does not replace a store-required support email if requested by the publisher console.)
+- Public privacy-policy URL: not yet available; the current document remains an internal draft.
+
 ## Owner completion required before submission
 - Verify every listed capability against the exact release candidate.
 - Confirm app version, package ID and supported Android versions from the release artifact.
