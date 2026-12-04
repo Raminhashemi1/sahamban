@@ -70,3 +70,13 @@
 - [رسیدهای روز پنجم](release-evidence/DAY-5-SUBMISSION-RECEIPTS.md)
 - [سیاست حریم خصوصی عمومی](privacy.html)
 - [Issue دفتر ثبت تصمیم‌ها](https://github.com/Raminhashemi1/sahamban/issues/219)
+
+
+## تأیید جدید — انتشار عمومی Privacy PASS (۴ دسامبر ۲۰۲۶)
+
+پس از همگام‌شدن GitHub Pages:
+- [public deployment smoke 47399838840](https://github.com/Raminhashemi1/sahamban/actions/runs/47399838840) — SUCCESS؛ homepage link و privacy content از HTTPS بررسی شد.
+- [PWA asset inventory 47399764360](https://github.com/Raminhashemi1/sahamban/actions/runs/47399764360) — SUCCESS؛ ۸۶ فایل first-party از source و public HTTPS تأیید شدند.
+- URL عمومی: https://raminhashemi1.github.io/sahamban/privacy.html
+
+مانع انتشار عمومی سیاست رفع شد. این موفقیت، بازبینی حقوقی یا تأیید ناشر/فروشگاه یا پذیرش فیزیکی را جایگزین نمی‌کند.
