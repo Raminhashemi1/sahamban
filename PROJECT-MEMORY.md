@@ -610,3 +610,54 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - خرید مجدد پیش از انقضا، روزهای خریداری‌شده را به انتهای اعتبار موجود اضافه می‌کند؛ برداشت یا تمدید خودکار ممنوع است.
 - تنها مرجع جاری و اجرایی: `server/MARKETPLACE-BILLING-PLAN.md` و کاتالوگ سرور `server/prepaid-plans.cjs`.
 - هر یادداشت قیمت‌گذاری/مدت قدیمی که با این کاتالوگ منطبق نیست از حافظه جاری حذف شده است؛ تاریخچه Git برای حسابرسی فنی بازنویسی نمی‌شود.
+
+---
+
+## وضعیت جاری انتشار — ۲۰۲۶-۱۲-۰۴ (مرجع لازم برای جلوگیری از دوباره‌کاری)
+
+### تصمیم اجرایی مالک
+مالک واگذار کرده است که تصمیم‌های فنی/اجرایی داخل دامنه انتشار به‌صورت مستقل و منطقی انجام شوند؛ از او کار فنی تکراری یا اطلاعاتی که قبلاً فراهم شده درخواست نشود. فقط موانعی که به دستگاه فیزیکی، هویت/اطلاعات حقوقی یا پنل ناشر نیاز دارند گزارش شوند.
+
+### بسته Release فعلی
+- **نسخه نامزد نهایی: 1.0.4 / versionCode 5 / applicationId ir.sahmino.app.**
+- APK و AAB هر دو در workflow run 47393245621 با نتیجه SUCCESS ساخته، امضا و verify شدند.
+- Artifact APK: 15870687989; SHA-256: 71cbb1ef2339e00f5e6daf2d14001147dc93d3067c8e1b84c92b4dfc9eed0a95.
+- Artifact AAB: 15870962548; SHA-256: 5cb1784fe2c78e63d249059e7772bae7799dd24739ff5ad2735ff45943bbf4ca.
+- Certificate SHA-256: 51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45; Subject: CN=Ramin hajihashemi, OU=sahmino, O=development, L=Tehran, ST=ostaneh tehran, C=IR.
+- چهار secret امضای تولید در Environment production-release در اجرای واقعی غیرخالی بودند؛ keystore موقت decode و استفاده شد و در پایان حذف شد. **از مالک دوباره ساخت کلید یا تنظیم Secret نخواهید.**
+- نسخه 1.0.3/code4 فقط build اولیه بود؛ به‌دلیل نداشتن آیکون launcher صریح و label آزمایشی، برای ارسال کنار گذاشته شد. فقط 1.0.4/code5 معتبر است.
+- آیکون native از icon.svg به VectorDrawable تبدیل و به android:icon و android:roundIcon متصل شد؛ label تولیدی «سهمینو» و label Debug «سهمینو (آزمایشی)» است.
+- workflow اصلی android-release.yml فقط workflow_dispatch دارد. dispatcher موقت برای یک اجرای مجاز dispatch و سپس حذف شد؛ هیچ trigger خودکار دائمی باقی نمانده است.
+
+### CI نامزد منبع
+- RC commit: cbba1643e0de84501f5b82e7dc720ad9f0e3f4c8.
+- Smoke/Browser run 47392466181: هر دو SUCCESS.
+- WebKit run 47392466392: SUCCESS.
+- Android Debug wrapper/backup build run 47392466388: SUCCESS.
+- Asset inventory، synthetic 20/100 holdings، broker amounts، quote-basis، risk و indicators نیز SUCCESS.
+- پس از تغییرات مستنداتی اخیر، Smoke روی commit جاری نیز با run 47395235542 اجرا شده و job اصلی smoke SUCCESS است؛ Browser cleanup هنوز در حال پایان است.
+
+### گزارش‌های جاری و لینک‌ها
+- release-evidence/DAY-1-ANDROID-SAF-ACCEPTANCE.md
+- release-evidence/DAY-2-RELEASE-CANDIDATE.md
+- release-evidence/DAY-3-SIGNED-RELEASE.md
+- RELEASE-DEEP-AUDIT-2026-12-04.md
+- DAY-4-OWNER-HANDOFF-FA.md
+- release-evidence/DAY-5-SUBMISSION-RECEIPTS.md
+
+### کارهای موفقی که نباید دوباره درخواست/اجرا شوند
+- ایجاد keystore، تنظیم چهار signing secret، decode/امضای APK/AAB.
+- آزمون SAF مستقل ساختگی و لغو انتخاب‌گر؛ فایل پشتیبان واقعی ۲۹ نوامبر و preview آن در Chrome.
+- آزمون‌های TalkBack قبلی طبق گزارش مالک، cold/warm start، offline و فرم پشتیبانی در APK پایلوت.
+- آزمون شبکه ضعیف طبق تصمیم صریح مالک از دامنه خارج است.
+- Smoke/Browser/WebKit و آزمون‌های synthetic/امنیت که روی RC موفق شده‌اند.
+
+### فقط گیت‌های واقعی باقیمانده
+1. نصب/به‌روزرسانی APK 1.0.4 روی همان دستگاه و تطبیق fingerprint با نسخه 1.0.2 نصب‌شده؛ artifact/fingerprint نسخه 1.0.2 در مخزن نیست، پس continuity را حدس نزنید. برنامه قبلی یا داده‌هایش حذف نشود.
+2. پذیرش یکپارچه export/preview مسیر واقعی PWA در WebView همین APK با داده ساختگی؛ هیچ Restore روی داده واقعی.
+3. تکمیل هویت/تماس ناشر، ایمیل/مسیر اختصاصی حریم خصوصی، URL عمومی سیاست، بررسی حقوقی و تأیید فهرست مقصدهای شبکه‌ای.
+4. سه اسکرین‌شات واقعی از همین APK و تأیید آیکون داخل بسته.
+5. ورود به پنل مایکت و کافه‌بازار، تطبیق الزامات/شناسه/رده‌بندی و ارسال واقعی؛ هنوز هیچ ارسال انجام نشده است.
+
+### قاعده انتشار
+انتشار اولیه با checkout/پرداخت خاموش و بدون SKU انجام می‌شود. پنج SKU مدت‌ثابت ۳۰/۶۰/۹۰/۱۸۰/۳۶۵ روز فقط پس از انتشار اولیه و بررسی پنل هر فروشگاه ساخته/نگاشت می‌شوند. Issue #135 و Issue #165 را به‌عنوان کار Pro/تحقیق مستقل نگه دارید؛ آن‌ها را با ادعای PASS یا اصلاح حدسی قیمت/تاریخچه نبندید.
