@@ -108,10 +108,6 @@ jobs:
 
       - name: Build signed release package(s)
         shell: bash
-        env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-          OUTPUT_FORMAT: ${{ env.OUTPUT_FORMAT }}
         run: |
           set -euo pipefail
           args=(-p android-pilot --no-daemon "-PsahminoVersionCode=$VERSION_CODE" "-PsahminoVersionName=$VERSION_NAME")
@@ -144,7 +140,7 @@ jobs:
           sha256sum "$AAB"
 
       - name: Upload signed APK (not a store submission)
-        if: inputs.output_format == 'apk' || inputs.output_format == 'both'
+        if: inputs.output_format == 'apk' || inputs.output_format == 'both' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: sahmino-production-release-apk-v${{ inputs.version_name || '1.0.3' }}-${{ inputs.version_code || '4' }}
@@ -153,10 +149,10 @@ jobs:
           retention-days: 14
 
       - name: Upload signed AAB (not a store submission)
-        if: inputs.output_format == 'aab' || inputs.output_format == 'both'
+        if: inputs.output_format == 'aab' || inputs.output_format == 'both' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-aab-v${{ inputs.version_name }}-${{ inputs.version_code }}
+          name: sahmino-production-release-aab-v${{ inputs.version_name || '1.0.3' }}-${{ inputs.version_code || '4' }}
           path: android-pilot/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
