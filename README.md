@@ -6,6 +6,9 @@ Sahmino - سهمینو
 - [ممیزی عمیق موانع باقیمانده انتشار — ۴ دسامبر ۲۰۲۶](RELEASE-DEEP-AUDIT-2026-12-04.md) — تفکیک شواهد PASS از موانع نیازمند مالک؛ مبنای ادامه کار بدون تکرار آزمون‌ها.
 
 - [گزارش ممیزی آمادگی انتشار مایکت و کافه‌بازار](MARKETPLACE-RELEASE-AUDIT-2026-11-27.md)
+- [شواهد روز اول — پذیرش SAF](release-evidence/DAY-1-ANDROID-SAF-ACCEPTANCE.md)
+- [شواهد روز دوم — تثبیت Release Candidate](release-evidence/DAY-2-RELEASE-CANDIDATE.md)
+- [شواهد روز سوم — APK/AAB امضاشده 1.0.4](release-evidence/DAY-3-SIGNED-RELEASE.md)
 - [پیش‌نویس سیاست حریم خصوصی فارسی](PRIVACY-POLICY-DRAFT-FA.md) — نیازمند تکمیل اطلاعات مالک و بازبینی حقوقی پیش از انتشار.
 - [پیش‌نویس معرفی برنامه برای فروشگاه‌ها](STORE-LISTING-DRAFT-FA.md) — باید با قابلیت‌های نسخه نهایی تطبیق داده شود.
 
