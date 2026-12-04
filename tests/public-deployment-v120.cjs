@@ -30,6 +30,15 @@ async function main() {
   const publicIndex = index.toString('utf8');
   check(publicIndex.includes('ارتباط با تیم پشتیبانی سهمینو'), 'public homepage contains visible support section');
   check(publicIndex.includes('https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform'), 'public support section links to the feedback form');
+  check(publicIndex.includes('./privacy.html') && publicIndex.includes('سیاست حریم خصوصی سهمینو'),
+    'public homepage links to the privacy policy');
+  const { bytes: privacy } = await fetchAsset('privacy.html');
+  const privacyText = privacy.toString('utf8');
+  check(privacyText.includes('TSETMC') && privacyText.includes('CODAL') &&
+    privacyText.includes('Google Forms') && privacyText.includes('localStorage'),
+    'public privacy policy describes local storage and known external services');
+  check(privacyText.includes('رمزنگاری نمی‌شود') && privacyText.includes('not encrypted'),
+    'public privacy policy clearly discloses unencrypted JSON backups');
   const { bytes: install } = await fetchAsset('install.html');
   const installText = install.toString('utf8');
   check(/نصب سهمینو/.test(installText) && /Add to Home Screen/.test(installText),
@@ -50,7 +59,7 @@ async function main() {
   }
   const { bytes: swBytes } = await fetchAsset('sw.js');
   const sw = swBytes.toString('utf8');
-  check(sw.includes('./install.html') && sw.includes('./index.html'),
+  check(sw.includes('./install.html') && sw.includes('./index.html') && sw.includes('./privacy.html'),
     'public service worker includes install and app shell');
   const { bytes: appJs } = await fetchAsset('app.js');
   check(appJs.length > 1000, 'public application JavaScript is nonempty');
