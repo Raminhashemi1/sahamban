@@ -82,7 +82,7 @@ test('Android release uses the permanent ID and owner-injected signing credentia
 
 test('support form uses main-frame navigation and external HTTPS browser policy',()=>{
  const html=read('index.html');
- const section=html.match(/<section[^>]*id="supportContactV1"[\s\S]*?<\/section>/);
+ const section=html.match(/<div[^>]*id="supportContactV1"[\s\S]*?<\/div>/);
  assert.ok(section);
  const link=section[0].match(/<a\b[^>]*>/);
  assert.ok(link);
