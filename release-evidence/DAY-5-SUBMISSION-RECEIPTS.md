@@ -13,10 +13,11 @@
 ## مایکت
 - وضعیت: NOT_SUBMITTED
 - تاریخ/ساعت ارسال:
-- نام فایل ارسالی:
-- versionName / versionCode:
-- SHA-256:
-- شناسه بسته تأییدشده در پنل:
+- نام فایل آماده: `app-release.apk` (Artifact: `sahmino-production-release-apk-v1.0.4-5`)
+- versionName / versionCode: `1.0.4 / 5`
+- SHA-256 APK: `71cbb1ef2339e00f5e6daf2d14001147dc93d3067c8e1b84c92b4dfc9eed0a95`
+- Certificate SHA-256: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`
+- شناسه بسته در سورس: `ir.sahmino.app`؛ تأیید/رزرو پنل: نامشخص
 - شماره پیگیری:
 - وضعیت پنل: SUBMITTED / IN_REVIEW / REJECTED / PUBLISHED
 - متن دقیق پیام یا ایراد پنل:
@@ -25,10 +26,13 @@
 ## کافه‌بازار
 - وضعیت: NOT_SUBMITTED
 - تاریخ/ساعت ارسال:
-- نام فایل ارسالی:
-- versionName / versionCode:
-- SHA-256:
-- شناسه بسته تأییدشده در پنل:
+- نام فایل آماده: `app-release.apk` (Artifact: `sahmino-production-release-apk-v1.0.4-5`؛ فرمت لازم باید در پنل تأیید شود)
+- نسخه جایگزین موجود: `app-release.aab` (Artifact: `sahmino-production-release-aab-v1.0.4-5`)
+- versionName / versionCode: `1.0.4 / 5`
+- SHA-256 APK: `71cbb1ef2339e00f5e6daf2d14001147dc93d3067c8e1b84c92b4dfc9eed0a95`
+- SHA-256 AAB: `5cb1784fe2c78e63d249059e7772bae7799dd24739ff5ad2735ff45943bbf4ca`
+- Certificate SHA-256: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`
+- شناسه بسته در سورس: `ir.sahmino.app`؛ تأیید پنل: نامشخص
 - شماره پیگیری:
 - وضعیت پنل: SUBMITTED / IN_REVIEW / REJECTED / PUBLISHED
 - متن دقیق پیام یا ایراد پنل:
