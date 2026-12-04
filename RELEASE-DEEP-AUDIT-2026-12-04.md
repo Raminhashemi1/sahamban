@@ -93,3 +93,48 @@ workflow امن آماده است اما اجرای آن روی commit فعلی 
 - راهنمای رسمی Google Play برای مدارک بررسی و سیاست حریم خصوصی: https://support.google.com/googleplay/android-developer/answer/9859455
 
 این ممیزی جایگزین الزامات جاری پنل مایکت/کافه‌بازار یا تأیید حقوقی نیست.
+
+
+---
+
+## الحاقیه اجرایی — نتیجه اقدامات خودکار تا پایان ۴ دسامبر ۲۰۲۶
+
+این الحاقیه، وضعیت اولیه گزارش را با شواهد جدید جایگزین می‌کند. درخواست مالک برای تصمیم‌گیری اجرایی مستقل ثبت شد؛ هیچ کار فنی تکراری از مالک درخواست نمی‌شود.
+
+### کلید و secrets — مانع قبلی رفع شد
+- اجرای workflow امضای تولیدی ثابت کرد هر چهار secret موردنیاز در Environment `production-release` حاضر و غیرخالی‌اند.
+- keystore موجود در runner موقت decode شد؛ هر دو APK و AAB با آن امضا و بررسی شدند؛ فایل موقت keystore در پایان workflow حذف شد.
+- هیچ keystore جدیدی تولید نشد و هیچ مقدار secret یا رمز در Git ثبت/چاپ نشد.
+- بنابراین بند قدیمی گزارش که «مالک باید چهار secret را ایجاد کند» دیگر معتبر نیست و بسته شده است.
+
+### بسته امضاشده اولیه و اصلاح هویت برنامه
+- اجرای موفق اولیه: [workflow run 47390948683](https://github.com/Raminhashemi1/sahamban/actions/runs/47390948683).
+- نسخه: `1.0.3`, `versionCode=4`; APK و AAB امضاشده و verify شدند.
+- SHA-256 APK: `5222f55a91efc9638933d657ce4e59ae13e81d81c0d801ae258d93141e88abc1`.
+- SHA-256 AAB: `67cc0eeedb182a57ea94b07e0b172281879f8b873fb28259a0a8a03077936cdc`.
+- SHA-256 certificate: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`.
+- شناسه artifact APK: `15869743351`; شناسه artifact AAB: `15869838292`.
+- در بازبینی دقیق Manifest مشخص شد نسخه تولیدی آیکون launcher صریح نداشت و label آن «سهمینو (آزمایشی)» بود. این بسته 1.0.3/code4 برای ارسال کنار گذاشته شد و نباید توزیع شود.
+- اصلاح شد: آیکون native از `icon.svg` به VectorDrawable تبدیل و به `icon/roundIcon` وصل شد؛ label نسخه تولیدی «سهمینو» و label Debug همچنان «سهمینو (آزمایشی)» است.
+
+### تثبیت Release Candidate و CI
+- commit مبنای کد/آزمون: `cbba1643e0de84501f5b82e7dc720ad9f0e3f4c8`.
+- Smoke + Browser: [47392466181](https://github.com/Raminhashemi1/sahamban/actions/runs/47392466181) — هر دو job موفق.
+- WebKit mobile: [47392466392](https://github.com/Raminhashemi1/sahamban/actions/runs/47392466392) — موفق.
+- Android Debug wrapper/backup regression و build: [47392466388](https://github.com/Raminhashemi1/sahamban/actions/runs/47392466388) — موفق.
+- Asset inventory، چرخه ۲۰/۱۰۰ دارایی، broker amount boundaries، quote-basis، risk و indicators نیز روی همین مبنا موفق‌اند.
+- گزارش‌های روز اول و دوم ایجاد شدند: `release-evidence/DAY-1-ANDROID-SAF-ACCEPTANCE.md` و `release-evidence/DAY-2-RELEASE-CANDIDATE.md`.
+
+### ساخت نهایی پس از اصلاح branding
+- نامزد بعدی: `1.0.4`, `versionCode=5`, خروجی هر دو قالب APK و AAB.
+- workflow اصلی `.github/workflows/android-release.yml` پس از ساخت اول به حالت امن قبلی خود یعنی فقط `workflow_dispatch` بازگردانده شد؛ آزمون رگرسیون مخزن این سیاست را الزام می‌کند.
+- برای اجرای یک‌باره workflow دستی محافظت‌شده، dispatcher موقت ایجاد شده و در حال اجراست؛ پس از dispatch و ساخت، خود dispatcher و فایل درخواست یک‌باره حذف می‌شوند. هیچ trigger دائمی خودکار برای Release باقی نمی‌ماند.
+
+### موانع واقعی که همچنان بازند
+1. پذیرش end-to-end جریان پشتیبان واقعی PWA در WebView روی APK امضاشده نهایی؛ شواهد قبلی SAF مستقل و preview در Chrome تکرار نمی‌شوند.
+2. تطبیق fingerprint بسته 1.0.4 با گواهی APK نسخه 1.0.2 نصب‌شده؛ artifact یا fingerprint نسخه قبلی در مخزن موجود نیست، بنابراین continuity را حدس نمی‌زنیم.
+3. اطلاعات هویت/تماس ناشر، URL عمومی سیاست حریم خصوصی و بازبینی حقوقی؛ این موارد قابل جعل یا حدس نیستند.
+4. سه اسکرین‌شات واقعی از APK نهایی و تأیید آیکون داخل بسته.
+5. بررسی/ارسال در پنل مایکت و کافه‌بازار و دریافت رسید واقعی.
+
+**وضعیت فعلی:** بخش ساخت امضاشده و CI منبع از حالت BLOCKED خارج شده است. انتشار فروشگاهی هنوز `BLOCKED_OWNER_AND_DEVICE_ACCEPTANCE` است؛ هیچ ارسال فروشگاهی انجام نشده و checkout/پرداخت/SKU خاموش باقی مانده‌اند.
