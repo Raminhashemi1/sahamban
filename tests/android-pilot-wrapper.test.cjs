@@ -29,13 +29,14 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  assert.match(m,/android:icon="@drawable\/ic_launcher"/);
  assert.match(m,/android:roundIcon="@drawable\/ic_launcher"/);
  const icon=read('android-pilot/app/src/main/res/drawable/ic_launcher.xml');
- assert.match(icon,/<vector[\\s\\S]*viewportWidth="512"/);
+ assert.ok(icon.includes('<vector'));
+ assert.ok(icon.includes('viewportWidth="512"'));
  assert.match(icon,/64DEC4/);
  assert.match(icon,/F8C86A/);
  const productionLabel=read('android-pilot/app/src/main/res/values/strings.xml');
  const debugLabel=read('android-pilot/app/src/debug/res/values/strings.xml');
- assert.match(productionLabel,/<string name="app_name">سهمینو<\\/string>/);
- assert.match(debugLabel,/<string name="app_name">سهمینو \\(آزمایشی\\)<\\/string>/);
+ assert.ok(productionLabel.includes('<string name="app_name">سهمینو</string>'));
+ assert.ok(debugLabel.includes('<string name="app_name">سهمینو (آزمایشی)</string>'));
  assert.equal((m.match(/android:exported="true"/g)||[]).length,1);
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
  for(const guard of ['setAllowFileAccess(false)','setAllowContentAccess(false)',
