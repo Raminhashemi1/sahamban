@@ -85,3 +85,25 @@
 - Smoke و Browser CI روی همان commit در [run 43295718823](https://github.com/Raminhashemi1/sahamban/actions/runs/43295718823) موفق شدند؛ آزمون امنیتی wrapper هم به Smoke متصل است.
 - چک‌لیست آزمون واقعی در `ANDROID-TEST-ACCEPTANCE-2026-11-12.md` ثبت شد.
 - این **debug APK آزمایشی** است، امضای مارکت/شناسه بسته نهایی ندارد و آزمون نصب واقعی/فایل پشتیبان در WebView انجام نشده است. روز پنجم همچنان `DAY_5_RELEASE_BLOCKED_PENDING_ANDROID_ARTIFACT_AND_OWNER_EVIDENCE` است، چون artifact قابل ارائه به مارکت و مدارک پذیرش/انتشار هنوز موجود نیستند.
+
+
+---
+
+## الحاقیه به‌روزرسانی وضعیت — ۴ دسامبر ۲۰۲۶
+
+گزارش بالا یک ممیزی تاریخی در ۱۲ نوامبر است. موارد زیر وضعیت جاری را supersede می‌کند:
+
+- **بسته امضاشده اکنون وجود دارد:** نسخه `1.0.4`, `versionCode=5`, شناسه `ir.sahmino.app`، APK و AAB امضاشده و verify شده‌اند. جزئیات کامل fingerprint، SHA-256، artifact ID و لینک دانلود در [گزارش روز سوم](release-evidence/DAY-3-SIGNED-RELEASE.md) ثبت شده است.
+- **Secrets و keystore:** workflow موفق، وجود چهار secret غیرخالی را تأیید و keystore را در runner موقت decode کرد؛ فایل موقت در پایان حذف شد. کلید تازه‌ای ساخته نشده است.
+- **هویت Android اصلاح شد:** آیکون native و label تولیدی «سهمینو» در نسخه 1.0.4 وجود دارند؛ بسته 1.0.3/code4 که پیش از اصلاح branding ساخته شد، برای ارسال کنار گذاشته شد.
+- **CI منبع و Android:** Smoke/Browser، WebKit، Android Debug و آزمون‌های synthetic روی Release Candidate موفق‌اند؛ شواهد در [گزارش روز دوم](release-evidence/DAY-2-RELEASE-CANDIDATE.md) ثبت شده است.
+- **وضعیت ارسال:** همچنان `NOT_SUBMITTED`. هیچ ورود یا بارگذاری به پنل مایکت/کافه‌بازار انجام نشده و هیچ شماره پیگیری یا صفحه عمومی منتشرشده‌ای وجود ندارد.
+
+### موانع باقیمانده برای روز چهارم تا ششم
+
+1. پذیرش فیزیکی نسخه 1.0.4 روی دستگاه مالک، به‌ویژه تطبیق fingerprint با نسخه 1.0.2 و آزمون end-to-end backup/export/preview با داده ساختگی. آزمون‌های SAF مستقل قبلی دوباره اجرا نمی‌شوند.
+2. تکمیل هویت/اطلاعات تماس ناشر، URL عمومی HTTPS سیاست حریم خصوصی، فهرست نهایی مقصدهای شبکه‌ای و بازبینی حقوقی.
+3. سه اسکرین‌شات واقعی از همین APK و تأیید آیکون منطبق با بسته.
+4. بررسی الزامات و فیلدهای جاری در پنل هر دو فروشگاه و سپس ارسال/ثبت رسید.
+
+**وضعیت جدید:** `SIGNED_BUILD_READY / OWNER_AND_DEVICE_ACCEPTANCE_PENDING / NOT_SUBMITTED`. بندهای قدیمی «نبود APK/AAB» و «نیاز به ساخت کلید/Secrets» دیگر معتبر نیستند.
