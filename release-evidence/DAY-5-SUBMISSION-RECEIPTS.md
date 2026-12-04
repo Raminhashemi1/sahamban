@@ -36,3 +36,20 @@
 
 ## معیار بستن روز پنجم
 برای هر دو فروشگاه رسید واقعی بارگذاری و شماره پیگیری لازم است. اگر فقط یکی ارسال شد، دیگری BLOCKED باقی می‌ماند. تا مشاهده مدرک واقعی، وضعیت هر دو NOT_SUBMITTED است.
+
+
+## بسته امضاشده آماده برای بررسی (۴ دسامبر ۲۰۲۶)
+
+وضعیت ارسال همچنان **NOT_SUBMITTED** است؛ اطلاعات زیر از artifact واقعی استخراج شده و برای ثبت رسید پس از عبور از پذیرش/مدارک آماده است:
+
+- نام برنامه: سهمینو
+- applicationId: `ir.sahmino.app`
+- versionName / versionCode: `1.0.4 / 5`
+- APK SHA-256: `71cbb1ef2339e00f5e6daf2d14001147dc93d3067c8e1b84c92b4dfc9eed0a95`
+- AAB SHA-256: `5cb1784fe2c78e63d249059e7772bae7799dd24739ff5ad2735ff45943bbf4ca`
+- گواهی SHA-256: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`
+- [Artifact APK](https://github.com/Raminhashemi1/sahamban/actions/runs/47393245621/artifacts/15870687989)
+- [Artifact AAB](https://github.com/Raminhashemi1/sahamban/actions/runs/47393245621/artifacts/15870962548)
+- [گزارش امضا و build](DAY-3-SIGNED-RELEASE.md)
+
+**هشدار:** artifact نسخه 1.0.3/code4 برای ارسال استفاده نشود؛ آیکون و label آن پیش از build نهایی اصلاح شدند. فقط 1.0.4/code5 نامزد فعلی است. پیش از بارگذاری، تطبیق fingerprint با نسخه 1.0.2 و پذیرش فیزیکی نسخه نهایی هنوز باز است.
