@@ -62,3 +62,28 @@
 این نسخه برای انتشار اولیه با checkout/پرداخت خاموش و بدون SKU ساخته شده است. ایجاد و نگاشت پنج SKU مصوب ۳۰/۶۰/۹۰/۱۸۰/۳۶۵ روزه فقط پس از انتشار اولیه و بررسی پنل هر فروشگاه انجام می‌شود. هیچ پرداختی در این workflow فعال یا آزمایش واقعی نشده است.
 
 **نتیجه روز سوم:** بسته 1.0.4/code5 در هر دو قالب ساخته، امضا، verify و در GitHub Actions نگهداری شده است. روز سوم در سطح build/signature PASS است؛ دروازه continuity امضا، پذیرش دستگاه و مدارک/ارسال فروشگاه جداگانه باز می‌مانند.
+
+
+## بررسی مستقل artifactهای دریافت‌شده — ۴ دسامبر ۲۰۲۶
+
+پس از دریافت ZIP هر دو Artifact از GitHub Actions، فایل اصلی داخل هر ZIP جداگانه بررسی شد. اندازه ZIP با اندازه فایل داخل آن متفاوت است؛ این دو مقدار نباید با هم اشتباه شوند.
+
+| مورد | APK | AAB |
+|---|---:|---:|
+| Artifact ID | `15870687989` | `15870962548` |
+| اندازه ZIP ثبت‌شده در GitHub | 900,509 bytes | 908,474 bytes |
+| اندازه فایل داخل ZIP | 928,755 bytes | 920,950 bytes |
+| SHA-256 فایل اصلی | `71cbb1ef2339e00f5e6daf2d14001147dc93d3067c8e1b84c92b4dfc9eed0a95` | `5cb1784fe2c78e63d249059e7772bae7799dd24739ff5ad2735ff45943bbf4ca` |
+
+نتایج:
+- [x] SHA-256 مستقل فایل APK با مقدار گزارش workflow یکسان است.
+- [x] SHA-256 مستقل فایل AAB با مقدار گزارش workflow یکسان است.
+- [x] AAB با `jarsigner -verify` در محیط بررسی مستقل `jar verified` گزارش داد.
+- [x] گواهی AAB با `keytool -printcert -jarfile` استخراج شد و fingerprint آن دقیقاً با fingerprint workflow برابر است.
+- [x] هشدار خودامضابودن گواهی و نبود زنجیره CA معتبر همچنان ثبت می‌شود؛ این گواهی self-signed است، نه گواهی صادرشده از CA عمومی.
+- [x] AndroidManifest باینری APK به‌صورت ایستا decode شد: package=`ir.sahmino.app`، versionName=`1.0.4`، versionCode=`5`، compile/target SDK=`35`، فقط مجوز `android.permission.INTERNET`، `allowBackup=false` و `usesCleartextTraffic=false`.
+- [x] در AAB منبع `base/res/drawable/ic_launcher.xml` موجود است و Manifest تولیدی نیز resourceهای icon و roundIcon را ارجاع می‌دهد.
+- [ ] این بررسی ایستا جایگزین نصب روی گوشی، بررسی بصری آیکون، تست به‌روزرسانی با نسخه قبلی یا end-to-end backup در WebView نیست.
+- [ ] `jarsigner` ابزار بررسی امضای APK v2 نیست؛ نتیجه APK v2 از اجرای رسمی `apksigner verify` در workflow ثبت شده است.
+
+**نتیجه:** فایل‌های دریافت‌شده با Artifactهای run اصلی از نظر hash و ساختار اصلی سازگارند. هیچ بسته‌ای rebuild یا re-sign نشد.
