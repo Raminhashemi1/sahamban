@@ -19,6 +19,9 @@ on:
           - both
           - apk
           - aab
+  push:
+    paths:
+      - 'release-evidence/RELEASE-BUILD-REQUEST.md'
 
 permissions:
   contents: read
@@ -29,16 +32,21 @@ concurrency:
 
 jobs:
   signed-release:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-build]')
     name: Build and verify owner-signed release
     runs-on: ubuntu-24.04
+    env:
+      VERSION_CODE: ${{ inputs.version_code || '4' }}
+      VERSION_NAME: ${{ inputs.version_name || '1.0.3' }}
+      OUTPUT_FORMAT: ${{ inputs.output_format || 'both' }}
     timeout-minutes: 40
     environment: production-release
     steps:
       - name: Validate release inputs and required owner secrets
         shell: bash
         env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ env.VERSION_CODE }}
+          VERSION_NAME: ${{ env.VERSION_NAME }}
           KEYSTORE_B64: ${{ secrets.SAHMINO_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.SAHMINO_RELEASE_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SAHMINO_RELEASE_KEY_ALIAS }}
@@ -105,7 +113,7 @@ jobs:
         env:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
-          OUTPUT_FORMAT: ${{ inputs.output_format }}
+          OUTPUT_FORMAT: ${{ env.OUTPUT_FORMAT }}
         run: |
           set -euo pipefail
           args=(-p android-pilot --no-daemon "-PsahminoVersionCode=$VERSION_CODE" "-PsahminoVersionName=$VERSION_NAME")
@@ -117,7 +125,7 @@ jobs:
           esac
 
       - name: Verify APK signature and print public certificate fingerprint
-        if: inputs.output_format == 'apk' || inputs.output_format == 'both'
+        if: env.OUTPUT_FORMAT == 'apk' || env.OUTPUT_FORMAT == 'both'
         shell: bash
         run: |
           set -euo pipefail
@@ -127,7 +135,7 @@ jobs:
           sha256sum "$APK"
 
       - name: Verify AAB signature and print certificate fingerprint
-        if: inputs.output_format == 'aab' || inputs.output_format == 'both'
+        if: env.OUTPUT_FORMAT == 'aab' || env.OUTPUT_FORMAT == 'both'
         shell: bash
         run: |
           set -euo pipefail
@@ -141,7 +149,7 @@ jobs:
         if: inputs.output_format == 'apk' || inputs.output_format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-apk-v${{ inputs.version_name }}-${{ inputs.version_code }}
+          name: sahmino-production-release-apk-v${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
           path: android-pilot/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
