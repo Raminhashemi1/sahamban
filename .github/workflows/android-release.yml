@@ -19,9 +19,6 @@ on:
           - both
           - apk
           - aab
-  push:
-    paths:
-      - 'release-evidence/RELEASE-BUILD-REQUEST.md'
 
 permissions:
   contents: read
@@ -32,19 +29,16 @@ concurrency:
 
 jobs:
   signed-release:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-build]')
     name: Build and verify owner-signed release
     runs-on: ubuntu-24.04
-    env:
-      VERSION_CODE: ${{ inputs.version_code || '4' }}
-      VERSION_NAME: ${{ inputs.version_name || '1.0.3' }}
-      OUTPUT_FORMAT: ${{ inputs.output_format || 'both' }}
     timeout-minutes: 40
     environment: production-release
     steps:
       - name: Validate release inputs and required owner secrets
         shell: bash
         env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
           KEYSTORE_B64: ${{ secrets.SAHMINO_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.SAHMINO_RELEASE_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SAHMINO_RELEASE_KEY_ALIAS }}
@@ -108,6 +102,10 @@ jobs:
 
       - name: Build signed release package(s)
         shell: bash
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          OUTPUT_FORMAT: ${{ inputs.output_format }}
         run: |
           set -euo pipefail
           args=(-p android-pilot --no-daemon "-PsahminoVersionCode=$VERSION_CODE" "-PsahminoVersionName=$VERSION_NAME")
@@ -119,7 +117,7 @@ jobs:
           esac
 
       - name: Verify APK signature and print public certificate fingerprint
-        if: env.OUTPUT_FORMAT == 'apk' || env.OUTPUT_FORMAT == 'both'
+        if: inputs.output_format == 'apk' || inputs.output_format == 'both'
         shell: bash
         run: |
           set -euo pipefail
@@ -129,7 +127,7 @@ jobs:
           sha256sum "$APK"
 
       - name: Verify AAB signature and print certificate fingerprint
-        if: env.OUTPUT_FORMAT == 'aab' || env.OUTPUT_FORMAT == 'both'
+        if: inputs.output_format == 'aab' || inputs.output_format == 'both'
         shell: bash
         run: |
           set -euo pipefail
@@ -140,19 +138,19 @@ jobs:
           sha256sum "$AAB"
 
       - name: Upload signed APK (not a store submission)
-        if: inputs.output_format == 'apk' || inputs.output_format == 'both' || github.event_name == 'push'
+        if: inputs.output_format == 'apk' || inputs.output_format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-apk-v${{ inputs.version_name || '1.0.3' }}-${{ inputs.version_code || '4' }}
+          name: sahmino-production-release-apk-v${{ inputs.version_name }}-${{ inputs.version_code }}
           path: android-pilot/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
 
       - name: Upload signed AAB (not a store submission)
-        if: inputs.output_format == 'aab' || inputs.output_format == 'both' || github.event_name == 'push'
+        if: inputs.output_format == 'aab' || inputs.output_format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-production-release-aab-v${{ inputs.version_name || '1.0.3' }}-${{ inputs.version_code || '4' }}
+          name: sahmino-production-release-aab-v${{ inputs.version_name }}-${{ inputs.version_code }}
           path: android-pilot/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
