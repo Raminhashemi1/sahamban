@@ -29,7 +29,7 @@ Depending on the available data source and the features enabled in the installed
 - Package ID: `ir.sahmino.app`
 - Candidate version: `1.0.4`, `versionCode=5`
 - Support / issue-report form: https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform?usp=header (existing tested form; it does not replace a store-required support email if requested by the publisher console.)
-- Public privacy-policy URL: not yet available; the current document remains an internal draft.
+- Public privacy-policy URL: https://raminhashemi1.github.io/sahamban/privacy.html (public Persian/English page created and linked from the app home; final legal review and publisher contact details remain open).
 
 ## Owner completion required before submission
 - Verify every listed capability against the exact release candidate.
