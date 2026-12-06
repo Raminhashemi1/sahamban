@@ -1,0 +1,91 @@
+# نقطه تحویل و ادامه کار سهمینو — ۶ دسامبر ۲۰۲۶
+
+این سند نقطه مرجع انتقال بین گفتگوهاست. برای ادامه کار، ابتدا این سند و سپس Issue #219 و اسناد مرجع پیوندشده را بخوانید. از مالک اطلاعات یا کارهایی را که قبلاً ثبت شده دوباره نخواهید.
+
+## مخزن و مرجع عملیاتی
+
+- Repository: https://github.com/Raminhashemi1/sahamban
+- Branch فعال: `main`
+- دفتر تصمیم‌ها و تاریخچه اجرا: https://github.com/Raminhashemi1/sahamban/issues/219
+- برنامه فعال: [RELEASE-PLAN-6-DAYS-2026-11-28.md](../RELEASE-PLAN-6-DAYS-2026-11-28.md)
+- وضعیت اجرایی قبلی: [RELEASE-STATUS-2026-12-04.md](../RELEASE-STATUS-2026-12-04.md)
+- ممیزی عمیق انتشار: [RELEASE-DEEP-AUDIT-2026-12-04.md](../RELEASE-DEEP-AUDIT-2026-12-04.md)
+- حافظه/تاریخچه پروژه: [PROJECT-MEMORY.md](../PROJECT-MEMORY.md)
+
+## آخرین اقدام ثبت‌شده: بازیابی APK نسخه 1.0.2
+
+فایل اصلی از GitHub Actions artifact بازیابی و در محیط کار استخراج شد؛ از مالک فایل مجدد درخواست نشود.
+
+- Artifact: `sahmino-production-release-apk-v1.0.2-3`
+- Artifact ID: `15616066063`
+- Artifact archive: `sahmino-1.0.2-release-apk.zip`
+- Workflow run: https://github.com/Raminhashemi1/sahamban/actions/runs/46901305663
+- Run conclusion: `success`; workflow عنوان `Sahmino signed production release`
+- Commit مبنای ساخت: `c40ebf4617bb88ad53ba30e41dd27cd791c0c5ce`
+- فایل استخراج‌شده: `app-release.apk`، اندازه دقیق 927,951 bytes
+- SHA-256 مستقل فایل APK: `e90bbf04e7b58bc15674f047f4b76b6fa17fce77e1f84dd290252fc9d5e67f26`
+- Artifact از Actions قابل بازیابی است؛ فایل باینری APK عمداً به Git repository commit نشده است. برای دریافت مجدد، از artifact ID بالا استفاده شود. Artifactهای Actions زمان انقضا دارند؛ قبل از انقضا در صورت نیاز archive را نگهداری کنید.
+
+### شواهد همسانی گواهی امضا با نسخه 1.0.4
+
+Logهای verify مربوط به run نسخه 1.0.2 و run نسخه 1.0.4 مقایسه شدند:
+
+- 1.0.2: run `46901305663`
+- 1.0.4 / versionCode 5: run `47393245621`
+- Certificate SHA-256 در هر دو: `51:B4:DD:D7:B0:52:1D:CE:94:32:22:10:AA:E4:14:96:47:99:F9:AA:3F:EA:E7:9B:4A:1B:11:01:AA:18:FE:45`
+- Certificate SHA-1 در هر دو: `BC:D4:B5:11:3C:CD:14:48:02:E2:17:41:D9:42:E5:EE:89:64:F4:E8`
+- Serial number در هر دو: `ef1670f2db2f6101`
+- Subject در هر دو: `CN=Ramin hajihashemi, OU=sahmino, O=development, L=Tehran, ST=ostaneh tehran, C=IR`
+
+نتیجه مجاز: شواهد log ساخت نشان می‌دهند گواهی امضای APKهای 1.0.2 و 1.0.4 یکسان است و از نظر certificate signing identity امکان به‌روزرسانی مستقیم پشتیبانی می‌شود. این به‌تنهایی نصب/به‌روزرسانی موفق روی دستگاه را ثابت نمی‌کند؛ نصب واقعی، حفظ داده و رفتار برنامه باید روی گوشی تأیید شود. تا آن زمان Device acceptance را PASS نکنید.
+
+نکته ممیزی: خروجی `jarsigner` در log هشدار self-signed/PKIX trust chain دارد؛ این با یکسان‌بودن fingerprint تناقض ندارد، اما نباید ادعای زنجیره CA معتبر مطرح شود. fingerprint معیار مقایسه هویت امضاست.
+
+## وضعیت انتشار که باید حفظ شود
+
+بر مبنای آخرین وضعیت مستند در RELEASE-STATUS و کامنت‌های Issue #219:
+
+- Signed production APK/AAB نسخه 1.0.4، versionCode 5، applicationId `ir.sahmino.app`: PASS.
+- APK و AAB نسخه 1.0.4 در run `47393245621` ساخته و verify شده‌اند؛ SHA-256ها در RELEASE-STATUS ثبت‌اند.
+- انتشار عمومی privacy page و بررسی HTTPS آن: PASS؛ URL: https://raminhashemi1.github.io/sahamban/privacy.html
+- Public deployment smoke `47399838840` و PWA asset inventory `47399764360`: SUCCESS.
+- Screenshotهای واقعی از همان APK امضاشده: هنوز NOT_CAPTURED؛ تلاش‌های workflow capture ناموفق بودند و workflow آزمایشی حذف شده است.
+- پذیرش فیزیکی APK، نصب/به‌روزرسانی 1.0.2 به 1.0.4، حفظ داده و آزمون end-to-end در دستگاه: OPEN.
+- هویت/ایمیل معتبر ناشر و بررسی پنل مایکت و کافه‌بازار: OPEN.
+- ارسال فروشگاهی: NOT_SUBMITTED. ادعای ارسال یا انتشار نکنید.
+- پرداخت/checkout در انتشار اولیه خاموش بماند.
+
+## کارهای بعدی با اولویت
+
+1. در صورت دسترسی به گوشی مالک، APK بازیابی‌شده 1.0.2 را با 1.0.4 امضاشده مقایسه و به‌روزرسانی روی همان نصب را با حفظ داده بررسی کنید؛ پیش از هر آزمایش از داده واقعی محافظت شود و هیچ Restore آزمایشی روی داده واقعی انجام نشود.
+2. پذیرش واقعی backup/export/preview/لغو SAF در WebView همان APK انجام شود؛ از داده ساختگی استفاده شود. آزمون موفق قبلی را بی‌دلیل تکرار نکنید.
+3. سه screenshot واقعی و قابل انتساب به APK امضاشده تولید و ثبت شوند؛ تصاویر PWA/Chrome را به‌عنوان screenshot APK جا نزنید.
+4. فقط پس از تکمیل موارد دستگاه و اطلاعات حقوقی/تماس مالک، پنل مایکت و بازار بررسی و وضعیت ارسال هرکدام جداگانه ثبت شود.
+
+## قواعد ضدتکرار و ایمنی
+
+- از مالک دوباره APK 1.0.2 درخواست نکنید؛ artifact و hash بالا مشخص است.
+- keystore یا signing secrets را درخواست، بازسازی، چاپ یا commit نکنید.
+- APK/AAB نسخه 1.0.4 را بدون نقص مستند دوباره build نکنید.
+- هیچ backup، داده واقعی کاربر، کلید، رمز یا keystore در Git/چت commit نشود.
+- CI سبز، artifact یا fingerprint به‌تنهایی جایگزین پذیرش فیزیکی دستگاه نیست.
+- برنامه شش‌روزه و Issue #219 مرجع فعال‌اند؛ وضعیت قدیمی را بدون شواهد جدید تغییر ندهید.
+
+## متن ثابت برای انتقال گفتگو
+
+متن داخل کادر زیر را بدون تغییر در ابتدای گفتگوی جدید قرار دهید:
+
+> ادامه پروژه سهمینو (Sahmino) از گفتگوی قبلی است. مخزن اصلی: https://github.com/Raminhashemi1/sahamban — شاخه main.
+>
+> قبل از هر اقدامی، این سند را کامل بخوان: [CHAT-HANDOFF-2026-12-06-FA.md](https://github.com/Raminhashemi1/sahamban/blob/main/CHAT-HANDOFF-2026-12-06-FA.md). سپس Issue #219 (دفتر تصمیم‌ها و تاریخچه) و اسناد RELEASE-PLAN-6-DAYS-2026-11-28.md، RELEASE-STATUS-2026-12-04.md، RELEASE-DEEP-AUDIT-2026-12-04.md و PROJECT-MEMORY.md را از خود مخزن بررسی کن.
+>
+> آخرین کار انجام‌شده بازیابی APK نسخه 1.0.2 از Artifact ID 15616066063 در workflow run 46901305663 است. فایل APK با اندازه 927,951 bytes و SHA-256 برابر e90bbf04e7b58bc15674f047f4b76b6fa17fce77e1f84dd290252fc9d5e67f26 بازیابی شده است. fingerprint گواهی نسخه 1.0.2 با نسخه 1.0.4/code5 یکسان است: 51:B4:DD:D7:B0:52:1D:CE:94:32:22:10:AA:E4:14:96:47:99:F9:AA:3F:EA:E7:9B:4A:1B:11:01:AA:18:FE:45. این فقط همسانی هویت گواهی را ثابت می‌کند؛ پذیرش نصب و به‌روزرسانی واقعی روی گوشی هنوز باز است.
+>
+> وضعیت فعلی را از GitHub و آخرین کامنت Issue #219 دوباره بررسی کن؛ به حافظه یا حدس اکتفا نکن. کارهای موفق قبلی را تکرار نکن و از مالک فایل 1.0.2، کلید امضا یا اطلاعاتی را که در مخزن ثبت شده دوباره نخواه. هیچ داده واقعی restore نشود و هیچ secret در مخزن/چت قرار نگیرد.
+>
+> گیت‌های باز: پذیرش فیزیکی/به‌روزرسانی 1.0.2 به 1.0.4 با حفظ داده، آزمون end-to-end مسیر backup/SAF در APK، سه screenshot واقعی از APK امضاشده، تکمیل هویت و اطلاعات تماس ناشر، بررسی پنل و ارسال مایکت و کافه‌بازار. ارسال فروشگاهی هنوز NOT_SUBMITTED است و پرداخت/checkout در انتشار اولیه خاموش می‌ماند.
+>
+> از وضعیت واقعی main شروع کن، شواهد جدید را ثبت کن، هر تغییر را commit کن و Issue #219 و این سند handoff را به‌روز نگه دار. تا وقتی مدرک فیزیکی یا رسید فروشگاه وجود ندارد، PASS یا SUBMITTED اعلام نکن.
+
+---
+*آخرین به‌روزرسانی: ۶ دسامبر ۲۰۲۶. این سند وضعیت مستند تا همین نقطه را ثبت می‌کند؛ هر پیشرفت بعدی باید با commit، run، artifact یا مدرک دستگاه/پنل افزوده شود.*
