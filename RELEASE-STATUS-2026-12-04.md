@@ -94,3 +94,15 @@
 - [ ] ایمیل تماس معتبر و هویت ثبتی ناشر و بررسی پنل‌های دو فروشگاه باز هستند.
 
 **وضعیت اصلاح‌شده:** Privacy public deployment = PASS؛ Signed APK/AAB = PASS؛ store screenshots = NOT YET CAPTURED; physical owner acceptance = BLOCKED; Myket/Bazaar = NOT_SUBMITTED.
+
+
+## بازیابی APK نسخه 1.0.2 و نقطه تحویل — ۶ دسامبر ۲۰۲۶
+
+- APK نسخه 1.0.2 از Actions artifact اصلی `sahmino-production-release-apk-v1.0.2-3`، شناسه `15616066063`، در run [46901305663](https://github.com/Raminhashemi1/sahamban/actions/runs/46901305663) بازیابی شد.
+- Commit مبنای build: `c40ebf4617bb88ad53ba30e41dd27cd791c0c5ce`.
+- اندازه فایل استخراج‌شده: 927,951 bytes؛ SHA-256 مستقل: `e90bbf04e7b58bc15674f047f4b76b6fa17fce77e1f84dd290252fc9d5e67f26`.
+- گواهی ثبت‌شده در log ساخت 1.0.2 با گواهی 1.0.4/code5 در run `47393245621` یکسان است: SHA-256 `51:B4:DD:D7:B0:52:1D:CE:94:32:22:10:AA:E4:14:96:47:99:F9:AA:3F:EA:E7:9B:4A:1B:11:01:AA:18:FE:45`؛ SHA-1 `BC:D4:B5:11:3C:CD:14:48:02:E2:17:41:D9:42:E5:EE:89:64:F4:E8`؛ serial `ef1670f2db2f6101`.
+- نتیجه فقط همسانی signing certificate است؛ نصب/به‌روزرسانی واقعی و حفظ داده روی دستگاه همچنان OPEN است.
+- باینری APK به Git commit نشده؛ از Actions artifact قابل بازیابی است و SHA-256 مستقل آن بالا ثبت شده است.
+
+**سند انتقال گفتگو و نقطه ادامه:** [CHAT-HANDOFF-2026-12-06-FA.md](CHAT-HANDOFF-2026-12-06-FA.md). این سند وضعیت مستند، گیت‌های باز، قواعد ضدتکرار و متن ثابت انتقال به گفتگوی جدید را نگه می‌دارد.
