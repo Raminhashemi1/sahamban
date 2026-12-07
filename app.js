@@ -635,7 +635,7 @@ $('watchAdd').addEventListener('click',()=>{if(watchBusy)return;const name=$('wa
 // Import the user's existing risk portfolio into the independent multi-symbol alert list.
 // Never invent stop/target values: use only the six-column portfolio rows already validated by parsePortfolio.
 function normalizeWatchSymbol(value){
- return String(value??'').replace(/[\\u200c\\u200e\\u200f\\uFEFF\\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+ return String(value??'').replace(/[\u200c\u200e\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
 }
 function readSavedWatchMappings(){
  try{
@@ -676,21 +676,20 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
    const code=await resolveWatchInstrumentCode(position,mappings);
    resolved.push({name:position.symbol,code,stop:position.stop,target:position.target});
   }
-  const next=[...watchlist];
+  const next=[...watchlist];let added=0;
   for(const item of resolved){
    const sameCode=next.find(existing=>String(existing.code)===item.code);
    const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
    if(sameName&&String(sameName.code)!==item.code)throw Error('نماد '+item.name+' از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ ابتدا آن مورد را بررسی کنید.');
    if(sameCode)continue; // Preserve any manually configured limits already in the alert list.
-   next.push(item);
+   next.push(item);added++;
   }
   if(next.length>20)throw Error('با حفظ نمادهای قبلی، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد.');
   const serialized=JSON.stringify(next);
   localStorage.setItem(WATCH_KEY,serialized);
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();
-  const imported=resolved.filter(item=>next.some(saved=>String(saved.code)===item.code)).length;
-  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+imported+' نماد در فهرست هشدار وجود دارد/افزوده شد. حدود پایین و بالا از سبد تحلیل ریسک برداشته شدند؛ هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
+  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد و '+next.length+' نماد در فهرست نهایی قرار دارد. حدود پایین و بالا از سبد تحلیل ریسک برداشته شدند؛ هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
   $('watchStatus').textContent='فهرست هشدار با سبد تحلیل ریسک همگام شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند.';
  }catch(error){
   $('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));
