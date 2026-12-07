@@ -136,3 +136,22 @@ Logهای verify مربوط به run نسخه 1.0.2 و run نسخه 1.0.4 مقا
 - [run 47869800487](https://github.com/Raminhashemi1/sahamban/actions/runs/47869800487)، commit `bb5caa83f7281494c3b5d75a30e64956a8d2d325`: SUCCESS؛ تمام مراحل بالا و ساخت/بررسی امضای APK جداگانه صفحه اصلی پشتیبانی نیز موفق.
 
 Artifactهای run دوم: `16082236915` با نام `sahmino-android-pilot-debug-UNSIGNED-FOR-STORE` و `16080339726` با نام `sahmino-support-homepage-debug-NOT-FOR-STORE`. هر دو debug/test-only هستند و برای فروشگاه یا جایگزینی Release 1.0.4 نیستند. APK Release 1.0.4 و داده‌های کاربر دست‌نخورده‌اند.
+
+
+## نقطه بعدی برای Release تولیدی — پس از CI سبز، ۷ دسامبر ۲۰۲۶
+
+کد SAF readback و تست مستقل آن اکنون در CI debug سبز هستند، اما هنوز در APK تولیدی امضاشده 1.0.4 وارد نشده‌اند. workflow تولیدی `.github/workflows/android-release.yml` فقط با `workflow_dispatch` اجرا می‌شود و ورودی‌های صریح می‌خواهد: `version_code`، `version_name` و `output_format`. این workflow به environment محافظت‌شده `production-release` متکی است و secrets را فقط در runner موقت مصرف می‌کند؛ هیچ secret نباید در repo/chat افشا شود.
+
+پیشنهاد فنی برای نسخه اصلاح‌شده بعدی، با توجه به آخرین بسته رسمی 1.0.4/code5:
+- `versionName = 1.0.5`
+- `versionCode = 6`
+- `output_format = both` (APK + AAB)
+
+این مقادیر هنوز به‌عنوان پیشنهاد ثبت می‌شوند، نه Release ساخته‌شده یا ورودی dispatchشده. GitHub connector فعلی امکان اجرای `workflow_dispatch` را در دسترس نمی‌گذارد؛ بنابراین Release امضاشده جدید از این نشست قابل اجرا نیست. پس از تأیید مالک برای versionName/versionCode و اجرای workflow از رابط GitHub، باید:
+1. APK/AAB هر دو verify شوند؛
+2. applicationId برابر `ir.sahmino.app` و versionCode برابر 6 تأیید شود؛
+3. certificate SHA-256 با 1.0.4 برابر `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45` مقایسه شود؛
+4. APK جدید روی گوشی نصب و حفظ داده/ماژول‌ها/پشتیبانی بررسی شود؛
+5. فقط سپس نسخه برای تصاویر و پنل فروشگاه آماده تلقی شود.
+
+تا قبل از آن، Release 1.0.4/code5 نسخه سالم فعلی است و دست‌نخورده می‌ماند؛ debug artifacts run `47869792179` و `47869800487` جایگزین Release نیستند.
