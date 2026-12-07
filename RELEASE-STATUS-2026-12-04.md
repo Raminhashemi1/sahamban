@@ -203,3 +203,24 @@ Artifactهای run دوم:
 5. فقط سپس نسخه برای تصاویر و پنل فروشگاه آماده تلقی شود.
 
 تا قبل از آن، Release 1.0.4/code5 نسخه سالم فعلی است و دست‌نخورده می‌ماند؛ debug artifacts run `47869792179` و `47869800487` جایگزین Release نیستند.
+
+
+## تأیید مالک برای نسخه اصلاحی 1.0.5 — ۷ دسامبر ۲۰۲۶
+
+مالک صریحاً با نسخه پیشنهادی بعدی موافقت کرد:
+- `versionName = 1.0.5`
+- `versionCode = 6`
+- `output_format = both` (APK + AAB)
+- شناسه بسته باید `ir.sahmino.app` باقی بماند.
+- گواهی امضا باید با نسخه سالم 1.0.4 یکسان باشد؛ fingerprint مرجع SHA-256: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`.
+
+این تأیید، اجازه استفاده از workflow موجود برای ساخت نسخه مذکور است؛ اما به‌معنای اجرای workflow، ساخت artifact یا تأیید امضای نسخه 1.0.5 نیست. ابزار GitHub متصل در این نشست endpoint/action لازم برای `workflow_dispatch` ندارد. بنابراین هیچ ادعای build یا upload انجام نشده است. اجرای دستی باید در GitHub Actions، workflow با نام `Sahmino signed production release` و شاخه `main` انجام شود؛ ورودی‌ها دقیقاً `6`, `1.0.5`, `both` هستند. Environment موجود `production-release` و secrets فعلی استفاده شوند؛ هیچ کلید یا رمزی در مخزن/چت قرار نگیرد.
+
+پس از اجرا، فقط با شواهد run/artifact:
+1. APK و AAB هر دو verify شوند.
+2. package `ir.sahmino.app` و versionCode 6 کنترل شوند.
+3. certificate SHA-256 با fingerprint نسخه 1.0.4 مقایسه شود.
+4. hashهای APK/AAB ثبت شوند.
+5. نصب به‌روزرسانی روی گوشی مالک و حفظ داده/ماژول‌ها/پشتیبانی با نتیجه واقعی ثبت شود.
+
+تا قبل از این شواهد، Release 1.0.4/code5 نسخه سالم فعلی است و دست‌نخورده باقی می‌ماند؛ وضعیت 1.0.5 برابر APPROVED / NOT_DISPATCHED است.
