@@ -148,3 +148,13 @@ CI Android debug روی commitهای کد، تست و HEAD اجرا شده اس�
 در زمان ثبت این یادداشت هر سه هنوز `in_progress` بودند؛ تا بررسی conclusion هیچ PASS تازه‌ای ادعا نمی‌شود.
 
 این تغییر APK امضاشده 1.0.4 را تغییر نمی‌دهد و artifact قبلی را جایگزین نمی‌کند. برای ورود اصلاح به نسخه فروشگاهی بعدی باید نسخه جدید build و با همان کلید تولید امضا شود. پذیرش واقعی جریان PWA→WebView در APK 1.0.4، تصاویر واقعی و مدارک/پنل ناشر همچنان گیت‌های جدا هستند. آزمون Synthetic SAF قبلی تکرار نمی‌شود و Restore روی داده واقعی انجام نمی‌شود.
+
+
+### نتیجه نهایی CI سخت‌سازی SAF — ۷ دسامبر ۲۰۲۶
+
+سه اجرای workflow `Sahmino Android pilot debug APK` اکنون همگی با conclusion برابر `success` تکمیل شده‌اند:
+- run `47868588301`، commit کد `aff1ce9fdbcb14cca3c5182269a6b4e1e62e837f` — Android identity/security tests، local-backup bridge tests، Java origin-policy checks، debug build، APK signature verification و artifact upload همگی SUCCESS.
+- run `47868595943`، commit تست `6335a51342b2ba1f4606404c079b6b7d6a10b9b7` — regression tests شامل الزام SAF readback و exact byte comparison، build و signature verification همگی SUCCESS.
+- run `47868603751`، commit مستندات/HEAD `09338d8f2eb035d88b41adb6e641d833f26e38b8` — کل workflow از ابتدا تا انتها SUCCESS.
+
+Artifactهای تولیدشده فقط debug/test هستند؛ هیچ‌کدام Release امضاشده فروشگاهی نیستند و APK 1.0.4 موجود را جایگزین نمی‌کنند. این CI موفقیت compile/regression/build را ثابت می‌کند، نه پذیرش PWA واقعی داخل WebView روی دستگاه یا صحت عملیاتی نسخه فروشگاهی. اصلاح SAF باید در نسخه بعدی با افزایش نسخه و امضای همان کلید تولید اعمال شود.
