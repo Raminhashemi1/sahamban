@@ -625,7 +625,7 @@ async function verifyWatchQuote(code,info,price){
 }
 // نسخه شش: بررسی دستی چند نماد؛ هیچ پایش خودکار یا زمان‌بندی در پس‌زمینه ندارد.
 const WATCH_KEY='sahamban-watchlist-v6';
-let watchlist=[];let watchBusy=false;
+let watchlist=[];let watchBusy=false;let watchSyncBusy=false;
 try { const value=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(Array.isArray(value))watchlist=value.filter(x=>x&&typeof x==='object'&&/^[0-9]{8,25}$/.test(String(x.code))&&typeof x.name==='string'&&x.name.trim().length>0&&x.name.length<=35&&Number.isFinite(x.stop)&&Number.isFinite(x.target)&&x.stop>0&&x.target>x.stop).slice(0,20); }catch(e){}
 function watchSave(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchlist));}catch(e){$('watchStatus').textContent='ذخیره فهرست در مرورگر ممکن نشد.';}}
 function watchRender(){const node=$('watchTable');node.replaceChildren();if(!watchlist.length){node.textContent='هنوز نمادی ثبت نشده است.';return;}
@@ -689,7 +689,6 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   localStorage.setItem(WATCH_KEY,serialized);
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();
-  const added=resolved.filter(item=>!watchlist.slice(0,0).some(()=>false)).length; // count is reported from the final list below.
   const imported=resolved.filter(item=>next.some(saved=>String(saved.code)===item.code)).length;
   $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+imported+' نماد در فهرست هشدار وجود دارد/افزوده شد. حدود پایین و بالا از سبد تحلیل ریسک برداشته شدند؛ هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
   $('watchStatus').textContent='فهرست هشدار با سبد تحلیل ریسک همگام شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند.';
