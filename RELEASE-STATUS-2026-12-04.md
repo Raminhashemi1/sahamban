@@ -171,3 +171,16 @@ Artifactهای تولیدشده فقط debug/test هستند؛ هیچ‌کدام
 - CI workflow update: `bb5caa83f7281494c3b5d75a30e64956a8d2d325`
 
 وضعیت آخرین مشاهده: run `47869792179` (integration test commit) و run `47869800487` (workflow update) هر دو در GitHub Actions با وضعیت `queued` بودند؛ هنوز هیچ نتیجه PASS/FAIL برای این تغییرات ثبت نشده است. منتظر نتیجه CI بمانید و تا آن زمان این آزمون‌ها را «اضافه شده، در انتظار اجرا» بنامید. APK Release 1.0.4 و داده‌های کاربر دست‌نخورده‌اند.
+
+
+## تکمیل CI آزمون مستقل Java و ساخت APKهای debug — ۷ دسامبر ۲۰۲۶
+
+دو اجرای جدید پس از افزودن `BackupFileVerifier` و unit test مستقل Java تکمیل شدند:
+- [run 47869792179](https://github.com/Raminhashemi1/sahamban/actions/runs/47869792179)، commit `a0655300e1d08f4887e7e448f2affee32e203a49`: SUCCESS؛ Node regression، local backup bridge tests، Java navigation/origin policy، Java exact-readback test، build TEST-ONLY debug APK، signature verification و artifact upload.
+- [run 47869800487](https://github.com/Raminhashemi1/sahamban/actions/runs/47869800487)، commit `bb5caa83f7281494c3b5d75a30e64956a8d2d325`: SUCCESS؛ همه آزمون‌ها و ساخت/بررسی امضای دو APK debug مستقل (SAF acceptance و homepage support).
+
+Artifactهای run دوم:
+- `16082236915`: `sahmino-android-pilot-debug-UNSIGNED-FOR-STORE` (debug/test only)
+- `16080339726`: `sahmino-support-homepage-debug-NOT-FOR-STORE` (debug/test only)
+
+این artifactها بسته Release امضاشده نیستند و برای فروشگاه مناسب نیستند. APK رسمی 1.0.4/code5 دست‌نخورده است. اصلاح readback هنوز فقط در سورس/CI debug تأیید شده؛ برای ورود به بسته تولیدی باید Release جدید با versionCode بالاتر و همان keystore تولید build و fingerprint آن با 1.0.4 مقایسه شود. ارسال فروشگاهی همچنان NOT_SUBMITTED است.
