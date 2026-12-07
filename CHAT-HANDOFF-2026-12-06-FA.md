@@ -109,3 +109,13 @@ Logهای verify مربوط به run نسخه 1.0.2 و run نسخه 1.0.4 مقا
 
 ---
 *آخرین به‌روزرسانی: ۶ دسامبر ۲۰۲۶. این سند وضعیت مستند تا همین نقطه را ثبت می‌کند؛ هر پیشرفت بعدی باید با commit، run، artifact یا مدرک دستگاه/پنل افزوده شود.*
+
+
+## نتیجه CI سخت‌سازی SAF — ۷ دسامبر ۲۰۲۶
+
+هر سه اجرای Android debug پس از اصلاح readback با موفقیت کامل شدند:
+- run `47868588301`، commit کد `aff1ce9fdbcb14cca3c5182269a6b4e1e62e837f` — تست‌های امنیت/هویت، backup bridge، Java origin policy، ساخت و بررسی امضا SUCCESS.
+- run `47868595943`، commit آزمون `6335a51342b2ba1f4606404c079b6b7d6a10b9b7` — regression testهای exact readback و کل workflow SUCCESS.
+- run `47868603751`، HEAD `09338d8f2eb035d88b41adb6e641d833f26e38b8` — کل workflow SUCCESS.
+
+این‌ها APKهای debug/test هستند، نه بسته Release فروشگاهی؛ APK امضاشده 1.0.4 دست‌نخورده است. اصلاح readback برای نسخه بعدی نیازمند build نسخه جدید و امضای همان کلید تولید است. CI، پذیرش end-to-end PWA داخل WebView روی دستگاه را ثابت نمی‌کند. آزمون Synthetic SAF قبلی تکرار نشود و هیچ Restore روی داده واقعی انجام نشود.
