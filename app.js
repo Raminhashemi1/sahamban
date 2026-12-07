@@ -676,12 +676,12 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
    const code=await resolveWatchInstrumentCode(position,mappings);
    resolved.push({name:position.symbol,code,stop:position.stop,target:position.target});
   }
-  const next=[...watchlist];let added=0;
+  const next=[...watchlist];let added=0,preserved=0;
   for(const item of resolved){
    const sameCode=next.find(existing=>String(existing.code)===item.code);
    const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
    if(sameName&&String(sameName.code)!==item.code)throw Error('نماد '+item.name+' از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ ابتدا آن مورد را بررسی کنید.');
-   if(sameCode)continue; // Preserve any manually configured limits already in the alert list.
+   if(sameCode){preserved++;continue;} // Preserve any manually configured limits already in the alert list.
    next.push(item);added++;
   }
   if(next.length>20)throw Error('با حفظ نمادهای قبلی، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد.');
@@ -689,7 +689,7 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   localStorage.setItem(WATCH_KEY,serialized);
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();
-  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد و '+next.length+' نماد در فهرست نهایی قرار دارد. حدود پایین و بالا از سبد تحلیل ریسک برداشته شدند؛ هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
+  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد؛ حدود '+preserved+' نماد قبلی بدون تغییر حفظ شد؛ مجموع فهرست '+next.length+' نماد است. حدود نمادهای جدید از سبد تحلیل ریسک برداشته شدند و هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
   $('watchStatus').textContent='فهرست هشدار با سبد تحلیل ریسک همگام شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند.';
  }catch(error){
   $('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));
