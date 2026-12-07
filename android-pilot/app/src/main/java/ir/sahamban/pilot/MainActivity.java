@@ -23,6 +23,8 @@ import androidx.webkit.WebViewFeature;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -243,7 +245,31 @@ public final class MainActivity extends Activity {
                 reportBackupResult("failed");
                 return;
             }
-            // Report success only after the stream has closed without error.
+            // A successful write is not enough: read the selected document back
+            // and require an exact byte-for-byte match before reporting success.
+            byte[] verifiedBytes;
+            try (InputStream input = getContentResolver().openInputStream(destination);
+                 ByteArrayOutputStream readback = new ByteArrayOutputStream()) {
+                if (input == null) throw new java.io.IOException("INPUT_STREAM_UNAVAILABLE");
+                byte[] buffer = new byte[8192];
+                int total = 0;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > MAX_BACKUP_BYTES) {
+                        throw new java.io.IOException("BACKUP_READBACK_TOO_LARGE");
+                    }
+                    readback.write(buffer, 0, count);
+                }
+                verifiedBytes = readback.toByteArray();
+            } catch (Exception error) {
+                reportBackupResult("failed");
+                return;
+            }
+            if (!Arrays.equals(pendingBackupBytes, verifiedBytes)) {
+                reportBackupResult("failed");
+                return;
+            }
             reportBackupResult("saved");
             return;
         }
