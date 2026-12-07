@@ -184,3 +184,22 @@ Artifactهای run دوم:
 - `16080339726`: `sahmino-support-homepage-debug-NOT-FOR-STORE` (debug/test only)
 
 این artifactها بسته Release امضاشده نیستند و برای فروشگاه مناسب نیستند. APK رسمی 1.0.4/code5 دست‌نخورده است. اصلاح readback هنوز فقط در سورس/CI debug تأیید شده؛ برای ورود به بسته تولیدی باید Release جدید با versionCode بالاتر و همان keystore تولید build و fingerprint آن با 1.0.4 مقایسه شود. ارسال فروشگاهی همچنان NOT_SUBMITTED است.
+
+
+## نقطه بعدی برای Release تولیدی — پس از CI سبز، ۷ دسامبر ۲۰۲۶
+
+کد SAF readback و تست مستقل آن اکنون در CI debug سبز هستند، اما هنوز در APK تولیدی امضاشده 1.0.4 وارد نشده‌اند. workflow تولیدی `.github/workflows/android-release.yml` فقط با `workflow_dispatch` اجرا می‌شود و ورودی‌های صریح می‌خواهد: `version_code`، `version_name` و `output_format`. این workflow به environment محافظت‌شده `production-release` متکی است و secrets را فقط در runner موقت مصرف می‌کند؛ هیچ secret نباید در repo/chat افشا شود.
+
+پیشنهاد فنی برای نسخه اصلاح‌شده بعدی، با توجه به آخرین بسته رسمی 1.0.4/code5:
+- `versionName = 1.0.5`
+- `versionCode = 6`
+- `output_format = both` (APK + AAB)
+
+این مقادیر هنوز به‌عنوان پیشنهاد ثبت می‌شوند، نه Release ساخته‌شده یا ورودی dispatchشده. GitHub connector فعلی امکان اجرای `workflow_dispatch` را در دسترس نمی‌گذارد؛ بنابراین Release امضاشده جدید از این نشست قابل اجرا نیست. پس از تأیید مالک برای versionName/versionCode و اجرای workflow از رابط GitHub، باید:
+1. APK/AAB هر دو verify شوند؛
+2. applicationId برابر `ir.sahmino.app` و versionCode برابر 6 تأیید شود؛
+3. certificate SHA-256 با 1.0.4 برابر `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45` مقایسه شود؛
+4. APK جدید روی گوشی نصب و حفظ داده/ماژول‌ها/پشتیبانی بررسی شود؛
+5. فقط سپس نسخه برای تصاویر و پنل فروشگاه آماده تلقی شود.
+
+تا قبل از آن، Release 1.0.4/code5 نسخه سالم فعلی است و دست‌نخورده می‌ماند؛ debug artifacts run `47869792179` و `47869800487` جایگزین Release نیستند.
