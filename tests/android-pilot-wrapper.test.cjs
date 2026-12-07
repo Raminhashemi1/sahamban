@@ -49,7 +49,9 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
   'new HashSet<>(Arrays.asList("https://raminhashemi1.github.io"))',
   '!isMainFrame','isTrustedMainFrame(view, sourceOrigin)',
   'path.startsWith("/sahamban/")','Intent.ACTION_CREATE_DOCUMENT',
-  'getContentResolver().openOutputStream','MAX_BACKUP_BYTES',
+  'getContentResolver().openOutputStream','getContentResolver().openInputStream',
+  'ByteArrayOutputStream','Arrays.equals(pendingBackupBytes, verifiedBytes)',
+  'BACKUP_READBACK_TOO_LARGE','MAX_BACKUP_BYTES',
   'BACKUP_FILENAME_REGEX','validateBackupSnapshot(content)'
  ])assert.ok(java.includes(guard),guard);
  assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
