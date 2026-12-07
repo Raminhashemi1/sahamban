@@ -632,6 +632,73 @@ function watchRender(){const node=$('watchTable');node.replaceChildren();if(!wat
  for(const [i,x] of watchlist.entries()){const row=document.createElement('div');row.style='padding:8px 0;border-bottom:1px solid #33516b';const label=document.createElement('span');label.textContent=`${x.name} | ${x.code} | پایین: ${fmt(x.stop)} ریال | بالا: ${fmt(x.target)} ریال `;row.appendChild(label);const btn=document.createElement('button');btn.className='secondary';btn.textContent='حذف';btn.setAttribute('aria-label','حذف '+x.name);btn.addEventListener('click',()=>{if(watchBusy)return;watchlist.splice(i,1);watchSave();watchRender();});row.appendChild(btn);const res=document.createElement('div');res.id='watch-result-'+i;res.className='muted';res.textContent='هنوز بررسی نشده است.';row.appendChild(res);node.appendChild(row);}}
 $('watchFromSelected').addEventListener('click',()=>{$('watchName').value=$('marketSymbol').value.trim();$('watchCode').value=$('marketCode').value.trim();$('watchStop').value=$('liveStop').value;$('watchTarget').value=$('liveTarget').value;});
 $('watchAdd').addEventListener('click',()=>{if(watchBusy)return;const name=$('watchName').value.trim().slice(0,35),code=$('watchCode').value.trim(),stop=Number($('watchStop').value),target=Number($('watchTarget').value);if(!name||!/^[0-9]{8,25}$/.test(code)||!Number.isFinite(stop)||!Number.isFinite(target)||stop<=0||target<=stop){$('watchStatus').textContent='نام، شناسه ۸ تا ۲۵ رقمی و دو حد معتبر به ریال وارد کنید.';return;}if(watchlist.some(x=>x.code===code)){$('watchStatus').textContent='این شناسه قبلاً ثبت شده است؛ برای تغییر، مورد قبلی را حذف کنید.';return;}if(watchlist.length>=20){$('watchStatus').textContent='حداکثر ۲۰ نماد در این نسخه پشتیبانی می‌شود.';return;}watchlist.push({name,code,stop,target});watchSave();watchRender();$('watchStatus').textContent='نماد ثبت شد. برای بررسی قیمت باید دکمه «بررسی همه» را بزنید.';});
+// Import the user's existing risk portfolio into the independent multi-symbol alert list.
+// Never invent stop/target values: use only the six-column portfolio rows already validated by parsePortfolio.
+function normalizeWatchSymbol(value){
+ return String(value??'').replace(/[\\u200c\\u200e\\u200f\\uFEFF\\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+}
+function readSavedWatchMappings(){
+ try{
+  const value=JSON.parse(localStorage.getItem('sahamban-instrument-mappings-v1')||'{}');
+  return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+ }catch(e){return {};}
+}
+async function resolveWatchInstrumentCode(position,mappings){
+ const symbol=String(position.symbol??'').trim(),key=normalizeWatchSymbol(symbol);
+ const response=await tseFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
+ const rows=response?.instrumentSearch;
+ if(!Array.isArray(rows))throw Error('پاسخ جست‌وجوی شناسه برای '+symbol+' معتبر نیست.');
+ const exact=[...new Map(rows.filter(item=>normalizeWatchSymbol(item.lVal18AFC??'')===key&&/^[0-9]{8,25}$/.test(String(item.insCode??''))).map(item=>[String(item.insCode),item])).values()];
+ if(!exact.length)throw Error('شناسه دقیق '+symbol+' در بورس پیدا نشد.');
+ const saved=String(mappings[symbol]??Object.entries(mappings).find(([name])=>normalizeWatchSymbol(name)===key)?.[1]??'');
+ if(saved){
+  if(exact.some(item=>String(item.insCode)===saved))return saved;
+  throw Error('شناسه ذخیره‌شده '+symbol+' با نتایج جست‌وجوی فعلی تطبیق ندارد؛ برای جلوگیری از هشدار اشتباه، وارد نشد.');
+ }
+ if(exact.length!==1)throw Error('برای '+symbol+' چند شناسه هم‌نام وجود دارد؛ انتخاب دقیق لازم است و انتخاب خودکار انجام نشد.');
+ return String(exact[0].insCode);
+}
+$('watchSyncPortfolio').addEventListener('click',async()=>{
+ if(watchBusy||watchSyncBusy)return;
+ watchSyncBusy=true;
+ const button=$('watchSyncPortfolio');button.disabled=true;
+ try{
+  let raw=$('portfolioData').value.trim();
+  if(!raw)raw=portfolioSavedState().data;
+  const positions=parsePortfolio(raw);
+  if(!positions.length)throw Error('سبد تحلیل ریسک خالی است.');
+  if(positions.length>20)throw Error('هشدار چندنماد حداکثر ۲۰ نماد را پشتیبانی می‌کند.');
+  const mappings=readSavedWatchMappings(),resolved=[];
+  $('watchSyncStatus').textContent='در حال تطبیق حدود ریسک و شناسه بورسی '+positions.length+' نماد؛ هنوز فهرست هشدار تغییر نکرده است.';
+  for(let i=0;i<positions.length;i++){
+   const position=positions[i];
+   $('watchSyncStatus').textContent='در حال تطبیق نماد '+(i+1)+' از '+positions.length+': '+position.symbol;
+   const code=await resolveWatchInstrumentCode(position,mappings);
+   resolved.push({name:position.symbol,code,stop:position.stop,target:position.target});
+  }
+  const next=[...watchlist];
+  for(const item of resolved){
+   const sameCode=next.find(existing=>String(existing.code)===item.code);
+   const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
+   if(sameName&&String(sameName.code)!==item.code)throw Error('نماد '+item.name+' از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ ابتدا آن مورد را بررسی کنید.');
+   if(sameCode)continue; // Preserve any manually configured limits already in the alert list.
+   next.push(item);
+  }
+  if(next.length>20)throw Error('با حفظ نمادهای قبلی، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد.');
+  const serialized=JSON.stringify(next);
+  localStorage.setItem(WATCH_KEY,serialized);
+  if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
+  watchlist=next;watchRender();
+  const added=resolved.filter(item=>!watchlist.slice(0,0).some(()=>false)).length; // count is reported from the final list below.
+  const imported=resolved.filter(item=>next.some(saved=>String(saved.code)===item.code)).length;
+  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+imported+' نماد در فهرست هشدار وجود دارد/افزوده شد. حدود پایین و بالا از سبد تحلیل ریسک برداشته شدند؛ هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
+  $('watchStatus').textContent='فهرست هشدار با سبد تحلیل ریسک همگام شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند.';
+ }catch(error){
+  $('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));
+ }finally{
+  watchSyncBusy=false;button.disabled=false;
+ }
+});
 $('watchCheck').addEventListener('click',async()=>{if(watchBusy||!watchlist.length)return;watchBusy=true;$('watchCheck').disabled=true;$('watchAdd').disabled=true;watchRender();let triggered=0,failed=0,checked=0;const triggeredItems=[],inRangeItems=[],unverifiedItems=[],failedItems=[],newAlertNames=[];let priorKeys=[];try{priorKeys=JSON.parse(localStorage.getItem('sahamban-active-alerts-v1')||'[]');if(!Array.isArray(priorKeys))priorKeys=[];}catch(e){priorKeys=[];}const nextKeys=new Set(priorKeys);const checkedAt=new Date().toLocaleString('fa-IR');$('watchReport').textContent='در حال بررسی؛ گزارش نهایی پس از دریافت همه قیمت‌ها نمایش داده می‌شود.';$('watchStatus').textContent='در حال دریافت جداگانه قیمت نمادها؛ نتیجه پیشین معتبر نیست.';
  try{for(const [i,x] of watchlist.entries()){const row=$('watch-result-'+i);row.textContent='در حال دریافت قیمت...';try{const data=await tseFetch('/ClosingPrice/GetClosingPriceInfo/'+x.code);const info=data.closingPriceInfo;const price=Number(info?.pClosing??info?.pc);if(!Number.isFinite(price)||price<=0)throw Error('قیمت پایانی معتبر وجود ندارد');checked++;const verification=await verifyWatchQuote(x.code,info,price);const signal=price<=x.stop?'عبور از حد پایین':price>=x.target?'عبور از حد بالا':'در محدوده تعریف‌شده';const detail=`${x.name}: ${signal}؛ قیمت پایانی ${fmt(price)} ریال؛ حد پایین ${fmt(x.stop)}؛ حد بالا ${fmt(x.target)} ریال`;row.textContent=`وضعیت: ${verification.state} | قیمت پایانی: ${fmt(price)} ریال | ${signal} | ${verification.note}${verification.ok?'':' | هشدار صوتی غیرفعال'}`;if(!verification.ok){unverifiedItems.push(`${x.name}: ${verification.state}؛ ${verification.note}`);}else if(price<=x.stop||price>=x.target){triggered++;row.classList.add('alarm');triggeredItems.push(detail);const side=price<=x.stop?'low':'high',key=String(x.code)+':'+side;if(!nextKeys.has(key)){newAlertNames.push(x.name);nextKeys.add(key);}}else{inRangeItems.push(detail);nextKeys.delete(String(x.code)+':low');nextKeys.delete(String(x.code)+':high');}}catch(e){failed++;const msg=`${x.name}: دریافت ناموفق؛ ${e.name==='AbortError'?'اتمام مهلت درخواست':e.message}`;failedItems.push(msg);row.textContent=msg;}}
  try{localStorage.setItem('sahamban-active-alerts-v1',JSON.stringify([...nextKeys]));}catch(e){}const reportLines=[`گزارش بررسی: ${checkedAt}`,`تعداد نمادهای ثبت‌شده: ${watchlist.length}`,`قیمت‌های دریافت‌شده: ${checked}`,`هشدارهای تأییدشده: ${triggered}`,`نمادهای در محدوده: ${inRangeItems.length}`,`درخواست‌های ناموفق: ${failed}`,...(triggeredItems.length?['--- جزئیات هشدارها ---',...triggeredItems.map((v,i)=>`${i+1}) ${v}`)]:[]),...(inRangeItems.length?['--- نمادهای بدون هشدار ---',...inRangeItems]:[]),...(unverifiedItems.length?['--- قیمت‌های دریافت‌شده ولی تأییدنشده؛ بدون هشدار صوتی ---',...unverifiedItems]:[]),...(failedItems.length?['--- نمادهای با خطای دریافت ---',...failedItems]:[])];$('watchReport').textContent=reportLines.join('\n');$('watchStatus').textContent=`بررسی دستی پایان یافت: ${checked} قیمت دریافت شد؛ ${triggered} هشدار تأییدشده؛ ${inRangeItems.length} نماد در محدوده؛ ${unverifiedItems.length} مورد تأییدنشده؛ ${failed} درخواست ناموفق. فقط هشدارهای تأییدشده صوت دارند. نتیجه لحظه‌ای نیست و اعلان پس‌زمینه وجود ندارد.`;if(newAlertNames.length)speak('هشدار جدید سهمینو برای '+newAlertNames.join('، '));}finally{watchBusy=false;$('watchCheck').disabled=false;$('watchAdd').disabled=false;} });
