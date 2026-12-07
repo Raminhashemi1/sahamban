@@ -77,7 +77,7 @@ The current product name shown to users is **سهمینو (Sahmino)**. Historica
 
 ## Local backup export implementation — v150
 
-The wrapper registers `sahambanNativeBackup` only when WebView supports `WEB_MESSAGE_LISTENER`. Native code independently validates the exact `https://raminhashemi1.github.io` origin, main-frame status and `/sahamban/` path. The request is limited to the fixed JSON filename, schema version 1, five approved storage keys and 256 KiB. The user chooses the destination through Android's Storage Access Framework. No backup bytes are uploaded to a server. The browser's Blob fallback remains available when the native listener is unavailable.
+The wrapper registers `sahambanNativeBackup` only when WebView supports `WEB_MESSAGE_LISTENER`. Native code independently validates the exact `https://raminhashemi1.github.io` origin, main-frame status and `/sahamban/` path. The request is limited to the fixed JSON filename, schema version 1, five approved storage keys and 256 KiB. The user chooses the destination through Android's Storage Access Framework. After writing, the native wrapper reopens the selected document and requires an exact byte-for-byte readback (bounded to 256 KiB) before reporting success. No backup bytes are uploaded to a server. The browser's Blob fallback remains available when the native listener is unavailable.
 
 A successful CI build and synthetic bridge tests do not prove physical-device operation. Before release, test export, picker cancellation, saved-file presence, app restart, import and exact synthetic-data restoration on a real Android device.
 
