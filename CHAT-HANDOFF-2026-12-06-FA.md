@@ -119,3 +119,16 @@ Logهای verify مربوط به run نسخه 1.0.2 و run نسخه 1.0.4 مقا
 - run `47868603751`، HEAD `09338d8f2eb035d88b41adb6e641d833f26e38b8` — کل workflow SUCCESS.
 
 این‌ها APKهای debug/test هستند، نه بسته Release فروشگاهی؛ APK امضاشده 1.0.4 دست‌نخورده است. اصلاح readback برای نسخه بعدی نیازمند build نسخه جدید و امضای همان کلید تولید است. CI، پذیرش end-to-end PWA داخل WebView روی دستگاه را ثابت نمی‌کند. آزمون Synthetic SAF قبلی تکرار نشود و هیچ Restore روی داده واقعی انجام نشود.
+
+
+## آزمون مستقل Java برای SAF readback — ۷ دسامبر ۲۰۲۶
+
+برای اینکه شرط exact readback فقط درون Activity قابل آزمون نباشد، منطق محدود و مستقل به `BackupFileVerifier` منتقل شد. تست Java خالص چهار حالت را بررسی می‌کند: تطبیق دقیق بایت‌ها، محتوای متفاوت، فایل خالی و عبور از سقف حجم. workflow اندروید اکنون این تست را با `javac/java` پیش از build اجرا می‌کند و تست رگرسیون Node نیز اتصال Activity به verifier را بررسی می‌کند.
+
+- verifier: `305ef8a70c9be760c4b1d752880b9688469dcfe1`
+- unit test: `f23c5976594faa2e78661aa7e3e1acc1e442f489`
+- استفاده در MainActivity: `79d0242441ac834787744a03f57f01e796bcfabc`
+- regression integration test: `a0655300e1d08f4887e7e448f2affee32e203a49`
+- CI workflow update: `bb5caa83f7281494c3b5d75a30e64956a8d2d325`
+
+وضعیت آخرین مشاهده: run `47869792179` (integration test commit) و run `47869800487` (workflow update) هر دو در GitHub Actions با وضعیت `queued` بودند؛ هنوز هیچ نتیجه PASS/FAIL برای این تغییرات ثبت نشده است. منتظر نتیجه CI بمانید و تا آن زمان این آزمون‌ها را «اضافه شده، در انتظار اجرا» بنامید. APK Release 1.0.4 و داده‌های کاربر دست‌نخورده‌اند.
