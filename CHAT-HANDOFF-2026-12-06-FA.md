@@ -131,4 +131,8 @@ Logهای verify مربوط به run نسخه 1.0.2 و run نسخه 1.0.4 مقا
 - regression integration test: `a0655300e1d08f4887e7e448f2affee32e203a49`
 - CI workflow update: `bb5caa83f7281494c3b5d75a30e64956a8d2d325`
 
-وضعیت آخرین مشاهده: run `47869792179` (integration test commit) و run `47869800487` (workflow update) هر دو در GitHub Actions با وضعیت `queued` بودند؛ هنوز هیچ نتیجه PASS/FAIL برای این تغییرات ثبت نشده است. منتظر نتیجه CI بمانید و تا آن زمان این آزمون‌ها را «اضافه شده، در انتظار اجرا» بنامید. APK Release 1.0.4 و داده‌های کاربر دست‌نخورده‌اند.
+نتیجه نهایی CI برای این تغییرات:
+- [run 47869792179](https://github.com/Raminhashemi1/sahamban/actions/runs/47869792179)، commit `a0655300e1d08f4887e7e448f2affee32e203a49`: SUCCESS؛ Node regression، local-backup bridge، Java origin-policy، Java exact-readback tests، build TEST-ONLY APK، signature verification و artifact upload همگی موفق.
+- [run 47869800487](https://github.com/Raminhashemi1/sahamban/actions/runs/47869800487)، commit `bb5caa83f7281494c3b5d75a30e64956a8d2d325`: SUCCESS؛ تمام مراحل بالا و ساخت/بررسی امضای APK جداگانه صفحه اصلی پشتیبانی نیز موفق.
+
+Artifactهای run دوم: `16082236915` با نام `sahmino-android-pilot-debug-UNSIGNED-FOR-STORE` و `16080339726` با نام `sahmino-support-homepage-debug-NOT-FOR-STORE`. هر دو debug/test-only هستند و برای فروشگاه یا جایگزینی Release 1.0.4 نیستند. APK Release 1.0.4 و داده‌های کاربر دست‌نخورده‌اند.
