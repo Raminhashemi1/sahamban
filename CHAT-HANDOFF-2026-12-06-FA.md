@@ -176,3 +176,16 @@ Artifactهای run دوم: `16082236915` با نام `sahmino-android-pilot-debu
 5. نصب به‌روزرسانی روی گوشی مالک و حفظ داده/ماژول‌ها/پشتیبانی با نتیجه واقعی ثبت شود.
 
 تا قبل از این شواهد، Release 1.0.4/code5 نسخه سالم فعلی است و دست‌نخورده باقی می‌ماند؛ وضعیت 1.0.5 برابر APPROVED / NOT_DISPATCHED است.
+
+
+## سخت‌سازی کنترل‌های انتشار 1.0.5 — ۷ دسامبر ۲۰۲۶
+
+پس از تأیید مالک برای `versionName=1.0.5`, `versionCode=6`, `output_format=both`، workflow تولیدی بازبینی و سخت‌سازی شد:
+- commit `da1dfc204863f4789aff7b298cc28837b2463e63`: افزودن کنترل شناسه بسته و نسخه APK با `aapt dump badging` و مقایسه fingerprint گواهی امضای APK/AAB با fingerprint مرجع نسخه 1.0.4.
+- commit `6cfc51374004cd4ef60b04ab75640ef79e30c269`: اصلاح escaping دستورات shell در مرحله کنترل گواهی.
+
+Fingerprint مرجع مورد انتظار: `51b4ddd7b0521dce94322210aae414964799f9aa3feae79b4a1b1101aa18fe45`. هر اختلاف امضا باعث fail شدن workflow می‌شود؛ صرفاً چاپ fingerprint کافی نیست.
+
+وضعیت فعلی: workflow فقط `workflow_dispatch` دارد و هنوز اجرا نشده است. ابزار GitHub متصل در این نشست قابلیت dispatch ندارد؛ بنابراین 1.0.5 هنوز ساخته نشده، artifact APK/AAB وجود ندارد و هیچ ارسال فروشگاهی انجام نشده است. اجرای دستی از Actions با ورودی‌های تأییدشده `6`, `1.0.5`, `both` لازم است. secrets فقط در environment محافظت‌شده `production-release` استفاده شوند؛ هیچ کلید یا رمزی در مخزن/چت قرار نگیرد.
+
+پس از run موفق باید هر دو artifact، package، versionCode، fingerprint، SHA-256 و سپس نصب به‌روزرسانی روی گوشی مالک بررسی شوند. نسخه سالم 1.0.4/code5 دست‌نخورده باقی می‌ماند.
