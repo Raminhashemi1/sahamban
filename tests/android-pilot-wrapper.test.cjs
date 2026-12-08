@@ -70,6 +70,9 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.ok(build.includes("applicationIdSuffix debugApplicationIdSuffix"));
  const debugWorkflow=read('.github/workflows/android-pilot-debug.yml');
  assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.homepage"));
+ assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.riskfix"));
+ assert.ok(debugWorkflow.includes("sahmino-connected-risk-transfer-pilot-debug-NOT-FOR-STORE"));
+ assert.ok(debugWorkflow.includes("-PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/ :app:assembleDebug"));
  for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
   'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
   assert.ok(build.includes(envName),envName);
