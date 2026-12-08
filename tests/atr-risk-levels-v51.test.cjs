@@ -21,5 +21,5 @@ test('CSV groups symbols and requires ISO dates plus OHLC columns',()=>{
  const rows=['symbol,date,high,low,close',...bars.map(b=>'ABC,'+b.date+','+b.high+','+b.low+','+b.close)];
  const parsed=api.parseCsv(rows.join('\n'));
  assert.equal(parsed.get('ABC').length,20);
- assert.throws(()=>api.parseCsv(['symbol,date,high,low,close',...Array.from({length:15},()=> 'ABC,1405/01/01,1,1,1')].join('\\n')),/YYYY-MM-DD/);
+ assert.throws(()=>api.parseCsv(['symbol,date,high,low,close',...Array.from({length:15},()=> 'ABC,1405/01/01,1,1,1')].join('\n')),/YYYY-MM-DD/);
 });
