@@ -5,8 +5,13 @@ on:
     paths:
       - 'android-pilot/**'
       - 'broker-import.js'
+      - 'atr-risk-levels-v51.js'
+      - 'tests/atr-risk-levels-v51.test.cjs'
       - 'tests/broker-import-bulk-transfer.test.cjs'
       - 'local-backup-v148.js'
+      - 'atr-risk-levels-v51.js'
+      - 'broker-import.js'
+      - 'tests/atr-risk-levels-v51.test.cjs'
       - 'index.html'
       - 'sw.js'
       - 'tests/local-backup-v148.test.cjs'
@@ -38,6 +43,8 @@ jobs:
           node-version: '22'
       - name: Run broker bulk-transfer regression checks
         run: node --test tests/broker-import-bulk-transfer.test.cjs
+      - name: Run ATR(14) risk-level calculation and OHLC validation tests
+        run: node --test tests/atr-risk-levels-v51.test.cjs
       - name: Run Android package identity and host-security regression tests
         run: node --test tests/android-pilot-wrapper.test.cjs
       - name: Run local backup validation and Android export bridge tests
