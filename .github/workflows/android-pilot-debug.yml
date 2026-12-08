@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'android-pilot/**'
+      - 'broker-import.js'
+      - 'tests/broker-import-bulk-transfer.test.cjs'
       - 'local-backup-v148.js'
       - 'index.html'
       - 'sw.js'
@@ -34,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run broker bulk-transfer regression checks
+        run: node --test tests/broker-import-bulk-transfer.test.cjs
       - name: Run Android package identity and host-security regression tests
         run: node --test tests/android-pilot-wrapper.test.cjs
       - name: Run local backup validation and Android export bridge tests
