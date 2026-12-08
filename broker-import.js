@@ -344,6 +344,31 @@ el('brokerRisk').addEventListener('click',()=>{
  const missing=rows.filter(x=>!x.old).length;
  note.textContent=rows.length+' نماد آماده انتقال است. حدود '+(rows.length-missing)+' نماد قبلی حفظ می‌شوند؛ برای '+missing+' نماد جدید، حدهای واقعی را وارد کنید. هیچ حدی به‌صورت خودکار ساخته نمی‌شود.';
  panel.append(note);
+ const historyRow=document.createElement('div');historyRow.className='row';historyRow.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+ const historyFile=document.createElement('input');historyFile.type='file';historyFile.accept='.csv,text/csv';historyFile.setAttribute('aria-label','فایل تاریخچه روزانه OHLC');
+ const calculate=document.createElement('button');calculate.type='button';calculate.textContent='محاسبه پیشنهادی ATR(14) برای نمادها';
+ calculate.addEventListener('click',async()=>{
+  try{
+   if(!historyFile.files||!historyFile.files[0])throw Error('ابتدا فایل CSV تاریخچه روزانه OHLC را انتخاب کنید.');
+   if(!window.SahambanAtrRiskV51)throw Error('ماژول محاسبه ATR بارگذاری نشده است.');
+   const histories=window.SahambanAtrRiskV51.parseCsv(await historyFile.files[0].text());
+   const suggestions=[];
+   for(let i=0;i<rows.length;i++){
+    const {h}=rows[i],bars=histories.get(h.symbol)||[...histories.entries()].find(([symbol])=>normal(symbol)===normal(h.symbol))?.[1];
+    if(!bars)throw Error('تاریخچه OHLC برای نماد '+h.symbol+' در فایل نیست.');
+    const result=window.SahambanAtrRiskV51.suggest(bars,h.buy,{period:14,stopMultiple:2,rewardRisk:2});
+    suggestions.push({i,result});
+   }
+   for(const {i,result} of suggestions){
+    const stopField=panel.querySelector('input[data-row="'+i+'"][data-kind="stop"]');
+    const targetField=panel.querySelector('input[data-row="'+i+'"][data-kind="target"]');
+    stopField.value=String(Math.round(result.stop));targetField.value=String(Math.round(result.target));
+    stopField.dataset.suggested='atr14';targetField.dataset.suggested='atr14';
+   }
+   note.textContent='حد ضرر و حد سود پیشنهادی برای '+suggestions.length+' نماد با ATR(14)، حد ضرر ۲×ATR و هدف ۲R محاسبه شد. پیش از انتقال، تاریخچه و اعداد را بررسی کنید.';
+  }catch(error){note.textContent='محاسبه انجام نشد: '+error.message;}
+ });
+ historyRow.append(historyFile,calculate);panel.append(historyRow);
  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
  const header=document.createElement('tr');
  ['نماد','خرید (ریال)','حد ضرر (ریال)','حد سود (ریال)'].forEach(t=>{const th=document.createElement('th');th.textContent=t;th.style.padding='5px';header.append(th);});table.append(header);
