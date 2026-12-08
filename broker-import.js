@@ -369,7 +369,7 @@ el('brokerRisk').addEventListener('click',()=>{
     return [h.symbol,h.quantity,h.buy,h.current,stop,target].join(',');
    });
    for(const p of existing.values())if(!rows.some(x=>normal(x.h.symbol)===normal(p.symbol)))output.push([p.symbol,p.qty,p.buy,p.current,p.stop,p.target].join(','));
-   const data=output.join('\\n');const validated=parsePortfolio(data);
+   const data=output.join('\n');const validated=parsePortfolio(data);
    if(!window.confirm('انتقال '+rows.length+' نماد انجام شود؟ حدود قبلی حفظ می‌شوند و حدود جدید فقط از مقادیر واردشده شما استفاده می‌کنند.'))return;
    el('portfolioData').value=data;el('portfolioData').dispatchEvent(new Event('input',{bubbles:true}));
    panel.remove();status(validated.length+' نماد به کادر تحلیل ریسک منتقل شد. برای ثبت دائمی، «ذخیره سبد روی گوشی» را در بخش تحلیل ریسک بزنید.');
