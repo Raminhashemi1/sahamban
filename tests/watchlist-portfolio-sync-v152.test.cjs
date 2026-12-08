@@ -18,5 +18,7 @@ assert.match(app,/localStorage\.getItem\(WATCH_KEY\)!==serialized/,'watchlist wr
 assert.match(app,/if\(next\.length>20\)throw Error/);
 assert.match(app,/حدود نمادهای جدید از سبد تحلیل ریسک برداشته شدند/);
 assert.match(app,/فهرست هشدار تغییر نکرد/,'failed sync must leave the watchlist unchanged');
-assert.match(html,/app\.js\?v=152\.0/,'browser cache must load the updated script');
+assert.match(html,/app\.js\?v=152\.1/,'browser cache must load the updated script');
+assert.match(app,/for\(let i=0;i<positions\.length;i\+\+\)/,'each portfolio symbol must be attempted');
+assert.match(app,/unresolved\.push\(position\.symbol/,'failed symbols must be isolated and reported');
 console.log('watchlist portfolio sync v152 static checks passed');
