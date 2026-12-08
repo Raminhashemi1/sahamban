@@ -76,7 +76,7 @@ jobs:
           retention-days: 7
 
       - name: Build separate homepage support acceptance APK
-        run: gradle -p android-pilot --no-daemon -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/ :app:assembleDebug
+        run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.homepage -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/ :app:assembleDebug
       - name: Verify debug APK signature and digest
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
