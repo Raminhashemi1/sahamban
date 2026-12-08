@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const app=fs.readFileSync('app.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
+const sw=fs.readFileSync('sw.js','utf8');
 assert.match(html,/id="watchSyncPortfolio"/,'watchlist must expose portfolio sync action');
 assert.match(html,/id="watchSyncStatus"/,'sync action must expose a visible result');
 assert.match(app,/const WATCH_KEY='sahamban-watchlist-v6'/);
@@ -23,7 +24,9 @@ assert.match(app,/saveLimits\.textContent='ثبت حدود'/,'users can configur
 assert.match(app,/حدود تعیین نشده؛ هشدار صادر نمی‌شود/,'unset thresholds must never trigger alerts');
 assert.match(app,/unconfiguredItems/,'unconfigured symbols are reported separately');
 assert.match(app,/فهرست هشدار تغییر نکرد/,'failed sync must leave the watchlist unchanged');
-assert.ok(html.includes('app.js?v=152.3'),'browser cache must load the updated script');
+assert.ok(html.includes('app.js?v=152.4'),'browser cache must load the updated script');
+assert.ok(sw.includes("const CACHE='sahamban-static-v150-40'"),'service worker cache must be rotated');
+assert.ok(sw.includes('./app.js?v=152.4'),'service worker precache must use the updated script');
 assert.match(app,/for\(let i=0;i<candidates\.length;i\+\+\)/,'each broker symbol must be attempted');
 assert.match(app,/unresolved\.push\(position\.symbol/,'failed symbols must be isolated and reported');
 console.log('watchlist broker sync without risk limits static checks passed');
