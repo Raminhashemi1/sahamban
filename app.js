@@ -685,7 +685,7 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
    const sameCode=next.find(existing=>String(existing.code)===item.code);
    const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
    if(sameName&&String(sameName.code)!==item.code){
-    conflicts++;unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;
+    unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;
    }
    if(sameCode){preserved++;continue;}
    next.push(item);added++;
