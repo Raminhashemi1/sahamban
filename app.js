@@ -680,7 +680,7 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
     unresolved.push(position.symbol+': '+(error?.message||String(error)));
    }
   }
-  const next=[...watchlist];let added=0,preserved=0,conflicts=0,capacitySkipped=0;
+  const next=[...watchlist];let added=0,preserved=0;
   for(const item of resolved){
    const sameCode=next.find(existing=>String(existing.code)===item.code);
    const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
@@ -688,9 +688,9 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
     conflicts++;unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;
    }
    if(sameCode){preserved++;continue;}
-   if(next.length>=20){capacitySkipped++;unresolved.push(item.name+': سقف ۲۰ نماد فهرست هشدار تکمیل شده است.');continue;}
    next.push(item);added++;
   }
+  if(next.length>20)throw Error('با افزودن نمادهای معتبر، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد. ابتدا چند نماد را از فهرست هشدار حذف کنید.');
   const serialized=JSON.stringify(next);
   localStorage.setItem(WATCH_KEY,serialized);
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
