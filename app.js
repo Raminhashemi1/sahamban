@@ -637,6 +637,23 @@ $('watchAdd').addEventListener('click',()=>{if(watchBusy)return;const name=$('wa
 function normalizeWatchSymbol(value){
  return String(value??'').replace(/[\u200c\u200e\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
 }
+function readBrokerHoldingsForWatchSync(){
+ try{
+  const raw=localStorage.getItem('sahamban-broker-holdings-v1');
+  if(raw===null)return null;
+  const record=JSON.parse(raw);
+  if(!record||![1,2].includes(record.version)||!Array.isArray(record.holdings))throw Error('ساختار دارایی‌های واردشده کارگزاری معتبر نیست.');
+  if(record.holdings.length>100)throw Error('تعداد دارایی‌های کارگزاری از سقف پشتیبانی بیشتر است.');
+  const seen=new Set();
+  const holdings=record.holdings.map((item,index)=>{
+   const symbol=String(item?.symbol??'').trim(),key=normalizeWatchSymbol(symbol);
+   if(!symbol||symbol.length>35||seen.has(key))throw Error('نماد خالی یا تکراری در ردیف '+(index+1)+' دارایی‌های کارگزاری.');
+   if(!Number.isSafeInteger(item.quantity)||item.quantity<=0||![item.buy,item.current].every(v=>Number.isFinite(v)&&v>0))throw Error('تعداد یا قیمت نامعتبر برای '+symbol+' در دارایی‌های کارگزاری.');
+   seen.add(key);return {symbol,key};
+  });
+  return holdings;
+ }catch(error){throw Error('پیش‌بررسی دارایی‌های کارگزاری ناموفق است: '+error.message);}
+}
 function readSavedWatchMappings(){
  try{
   const value=JSON.parse(localStorage.getItem('sahamban-instrument-mappings-v1')||'{}');
@@ -668,6 +685,15 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   const positions=parsePortfolio(raw);
   if(!positions.length)throw Error('سبد تحلیل ریسک خالی است.');
   if(positions.length>20)throw Error('هشدار چندنماد حداکثر ۲۰ نماد را پشتیبانی می‌کند.');
+  const brokerHoldings=readBrokerHoldingsForWatchSync();
+  if(brokerHoldings){
+   const riskSymbols=new Set(positions.map(position=>normalizeWatchSymbol(position.symbol)));
+   const missingRisk=brokerHoldings.filter(item=>!riskSymbols.has(item.key)).map(item=>item.symbol);
+   if(missingRisk.length){
+    const preview=missingRisk.slice(0,12).join('، ')+(missingRisk.length>12?' و '+(missingRisk.length-12)+' نماد دیگر':'');
+    throw Error('همگام‌سازی متوقف شد تا نمادها بی‌صدا جا نمانند: در دارایی‌های کارگزاری '+brokerHoldings.length+' نماد وجود دارد، اما در سبد تحلیل ریسک فقط '+positions.length+' نماد دارای حدود واقعی است. '+missingRisk.length+' نماد هنوز حد ضرر و حد سود واقعی ندارند: '+preview+'. از «انتقال گروهی دارایی‌ها به تحلیل ریسک» استفاده کنید، برای هر نماد جدید حدهای واقعی را وارد و انتقال را تأیید کنید؛ سپس سبد را ذخیره و دوباره همگام‌سازی کنید. هیچ حدی به‌صورت خودکار ساخته نمی‌شود و فهرست هشدار فعلی تغییر نکرد.');
+   }
+  }
   const mappings=readSavedWatchMappings(),resolved=[],unresolved=[];
   $('watchSyncStatus').textContent='در حال تطبیق جداگانه شناسه بورسی و حدود ریسک '+positions.length+' نماد؛ خطای یک نماد مانع بررسی بقیه نمی‌شود.';
   for(let i=0;i<positions.length;i++){
