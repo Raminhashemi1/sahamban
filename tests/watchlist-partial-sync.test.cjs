@@ -7,38 +7,53 @@ const start=source.indexOf("$('watchSyncPortfolio').addEventListener('click',asy
 const end=source.indexOf("\n$('watchCheck').addEventListener",start);
 assert.ok(start>=0&&end>start,'watchlist sync handler must exist');
 const handler=source.slice(start,end);
-test('watchlist sync attempts every portfolio symbol independently',()=>{
- assert.match(handler,/for\(let i=0;i<positions\.length;i\+\+\)/);
- assert.match(handler,/try\{\s*const code=await resolveWatchInstrumentCode/);
- assert.match(handler,/catch\(error\)\{\s*unresolved\.push/);
+test('watchlist sync uses broker holdings directly when available, without requiring risk portfolio limits',()=>{
+ assert.match(handler,/const brokerHoldings=readBrokerHoldingsForWatchSync\(\)/);
+ assert.match(handler,/candidates=brokerHoldings\.map\(item=>\(\{symbol:item\.symbol,stop:null,target:null\}\)\)/);
+ assert.match(handler,/sourceLabel='دارایی‌های کارگزاری'/);
+ assert.match(handler,/else\{let raw=\$\('portfolioData'\)\.value\.trim\(\)/);
 });
-test('one unresolved symbol does not abort adding the remaining resolved symbols',()=>{
+test('each broker symbol is resolved independently and unresolved items do not abort other symbols',()=>{
+ assert.match(handler,/for\(let i=0;i<candidates\.length;i\+\+\)/);
+ assert.match(handler,/resolveWatchInstrumentCode\(position,mappings\)/);
+ assert.match(handler,/catch\(error\)\{unresolved\.push/);
+});
+test('sync never invents risk limits and preserves existing watchlist entries',()=>{
+ assert.match(handler,/stop:position\.stop\?\?null,target:position\.target\?\?null/);
  assert.match(handler,/const next=\[\.\.\.watchlist\]/);
- assert.match(handler,/for\(const item of resolved\)/);
- assert.match(handler,/next\.push\(item\);added\+\+/);
- assert.doesNotMatch(handler,/if\(!code\)throw/);
-});
-test('watchlist sync preserves existing entries and enforces the 20-symbol limit',()=>{
  assert.match(handler,/if\(sameCode\)\{preserved\+\+;continue;\}/);
  assert.match(handler,/if\(next\.length>20\)throw Error/);
  assert.match(handler,/localStorage\.setItem\(WATCH_KEY,serialized\)/);
 });
-test('unresolved symbols and reasons are displayed in a multiline report',()=>{
- assert.match(handler,/موارد ناموفق یا حل‌نشده/);
- assert.match(handler,/watchSyncStatus'\)\.style\.whiteSpace='pre-line'/);
+test('watchlist storage accepts only a pair of absent limits or a valid real pair',()=>{
+ assert.match(source,/function watchHasValidLimits\(item\)/);
+ assert.match(source,/if\(noStop&&noTarget\)return true/);
+ assert.match(source,/if\(noStop\|\|noTarget\)return false/);
+ assert.match(source,/watchHasValidLimits\(x\)/);
 });
-test('sync preflight detects broker holdings missing real risk limits and blocks partial import',()=>{
- assert.match(source,/function readBrokerHoldingsForWatchSync\(\)/);
- assert.match(handler,/const brokerHoldings=readBrokerHoldingsForWatchSync\(\)/);
- assert.match(handler,/const missingRisk=brokerHoldings\.filter/);
- assert.match(handler,/همگام‌سازی متوقف شد تا نمادها بی‌صدا جا نمانند/);
- assert.match(handler,/هیچ حدی به‌صورت خودکار ساخته نمی‌شود و فهرست هشدار فعلی تغییر نکرد/);
+test('symbols without limits are displayed as unconfigured and can receive limits later',()=>{
+ assert.match(source,/حدود: تعیین نشده؛ هشدار غیرفعال/);
+ assert.match(source,/saveLimits\.textContent='ثبت حدود'/);
+ assert.match(source,/حد ضرر و حد سود واقعی و معتبر/);
+});
+test('price checks do not evaluate alerts or speak for symbols without limits',()=>{
+ const checkStart=source.indexOf("$('watchCheck').addEventListener");
+ const checkEnd=source.indexOf("// پایش دوره‌ای",checkStart);
+ const check=source.slice(checkStart,checkEnd);
+ assert.match(check,/if\(!watchHasValidLimits\(x\)\|\|x\.stop===null\|\|x\.stop===undefined\)/);
+ assert.match(check,/حدود تعیین نشده؛ هشدار صادر نمی‌شود/);
+ assert.match(check,/continue;/);
+ assert.match(check,/unconfiguredItems\.push/);
+});
+test('unconfigured symbols are reported separately from valid alerts',()=>{
+ assert.match(source,/نمادهای بدون حدود ریسک: \$\{unconfiguredItems\.length\}/);
+ assert.match(source,/--- نمادهای بدون حدود؛ بدون هشدار صوتی ---/);
 });
 test('broker holdings validation rejects malformed and duplicate symbols before sync',()=>{
- const start=source.indexOf('function readBrokerHoldingsForWatchSync(){');
- const end=source.indexOf('\nfunction readSavedWatchMappings(){',start);
- assert.ok(start>=0&&end>start);
- const helper=source.slice(start,end);
+ const helperStart=source.indexOf('function readBrokerHoldingsForWatchSync(){');
+ const helperEnd=source.indexOf('\nfunction readSavedWatchMappings(){',helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart);
+ const helper=source.slice(helperStart,helperEnd);
  assert.match(helper,/record\.version/);
  assert.match(helper,/Array\.isArray\(record\.holdings\)/);
  assert.match(helper,/seen\.has\(key\)/);
