@@ -124,9 +124,13 @@ function dateAge(date){
 })().catch(error=>{
  const cause=error?.cause;
  const code=cause?.code||error?.code;
- if(['UND_ERR_CONNECT_TIMEOUT','ECONNREFUSED','ENETUNREACH','EHOSTUNREACH','ENOTFOUND'].includes(code)){
-  recordOutcome('UNVERIFIED_NETWORK',{network_error_code:code});
-  console.log('SKIP live TSETMC test: GitHub Actions runner cannot establish outbound connectivity to the public market-data host ('+code+'). This is an environment/network restriction, not a quote-validation pass or a confirmed market-data failure.');
+ if(error?.name==='AbortError'||['UND_ERR_CONNECT_TIMEOUT','ECONNREFUSED','ENETUNREACH','EHOSTUNREACH','ENOTFOUND','ETIMEDOUT'].includes(code)){
+  const timeout=error?.name==='AbortError';
+  recordOutcome(timeout?'UNVERIFIED_NETWORK_TIMEOUT':'UNVERIFIED_NETWORK',{
+   network_error_code:code||null,
+   network_error_name:error?.name||null
+  });
+  console.log('SKIP live TSETMC test: GitHub Actions runner could not complete a request to the public market-data host'+(timeout?' before the 12-second request deadline':' ('+code+')')+'. This is an environment/network limitation, not a quote-validation pass or a confirmed market-data failure.');
   process.exitCode=0;
  }else{
   recordOutcome('AUTOMATED_QUOTE_CHECK_FAILED',{error_code:code||null,error_message:String(error?.message||error)});
