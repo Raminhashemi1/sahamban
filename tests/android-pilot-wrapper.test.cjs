@@ -66,7 +66,10 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
 test('Android release uses the permanent ID and owner-injected signing credentials only',()=>{
  const build=read('android-pilot/app/build.gradle');
  assert.ok(build.includes("applicationId 'ir.sahmino.app'"));
- assert.ok(build.includes("applicationIdSuffix '.pilot'"));
+ assert.ok(build.includes("getOrElse('.pilot')"));
+ assert.ok(build.includes("applicationIdSuffix debugApplicationIdSuffix"));
+ const debugWorkflow=read('.github/workflows/android-pilot-debug.yml');
+ assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.homepage"));
  for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
   'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
   assert.ok(build.includes(envName),envName);
