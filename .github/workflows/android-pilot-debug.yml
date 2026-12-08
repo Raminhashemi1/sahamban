@@ -96,7 +96,7 @@ jobs:
         run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.riskfix -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/ :app:assembleDebug
       - name: Verify connected risk-transfer pilot APK and digest
         run: |
-          \"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android-pilot/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
