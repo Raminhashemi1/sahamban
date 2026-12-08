@@ -333,19 +333,48 @@ el('brokerExportBackup').addEventListener('click',()=>{
  }catch(e){status('پشتیبان‌گیری انجام نشد: '+e.message);}
 });
 el('brokerRisk').addEventListener('click',()=>{
- if(!preview.length){status('ابتدا دارایی‌ها را وارد کنید.');return;}
+ if(!preview.length){status('ابتدا دارایی‌ها را بارگذاری کنید.');return;}
  const existing=new Map();
- try{
-  for(const p of parsePortfolio(el('portfolioData').value))existing.set(normal(p.symbol),p);
- }catch(e){/* sample or incomplete portfolio: no automatic risk guesses */}
- const missing=preview.filter(p=>!existing.has(normal(p.symbol)));
- if(missing.length){status('برای '+missing.length+' نماد هنوز حد ضرر و حد سود مشخص نشده. ابتدا از فرم افزودن سهم در بخش تحلیل ریسک حدود واقعی هر نماد را ثبت کنید؛ هیچ عدد فرضی اعمال نمی‌شود.');el('portfolioSection').scrollIntoView({behavior:'smooth'});return;}
- if(!window.confirm('اطلاعات تعداد و قیمت خرید/فعلی این '+preview.length+' نماد در کادر تحلیل ریسک با حفظ حدود موجود به‌روزرسانی شود؟ نسخه ذخیره‌شده روی گوشی تغییر نخواهد کرد.'))return;
- const combined=[...existing.values()].map(p=>{const match=preview.find(x=>normal(x.symbol)===normal(p.symbol));if(!match)return p;return {...p,qty:match.quantity,buy:match.buy,current:match.current};});
- try{
-  const lines=combined.map(p=>[p.symbol,p.qty,p.buy,p.current,p.stop,p.target].join(',')).join('\n');
-  parsePortfolio(lines);el('portfolioData').value=lines;el('portfolioData').dispatchEvent(new Event('input',{bubbles:true}));
-  status('کادر تحلیل ریسک به‌روزرسانی شد؛ برای ذخیره دائمی دکمه «ذخیره سبد روی گوشی» را جداگانه بزنید.');
- }catch(e){status('انتقال امن انجام نشد: '+e.message);}
+ try{for(const p of parsePortfolio(el('portfolioData').value))existing.set(normal(p.symbol),p);}catch(e){}
+ const rows=preview.map(h=>({h,old:existing.get(normal(h.symbol))||null}));
+ const panel=document.createElement('section');
+ panel.style.cssText='margin-top:14px;padding:12px;border:1px solid #54718a;border-radius:10px';
+ const heading=document.createElement('h3');heading.textContent='انتقال گروهی دارایی‌ها به تحلیل ریسک';panel.append(heading);
+ const note=document.createElement('p');note.className='muted';
+ const missing=rows.filter(x=>!x.old).length;
+ note.textContent=rows.length+' نماد آماده انتقال است. حدود '+(rows.length-missing)+' نماد قبلی حفظ می‌شوند؛ برای '+missing+' نماد جدید، حدهای واقعی را وارد کنید. هیچ حدی به‌صورت خودکار ساخته نمی‌شود.';
+ panel.append(note);
+ const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
+ const header=document.createElement('tr');
+ ['نماد','خرید (ریال)','حد ضرر (ریال)','حد سود (ریال)'].forEach(t=>{const th=document.createElement('th');th.textContent=t;th.style.padding='5px';header.append(th);});table.append(header);
+ rows.forEach(({h,old},i)=>{
+  const tr=document.createElement('tr');
+  for(const text of [h.symbol,fmt(h.buy)]){const td=document.createElement('td');td.textContent=text;td.style.padding='5px';tr.append(td);}
+  for(const [kind,value] of [['stop',old?.stop],['target',old?.target]]){
+   const td=document.createElement('td'),input=document.createElement('input');input.type='number';input.min='1';input.step='any';input.style.width='100%';input.dataset.row=String(i);input.dataset.kind=kind;input.placeholder=kind==='stop'?'حد ضرر واقعی':'حد سود واقعی';if(Number.isFinite(value))input.value=String(value);td.append(input);tr.append(td);
+  }
+  table.append(tr);
+ });
+ panel.append(table);
+ const actions=document.createElement('div');actions.className='row';
+ const confirm=document.createElement('button');confirm.type='button';confirm.textContent='اعتبارسنجی و انتقال نمادها';
+ confirm.addEventListener('click',()=>{
+  try{
+   const output=rows.map(({h,old},i)=>{
+    const stop=old?.stop??Number(panel.querySelector('input[data-row="'+i+'"][data-kind="stop"]').value);
+    const target=old?.target??Number(panel.querySelector('input[data-row="'+i+'"][data-kind="target"]').value);
+    if(!Number.isFinite(stop)||!Number.isFinite(target))throw Error('حد ضرر و حد سود واقعی '+h.symbol+' را وارد کنید.');
+    return [h.symbol,h.quantity,h.buy,h.current,stop,target].join(',');
+   });
+   for(const p of existing.values())if(!rows.some(x=>normal(x.h.symbol)===normal(p.symbol)))output.push([p.symbol,p.qty,p.buy,p.current,p.stop,p.target].join(','));
+   const data=output.join('\\n');const validated=parsePortfolio(data);
+   if(!window.confirm('انتقال '+rows.length+' نماد انجام شود؟ حدود قبلی حفظ می‌شوند و حدود جدید فقط از مقادیر واردشده شما استفاده می‌کنند.'))return;
+   el('portfolioData').value=data;el('portfolioData').dispatchEvent(new Event('input',{bubbles:true}));
+   panel.remove();status(validated.length+' نماد به کادر تحلیل ریسک منتقل شد. برای ثبت دائمی، «ذخیره سبد روی گوشی» را در بخش تحلیل ریسک بزنید.');
+   el('portfolioSection').scrollIntoView({behavior:'smooth'});
+  }catch(error){status('انتقال انجام نشد: '+error.message);}
+ });
+ actions.append(confirm);const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='بستن';close.addEventListener('click',()=>panel.remove());actions.append(close);panel.append(actions);
+ el('brokerReview').append(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});
 });
 })();
