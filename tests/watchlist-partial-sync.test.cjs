@@ -16,7 +16,7 @@ test('watchlist sync uses broker holdings directly when available, without requi
 test('each broker symbol is resolved independently and unresolved items do not abort other symbols',()=>{
  assert.match(handler,/for\(let i=0;i<candidates\.length;i\+\+\)/);
  assert.match(handler,/resolveWatchInstrumentCode\(position,mappings\)/);
- assert.match(handler,/catch\(error\)\{unresolved\.push/);
+ assert.match(handler,/catch\(error\)\{const message=error\?\.message\|\|String\(error\)/);\n assert.match(handler,/ambiguous\.push\(\{symbol:position\.symbol,options\}\)/);
 });
 test('sync never invents risk limits and preserves existing watchlist entries',()=>{
  assert.match(handler,/stop:position\.stop\?\?null,target:position\.target\?\?null/);
