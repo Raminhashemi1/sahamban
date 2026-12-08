@@ -59,3 +59,14 @@ test('broker holdings validation rejects malformed and duplicate symbols before 
  assert.match(helper,/seen\.has\(key\)/);
  assert.match(helper,/Number\.isSafeInteger\(item\.quantity\)/);
 });
+
+test('an explicit user selection in the TSETMC results persists a per-device symbol-to-InsCode mapping',()=>{
+ const start=source.indexOf("$('marketMatches').addEventListener('change',()=>{");
+ const end=source.indexOf("\n$('marketHistory').addEventListener",start);
+ assert.ok(start>=0&&end>start,'market result selection handler must exist');
+ const handler=source.slice(start,end);
+ assert.match(handler,/const symbol=\$\('marketSymbol'\)\.value\.trim\(\)/);
+ assert.match(handler,/saved\[symbol\]=code/);
+ assert.match(handler,/sahamban-instrument-mappings-v1/);
+ assert.match(handler,/localStorage\.getItem\(key\)!==serialized/);
+});
