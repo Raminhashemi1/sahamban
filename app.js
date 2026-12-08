@@ -696,6 +696,7 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();
   const summary='همگام‌سازی پایان یافت: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد؛ '+preserved+' نماد قبلی حفظ شد؛ '+unresolved.length+' نماد نیازمند بررسی است؛ مجموع فهرست هشدار '+next.length+' نماد است.';
+  $('watchSyncStatus').style.whiteSpace='pre-line';
   $('watchSyncStatus').textContent=summary+(unresolved.length?'\nموارد ناموفق یا حل‌نشده:\n'+unresolved.map((v,i)=>(i+1)+') '+v).join('\n'):' همه نمادها با موفقیت تطبیق داده شدند.')+' حدود ریسک فقط از سبد تحلیل ریسک برداشته شدند و هیچ عددی حدس زده نشد.';
   $('watchStatus').textContent='فهرست هشدار به‌روزرسانی شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
  }catch(error){
