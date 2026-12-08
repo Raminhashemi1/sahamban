@@ -676,6 +676,28 @@ function readSavedWatchMappings(){
   return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
  }catch(e){return {};}
 }
+async function getWatchInstrumentCandidates(symbol){
+ const key=normalizeWatchSymbol(symbol),response=await tseFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol)),rows=response?.instrumentSearch;
+ if(!Array.isArray(rows))throw Error('پاسخ جست‌وجوی شناسه برای '+symbol+' معتبر نیست.');
+ return [...new Map(rows.filter(item=>normalizeWatchSymbol(item.lVal18AFC??'')===key&&/^[0-9]{8,25}$/.test(String(item.insCode??''))).map(item=>[String(item.insCode),item])).values()];
+}
+function renderWatchInstrumentResolution(items){
+ const host=$('watchSyncStatus');host.textContent='برای '+items.length+' نماد چند شناسه هم‌نام پیدا شده است. گزینه‌ها را با مشخصات دارایی و بازار تطبیق دهید؛ تا انتخاب صریح شما هیچ شناسه‌ای ثبت نمی‌شود.';
+ const wrap=document.createElement('div');wrap.className='card';wrap.style.marginTop='12px';
+ const title=document.createElement('h3');title.textContent='تطبیق گروهی شناسه نمادهای مبهم';wrap.appendChild(title);
+ const note=document.createElement('p');note.className='muted';note.textContent='برای هر نماد شناسه و مشخصات بازار را بررسی کنید. اگر از تطبیق مطمئن نیستید انتخاب نکنید. حدود ریسک تغییر نمی‌کند.';wrap.appendChild(note);
+ const selects=[];
+ for(const item of items){
+  const label=document.createElement('label');label.style.display='block';label.style.margin='12px 0 4px';label.textContent=item.symbol+' — '+item.options.length+' شناسه پیدا شد';wrap.appendChild(label);
+  const select=document.createElement('select');select.dataset.symbol=item.symbol;select.style.width='100%';
+  const empty=document.createElement('option');empty.value='';empty.textContent='برای '+item.symbol+' شناسه صحیح را انتخاب کنید';select.appendChild(empty);
+  for(const row of item.options){const option=document.createElement('option');option.value=String(row.insCode);const details=[row.lVal30,row.cIsin?'ISIN: '+row.cIsin:'',row.flow?'تابلو/جریان: '+row.flow:'',row.cgrValCot?'گروه: '+row.cgrValCot:'',row.yMarNSC?'بازار: '+row.yMarNSC:'','InsCode: '+row.insCode].filter(Boolean);option.textContent=details.join(' | ');select.appendChild(option);}
+  wrap.appendChild(select);selects.push(select);
+ }
+ const save=document.createElement('button');save.type='button';save.textContent='ذخیره انتخاب‌های تأییدشده و همگام‌سازی دوباره';save.style.marginTop='12px';
+ save.addEventListener('click',()=>{const chosen=selects.filter(x=>x.value);if(!chosen.length){host.appendChild(document.createTextNode(' هیچ شناسه‌ای انتخاب نشده است.'));return;}const mappings=readSavedWatchMappings();for(const select of chosen)mappings[select.dataset.symbol]=select.value;try{const key='sahamban-instrument-mappings-v1',serialized=JSON.stringify(mappings);localStorage.setItem(key,serialized);if(localStorage.getItem(key)!==serialized)throw Error('ذخیره انتخاب‌ها روی دستگاه تأیید نشد.');host.textContent=chosen.length+' شناسه با انتخاب صریح ذخیره شد؛ همگام‌سازی دوباره آغاز می‌شود.';$('watchSyncPortfolio').click();}catch(error){host.textContent='ذخیره انتخاب‌ها ناموفق بود: '+error.message;}});
+ wrap.appendChild(save);host.appendChild(wrap);
+}
 async function resolveWatchInstrumentCode(position,mappings){
  const symbol=String(position.symbol??'').trim(),key=normalizeWatchSymbol(symbol);
  const response=await tseFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
@@ -700,16 +722,20 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   else{let raw=$('portfolioData').value.trim();if(!raw)raw=portfolioSavedState().data;const positions=parsePortfolio(raw);candidates=positions.map(position=>({symbol:position.symbol,stop:position.stop,target:position.target}));sourceLabel='سبد تحلیل ریسک';}
   if(!candidates.length)throw Error('هیچ نمادی برای همگام‌سازی پیدا نشد؛ ابتدا دارایی‌های کارگزاری را وارد کنید.');
   if(candidates.length>20)throw Error('هشدار چندنماد حداکثر ۲۰ نماد را پشتیبانی می‌کند؛ تعداد نمادهای منبع '+candidates.length+' است.');
-  const mappings=readSavedWatchMappings(),resolved=[],unresolved=[];
+  const mappings=readSavedWatchMappings(),resolved=[],unresolved=[],ambiguous=[];
   $('watchSyncStatus').textContent='در حال تطبیق شناسه بورسی '+candidates.length+' نماد از '+sourceLabel+'؛ برای نمادهای فاقد حدود، هیچ حدی ساخته نمی‌شود.';
-  for(let i=0;i<candidates.length;i++){const position=candidates[i];$('watchSyncStatus').textContent='در حال تطبیق نماد '+(i+1)+' از '+candidates.length+': '+position.symbol;try{const code=await resolveWatchInstrumentCode(position,mappings);resolved.push({name:position.symbol,code,stop:position.stop??null,target:position.target??null});}catch(error){unresolved.push(position.symbol+': '+(error?.message||String(error)));}}
+  for(let i=0;i<candidates.length;i++){
+   const position=candidates[i];$('watchSyncStatus').textContent='در حال تطبیق نماد '+(i+1)+' از '+candidates.length+': '+position.symbol;
+   try{const code=await resolveWatchInstrumentCode(position,mappings);resolved.push({name:position.symbol,code,stop:position.stop??null,target:position.target??null});}
+   catch(error){const message=error?.message||String(error);if(message.includes('چند شناسه هم‌نام')){try{const options=await getWatchInstrumentCandidates(position.symbol);ambiguous.push({symbol:position.symbol,options});}catch(candidateError){unresolved.push(position.symbol+': '+candidateError.message);}}else unresolved.push(position.symbol+': '+message);}
+  }
   const next=[...watchlist];let added=0,preserved=0;
   for(const item of resolved){const sameCode=next.find(existing=>String(existing.code)===item.code);const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));if(sameName&&String(sameName.code)!==item.code){unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;}if(sameCode){preserved++;continue;}next.push(item);added++;}
   if(next.length>20)throw Error('با افزودن نمادهای معتبر، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد. ابتدا چند نماد را از فهرست هشدار حذف کنید.');
   const serialized=JSON.stringify(next);localStorage.setItem(WATCH_KEY,serialized);if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();const withoutLimits=resolved.filter(item=>item.stop===null||item.target===null).length;
   const summary='همگام‌سازی پایان یافت: '+candidates.length+' نماد از '+sourceLabel+' بررسی شد؛ '+added+' نماد جدید اضافه شد؛ '+preserved+' نماد قبلی حفظ شد؛ '+withoutLimits+' نماد بدون حدود ریسک ثبت شد؛ '+unresolved.length+' نماد نیازمند بررسی است؛ مجموع فهرست هشدار '+next.length+' نماد است.';
-  $('watchSyncStatus').style.whiteSpace='pre-line';$('watchSyncStatus').textContent=summary+(unresolved.length?'\\nموارد ناموفق یا حل‌نشده:\\n'+unresolved.map((v,i)=>(i+1)+') '+v).join('\\n'):' همه نمادهای قابل تطبیق ثبت شدند.')+' برای فعال‌سازی هشدار هر نماد، حد ضرر و حد سود واقعی را در همان ردیف وارد و «ثبت حدود» را بزنید.';
+  if(ambiguous.length){$('watchSyncStatus').style.whiteSpace='normal';$('watchSyncStatus').textContent=summary+' برای تکمیل، شناسه‌های مبهم را در فرم گروهی زیر انتخاب کنید.';renderWatchInstrumentResolution(ambiguous);}else{$('watchSyncStatus').style.whiteSpace='pre-line';$('watchSyncStatus').textContent=summary+(unresolved.length?'\\nموارد ناموفق یا حل‌نشده:\\n'+unresolved.map((v,i)=>(i+1)+') '+v).join('\\n'):' همه نمادهای قابل تطبیق ثبت شدند.')+' برای فعال‌سازی هشدار هر نماد، حد ضرر و حد سود واقعی را در همان ردیف وارد و «ثبت حدود» را بزنید.';}
   $('watchStatus').textContent='فهرست هشدار به‌روزرسانی شد؛ دارایی‌های کارگزاری و سبد ریسک تغییر نکردند. نمادهای بدون حدود فقط ثبت می‌شوند و هشدار صوتی ندارند.';
  }catch(error){$('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));}
  finally{watchSyncBusy=false;button.disabled=false;}
