@@ -16,7 +16,8 @@ test('watchlist sync uses broker holdings directly when available, without requi
 test('each broker symbol is resolved independently and unresolved items do not abort other symbols',()=>{
  assert.match(handler,/for\(let i=0;i<candidates\.length;i\+\+\)/);
  assert.match(handler,/resolveWatchInstrumentCode\(position,mappings\)/);
- assert.match(handler,/catch\(error\)\{unresolved\.push/);
+ assert.match(handler,/catch\(error\)\{const message=error\?\.message\|\|String\(error\)/);
+ assert.match(handler,/ambiguous\.push\(\{symbol:position\.symbol,options\}\)/);
 });
 test('sync never invents risk limits and preserves existing watchlist entries',()=>{
  assert.match(handler,/stop:position\.stop\?\?null,target:position\.target\?\?null/);
@@ -69,4 +70,21 @@ test('an explicit user selection in the TSETMC results persists a per-device sym
  assert.match(handler,/saved\[symbol\]=code/);
  assert.match(handler,/sahamban-instrument-mappings-v1/);
  assert.match(handler,/localStorage\.getItem\(key\)!==serialized/);
+});
+
+test('ambiguous holdings render a batch of explicit InsCode choices with metadata',()=>{
+ assert.match(source,/async function getWatchInstrumentCandidates\(symbol\)/);
+ assert.match(source,/function renderWatchInstrumentResolution\(items\)/);
+ assert.match(source,/InsCode: '\+row\.insCode/);
+ assert.match(source,/ذخیره انتخاب‌های تأییدشده و همگام‌سازی دوباره/);
+ assert.match(source,/ambiguous\.push\(\{symbol:position\.symbol,options\}\)/);
+});
+test('batch resolution persists only explicit choices and reruns sync',()=>{
+ const start=source.indexOf('function renderWatchInstrumentResolution(items){');
+ const end=source.indexOf('async function resolveWatchInstrumentCode',start);
+ const block=source.slice(start,end);
+ assert.match(block,/selects\.filter\(x=>x\.value\)/);
+ assert.match(block,/mappings\[select\.dataset\.symbol\]=select\.value/);
+ assert.match(block,/localStorage\.setItem\(key,serialized\)/);
+ assert.match(block,/\$\('watchSyncPortfolio'\)\.click\(\)/);
 });
