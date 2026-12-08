@@ -20,7 +20,7 @@ test('one unresolved symbol does not abort adding the remaining resolved symbols
 });
 test('watchlist sync preserves existing entries and enforces the 20-symbol limit',()=>{
  assert.match(handler,/if\(sameCode\)\{preserved\+\+;continue;\}/);
- assert.match(handler,/if\(next\.length>=20\)/);
+ assert.match(handler,/if\(next\.length>20\)throw Error/);
  assert.match(handler,/localStorage\.setItem\(WATCH_KEY,serialized\)/);
 });
 test('unresolved symbols and reasons are displayed in a multiline report',()=>{
