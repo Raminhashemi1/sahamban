@@ -25,10 +25,10 @@ test('technical selector supports arbitrary dynamic basket sizes, including 1, 1
 });
 
 test('HTML and service worker load cache-busted selector and broker scripts',()=>{
- assert.match(html,/broker-import\.js\?v=48\.6/);
+ assert.match(html,/broker-import\.js\?v=48\.7/);
  assert.match(html,/technical-analysis-v50\.js\?v=50\.22/);
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
- assert.match(sw,/broker-import\.js\?v=48\.6/);
+ assert.match(sw,/broker-import\.js\?v=48\.7/);
  assert.match(sw,/technical-analysis-v50\.js\?v=50\.22/);
 });
 
