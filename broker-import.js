@@ -361,8 +361,10 @@ el('brokerRisk').addEventListener('click',()=>{
  confirm.addEventListener('click',()=>{
   try{
    const output=rows.map(({h,old},i)=>{
-    const stop=old?.stop??Number(panel.querySelector('input[data-row="'+i+'"][data-kind="stop"]').value);
-    const target=old?.target??Number(panel.querySelector('input[data-row="'+i+'"][data-kind="target"]').value);
+    const stopField=panel.querySelector('input[data-row="'+i+'"][data-kind="stop"]');
+    const targetField=panel.querySelector('input[data-row="'+i+'"][data-kind="target"]');
+    const stop=old?.stop??(stopField?.value.trim()===''?NaN:Number(stopField?.value));
+    const target=old?.target??(targetField?.value.trim()===''?NaN:Number(targetField?.value));
     if(!Number.isFinite(stop)||!Number.isFinite(target))throw Error('حد ضرر و حد سود واقعی '+h.symbol+' را وارد کنید.');
     return [h.symbol,h.quantity,h.buy,h.current,stop,target].join(',');
    });
