@@ -534,7 +534,22 @@ $('marketSearch').addEventListener('click',async()=>{
   tseStatus(count+' نتیجه دریافت شد. یک نماد انتخاب کنید، سپس تاریخچه را بارگیری کنید. دریافت در '+new Date().toLocaleString('fa-IR')+' (زمان دستگاه)؛ این زمان، زمان آخرین معامله نیست.');
  }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV آفلاین استفاده کنید.');}
 });
-$('marketMatches').addEventListener('change',()=>{$('marketCode').value=$('marketMatches').value;});
+$('marketMatches').addEventListener('change',()=>{
+ const code=$('marketMatches').value;
+ $('marketCode').value=code;
+ const symbol=$('marketSymbol').value.trim();
+ if(!symbol||!/^[0-9]{8,25}$/.test(code))return;
+ try{
+  const key='sahamban-instrument-mappings-v1';
+  const saved=JSON.parse(localStorage.getItem(key)||'{}');
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('ساختار نگاشت قبلی معتبر نیست.');
+  saved[symbol]=code;
+  const serialized=JSON.stringify(saved);
+  localStorage.setItem(key,serialized);
+  if(localStorage.getItem(key)!==serialized)throw Error('ذخیره شناسه روی این دستگاه تأیید نشد.');
+  tseStatus('شناسه انتخاب‌شده '+symbol+' برای همگام‌سازی‌های بعدی روی همین دستگاه ذخیره شد. انتخاب فقط با تغییر دستی فهرست ثبت می‌شود.');
+ }catch(error){tseStatus('شناسه انتخاب شد اما ذخیره نگاشت انجام نشد: '+error.message);}
+});
 $('marketHistory').addEventListener('click',async()=>{
  const code=$('marketCode').value.trim();if(!/^\d{8,25}$/.test(code)){tseStatus('ابتدا شناسه معتبر نماد را از جست‌وجو انتخاب یا وارد کنید.');return;}
  tseStatus('در حال درخواست داده تاریخی از منبع؛ هنوز داده‌ای دریافت نشده است...');
