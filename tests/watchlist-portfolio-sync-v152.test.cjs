@@ -23,7 +23,7 @@ assert.match(app,/saveLimits\.textContent='ثبت حدود'/,'users can configur
 assert.match(app,/حدود تعیین نشده؛ هشدار صادر نمی‌شود/,'unset thresholds must never trigger alerts');
 assert.match(app,/unconfiguredItems/,'unconfigured symbols are reported separately');
 assert.match(app,/فهرست هشدار تغییر نکرد/,'failed sync must leave the watchlist unchanged');
-assert.match(html,/app\.js\?v=152\.2/,'browser cache must load the updated script');
+assert.ok(html.includes('app.js?v=152.3'),'browser cache must load the updated script');
 assert.match(app,/for\(let i=0;i<candidates\.length;i\+\+\)/,'each broker symbol must be attempted');
 assert.match(app,/unresolved\.push\(position\.symbol/,'failed symbols must be isolated and reported');
 console.log('watchlist broker sync without risk limits static checks passed');
