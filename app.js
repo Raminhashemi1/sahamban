@@ -668,29 +668,37 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
   const positions=parsePortfolio(raw);
   if(!positions.length)throw Error('سبد تحلیل ریسک خالی است.');
   if(positions.length>20)throw Error('هشدار چندنماد حداکثر ۲۰ نماد را پشتیبانی می‌کند.');
-  const mappings=readSavedWatchMappings(),resolved=[];
-  $('watchSyncStatus').textContent='در حال تطبیق حدود ریسک و شناسه بورسی '+positions.length+' نماد؛ هنوز فهرست هشدار تغییر نکرده است.';
+  const mappings=readSavedWatchMappings(),resolved=[],unresolved=[];
+  $('watchSyncStatus').textContent='در حال تطبیق جداگانه شناسه بورسی و حدود ریسک '+positions.length+' نماد؛ خطای یک نماد مانع بررسی بقیه نمی‌شود.';
   for(let i=0;i<positions.length;i++){
    const position=positions[i];
    $('watchSyncStatus').textContent='در حال تطبیق نماد '+(i+1)+' از '+positions.length+': '+position.symbol;
-   const code=await resolveWatchInstrumentCode(position,mappings);
-   resolved.push({name:position.symbol,code,stop:position.stop,target:position.target});
+   try{
+    const code=await resolveWatchInstrumentCode(position,mappings);
+    resolved.push({name:position.symbol,code,stop:position.stop,target:position.target});
+   }catch(error){
+    unresolved.push(position.symbol+': '+(error?.message||String(error)));
+   }
   }
   const next=[...watchlist];let added=0,preserved=0;
   for(const item of resolved){
    const sameCode=next.find(existing=>String(existing.code)===item.code);
    const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));
-   if(sameName&&String(sameName.code)!==item.code)throw Error('نماد '+item.name+' از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ ابتدا آن مورد را بررسی کنید.');
-   if(sameCode){preserved++;continue;} // Preserve any manually configured limits already in the alert list.
+   if(sameName&&String(sameName.code)!==item.code){
+    unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;
+   }
+   if(sameCode){preserved++;continue;}
    next.push(item);added++;
   }
-  if(next.length>20)throw Error('با حفظ نمادهای قبلی، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد.');
+  if(next.length>20)throw Error('با افزودن نمادهای معتبر، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد. ابتدا چند نماد را از فهرست هشدار حذف کنید.');
   const serialized=JSON.stringify(next);
   localStorage.setItem(WATCH_KEY,serialized);
   if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
   watchlist=next;watchRender();
-  $('watchSyncStatus').textContent='همگام‌سازی انجام شد: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد؛ حدود '+preserved+' نماد قبلی بدون تغییر حفظ شد؛ مجموع فهرست '+next.length+' نماد است. حدود نمادهای جدید از سبد تحلیل ریسک برداشته شدند و هیچ عددی حدس زده نشد. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
-  $('watchStatus').textContent='فهرست هشدار با سبد تحلیل ریسک همگام شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند.';
+  const summary='همگام‌سازی پایان یافت: '+positions.length+' نماد سبد بررسی شد؛ '+added+' نماد جدید اضافه شد؛ '+preserved+' نماد قبلی حفظ شد؛ '+unresolved.length+' نماد نیازمند بررسی است؛ مجموع فهرست هشدار '+next.length+' نماد است.';
+  $('watchSyncStatus').style.whiteSpace='pre-line';
+  $('watchSyncStatus').textContent=summary+(unresolved.length?'\nموارد ناموفق یا حل‌نشده:\n'+unresolved.map((v,i)=>(i+1)+') '+v).join('\n'):' همه نمادها با موفقیت تطبیق داده شدند.')+' حدود ریسک فقط از سبد تحلیل ریسک برداشته شدند و هیچ عددی حدس زده نشد.';
+  $('watchStatus').textContent='فهرست هشدار به‌روزرسانی شد؛ اطلاعات دارایی‌ها و سبد ریسک تغییر نکردند. برای دریافت قیمت، «بررسی همه نمادها» را بزنید.';
  }catch(error){
   $('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));
  }finally{
