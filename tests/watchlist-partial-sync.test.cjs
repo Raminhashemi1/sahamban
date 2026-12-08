@@ -27,3 +27,20 @@ test('unresolved symbols and reasons are displayed in a multiline report',()=>{
  assert.match(handler,/موارد ناموفق یا حل‌نشده/);
  assert.match(handler,/watchSyncStatus'\)\.style\.whiteSpace='pre-line'/);
 });
+test('sync preflight detects broker holdings missing real risk limits and blocks partial import',()=>{
+ assert.match(source,/function readBrokerHoldingsForWatchSync\(\)/);
+ assert.match(handler,/const brokerHoldings=readBrokerHoldingsForWatchSync\(\)/);
+ assert.match(handler,/const missingRisk=brokerHoldings\.filter/);
+ assert.match(handler,/همگام‌سازی متوقف شد تا نمادها بی‌صدا جا نمانند/);
+ assert.match(handler,/هیچ حدی به‌صورت خودکار ساخته نمی‌شود و فهرست هشدار فعلی تغییر نکرد/);
+});
+test('broker holdings validation rejects malformed and duplicate symbols before sync',()=>{
+ const start=source.indexOf('function readBrokerHoldingsForWatchSync(){');
+ const end=source.indexOf('\nfunction readSavedWatchMappings(){',start);
+ assert.ok(start>=0&&end>start);
+ const helper=source.slice(start,end);
+ assert.match(helper,/record\.version/);
+ assert.match(helper,/Array\.isArray\(record\.holdings\)/);
+ assert.match(helper,/seen\.has\(key\)/);
+ assert.match(helper,/Number\.isSafeInteger\(item\.quantity\)/);
+});
