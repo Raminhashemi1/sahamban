@@ -50,7 +50,7 @@ test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.ok(sw.includes('fundamental-evidence.js?v=150.5'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.21'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.22'));
  assert.ok(sw.includes('portfolio-pilot-v61.js?v=61.16'));
   assert.ok(sw.includes('portfolio-pilot-v51.html'));
   assert.ok(sw.includes('portfolio-pilot-v51.js?v=51.1'));
