@@ -143,3 +143,12 @@ test('AGM dividend provenance is allowlisted and requires approval and record-da
  assert.equal(good.packet.dividendEvidence.approvalSourcePage,10);
  assert.equal(good.packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
+
+test('financial period start is validated and preserved in export and both browser handlers',()=>{
+ const input={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱'};
+ assert.equal(rows.auditPacket(input).packet.document.periodStart,'1405/01/01');
+ assert.equal(rows.auditPacket({...input,periodStart:'۱۴۰۵/۰۷/۰۱'}).packet,null);
+ const source=fs.readFileSync('codal-source-rows-v139.js','utf8');
+ assert.match(source,/const result=review\(\{fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value/);
+ assert.match(source,/const result=auditPacket\(\{fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value/);
+});

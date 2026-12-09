@@ -143,7 +143,7 @@
    rows=current;controls.amount.value='';controls.page.value='';controls.label.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
   });
   controls.run.addEventListener('click',()=>{
-   const result=review({fingerprint,periodEnd:controls.end.value,unit:controls.unit.value,
+   const result=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
     auditStatus:controls.audit.value,statementBasis:controls.basis.value,rows,
     dividendEvidence:controls.dividendStatus.value==='NOT_DECLARED'?{status:'NOT_DECLARED'}:{
      status:controls.dividendStatus.value,recordDate:controls.dividendDate.value,
@@ -156,7 +156,7 @@
     ' ردیف. وضعیت: بررسی‌نشده و نیازمند تطبیق مستقل با اصل گزارش. هیچ سود، EPS، NAV یا سیگنالی محاسبه نشده است.';
   });
   controls.export.addEventListener('click',()=>{
-   const result=auditPacket({fingerprint,periodEnd:controls.end.value,unit:controls.unit.value,
+   const result=auditPacket({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
     auditStatus:controls.audit.value,statementBasis:controls.basis.value,rows,
     dividendEvidence:controls.dividendStatus.value==='NOT_DECLARED'?{status:'NOT_DECLARED'}:{
      status:controls.dividendStatus.value,recordDate:controls.dividendDate.value,
