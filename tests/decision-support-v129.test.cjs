@@ -176,3 +176,13 @@ test('fundamental entry gate normalizes Arabic and Persian issuer letter variant
  const p=api.decisionPlan(input,{fundamentalReview:fundamentalReview({symbol:'نوین'})});
  assert.equal(p.decision,'REVIEW_ENTRY');
 });
+
+test('fundamental file read cannot restore invalidated evidence after an asynchronous read',()=>{
+ const ui=require('node:fs').readFileSync('decision-support-ui-v129.js','utf8');
+ assert.match(ui,/const revision=\+\+fundamentalRevision/);
+ assert.match(ui,/await file\.text\(\);\s*if\(revision!==fundamentalRevision\)return;/);
+ assert.match(ui,/function invalidateFundamentalReview\(message\)\{\s*fundamentalRevision\+\+/);
+ assert.match(ui,/function clearFundamentalReview\(\)\{\s*fundamentalRevision\+\+/);
+ assert.match(ui,/fundamentalRevision\+\+;quotes=a;reports=\[\]/);
+ assert.match(ui,/محاسبه قبلی معتبر نیست/);
+});
