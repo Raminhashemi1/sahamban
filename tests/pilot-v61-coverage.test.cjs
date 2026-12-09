@@ -22,3 +22,9 @@ assert.ok(src.includes("String(fund.insCode??'')===String(quote.insCode)"));
 assert.ok(src.includes("verified-portfolio-asset-types-v62"));
 
 assert.ok(src.indexOf("if(quote.instrumentFlow===18)")<src.indexOf("else if(quote.instrumentTypeCode==='300')"));
+
+// A saved identity with insufficient history is not automatically replaced.
+assert.ok(src.includes('(age<0||age>7||selected.quote.history.length<60)&&valid.length>1'));
+assert.ok(src.includes('انتخاب قبلی خودکار تغییر نکرد'));
+assert.ok(src.includes('آخرین تاریخچه='));
+assert.ok(src.includes('تعداد رکورد='));

@@ -241,6 +241,7 @@
    (c.yVal?' | نوع ابزار='+c.yVal:'')+
    (c.cgrValCot?' | گروه='+c.cgrValCot:'')+
    (c.lastDate?' | آخرین تاریخ معامله='+c.lastDate:'')+
+   (c.historyEndDate?' | آخرین تاریخچه='+c.historyEndDate+' | تعداد رکورد='+c.historyCount:'')+
    (c.yMarNSC?' | شناسه طبقه‌بندی بازار='+c.yMarNSC:'');
  }
  function renderInstrumentMappingPanel(){
@@ -373,7 +374,16 @@
   const savedMapping=readInstrumentMappings()[holding.symbol];
   if(savedMapping){
    const selected=valid.find(x=>String(x.quote?.insCode)===String(savedMapping));
-   if(selected)return selected.quote;
+   if(selected){
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+    const today=Date.UTC(parts.year,parts.month-1,parts.day);
+    const ageOf=x=>{const d=x.quote.marketDate;return (today-Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)))/86400000;};
+    const age=ageOf(selected);
+    if((age<0||age>7||selected.quote.history.length<60)&&valid.length>1){
+     mappingCandidates[holding.symbol]=valid.map(x=>x.candidate).filter(Boolean);
+    }
+    return {...selected.quote,resolutionNote:'شناسه تأییدشده قبلی: '+savedMapping+'؛ تعداد رکورد معتبر: '+selected.candidate.historyCount+'؛ آخرین تاریخ: '+selected.quote.marketDate+((age<0||age>7||selected.quote.history.length<60)&&valid.length>1?'؛ برای بررسی شناسه‌های دیگر از فهرست تطبیق همین بخش استفاده کنید. انتخاب قبلی خودکار تغییر نکرد.':'')};
+   }
    // A missing candidate or failed history is not proof that a saved mapping is stale:
    // search responses can be incomplete and market APIs can fail transiently.
    // Never delete or replace a saved identity automatically.
