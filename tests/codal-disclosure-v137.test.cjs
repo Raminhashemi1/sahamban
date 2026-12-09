@@ -74,7 +74,37 @@ test('browser script parses and UI is wired to PWA precache',()=>{
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=137.2'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=137.2'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=137.3'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=137.3'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
+});
+
+const exchangeRow=(extra={})=>({symbol:'ونوين',title:'اطلاعات و صورت‌های مالی میان‌دوره‌ای',tracingNo:'1646290',mainTableRowID:782795,publishDateTime_Gregorian:'2026-12-06T22:41:34',publishDateTime_DEven:20261206,...extra});
+test('exchange metadata is unique per tracing even if multiple attachments exist',()=>{
+ const r=codal.reviewExchange({preparedData:[exchangeRow({attachmentID:693628}),exchangeRow({attachmentID:693629})]},'ونوین');
+ assert.equal(r.status,'EXCHANGE_INDEX_METADATA_DISCOVERED_UNVERIFIED');assert.equal(r.items.length,1);assert.equal(r.duplicates,1);
+ assert.equal(r.items[0].originalUrl,null);assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(r.originalReportVerified,false);assert.equal(r.tradingSignalsEnabled,false);
+});
+test('exchange rejects conflicting identities, wrong symbol, invalid dates and imprecise tracing',()=>{
+ const r=codal.reviewExchange({preparedData:[exchangeRow(),exchangeRow({title:'conflict'}),exchangeRow({tracingNo:'99',symbol:'فولاد'}),exchangeRow({tracingNo:'98',publishDateTime_Gregorian:'2026-02-31T12:00:00',publishDateTime_DEven:20260231}),exchangeRow({tracingNo:1646290}),exchangeRow({tracingNo:'97',publishDateTime_DEven:20261207})]},'ونوین');
+ assert.equal(r.items.length,0);assert.equal(r.conflicts,1);
+});
+test('explicit exchange search uses exact string identity and bounded public read-only endpoints',async()=>{
+ const calls=[];const reply=b=>new Response(JSON.stringify(b),{headers:{'content-type':'application/json'}});
+ const r=await codal.searchExchange('ونوین',{fetchImpl:async(url,opt)=>{
+ calls.push(url);assert.equal(opt.method,'GET');assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');assert.equal(opt.body,undefined);
+ if(calls.length===1)return reply({instrumentSearch:[{lVal18AFC:'ونوين',insCode:'47302318535715632'},{lVal18AFC:'ونوینح',insCode:'123456789'}]});
+ return reply({preparedData:[exchangeRow()]});
+ }});
+ assert.equal(calls.length,2);assert.equal(calls[1],'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/20/47302318535715632');assert.equal(r.items.length,1);
+});
+test('exchange fails closed on ambiguous or numeric identity without further request',async()=>{
+ for(const codes of [['123456789','987654321'],[47302318535715632]]){
+ let n=0;const r=await codal.searchExchange('ونوین',{fetchImpl:async()=>{n++;return new Response(JSON.stringify({instrumentSearch:codes.map(insCode=>({lVal18AFC:'ونوین',insCode}))}),{headers:{'content-type':'application/json'}});}});
+ assert.equal(n,1);assert.equal(r.items.length,0);
+ }
+});
+test('exchange enforces streamed UTF-8 bytes and rejects invalid symbols',async()=>{
+ await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>new Response('آ'.repeat(600000),{headers:{'content-type':'application/json'}})}),/EXCHANGE_RESPONSE_SIZE/);
+ await assert.rejects(codal.searchExchange('فولاد/../x',{fetchImpl:async()=>{throw Error('must not fetch');}}),/INVALID_SYMBOL/);
 });
