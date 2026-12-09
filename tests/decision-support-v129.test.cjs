@@ -186,3 +186,18 @@ test('fundamental file read cannot restore invalidated evidence after an asynchr
  assert.match(ui,/fundamentalRevision\+\+;quotes=a;reports=\[\]/);
  assert.match(ui,/محاسبه قبلی معتبر نیست/);
 });
+
+test('high score and breakout cannot bypass RSI confirmation',()=>{
+ const old=globalThis.SahambanTechnicalV50;
+ try{for(const rsi of [89.65,49,69,60]){
+  globalThis.SahambanTechnicalV50={calculate:()=>({sma:[1100],rsi:[rsi],macd:{macd:[1],histogram:[1,2]}})};
+  const h=history();h[h.length-1].close=1500;
+  const result=api.analyze({symbol:'TEST',history:h},{today:'20261103'});
+  assert.equal(result.code,rsi===60?'ENTRY_CANDIDATE':'WAIT');
+  assert.equal(result.score,rsi===60?100:85);
+ }}finally{globalThis.SahambanTechnicalV50=old;}
+});
+test('decision mobile panel bounds file controls and textareas',()=>{
+ const html=require('node:fs').readFileSync('index.html','utf8');
+ assert.match(html,/#fundamentalReviewPanelV150 input\[type=file\],#fundamentalReviewPanelV150 textarea\{[^}]*max-width:100%[^}]*box-sizing:border-box/);
+});
