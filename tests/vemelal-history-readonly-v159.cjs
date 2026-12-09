@@ -37,6 +37,19 @@ function historyStats(rows,code){
   const h=history.data?historyStats(history.data.closingPriceDaily,code):{error:history.error,code:history.code};
   report.candidates.push({code,identity:id?{insCode:String(id.insCode??''),codeExact:validCode(id.insCode)&&id.insCode===code,name:id.lVal30??null,symbol:id.lVal18AFC??null,exactSymbol:norm(id.lVal18AFC)===norm(symbol),flow:id.flow??null,yVal:id.yVal??null,cIsin:id.cIsin??null,lastDate:id.lastDate??null}:{error:identity.error||'invalid identity schema',code:identity.code||null},history:h,quote:q?{date:String(q.dEven??''),closing:Number(q.pClosing),last:Number(q.pDrCotVal),latestHistoryMatchesQuote:!!h.lastDate&&h.lastDate===String(q.dEven??'')&&h.lastClose===Number(q.pClosing)}:{error:quote.error||'invalid quote schema',code:quote.code||null}});
  }
+ // Second-stage audit of the October market transfer; never infer a splice factor.
+ report.transitionEvidence=[];
+ for(const code of codes.slice(0,2)){
+  const [history,adjust,shares]=await Promise.all([capture('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0'),capture('/ClosingPrice/GetPriceAdjustList/'+code),capture('/Instrument/GetInstrumentShareChange/'+code)]);
+  const rows=history.data?.closingPriceDaily;
+  const boundary=Array.isArray(rows)?rows.filter(x=>String(x.dEven)>='20261020'&&String(x.dEven)<='20261103').map(x=>Object.fromEntries(['dEven','insCode','pClosing','pYesterday','pDrCotVal','priceFirst','priceMin','priceMax','zTotTran','qTotTran5J'].filter(k=>Object.hasOwn(x,k)).map(k=>[k,x[k]]))):null;
+  const describe=(result,key)=>{
+   if(!result.data)return {error:result.error,code:result.code};
+   const a=result.data[key];if(!Array.isArray(a))return {schemaUnverified:true,keys:Object.keys(result.data)};
+   return {count:a.length,nearTransfer:a.filter(x=>{const d=String(x.dEven??x.date??x.recDate??'');return d>='20260901'&&d<='20261209';}).slice(0,30),sample:a.slice(0,2)};
+  };
+  report.transitionEvidence.push({code,boundary,historyError:history.error??null,adjustments:describe(adjust,'priceAdjust'),shareChanges:describe(shares,'instrumentShareChange')});
+ }
  report.status='DIAGNOSTIC_ONLY';
  fs.mkdirSync('test-artifacts',{recursive:true});fs.writeFileSync('test-artifacts/vemelal-history-v159.json',JSON.stringify(report,null,2)+'\n');
  console.log('VEMELAL_DIAGNOSTIC '+JSON.stringify(report));
