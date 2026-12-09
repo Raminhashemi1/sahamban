@@ -127,3 +127,9 @@ test('Wilson interval for a single positive result never claims certainty',()=>{
   assert.equal(result.holdout.evidenceStatus,'INSUFFICIENT_EVENTS');
  }finally{globalThis.SahambanDecisionV129=old;}
 });
+
+test('isolated analysis failures are counted without aborting the holdout',()=>{
+ const old=globalThis.SahambanDecisionV129;
+ globalThis.SahambanDecisionV129={analyze(q){if(q.history.length===200)throw Error('invalid indicator');return {code:'WAIT'};}};
+ try{const out=evaluate({symbol:'TEST',history:history(250)});assert.equal(out.skipped,1);assert.ok(out.holdout.signalDaysEvaluated>0);assert.equal(out.sufficientToClaimSkill,false);}finally{globalThis.SahambanDecisionV129=old;}
+});
