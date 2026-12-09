@@ -1,0 +1,27 @@
+name: Sahamban Vemelal targeted history diagnostic v159
+on:
+  pull_request:
+    paths:
+      - 'tests/vemelal-history-readonly-v159.cjs'
+      - '.github/workflows/vemelal-history-readonly-v159.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-history-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check tests/vemelal-history-readonly-v159.cjs
+      - run: node tests/vemelal-history-readonly-v159.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: vemelal-history-v159
+          path: test-artifacts/vemelal-history-v159.json
+          if-no-files-found: warn
+          retention-days: 14
