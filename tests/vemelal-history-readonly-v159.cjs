@@ -21,10 +21,16 @@ async function capture(path){try{return {data:await get(path)}}catch(e){return {
 function historyStats(rows,code){
  if(!Array.isArray(rows))return {error:'history schema invalid'};
  const clean=rows.filter(x=>Number.isFinite(dateNumber(x?.dEven))&&Number.isFinite(Number(x?.pClosing))&&Number(x.pClosing)>0).map(x=>({date:String(x.dEven),close:Number(x.pClosing)})).sort((a,b)=>a.date.localeCompare(b.date));
+ const countField=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
+ const classified=rows.filter(x=>Number.isFinite(dateNumber(x?.dEven))&&Number.isFinite(Number(x?.pClosing))&&Number(x.pClosing)>0).map(x=>{
+  const count=countField(x.zTotTran),volume=countField(x.qTotTran5J);
+  return {date:String(x.dEven),status:count>0&&volume>0?'TRADED':count===0&&volume===0?'NO_TRADE':'UNKNOWN'};
+ });
+ const tradeActivity={tradedRows:classified.filter(x=>x.status==='TRADED').length,nonTradingRows:classified.filter(x=>x.status==='NO_TRADE').length,unknownRows:classified.filter(x=>x.status==='UNKNOWN').length,nonTradingDates:classified.filter(x=>x.status==='NO_TRADE').map(x=>x.date).sort().slice(-60),firstTradeDate:classified.filter(x=>x.status==='TRADED').map(x=>x.date).sort()[0]||null,lastTradeDate:classified.filter(x=>x.status==='TRADED').map(x=>x.date).sort().at(-1)||null};
  const last=clean.at(-1),first=clean[0],unique=new Set(clean.map(x=>x.date)).size,tail=clean.slice(-60);
  const gaps=tail.slice(1).map((x,i)=>dateNumber(x.date)-dateNumber(tail[i].date));
  const age=last?dateNumber(now)-dateNumber(last.date):null;
- return {rawRows:rows.length,validRows:clean.length,uniqueDates:unique,firstDate:first?.date||null,lastDate:last?.date||null,lastClose:last?.close||null,ageDays:age,last60LargestGapDays:gaps.length?Math.max(...gaps):null,decisionHistoryCountAndAgeGate:clean.length>=60&&unique===clean.length&&age>=0&&age<=7,reportedRowCodeConflicts:rows.filter(x=>x?.insCode!=null&&(!validCode(x.insCode)||x.insCode!==code)).length};
+ return {rawRows:rows.length,validRows:clean.length,tradeActivity,uniqueDates:unique,firstDate:first?.date||null,lastDate:last?.date||null,lastClose:last?.close||null,ageDays:age,last60LargestGapDays:gaps.length?Math.max(...gaps):null,decisionHistoryCountAndAgeGate:clean.length>=60&&unique===clean.length&&age>=0&&age<=7,reportedRowCodeConflicts:rows.filter(x=>x?.insCode!=null&&(!validCode(x.insCode)||x.insCode!==code)).length};
 }
 (async()=>{
  const report={checkedAt:new Date().toISOString(),symbol,tehranDate:now,source:API,scope:'public read-only diagnostic; count/age is not proof of price adjustment, continuity or investment suitability',candidates:[]};
