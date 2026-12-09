@@ -241,3 +241,15 @@ test('decision UI retains blocked symbols without scores, trade plans or fabrica
  emit([{symbol:'وملل',history:[]}]);assert.equal(elements.decisionSymbolV129.children.length,0);
  elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
 });
+
+test('Lakma-like history explains last actual trade, raw date, age and limit separately',()=>{
+ const h=Array.from({length:250},(_,i)=>{const date=new Date(Date.UTC(2026,11,9)-(249-i)*86400000).toISOString().slice(0,10).replaceAll('-','');return {date,close:1739,tradeActivity:i<177?'TRADED':'NO_TRADE'};});
+ // Model the verified last-trade date and retain 177 traded sessions in the 250-row window.
+ for(let i=177;i<240;i++)h[i].tradeActivity='NO_TRADE';
+ h[176].tradeActivity='NO_TRADE';h[239].tradeActivity='TRADED';
+ assert.throws(()=>api.analyze({symbol:'لکما',history:h},{today:'20261209'}),e=>/آخرین جلسه دارای معامله: 2026\/11\/29/.test(e.message)&&/آخرین رکورد خام: 2026\/12\/09/.test(e.message)&&/جلسات دارای معامله: 177 از 250/.test(e.message)&&/سن داده: 10 روز؛ حداکثر مجاز: 7 روز/.test(e.message));
+});
+test('future-dated last trade is distinguished from a stale trade',()=>{
+ const h=history(100).map(x=>({...x,tradeActivity:'TRADED'}));
+ assert.throws(()=>api.analyze({symbol:'TEST',history:h},{today:'20261102'}),e=>/تاریخ داده در آینده است \(1 روز\)/.test(e.message)&&!/قدیمی/.test(e.message));
+});
