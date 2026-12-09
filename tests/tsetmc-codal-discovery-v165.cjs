@@ -7,13 +7,13 @@ const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f]/g,'').replace(/ي/g,
 const exactCode=v=>typeof v==='string'&&/^\d{8,25}$/.test(v);
 async function get(path){
  try{
- const res=await fetch(API+path,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 (compatible; SahambanReadOnlyCheck/1.0)'}});
+ const res=await fetch(API+path,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json',Origin:'https://raminhashemi1.github.io','User-Agent':'Mozilla/5.0 (compatible; SahambanReadOnlyCheck/1.0)'}});
  const httpStatus=res.status,contentType=res.headers.get('content-type')||'';
  if(!res.ok)return {status:'UNVERIFIED_HTTP',httpStatus};
  if(!/json/i.test(contentType))return {status:'UNVERIFIED_CONTENT_TYPE',httpStatus,contentType};
  const raw=await boundedText(res);
  if(raw===null)return {status:'UNVERIFIED_RESPONSE_SIZE',httpStatus};
- try{return {status:'JSON_RECEIVED',httpStatus,data:JSON.parse(raw)}}catch{return {status:'UNVERIFIED_JSON',httpStatus}}
+ try{return {status:'JSON_RECEIVED',httpStatus,allowOrigin:res.headers.get('access-control-allow-origin'),data:JSON.parse(raw)}}catch{return {status:'UNVERIFIED_JSON',httpStatus}}
  }catch(e){return {status:'UNVERIFIED_NETWORK',...networkEvidence(e)}}
 }
 const limit=v=>typeof v==='string'?v.slice(0,400):typeof v==='number'&&Number.isSafeInteger(v)?v:null;
@@ -51,6 +51,11 @@ async function binary(resource){
  fs.mkdirSync('test-artifacts',{recursive:true});
  const render=spawnSync('pdftoppm',['-f','1','-l','1','-r','110','-jpeg','-singlefile',file,renderPrefix],{timeout:10000,maxBuffer:65536});
  const normalized=norm(body).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+ if(resource.endsWith('/2')&&info.status===0&&Number.isSafeInteger(pages)&&pages>=2){
+ // The public report is a scanned PDF. Render a limited initial section for visual review; no OCR or financial values are promoted.
+ const sample=spawnSync('pdftoppm',['-f','2','-l',String(Math.min(pages,16)),'-r','150','-jpeg','-jpegopt','quality=82',file,path.join('test-artifacts','codal-sample')],{timeout:45000,maxBuffer:65536});
+ result.sampleRendering={ok:sample.status===0,firstPage:2,lastPage:Math.min(pages,16)};
+ }
  result.pdfInspection={parserAvailable:!info.error&&!txt.error,structuralParse:info.status===0&&Number.isSafeInteger(pages)&&pages>0,pages:Number.isSafeInteger(pages)&&pages>0?pages:null,textExtracted:txt.status===0&&body.trim().length>20,inspectedPages:Number.isSafeInteger(pages)&&pages>0?Math.min(pages,12):null,textChars:body.length,coverRendered:render.status===0&&fs.existsSync(renderPrefix+'.jpg'),issuerTokenPresent:/اقتصادنوین/.test(normalized),periodTokenPresent:/1405[\/.-]0?6[\/.-]31|14050631/.test(normalized),financialStatementTokenPresent:/صورتهای?مالی|صورتوضعیتمالی/.test(normalized),note:'Text token matches are diagnostic only; Persian PDF extraction may reorder glyphs and numbers. No financial row or audit conclusion verified.'};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
  }
@@ -61,7 +66,7 @@ async function main(){
  const report={checkedAt:new Date().toISOString(),symbol:SYMBOL,source:API,scope:'Exchange disclosure and attachment discovery; no original CODAL authentication or financial figure verification',originalReportVerified:false,figuresVerified:false,tradingSignalsEnabled:false,financialEvidence:'INSUFFICIENT_EVIDENCE'};
  const index=await get('/Codal/GetPreparedDataByInsCode/20/'+CODE);
  const exact=Array.isArray(index.data?.preparedData)?index.data.preparedData.filter(x=>norm(x.symbol)===norm(SYMBOL)&&String(x.tracingNo)===TRACE&&String(x.mainTableRowID)===ROW):[];
- report.index={status:index.status,matchedRows:exact.length,rows:exact.slice(0,5).map(x=>Object.fromEntries(['symbol','title','tracingNo','mainTableRowID','publishDateTime_Gregorian','attachmentID','contentType','fileName','fileExtension'].map(k=>[k,limit(x[k])])))};
+ report.index={status:index.status,allowOrigin:index.allowOrigin??null,matchedRows:exact.length,rows:exact.slice(0,5).map(x=>Object.fromEntries(['symbol','title','tracingNo','mainTableRowID','publishDateTime_Gregorian','attachmentID','contentType','fileName','fileExtension'].map(k=>[k,limit(x[k])])))};
  if(exact.length){
  const byTrace=await get('/Codal/GetFileAttachmentByTracingNo/'+TRACE);
  const byRow=await get('/Codal/GetFileAttachmentByMainTableRowId/'+ROW);

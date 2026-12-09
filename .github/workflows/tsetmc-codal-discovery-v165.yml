@@ -31,5 +31,6 @@ jobs:
           path: |
             test-artifacts/tsetmc-codal-discovery-v165.json
             test-artifacts/codal-cover-*.jpg
+            test-artifacts/codal-sample-*.jpg
           retention-days: 14
           if-no-files-found: warn
