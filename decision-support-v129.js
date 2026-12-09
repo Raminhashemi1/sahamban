@@ -23,10 +23,11 @@
   let action='صبر و پایش',code='WAIT',reason='هنوز همه شروط ورود هم‌زمان برقرار نیستند.';
   if(broken20){action='بررسی فوری حد ضرر',code='RISK_EXIT',reason='قیمت پایانی زیر کمترین قیمت پایانی ۲۰ جلسه قبل بسته شده؛ حد ضرر و امکان خروج را بررسی کنید.';}
   else if(weakTrend&&negativeMomentum&&negativeMacd&&rsi<45){action='بررسی خروج / کاهش ریسک',code='EXIT_REVIEW',reason='روند، مومنتوم و MACD هم‌زمان ضعیف‌اند؛ خروج قطعی نیست و باید با حد ضرر و وضعیت موقعیت بررسی شود.';}
-  else if(score>=80&&breakout){action='نامزد ورود؛ نیازمند تأیید',code='ENTRY_CANDIDATE',reason='امتیاز قواعد دست‌کم ۸۰ است و شکست سقف ۲۰ جلسه رخ داده؛ مؤلفه‌های موافق و مخالف پایین نمایش داده می‌شوند. این نامزد صرفاً نیازمند ارزیابی مستقل است، نه دستور خرید.';}
+  else if(score>=80&&breakout&&!healthyRsi){action='صبر و پایش؛ شرط RSI برقرار نیست',code='WAIT',reason='با وجود امتیاز بالا و شکست سقف، RSI خارج از بازه ۵۰ تا ۶۸ است. ورود تا تأیید مجدد شروط بررسی نمی‌شود.';}
+  else if(score>=80&&breakout&&healthyRsi){action='نامزد ورود؛ نیازمند تأیید',code='ENTRY_CANDIDATE',reason='امتیاز قواعد دست‌کم ۸۰ است و شکست سقف ۲۰ جلسه رخ داده؛ مؤلفه‌های موافق و مخالف پایین نمایش داده می‌شوند. این نامزد صرفاً نیازمند ارزیابی مستقل است، نه دستور خرید.';}
   else if(score<40){action='فعلاً عدم ورود',code='AVOID',reason='امتیاز شروط روند و مومنتوم پایین است؛ برای ورود عجله نکنید.';}
   const stop=priorLow,riskPerShare=last-stop,target=last+2*riskPerShare;
-  const reasons=[['روند صعودی (قیمت > SMA20 > SMA50)',trend],['RSI در بازه ۵۰ تا ۶۸',healthyRsi],['MACD مثبت و رو به تقویت',positiveMacd],['بازده ۲۰ جلسه مثبت',positiveMomentum],['شکست سقف ۲۰ جلسه قبل',breakout]];
+  const reasons=[['روند صعودی (قیمت بالاتر از SMA20 و SMA20 بالاتر از SMA50)',trend],['RSI در بازه ۵۰ تا ۶۸',healthyRsi],['MACD مثبت و رو به تقویت',positiveMacd],['بازده ۲۰ جلسه مثبت',positiveMomentum],['شکست سقف ۲۰ جلسه قبل',breakout]];
   return {symbol:q.symbol,marketDate:h.at(-1).date,ageDays:age,last,sma20:s20,sma50:s50,rsi,macd,hist,momentum,priorHigh,priorLow,score,points,action,code,reason,stop:stop<last?stop:null,target:stop<last?target:null,riskPerShare:stop<last?riskPerShare:null,reasons};
  }
  function sizePosition({capital,riskPercent,entry,stop}){
