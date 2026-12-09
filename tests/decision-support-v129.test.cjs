@@ -220,7 +220,7 @@ test('fresh non-trading rows do not refresh stale decision evidence',()=>{
 
 test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),elements={},handlers={};
- class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(e){this.children.push(e);}setAttribute(){}click(){}remove(){}}
+ class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(...nodes){this.children.push(...nodes);}setAttribute(){}click(){}remove(){}}
  const document={body:new Element(),getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
  const good={symbol:'TEST',code:'WAIT',action:'صبر',score:40,last:1000,marketDate:'20261209',reason:'آزمایشی',reasons:[],stop:null,sma20:1000,sma50:1000,rsi:50,hist:0,momentum:0};
  let exported=null;
