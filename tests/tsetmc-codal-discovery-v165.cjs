@@ -47,8 +47,11 @@ async function binary(resource){
  const pages=Number(info.stdout?.match(/^Pages:\s+(\d+)/m)?.[1]);
  const txt=spawnSync('pdftotext',['-layout','-f','1','-l',String(Math.min(Number.isSafeInteger(pages)&&pages>0?pages:1,12)),file,'-'],{encoding:'utf8',timeout:12000,maxBuffer:1024*1024});
  const body=txt.status===0?txt.stdout||'':'';
+ const renderPrefix=path.join('test-artifacts','codal-cover-'+resource.split('/').at(-1));
+ fs.mkdirSync('test-artifacts',{recursive:true});
+ const render=spawnSync('pdftoppm',['-f','1','-l','1','-r','110','-jpeg','-singlefile',file,renderPrefix],{timeout:10000,maxBuffer:65536});
  const normalized=norm(body).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
- result.pdfInspection={parserAvailable:!info.error&&!txt.error,structuralParse:info.status===0&&Number.isSafeInteger(pages)&&pages>0,pages:Number.isSafeInteger(pages)&&pages>0?pages:null,textExtracted:txt.status===0&&body.trim().length>20,inspectedPages:Number.isSafeInteger(pages)&&pages>0?Math.min(pages,12):null,textChars:body.length,issuerTokenPresent:/اقتصادنوین/.test(normalized),periodTokenPresent:/1405[\/.-]0?6[\/.-]31|14050631/.test(normalized),financialStatementTokenPresent:/صورتهای?مالی|صورتوضعیتمالی/.test(normalized),note:'Text token matches are diagnostic only; Persian PDF extraction may reorder glyphs and numbers. No financial row or audit conclusion verified.'};
+ result.pdfInspection={parserAvailable:!info.error&&!txt.error,structuralParse:info.status===0&&Number.isSafeInteger(pages)&&pages>0,pages:Number.isSafeInteger(pages)&&pages>0?pages:null,textExtracted:txt.status===0&&body.trim().length>20,inspectedPages:Number.isSafeInteger(pages)&&pages>0?Math.min(pages,12):null,textChars:body.length,coverRendered:render.status===0&&fs.existsSync(renderPrefix+'.jpg'),issuerTokenPresent:/اقتصادنوین/.test(normalized),periodTokenPresent:/1405[\/.-]0?6[\/.-]31|14050631/.test(normalized),financialStatementTokenPresent:/صورتهای?مالی|صورتوضعیتمالی/.test(normalized),note:'Text token matches are diagnostic only; Persian PDF extraction may reorder glyphs and numbers. No financial row or audit conclusion verified.'};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
  }
  return result;
