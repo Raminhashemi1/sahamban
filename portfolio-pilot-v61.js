@@ -104,12 +104,16 @@
   const exact=[...new Map(rows.filter(x=>norm(x.lVal18AFC)===holding.key&&/^[0-9]{8,25}$/.test(String(x.insCode??''))).map(x=>[String(x.insCode),x])).values()];
   if(!exact.length)throw Error('شناسه دقیق نماد '+holding.symbol+' پیدا نشد.');
   if(exact.length>5)throw Error('شناسه‌های مشابه برای '+holding.symbol+' بیش از حد هستند؛ انتخاب خودکار ایمن نیست.');
+  const savedMapping=readInstrumentMappings()[holding.symbol];
+  const selectedCandidates=savedMapping?exact.filter(candidate=>String(candidate.insCode)===String(savedMapping)):exact;
+  if(savedMapping&&!selectedCandidates.length)throw Error('شناسه ذخیره‌شده '+savedMapping+' برای '+holding.symbol+' در جست‌وجوی این نوبت پیدا نشد؛ شناسه حفظ شد و جایگزین خودکار انجام نشد.');
   const valid=[];
   let lastError='';
-  for(const candidate of exact){
+  for(const candidate of selectedCandidates){
    try{const verified=await verifiedCode(holding,String(candidate.insCode));verified.flow=Number.isFinite(Number(candidate.flow))?Number(candidate.flow):null;valid.push(verified);}
    catch(e){lastError=e.message;}
   }
+  if(savedMapping&&valid.length!==1)throw Error('قیمت شناسه ذخیره‌شده '+savedMapping+' برای '+holding.symbol+' تأیید نشد؛ شناسه حفظ شد و جایگزین خودکار انجام نشد. '+lastError);
   if(valid.length!==1)throw Error(valid.length?'چند شناسه تازه و معتبر برای '+holding.symbol+' وجود دارد؛ انتخاب خودکار ایمن نیست.':'هیچ شناسه‌ای برای '+holding.symbol+' با قیمت و تاریخ معتبر تأیید نشد. '+lastError);
   const quote=valid[0];
   // Sector metadata is optional: a failure must not invalidate an otherwise verified quote.
