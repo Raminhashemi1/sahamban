@@ -201,3 +201,19 @@ test('decision mobile panel bounds file controls and textareas',()=>{
  const html=require('node:fs').readFileSync('index.html','utf8');
  assert.match(html,/#fundamentalReviewPanelV150 input\[type=file\],#fundamentalReviewPanelV150 textarea\{[^}]*max-width:100%[^}]*box-sizing:border-box/);
 });
+
+test('decision engine counts traded sessions, not placeholder daily records',()=>{
+ const h=history(100).map((x,i)=>({...x,tradeActivity:i<41?'NO_TRADE':'TRADED'}));
+ const before=JSON.stringify(h);
+ assert.throws(()=>api.analyze({symbol:'وملل',history:h},{today:'20261103'}),/59 از 100/);
+ h[40].tradeActivity='TRADED';
+ const r=api.analyze({symbol:'وملل',history:h},{today:'20261103'});
+ assert.equal(r.marketDate,'20261103');
+ h[40].tradeActivity='NO_TRADE';assert.equal(JSON.stringify(h),before);
+ const sparse=history(32).map((x,i)=>({...x,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
+ assert.throws(()=>api.analyze({symbol:'وملل',history:sparse},{today:'20261103'}),/11 از 32/);
+});
+test('fresh non-trading rows do not refresh stale decision evidence',()=>{
+ const h=history(100).map((x,i)=>({...x,tradeActivity:i>=90?'NO_TRADE':'TRADED'}));
+ assert.throws(()=>api.analyze({symbol:'وملل',history:h},{today:'20261103'}),/قدیمی/);
+});

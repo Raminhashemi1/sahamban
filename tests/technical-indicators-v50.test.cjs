@@ -70,3 +70,28 @@ test('SMA20 first becomes available on the twentieth verified close',()=>{
  assert.equal(api.sma(closes.slice(0,19),20)[18],null);
  assert.equal(api.sma(closes,20)[19],109.5);
 });
+
+test('tagged daily history uses actual trading sessions without changing the raw liquidity series',()=>{
+ const rows=Array.from({length:32},(_,i)=>({date:String(i),close:i<21?1000:3500+i,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
+ const original=JSON.stringify(rows),s=api.selectTradingHistory(rows);
+ assert.equal(s.history.length,11);assert.equal(s.nonTradingRows,21);assert.equal(s.unknownRows,0);
+ const indicators=api.calculate(s.history.map(x=>x.close));
+ assert.ok(indicators.rsi.every(x=>x===null));assert.ok(indicators.sma.every(x=>x===null));assert.ok(indicators.macd.macd.every(x=>x===null));
+ assert.equal(JSON.stringify(rows),original);
+ const mixed=api.selectTradingHistory([{tradeActivity:'TRADED'},{tradeActivity:'UNKNOWN'},{},{tradeActivity:'NO_TRADE'}]);
+ assert.equal(mixed.history.length,1);assert.equal(mixed.unknownRows,2);assert.equal(mixed.nonTradingRows,1);
+ const legacy=api.selectTradingHistory([{close:10}]);assert.equal(legacy.tagged,false);assert.equal(legacy.unknownRows,1);
+});
+test('technical screen shows raw count and insufficient actual trading sessions for Vemelal-like history',()=>{
+ const elements={},handlers={};
+ class Element{constructor(){this.disabled=false;this.value='';this.textContent='';this.children=[];}addEventListener(){}replaceChildren(){this.children=[];}append(child){this.children.push(child);}}
+ const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
+ const window={SahambanTechnicalV50:api,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+ vm.runInNewContext(fs.readFileSync('technical-analysis-v50.js','utf8'),{document,window,Intl,Number,Array,Map,String});
+ const history=Array.from({length:32},(_,i)=>({date:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10).replaceAll('-',''),close:i<21?1000:3500+i,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
+ handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[{symbol:'وملل',marketDate:history.at(-1).date,history}]}});
+ const result=elements.technicalResultV50.textContent;
+ assert.match(result,/دارای معامله: ۱۱/);assert.match(result,/بدون معامله: ۲۱/);
+ assert.match(result,/RSI14: نیازمند ۴ رکورد دیگر/);assert.match(result,/SMA20: نیازمند ۹ رکورد دیگر/);
+ assert.equal(history.length,32);
+});
