@@ -36,7 +36,7 @@
   const h=quote?.history;if(!Array.isArray(h)||h.length<200)throw new RangeError('برای جداسازی زمانی حداقل ۲۰۰ جلسه قیمت پایانی معتبر لازم است.');
   const dates=h.map(x=>String(x?.date??'')),prices=h.map(x=>Number(x?.close));
   if(dates.some((d,i)=>!validDate(d)||(i&&d<=dates[i-1]))||prices.some(p=>!Number.isFinite(p)||p<=0))throw new RangeError('داده تاریخی نامعتبر، تکراری یا نامرتب است.');
-  const cut=Math.floor(h.length*trainingShare),training=[],holdout=[],excludedBoundary=[],evaluations={training:0,holdout:0},skipped=0;
+  const cut=Math.floor(h.length*trainingShare),training=[],holdout=[],excludedBoundary=[],evaluations={training:0,holdout:0};let skipped=0;
   const maxSignal=h.length-2-holdingDays;
   for(let i=59;i<=maxSignal;i++){
    const entryIndex=i+1,exitIndex=entryIndex+holdingDays;
