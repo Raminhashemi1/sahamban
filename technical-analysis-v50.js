@@ -16,6 +16,8 @@
   if(!Array.isArray(q.history)||!q.history.length){result.textContent='تاریخچه معتبر برای این نماد دریافت نشد؛ هیچ عددی حدس زده نمی‌شود.'+(q.error?'\n\nگزارش کامل سرویس و مشخصات شناسه‌ها:\n'+q.error:'\nعلت دقیق از پاسخ سرویس در دسترس نیست.');return;}
   if(!window.SahambanTechnicalV50){result.textContent='نماد دریافت شد، اما کتابخانه اندیکاتورها بارگذاری نشده است. صفحه را دوباره باز کنید؛ فهرست نمادها فعال می‌ماند.';return;}
   try{
+   const selection=window.SahambanTechnicalV50.selectTradingHistory(q.history);
+   const activityNote=selection.tagged?'رکوردهای دریافتی: '+fmt(q.history.length)+' | دارای معامله: '+fmt(selection.tradedRows)+' | بدون معامله: '+fmt(selection.nonTradingRows)+' | وضعیت نامشخص: '+fmt(selection.unknownRows):'وضعیت انجام معامله در این داده قدیمی مشخص نیست؛ محاسبات صرفاً توصیفی هستند.';
    const seenDates=new Set(),closes=[];
    let previousDate='';
    q.history.forEach((point,index)=>{
@@ -34,14 +36,17 @@
     const close=Number(raw);
     if(!Number.isFinite(close)||close<=0)
      throw Error('قیمت پایانی رکورد '+(index+1)+' ('+date+') نامعتبر یا صفر است.');
-    closes.push(close);
+    if(!selection.tagged||point.tradeActivity==='TRADED')closes.push(close);
    });
+   if(!closes.length){result.textContent='نماد: '+q.symbol+'\n'+activityNote+'\nهیچ جلسه دارای معامله تأییدشده برای محاسبه اندیکاتورها وجود ندارد.';status.textContent='داده خام حفظ شد؛ اندیکاتورها محاسبه نشدند.';return;}
    const indicators=window.SahambanTechnicalV50.calculate(closes,{smaPeriod:20,rsiPeriod:14,macd:{fast:12,slow:26,signal:9}});
    const sma=latest(indicators.sma),rsi=latest(indicators.rsi),macd=latest(indicators.macd.macd),signal=latest(indicators.macd.signal),hist=latest(indicators.macd.histogram);
    const line=(label,value,suffix='')=>label+': '+(value===null?'تاریخچه کافی نیست':fmt(value)+suffix);
    result.textContent=[
     'نماد: '+q.symbol,
     'آخرین تاریخ بازار تأییدشده: '+String(q.marketDate||'نامشخص').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+    activityNote,
+    ...(selection.tagged?['مبنای اندیکاتورها: فقط جلسات دارای معامله؛ آخرین جلسه دارای معامله: '+selection.history.at(-1).date]:[]),
     'تعداد نقاط تاریخی معتبر: '+fmt(indicators.count),
     'کفایت داده برای هر شاخص:',
     'SMA20: '+(indicators.count>=20?'قابل محاسبه':'نیازمند '+fmt(20-indicators.count)+' رکورد دیگر')+' ('+fmt(indicators.count)+' از ۲۰)',
@@ -49,7 +54,7 @@
     'خط MACD(12,26): '+(indicators.count>=26?'قابل محاسبه':'نیازمند '+fmt(26-indicators.count)+' رکورد دیگر')+' ('+fmt(indicators.count)+' از ۲۶)',
     'خط سیگنال و هیستوگرام MACD(9): '+(indicators.count>=34?'قابل محاسبه':'نیازمند '+fmt(34-indicators.count)+' رکورد دیگر')+' ('+fmt(indicators.count)+' از ۳۴)',
     ...(q.resolutionNote?[q.resolutionNote]:[]),
-    line('قیمت پایانی آخرین روز',indicators.lastClose,' ریال'),
+    line(selection.tagged?'قیمت پایانی آخرین جلسه دارای معامله':'قیمت پایانی آخرین روز',indicators.lastClose,' ریال'),
     line('میانگین متحرک ساده ۲۰روزه (SMA20)',sma,' ریال'),
     line('شاخص قدرت نسبی ۱۴دوره‌ای (RSI14)',rsi),
     line('MACD (12,26)',macd,' ریال'),

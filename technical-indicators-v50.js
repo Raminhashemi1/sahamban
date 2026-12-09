@@ -65,5 +65,15 @@
     const macdOptions=options.macd||{};
     return {count:x.length,lastClose:x[x.length-1],sma:sma(x,smaPeriod),rsi:rsi(x,rsiPeriod),macd:macd(x,macdOptions.fast??12,macdOptions.slow??26,macdOptions.signal??9),metadata:{inputOrder:'oldest-first',requiresVerifiedHistoricalCloses:true,generatedAtRuntime:false}};
   }
-  return Object.freeze({sma,ema,rsi,macd,calculate});
+  // Use executed trading sessions for tagged histories; never mutate the original
+  // daily series used by liquidity reports. Untagged legacy inputs remain explicitly unverified.
+  function selectTradingHistory(rows){
+    if(!Array.isArray(rows))throw new TypeError('تاریخچه معتبر لازم است.');
+    const tagged=rows.some(x=>x&&Object.hasOwn(x,'tradeActivity'));
+    if(!tagged)return {history:rows.slice(),tagged:false,tradedRows:null,nonTradingRows:null,unknownRows:rows.length};
+    const history=rows.filter(x=>x?.tradeActivity==='TRADED');
+    const nonTradingRows=rows.filter(x=>x?.tradeActivity==='NO_TRADE').length;
+    return {history,tagged:true,tradedRows:history.length,nonTradingRows,unknownRows:rows.length-history.length-nonTradingRows};
+  }
+  return Object.freeze({sma,ema,rsi,macd,calculate,selectTradingHistory});
 });
