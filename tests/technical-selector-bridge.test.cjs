@@ -26,15 +26,15 @@ test('technical selector supports arbitrary dynamic basket sizes, including 1, 1
 
 test('HTML and service worker load cache-busted selector and broker scripts',()=>{
  assert.match(html,/broker-import\.js\?v=48\.7/);
- assert.match(html,/technical-analysis-v50\.js\?v=50\.22/);
+ assert.match(html,/technical-analysis-v50\.js\?v=50\.23/);
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.match(sw,/broker-import\.js\?v=48\.7/);
- assert.match(sw,/technical-analysis-v50\.js\?v=50\.22/);
+ assert.match(sw,/technical-analysis-v50\.js\?v=50\.23/);
 });
 
 test('diagnostic report version matches the cache-busted technical-analysis asset',()=>{
- assert.ok(tech.includes('v50.22 UI'));
- assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۲ | تطبیق‌گر ۴۹.۴'));
+ assert.ok(tech.includes('v50.23 UI'));
+ assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۳ | تطبیق‌گر ۴۹.۴'));
 });
 
 test('v50 selector can request real history for every portfolio symbol without fabricated data',()=>{
@@ -51,7 +51,7 @@ test('v50 selector can request real history for every portfolio symbol without f
  assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));
  assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));
  assert.doesNotMatch(tech, /\bfetch\s*\(/);
- assert.match(html,/technical-analysis-v50\.js\?v=50\.22/);
+ assert.match(html,/technical-analysis-v50\.js\?v=50\.23/);
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
 });
 
@@ -178,4 +178,20 @@ test('without an explicit identity two successful exact-name quotes remain ambig
  const fixture=liveIdentityFixture();
  await assert.rejects(fixture.run(),/چند شناسه تازه و معتبر/);
  assert.equal(fixture.requested.length,2);
+});
+
+test('portfolio history keeps all 32 valid daily rows and classifies 11 actual trading sessions without mutating holdings',async()=>{
+ const start=pilot.indexOf('async function getHistoricalOne(holding){'),end=pilot.indexOf(' const historyButton=',start);
+ assert.ok(start>=0&&end>start);
+ const code='22899016679275800',symbol='وملل';
+ const source=Array.from({length:32},(_,i)=>({dEven:Number(new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10).replaceAll('-','')),pClosing:i<21?1000:3500+i,zTotTran:i<21?0:10,qTotTran5J:i<21?0:100,qTotCap:i<21?0:350000}));
+ const context={norm:s=>String(s),readInstrumentMappings:()=>({}),fetchJson:async path=>path.includes('GetInstrumentSearch')?{instrumentSearch:[{insCode:code,lVal18AFC:symbol}]}:path.includes('GetInstrumentInfo')?{instrumentInfo:{insCode:code,lVal18AFC:symbol}}:{closingPriceDaily:source}};
+ vmIdentity.createContext(context);vmIdentity.runInContext(pilot.slice(start,end),context);
+ const q=await context.getHistoricalOne({symbol,key:symbol});
+ assert.equal(q.history.length,32);assert.equal(q.history.filter(x=>x.tradeActivity==='TRADED').length,11);assert.equal(q.history.filter(x=>x.tradeActivity==='NO_TRADE').length,21);
+ assert.equal(q.history[0].close,1000);assert.equal(q.history[0].tradedValue,0);
+ source[0].zTotTran=null;source[1].qTotTran5J='';source[2].qTotTran5J=true;source[3].zTotTran=5;
+ const unknown=await context.getHistoricalOne({symbol,key:symbol});
+ assert.equal(unknown.history.filter(x=>x.tradeActivity==='UNKNOWN').length,4);
+ assert.equal(unknown.history.length,32);
 });

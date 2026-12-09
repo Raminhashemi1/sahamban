@@ -7,9 +7,13 @@
  const sma=(a,n)=>a.slice(-n).reduce((x,y)=>x+y,0)/n;
  function analyze(q,{today,maxAgeDays=7}={}){
   if(!q||typeof q.symbol!=='string'||!Array.isArray(q.history))throw new TypeError('نماد و تاریخچه معتبر لازم است.');
-  const h=q.history.map(x=>({date:String(x?.date||''),close:Number(x?.close),tradedValue:x?.tradedValue==null?null:Number(x.tradedValue)}));
-  if(h.length<60)throw new RangeError('برای تحلیل روند میان‌مدت حداقل ۶۰ قیمت پایانی معتبر لازم است.');
-  if(h.some(x=>!validDate(x.date)||!Number.isFinite(x.close)||x.close<=0)||h.some((x,i)=>i&&x.date<=h[i-1].date))throw new RangeError('تاریخچه باید معتبر، یکتا و از قدیم به جدید مرتب باشد.');
+  const raw=q.history.map(x=>({...x,date:String(x?.date||''),close:Number(x?.close),tradedValue:x?.tradedValue==null?null:Number(x.tradedValue)}));
+  if(raw.some(x=>!validDate(x.date)||!Number.isFinite(x.close)||x.close<=0)||raw.some((x,i)=>i&&x.date<=raw[i-1].date))throw new RangeError('تاریخچه باید معتبر، یکتا و از قدیم به جدید مرتب باشد.');
+  const tagged=raw.some(x=>Object.hasOwn(x,'tradeActivity'));
+  const selection=tagged?globalThis.SahambanTechnicalV50?.selectTradingHistory?.(raw):{history:raw};
+  if(!selection)throw new Error('اعتبارسنجی جلسات دارای معامله در دسترس نیست؛ سیگنال صادر نشد.');
+  const h=selection.history;
+  if(h.length<60)throw new RangeError(tagged?'برای تحلیل روند میان‌مدت حداقل ۶۰ جلسه دارای معامله لازم است؛ '+h.length+' از '+raw.length+' رکورد قابل استفاده است.':'برای تحلیل روند میان‌مدت حداقل ۶۰ قیمت پایانی معتبر لازم است.');
   if(!validDate(today))throw new RangeError('تاریخ مبنای بازار معتبر نیست.');
   const age=dayNumber(today)-dayNumber(h.at(-1).date);
   if(age<0||age>maxAgeDays)throw new RangeError('آخرین داده بازار بیش از حد قدیمی یا دارای تاریخ آینده است؛ سیگنال صادر نشد.');

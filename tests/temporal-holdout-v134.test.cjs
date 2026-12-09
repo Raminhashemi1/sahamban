@@ -133,3 +133,15 @@ test('isolated analysis failures are counted without aborting the holdout',()=>{
  globalThis.SahambanDecisionV129={analyze(q){if(q.history.length===200)throw Error('invalid indicator');return {code:'WAIT'};}};
  try{const out=evaluate({symbol:'TEST',history:history(250)});assert.equal(out.skipped,1);assert.ok(out.holdout.signalDaysEvaluated>0);assert.equal(out.sufficientToClaimSkill,false);}finally{globalThis.SahambanDecisionV129=old;}
 });
+
+test('holdout does not count zero-trade or unknown records as evaluation sessions',()=>{
+ const old=globalThis.SahambanDecisionV129,oldTechnical=globalThis.SahambanTechnicalV50;
+ globalThis.SahambanTechnicalV50=require('../technical-indicators-v50.js');
+ globalThis.SahambanDecisionV129={analyze(q){assert.ok(q.history.every(x=>x.tradeActivity==='TRADED'));return {code:'WAIT'};}};
+ try{
+  const sparse=history(250).map((x,i)=>({...x,tradeActivity:i<51?'NO_TRADE':'TRADED'}));
+  assert.throws(()=>evaluate({symbol:'TEST',history:sparse}),/۲۰۰/);
+  const h=history(250).map((x,i)=>({...x,tradeActivity:i<40?'UNKNOWN':'TRADED'}));
+  const result=evaluate({symbol:'TEST',history:h});assert.equal(result.historyCount,210);assert.equal(h.length,250);
+ }finally{globalThis.SahambanDecisionV129=old;globalThis.SahambanTechnicalV50=oldTechnical;}
+});

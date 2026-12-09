@@ -14,7 +14,7 @@ test('standard indicator boundaries are exact: RSI 15, MACD 26, signal 34',()=>{
 test('short history remains unavailable instead of fabricating indicator values',()=>{assert.deepEqual(api.sma([10,11],3),[null,null]);assert.deepEqual(api.rsi([10,11],14),[null,null]);const m=api.macd([10,11,12]);assert.ok(m.macd.every(v=>v===null));assert.ok(m.signal.every(v=>v===null));});
 test('indicator engine has no network or local storage side effects',()=>{const src=fs.readFileSync('technical-indicators-v50.js','utf8');assert.doesNotMatch(src,/\bfetch\s*\(/);assert.doesNotMatch(src,/localStorage\s*\./);});
 
-test('v50 mobile panel is wired to the verified quote flow and offline cache',()=>{const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),pilot=fs.readFileSync('portfolio-pilot-v61.js','utf8'),ui=fs.readFileSync('technical-analysis-v50.js','utf8');assert.match(html,/id="technicalAnalysisV50"/);assert.match(html,/id="professionalRiskV49"/);assert.match(html,/professional-risk-v49\.js\?v=49/);assert.match(sw,/professional-risk-v49\.js\?v=49/);const appVersion=html.match(/app\.js\?v=(\d+)/)?.[1];assert.ok(appVersion);assert.ok(sw.includes('app.js?v='+appVersion));assert.match(html,/technical-indicators-v50\.js\?v=50/);assert.match(html,/technical-analysis-v50\.js\?v=50\.22/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);assert.match(sw,/technical-indicators-v50\.js\?v=50/);assert.match(sw,/portfolio-pilot-v51\.html/);assert.match(sw,/portfolio-pilot-v51\.js\?v=51\.1/);assert.match(sw,/technical-analysis-v50\.js\?v=50\.22/);assert.match(pilot,/sahamban:verified-historical-quotes-v50/);assert.match(pilot,/GetClosingPriceDailyList/);assert.match(pilot,/history\.slice\(-250\)/);assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));assert.match(ui,/SahambanTechnicalV50\.calculate/);assert.match(ui,/sahamban:verified-historical-quotes-v50/);assert.doesNotMatch(ui,/\bfetch\s*\(/);assert.doesNotMatch(ui,/localStorage\s*\./);});
+test('v50 mobile panel is wired to the verified quote flow and offline cache',()=>{const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),pilot=fs.readFileSync('portfolio-pilot-v61.js','utf8'),ui=fs.readFileSync('technical-analysis-v50.js','utf8');assert.match(html,/id="technicalAnalysisV50"/);assert.match(html,/id="professionalRiskV49"/);assert.match(html,/professional-risk-v49\.js\?v=49/);assert.match(sw,/professional-risk-v49\.js\?v=49/);const appVersion=html.match(/app\.js\?v=(\d+)/)?.[1];assert.ok(appVersion);assert.ok(sw.includes('app.js?v='+appVersion));assert.match(html,/technical-indicators-v50\.js\?v=50/);assert.match(html,/technical-analysis-v50\.js\?v=50\.23/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);assert.match(sw,/technical-indicators-v50\.js\?v=50/);assert.match(sw,/portfolio-pilot-v51\.html/);assert.match(sw,/portfolio-pilot-v51\.js\?v=51\.1/);assert.match(sw,/technical-analysis-v50\.js\?v=50\.23/);assert.match(pilot,/sahamban:verified-historical-quotes-v50/);assert.match(pilot,/GetClosingPriceDailyList/);assert.match(pilot,/history\.slice\(-250\)/);assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));assert.match(ui,/SahambanTechnicalV50\.calculate/);assert.match(ui,/sahamban:verified-historical-quotes-v50/);assert.doesNotMatch(ui,/\bfetch\s*\(/);assert.doesNotMatch(ui,/localStorage\s*\./);});
 test('historical analysis is not derived from imported file prices or demo rows',()=>{const html=fs.readFileSync('index.html','utf8'),ui=fs.readFileSync('technical-analysis-v50.js','utf8');assert.match(html,/قیمت‌های فایل کارگزاری به‌تنهایی برای تحلیل استفاده نمی‌شوند/);assert.match(ui,/تاریخچه معتبر برای این نماد/);assert.match(html,/برای تحلیل تاریخی دکمه زیر را جداگانه بزنید/);});
 
 test('technical selector activates from visible portfolio symbols without treating imported prices as history',()=>{
@@ -69,4 +69,29 @@ test('SMA20 first becomes available on the twentieth verified close',()=>{
  const closes=Array.from({length:20},(_,i)=>100+i);
  assert.equal(api.sma(closes.slice(0,19),20)[18],null);
  assert.equal(api.sma(closes,20)[19],109.5);
+});
+
+test('tagged daily history uses actual trading sessions without changing the raw liquidity series',()=>{
+ const rows=Array.from({length:32},(_,i)=>({date:String(i),close:i<21?1000:3500+i,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
+ const original=JSON.stringify(rows),s=api.selectTradingHistory(rows);
+ assert.equal(s.history.length,11);assert.equal(s.nonTradingRows,21);assert.equal(s.unknownRows,0);
+ const indicators=api.calculate(s.history.map(x=>x.close));
+ assert.ok(indicators.rsi.every(x=>x===null));assert.ok(indicators.sma.every(x=>x===null));assert.ok(indicators.macd.macd.every(x=>x===null));
+ assert.equal(JSON.stringify(rows),original);
+ const mixed=api.selectTradingHistory([{tradeActivity:'TRADED'},{tradeActivity:'UNKNOWN'},{},{tradeActivity:'NO_TRADE'}]);
+ assert.equal(mixed.history.length,1);assert.equal(mixed.unknownRows,2);assert.equal(mixed.nonTradingRows,1);
+ const legacy=api.selectTradingHistory([{close:10}]);assert.equal(legacy.tagged,false);assert.equal(legacy.unknownRows,1);
+});
+test('technical screen shows raw count and insufficient actual trading sessions for Vemelal-like history',()=>{
+ const elements={},handlers={};
+ class Element{constructor(){this.disabled=false;this.value='';this.textContent='';this.children=[];}addEventListener(){}replaceChildren(){this.children=[];}append(child){this.children.push(child);}}
+ const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
+ const window={SahambanTechnicalV50:api,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+ vm.runInNewContext(fs.readFileSync('technical-analysis-v50.js','utf8'),{document,window,Intl,Number,Array,Map,String});
+ const history=Array.from({length:32},(_,i)=>({date:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10).replaceAll('-',''),close:i<21?1000:3500+i,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
+ handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[{symbol:'وملل',marketDate:history.at(-1).date,history}]}});
+ const result=elements.technicalResultV50.textContent;
+ assert.match(result,/دارای معامله: ۱۱/);assert.match(result,/بدون معامله: ۲۱/);
+ assert.match(result,/RSI14: نیازمند ۴ رکورد دیگر/);assert.match(result,/SMA20: نیازمند ۹ رکورد دیگر/);
+ assert.equal(history.length,32);
 });
