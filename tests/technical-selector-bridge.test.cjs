@@ -142,3 +142,40 @@ test('historical investor-flow sampling uses the documented date-specific Client
  assert.ok(pilot.includes("String(row.recDate??'')!==String(date)"));
  assert.ok(pilot.includes("row[k]===null||row[k]===undefined||row[k]===''"));
 });
+
+ 
+// Exercise the actual live-portfolio resolver in isolation, using synthetic public candidates.
+// No network request or local holding/storage write is performed.
+const vmIdentity=require('node:vm');
+function liveIdentityFixture({saved,failCode,rows=['22899016679275800','24644999329120295']}={}){
+ const start=pilot.indexOf('async function getOne(holding){');
+ const end=pilot.indexOf('\n function render(holdings,quotes',start);
+ assert.ok(start>=0&&end>start);
+ const requested=[];
+ const context={norm:s=>String(s),readInstrumentMappings:()=>saved?{'وملل':saved}:{},
+  fetchJson:async path=>path.includes('GetInstrumentSearch')?{instrumentSearch:rows.map(insCode=>({insCode,lVal18AFC:'وملل',flow:4}))}:{instrumentInfo:{insCode:path.split('/').at(-1),yVal:'300',flow:4}},
+  verifiedCode:async (holding,insCode)=>{requested.push(insCode);if(insCode===failCode)throw Error('network error');return {symbol:holding.symbol,insCode,price:1000,marketDate:'20261209'};}};
+ vmIdentity.createContext(context);
+ vmIdentity.runInContext(pilot.slice(start,end),context);
+ return {requested,run:()=>context.getOne({symbol:'وملل',key:'وملل',quantity:1,buy:1})};
+}
+test('live portfolio uses the explicitly selected identity even when two exact-name candidates have quotes',async()=>{
+ const code='22899016679275800',fixture=liveIdentityFixture({saved:code});
+ assert.equal((await fixture.run()).insCode,code);
+ assert.deepEqual(fixture.requested,[code]);
+});
+test('a failed saved identity never falls back to another instrument',async()=>{
+ const code='22899016679275800',fixture=liveIdentityFixture({saved:code,failCode:code});
+ await assert.rejects(fixture.run(),/شناسه حفظ شد و جایگزین خودکار انجام نشد/);
+ assert.deepEqual(fixture.requested,[code]);
+});
+test('a saved identity absent from exact search results is preserved and no alternative quote is used',async()=>{
+ const fixture=liveIdentityFixture({saved:'11982429911960831'});
+ await assert.rejects(fixture.run(),/شناسه حفظ شد و جایگزین خودکار انجام نشد/);
+ assert.deepEqual(fixture.requested,[]);
+});
+test('without an explicit identity two successful exact-name quotes remain ambiguous',async()=>{
+ const fixture=liveIdentityFixture();
+ await assert.rejects(fixture.run(),/چند شناسه تازه و معتبر/);
+ assert.equal(fixture.requested.length,2);
+});
