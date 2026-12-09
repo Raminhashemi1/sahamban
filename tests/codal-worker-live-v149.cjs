@@ -7,6 +7,7 @@ const ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
 const ORIGIN='https://raminhashemi1.github.io';
 const SYMBOL='ونوین';
 const endpoint=ROOT+'/api/v1/public/codal-search?symbol='+encodeURIComponent(SYMBOL);
+// Re-run the deployed read-only probe alongside bounded-response hardening; deployment is separate.
 const report={checkedAt:new Date().toISOString(),source:endpoint,symbol:SYMBOL,scope:'Read-only request to the deployed Worker proxy with exact PWA Origin; no filing downloads.',status:'RUNNING'};
 function decodeXml(value){return String(value||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
 function parsePayload(raw,contentType){
