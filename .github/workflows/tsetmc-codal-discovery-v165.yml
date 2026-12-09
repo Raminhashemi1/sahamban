@@ -1,0 +1,27 @@
+name: Sahamban TSETMC disclosure index discovery v165
+on:
+  pull_request:
+    paths:
+      - 'tests/tsetmc-codal-discovery-v165.cjs'
+      - '.github/workflows/tsetmc-codal-discovery-v165.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-index-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check tests/tsetmc-codal-discovery-v165.cjs
+      - run: node tests/tsetmc-codal-discovery-v165.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: tsetmc-codal-discovery-v165
+          path: test-artifacts/tsetmc-codal-discovery-v165.json
+          retention-days: 14
+          if-no-files-found: warn
