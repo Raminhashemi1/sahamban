@@ -2,6 +2,7 @@
 // One read-only official CODAL Excel-service document probe: no proxy, no bypass, no portfolio.
 const fs=require('node:fs');
 const {createHash}=require('node:crypto');
+const {networkEvidence}=require('./codal-transport-diagnostic.cjs');
 const SOURCE='https://excel.codal.ir/service/Excel/GetAll/OaYShM5Ay42fUq4E5eef5A%3D%3D/0';
 const MAX_BYTES=15*1024*1024;
 const fail=(status,fields={})=>({status,source:SOURCE,financialEvidence:'INSUFFICIENT_EVIDENCE',
@@ -58,7 +59,8 @@ async function probe({fetchImpl=globalThis.fetch,url=SOURCE,timeoutMs=14000}={})
    contentFormat:format,sha256:hash.digest('hex'),
    note:'Exact bytes received from configured HTTPS endpoint; file container, publication identity and financial figures are not verified.'});
  }catch(e){
-  return fail(e?.name==='AbortError'?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{errorCategory:e?.name==='AbortError'?'TIMEOUT':'NETWORK_ERROR'});
+  const evidence=networkEvidence(e);
+  return fail(evidence.timeout?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{errorCategory:evidence.timeout?'TIMEOUT':'NETWORK_ERROR',...evidence});
  }finally{clearTimeout(timeout);}
 }
 async function main(){
@@ -66,6 +68,7 @@ async function main(){
  fs.mkdirSync('test-artifacts',{recursive:true});
  fs.writeFileSync('test-artifacts/codal-official-document-v143.json',JSON.stringify(report,null,2)+'\n');
  process.stdout.write('CODAL_DOCUMENT_STATUS: '+report.status+'\n');
+ console.log('CODAL_DOCUMENT_TRANSPORT_EVIDENCE: '+JSON.stringify(report));
 }
 if(require.main===module)main().catch(e=>{console.error('probe failed safely',e?.name);process.exitCode=1;});
 module.exports={SOURCE,MAX_BYTES,detect,probe};

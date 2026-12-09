@@ -3,6 +3,7 @@
 // Uses one known listed issuer only. Does not download reports or read user holdings.
 const fs = require('node:fs');
 const {verifySearchMetadata}=require('./codal-search-quality.cjs');
+const {networkEvidence,boundedText}=require('./codal-transport-diagnostic.cjs');
 const url = new URL('https://search.codal.ir/api/search/v2/q');
 url.search = new URLSearchParams({
   Symbol: 'ونوین',
@@ -25,6 +26,7 @@ function save(status, details = {}) {
   };
   fs.writeFileSync('test-artifacts/codal-v136.json', JSON.stringify(report, null, 2) + '\n');
   console.log('CODAL_STATUS: ' + status);
+  console.log('CODAL_TRANSPORT_EVIDENCE: '+JSON.stringify({status,checked_at:report.checked_at,http_status:details.http_status??null,content_type:details.content_type??null,networkCodes:details.networkCodes??[],networkCategories:details.networkCategories??[],validated_letters:details.validated_letters??null}));
 }
 
 (async () => {
@@ -49,7 +51,8 @@ function save(status, details = {}) {
       save('UNVERIFIED_HTTP', { http_status: response.status, content_type: contentType });
       return;
     }
-    const raw = await response.text();
+    const raw = await boundedText(response);
+    if(raw===null){save('UNVERIFIED_RESPONSE_SIZE',{http_status:response.status,content_type:contentType});return;}
     let body;
     if (/json/i.test(contentType) || raw.trim().startsWith('{')) {
       try { body = JSON.parse(raw); }
@@ -93,11 +96,8 @@ function save(status, details = {}) {
       sample:quality.accepted.slice(0,5)
     });
   } catch (error) {
-    const code = error?.cause?.code || error?.code || error?.name || 'UNKNOWN';
-    save(error?.name === 'AbortError' ? 'UNVERIFIED_TIMEOUT' : 'UNVERIFIED_NETWORK', {
-      network_error_code: String(code),
-      message: String(error?.message || error).slice(0, 300)
-    });
+    const evidence=networkEvidence(error);
+    save(evidence.timeout?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{...evidence,network_error_code:evidence.networkCodes[0]||'UNKNOWN'});
   } finally {
     clearTimeout(timer);
   }
