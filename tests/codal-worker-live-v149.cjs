@@ -3,6 +3,7 @@
 // Uses one public issuer symbol; no user holdings, report downloads or private data.
 const fs=require('node:fs');
 const {verifySearchMetadata}=require('./codal-search-quality.cjs');
+const {networkEvidence,boundedText}=require('./codal-transport-diagnostic.cjs');
 const ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
 const ORIGIN='https://raminhashemi1.github.io';
 const SYMBOL='ونوین';
@@ -57,7 +58,9 @@ async function main(){
    });
    return;
   }
-  const payload=await response.json();
+  const rawPayload=await boundedText(response,8*1048576);
+  if(rawPayload===null){finish('UNVERIFIED_WORKER_RESPONSE_SIZE');return;}
+  const payload=JSON.parse(rawPayload);
   if(typeof payload.raw!=='string'||typeof payload.contentType!=='string'){
    finish('UNVERIFIED_WORKER_SCHEMA',{httpStatus:response.status,keys:Object.keys(payload||{})});
    return;
@@ -71,8 +74,8 @@ async function main(){
    sample:quality.accepted?.slice(0,3).map(x=>({symbol:x.symbol,tracingNo:x.tracing_no,publishedAt:x.publicationDate}))??[]
   });
  }catch(error){
-  const code=error?.cause?.code||error?.code||error?.name||'UNKNOWN';
-  finish(error?.name==='AbortError'?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{networkErrorCode:String(code),message:String(error?.message||error).slice(0,200)});
+  const evidence=networkEvidence(error);
+  finish(evidence.timeout?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{...evidence,networkErrorCode:evidence.networkCodes[0]||'UNKNOWN'});
  }
 }
 main().catch(error=>{finish('UNVERIFIED_DIAGNOSTIC_ERROR',{message:String(error?.message||error).slice(0,200)});});
