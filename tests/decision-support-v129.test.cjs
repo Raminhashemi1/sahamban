@@ -220,8 +220,8 @@ test('fresh non-trading rows do not refresh stale decision evidence',()=>{
 
 test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),elements={},handlers={};
- class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(e){this.children.push(e);}setAttribute(){}}
- const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
+ class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(e){this.children.push(e);}setAttribute(){}click(){}remove(){}}
+ const document={body:new Element(),getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
  const good={symbol:'TEST',code:'WAIT',action:'صبر',score:40,last:1000,marketDate:'20261209',reason:'آزمایشی',reasons:[],stop:null,sma20:1000,sma50:1000,rsi:50,hist:0,momentum:0};
  let exported=null;
  const window={addEventListener:(name,fn)=>{handlers[name]=fn;},SahambanDecisionV129:{analyze(q){if(q.symbol==='TEST')return good;throw Error('11 از 32 رکورد قابل استفاده است');},exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}}};
@@ -237,7 +237,7 @@ test('decision UI retains blocked symbols without scores, trade plans or fabrica
  assert.match(textOf(elements.decisionDetailV129),/11 از 32/);assert.match(textOf(elements.decisionDetailV129),/محاسبه نشده‌اند/);
  assert.doesNotMatch(textOf(elements.decisionDetailV129),/SMA20|برنامه مشروط/);
  elements.decisionSizeV129.listeners.click();assert.match(elements.decisionSizeResultV129.textContent,/فقط برای نامزد ورود/);
- elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');
+ elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');assert.match(elements.decisionStatusV129.textContent,/برای دانلود آماده شد/);
  emit([{symbol:'وملل',history:[]}]);assert.equal(elements.decisionSymbolV129.children.length,0);
  elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
 });

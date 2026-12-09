@@ -80,7 +80,7 @@
   for(const r of visibleReports()){const o=document.createElement('option');o.value=r.symbol;o.textContent=r.symbol+' — '+r.action;select.append(o);}
   renderRows();if(exportButton)exportButton.disabled=reports.length===0;
   if(visibleReports().length){select.value=visibleReports()[0].symbol;showDetail();}
-  summary.textContent='نمادهای دارای تاریخچه کافی و تازه: '+fmt(reports.length)+' از '+fmt(quotes.length)+'. نمادهای بدون تحلیل معتبر: '+fmt(blockedReports.length)+'. '+(blockedReports.length?'همه نمادها در جدول دیده می‌شوند؛ برای علت، ردیف نماد را انتخاب کنید.':'همه نمادهای بررسی‌شده داده معتبر داشتند.');
+  summary.textContent='نمادهای دارای تاریخچه کافی و تازه: '+fmt(reports.length)+' از '+fmt(quotes.length)+'. نمادهای بدون تحلیل معتبر: '+fmt(blockedReports.length)+'. '+(blockedReports.length?'همه نمادها در جدول دیده می‌شوند؛ برای علت، ردیف نماد را انتخاب کنید. فایل خروجی فقط تحلیل‌های معتبر را شامل می‌شود.':'همه نمادهای بررسی‌شده داده معتبر داشتند.');
   status.textContent='تحلیل انجام شد؛ فقط داده تاریخی تأییدشده همین نشست استفاده شد. هیچ سفارشی ارسال و هیچ دارایی ذخیره یا تغییر داده نشد.';
  }
  if(exportButton)exportButton.addEventListener('click',()=>{
