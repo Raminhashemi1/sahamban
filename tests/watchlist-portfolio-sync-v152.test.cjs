@@ -25,7 +25,7 @@ assert.match(app,/حدود تعیین نشده؛ هشدار صادر نمی‌ش
 assert.match(app,/unconfiguredItems/,'unconfigured symbols are reported separately');
 assert.match(app,/فهرست هشدار تغییر نکرد/,'failed sync must leave the watchlist unchanged');
 assert.ok(html.includes('app.js?v=152.4'),'browser cache must load the updated script');
-assert.ok(sw.includes("const CACHE='sahamban-static-v150-40'"),'service worker cache must be rotated');
+assert.ok(sw.includes("const CACHE='sahamban-static-v150-41'"),'service worker cache must be rotated');
 assert.ok(sw.includes('./app.js?v=152.4'),'service worker precache must use the updated script');
 assert.match(app,/for\(let i=0;i<candidates\.length;i\+\+\)/,'each broker symbol must be attempted');
 assert.match(app,/unresolved\.push\(position\.symbol/,'failed symbols must be isolated and reported');
