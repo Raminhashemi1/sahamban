@@ -16,7 +16,11 @@
   if(h.length<60)throw new RangeError(tagged?'برای تحلیل روند میان‌مدت حداقل ۶۰ جلسه دارای معامله لازم است؛ '+h.length+' از '+raw.length+' رکورد قابل استفاده است.':'برای تحلیل روند میان‌مدت حداقل ۶۰ قیمت پایانی معتبر لازم است.');
   if(!validDate(today))throw new RangeError('تاریخ مبنای بازار معتبر نیست.');
   const age=dayNumber(today)-dayNumber(h.at(-1).date);
-  if(age<0||age>maxAgeDays)throw new RangeError('آخرین داده بازار بیش از حد قدیمی یا دارای تاریخ آینده است؛ سیگنال صادر نشد.');
+  const lastDate=h.at(-1).date,rawDate=raw.at(-1).date,kind=tagged?'آخرین جلسه دارای معامله':'آخرین داده بازار';
+  const dateLabel=date=>date.slice(0,4)+'/'+date.slice(4,6)+'/'+date.slice(6,8);
+  const freshnessDetail=kind+': '+dateLabel(lastDate)+'؛ تاریخ مبنا: '+dateLabel(today)+'؛ آخرین رکورد خام: '+dateLabel(rawDate)+'؛ '+(tagged?'جلسات دارای معامله: '+h.length+' از '+raw.length+'؛ ':'');
+  if(age<0)throw new RangeError(freshnessDetail+'تاریخ داده در آینده است ('+(-age)+' روز)؛ سیگنال صادر نشد.');
+  if(age>maxAgeDays)throw new RangeError(freshnessDetail+'داده بیش از حد قدیمی است (سن داده: '+age+' روز؛ حداکثر مجاز: '+maxAgeDays+' روز)؛ سیگنال صادر نشد.');
   const closes=h.map(x=>x.close),ind=globalThis.SahambanTechnicalV50?.calculate(closes,{smaPeriod:20,rsiPeriod:14,macd:{fast:12,slow:26,signal:9}});
   if(!ind)throw new Error('کتابخانه اندیکاتورهای معتبر در دسترس نیست.');
   const last=closes.at(-1),s20=ind.sma.at(-1),s50=sma(closes,50),rsi=ind.rsi.at(-1),macd=ind.macd.macd.at(-1),hist=ind.macd.histogram.at(-1),prevHist=ind.macd.histogram.at(-2),momentum=(last/closes.at(-21)-1)*100,priorHigh=Math.max(...closes.slice(-21,-1)),priorLow=Math.min(...closes.slice(-21,-1));
