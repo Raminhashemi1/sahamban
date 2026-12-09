@@ -36,8 +36,9 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   if(!/json|xml/i.test(contentType))return {status:502,body:{error:'UPSTREAM_CONTENT_TYPE_UNVERIFIED'}};
   const length=Number(upstream.headers.get('content-length')||0);
   if(length>1048576)return {status:502,body:{error:'UPSTREAM_RESPONSE_TOO_LARGE'}};
-  const raw=await upstream.text();
-  if(!raw||raw.length>1048576)return {status:502,body:{error:'UPSTREAM_RESPONSE_INVALID_SIZE'}};
+  const raw=await readBoundedUpstreamText(upstream,1048576);
+  if(raw===null)return {status:502,body:{error:'UPSTREAM_RESPONSE_TOO_LARGE'}};
+  if(!raw)return {status:502,body:{error:'UPSTREAM_RESPONSE_INVALID_SIZE'}};
   return {status:200,body:{contentType,raw}};
  }catch(error){return {status:502,body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR'}};}
  finally{clearTimeout(timer);}
