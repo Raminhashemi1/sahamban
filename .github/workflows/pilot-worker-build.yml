@@ -18,6 +18,10 @@ on:
     branches: [main]
     paths:
       - 'server/**'
+      - 'codal-disclosure-v137.js'
+      - 'codal-exchange-attachment-v167.js'
+      - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/codal-exchange-attachment-v167.test.cjs'
       - '.github/workflows/pilot-worker-build.yml'
   workflow_dispatch:
 jobs:
