@@ -47,7 +47,7 @@ async function main(){
    const request=route.request(),u=new URL(request.url()),resource=u.searchParams.get('resource');
    calls.push({resource,method:request.method(),url:request.url()});
    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS',
-    'Access-Control-Allow-Headers':'Accept','Access-Control-Expose-Headers':'Content-Length, Content-Type',
+    'Access-Control-Allow-Headers':'Authorization','Access-Control-Expose-Headers':'Content-Length, Content-Type',
     'Cache-Control':'no-store'};
    if(request.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
    if(resource==='instrument-search'){
@@ -89,6 +89,7 @@ async function main(){
   assert.deepEqual([...new Set(calls.map(x=>x.resource))].sort(),
    ['attachment-by-main-row','attachment-by-tracing','attachment-content','disclosure-index','instrument-search'].sort());
   assert.equal(calls.filter(x=>x.resource==='attachment-content').length,2);
+  assert.ok(calls.every(x=>x.method==='GET'),'browser requests must not require a preflight');
   assert.deepEqual(pageErrors,[]);
   fs.mkdirSync('test-artifacts',{recursive:true});
   await page.screenshot({path:'test-artifacts/codal-attachment-ui-browser-v167.png',fullPage:true});
