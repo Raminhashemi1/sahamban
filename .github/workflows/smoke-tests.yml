@@ -96,6 +96,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check public exchange disclosure metadata in isolated Chromium origin
         run: node tests/exchange-disclosure-browser-v166.cjs
+      - name: Check exact exchange attachment metadata and bounded PDF bytes in isolated Chromium
+        run: node tests/exchange-attachment-browser-v167.cjs
+      - name: Preserve exchange attachment transport evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-exchange-attachment-browser-v167
+          path: test-artifacts/exchange-attachment-browser-v167.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: node tests/browser.cjs
       - run: node tests/field-alert-talkback-v126.cjs
       - run: node tests/learning-v128.cjs
