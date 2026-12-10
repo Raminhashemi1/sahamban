@@ -27,6 +27,8 @@ on:
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
       - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/codal-original-intake-v138.test.cjs'
+      - 'tests/codal-disclosure-v137.test.cjs'
       - 'server/worker-api.mjs'
       - 'tests/worker-api.test.cjs'
       - 'index.html'
