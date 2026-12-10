@@ -17,6 +17,7 @@ test('default 19 symbols are separated by real newlines',()=>{
  assert.equal(defaults.length,19);
  assert.equal(input.value.split('\n').length,19);
  assert.equal(readSymbols().length,19);
+ assert.ok(defaults.includes('وملل'),'the 19-symbol diagnostic universe must retain وملل');
 });
 test('line-separated input does not split Arabic or Persian names containing n',()=>{
  const {input,readSymbols}=setup();

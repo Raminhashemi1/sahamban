@@ -68,12 +68,16 @@ jobs:
       - run: node tests/market-freshness-v111.test.cjs
       - run: node --test tests/market-date-tehran-v127.test.cjs
       - run: node tests/live-market-connectivity.cjs
+      - name: Run read-only TSETMC identity and history check for وملل
+        env:
+          SAHAMBAN_LIVE_MARKET_SYMBOL: وملل
+        run: node tests/live-market-connectivity.cjs
       - name: Preserve explicit live-market status (including network skip)
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-live-market-v111-outcome
-          path: test-artifacts/live-market-v111.json
+          path: test-artifacts/live-market-v111*.json
           if-no-files-found: warn
           retention-days: 14
       - run: node --test tests/broker-import-security-v145.test.cjs

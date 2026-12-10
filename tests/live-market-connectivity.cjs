@@ -6,7 +6,8 @@ const fs=require('node:fs');
 const {classifyTehranQuoteFreshness}=require('./market-freshness-v111.cjs');
 
 const API='https://cdn.tsetmc.com/api';
-const symbol='فولاد';
+const symbol=process.env.SAHAMBAN_LIVE_MARKET_SYMBOL||'فولاد';
+const outputName=symbol==='فولاد'?'live-market-v111.json':'live-market-v111-'+Buffer.from(symbol,'utf8').toString('hex')+'.json';
 function recordOutcome(status,details={}){
  const output={
   status,checked_at:new Date().toISOString(),timezone:'Asia/Tehran',
@@ -15,7 +16,7 @@ function recordOutcome(status,details={}){
   ...details
  };
  fs.mkdirSync('test-artifacts',{recursive:true});
- fs.writeFileSync('test-artifacts/live-market-v111.json',JSON.stringify(output,null,2)+'\n');
+ fs.writeFileSync('test-artifacts/'+outputName,JSON.stringify(output,null,2)+'\n');
  console.log('LIVE_MARKET_STATUS: '+status);
 }
 const norm=s=>String(s??'').replace(/[\u200c\u200e\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
