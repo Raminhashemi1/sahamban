@@ -121,7 +121,7 @@
    try{
     const response=await fetchImpl(url,{
      method:'GET',cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
-     signal:controller.signal,headers:{Accept:'application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/octet-stream'}
+     signal:controller.signal,headers:{Accept:'application/octet-stream'}
     });
     file=await readAttachment(response,{maxBytes:MAX_FILE_BYTES,totalBefore:totalBytes,subtle});
    }finally{clearTimeout(timer);}
