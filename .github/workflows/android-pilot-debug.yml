@@ -102,59 +102,39 @@ jobs:
           retention-days: 7
 
       - name: Install and launch test-only APKs in software-rendered Android emulator
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
-          AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -1)"
-          test -x "$SDKMANAGER"
-          test -x "$AVDMANAGER"
-          "$SDKMANAGER" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" >/dev/null
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo no | "$AVDMANAGER" create avd --force --name sahmino-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
-          nohup "$ANDROID_HOME/emulator/emulator" -avd sahmino-api35 -accel off -gpu swiftshader_indirect -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2 > "$RUNNER_TEMP/sahmino-emulator.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/sahmino-emulator.pid"
-          if ! timeout 180s adb wait-for-device; then
-            echo "Android emulator did not register with adb."
-            adb devices -l || true
-            cat "$RUNNER_TEMP/sahmino-emulator.log" || true
-            exit 1
-          fi
-          booted=0
-          for attempt in $(seq 1 240); do
-            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then booted=1; break; fi
-            sleep 2
-          done
-          if [[ "$booted" != "1" ]]; then
-            cat "$RUNNER_TEMP/sahmino-emulator.log"
-            exit 1
-          fi
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          adb install -r "$RUNNER_TEMP/sahmino-pilot.apk"
-          adb shell monkey -p ir.sahmino.app.pilot -c android.intent.category.LAUNCHER 1
-          sleep 12
-          adb shell pidof ir.sahmino.app.pilot
-          resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
-          echo "Primary pilot resumed activity: $resumed"
-          [[ "$resumed" == *"ir.sahmino.app.pilot"* ]]
-          adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-pilot-emulator.png"
-          adb install -r android-pilot/app/build/outputs/apk/debug/app-debug.apk
-          adb shell monkey -p ir.sahmino.app.saf -c android.intent.category.LAUNCHER 1
-          sleep 12
-          adb shell pidof ir.sahmino.app.saf
-          resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
-          echo "Synthetic SAF pilot resumed activity: $resumed"
-          [[ "$resumed" == *"ir.sahmino.app.saf"* ]]
-          adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-saf-emulator.png"
-          mkdir -p test-artifacts/android-emulator
-          cp "$RUNNER_TEMP/sahmino-pilot-emulator.png" test-artifacts/android-emulator/
-          cp "$RUNNER_TEMP/sahmino-saf-emulator.png" test-artifacts/android-emulator/
-          adb shell dumpsys package ir.sahmino.app.pilot > test-artifacts/android-emulator/primary-package.txt
-          adb shell dumpsys package ir.sahmino.app.saf > test-artifacts/android-emulator/saf-package.txt
-          adb logcat -d -t 5000 > test-artifacts/android-emulator/logcat.txt
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel off
+          disable-animations: true
+          emulator-boot-timeout: 600000
+          script: |
+            set -euo pipefail
+            adb install -r "$RUNNER_TEMP/sahmino-pilot.apk"
+            adb shell monkey -p ir.sahmino.app.pilot -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb shell pidof ir.sahmino.app.pilot
+            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
+            echo "Primary pilot resumed activity: $resumed"
+            [[ "$resumed" == *"ir.sahmino.app.pilot"* ]]
+            adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-pilot-emulator.png"
+            adb install -r android-pilot/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p ir.sahmino.app.saf -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb shell pidof ir.sahmino.app.saf
+            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
+            echo "Synthetic SAF pilot resumed activity: $resumed"
+            [[ "$resumed" == *"ir.sahmino.app.saf"* ]]
+            adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-saf-emulator.png"
+            mkdir -p test-artifacts/android-emulator
+            cp "$RUNNER_TEMP/sahmino-pilot-emulator.png" test-artifacts/android-emulator/
+            cp "$RUNNER_TEMP/sahmino-saf-emulator.png" test-artifacts/android-emulator/
+            adb shell dumpsys package ir.sahmino.app.pilot > test-artifacts/android-emulator/primary-package.txt
+            adb shell dumpsys package ir.sahmino.app.saf > test-artifacts/android-emulator/saf-package.txt
+            adb logcat -d -t 5000 > test-artifacts/android-emulator/logcat.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
