@@ -52,7 +52,7 @@
   }finally{clearTimeout(timer);}
  }
  // Separate, opt-in metadata discovery from the exchange. Never promote to CODAL verification.
- const EXCHANGE='https://cdn.tsetmc.com/api',TSETMC_WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc',MAX_INDEX_BYTES=1048576;
+ const TSETMC_WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc',MAX_INDEX_BYTES=1048576;
  const validTicker=s=>typeof s==='string'&&/^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFFA-Za-z0-9‌‍]{1,20}$/u.test(s)&&!/[\s\u0000-\u001f\u007f]/u.test(s);
  const validInstrumentCode=s=>typeof s==='string'&&/^\d{8,25}$/.test(s);
  function dateGregorian(s,day){
@@ -119,24 +119,19 @@
    try{return await boundedExchangeJson(await fetchImpl(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/json'}}));}
    finally{clearTimeout(timer);}
   }
-  async function get(path,resource,params){
+  async function get(resource,params){
    const query=new URLSearchParams({resource,...params});
-   try{return await requestJson(TSETMC_WORKER+'?'+query.toString());}
-   catch(error){
-    const code=String(error?.message||'');
-    const mayUseDirect=['EXCHANGE_HTTP_400','EXCHANGE_HTTP_404','EXCHANGE_HTTP_502','EXCHANGE_HTTP_503','EXCHANGE_HTTP_504'].some(x=>code.startsWith(x))||
-      error?.name==='AbortError'||error instanceof TypeError;
-    if(!mayUseDirect)throw error;
-    return requestJson(EXCHANGE+path,Math.min(timeoutMs,12000));
-   }
+   // Keep all production traffic behind the bounded Worker route. A direct
+   // browser fallback would bypass its required rate limiter and origin policy.
+   return requestJson(TSETMC_WORKER+'?'+query.toString());
   }
-  const found=await get('/Instrument/GetInstrumentSearch/'+encodeURIComponent(target),'instrument-search',{symbol:target});
+  const found=await get('instrument-search',{symbol:target});
   if(!Array.isArray(found?.instrumentSearch)||found.instrumentSearch.length>100)return exchangeResult('UNVERIFIED_INSTRUMENT_SCHEMA');
   const exact=found.instrumentSearch.filter(x=>norm(x?.lVal18AFC)===norm(target));
   if(exact.some(x=>!validInstrumentCode(x.insCode)))return exchangeResult('UNVERIFIED_INSTRUMENT_IDENTITY');
   const codes=[...new Set(exact.map(x=>x.insCode))];
   if(codes.length!==1)return exchangeResult(codes.length?'AMBIGUOUS_INSTRUMENT':'UNVERIFIED_INSTRUMENT_IDENTITY');
-  const response=await get('/Codal/GetPreparedDataByInsCode/20/'+codes[0],'disclosure-index',{instrumentId:codes[0]});
+  const response=await get('disclosure-index',{instrumentId:codes[0]});
   const reviewed=reviewExchange(response,target);
   return {...reviewed,instrumentCode:codes[0],items:reviewed.items.map(item=>({...item,instrumentCode:codes[0]}))};
  }
