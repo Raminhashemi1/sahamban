@@ -292,3 +292,37 @@ Fingerprint مرجع مورد انتظار: `51b4ddd7b0521dce94322210aae41496479
 
 
 **Snapshot after release-only registration:** main HEAD is `57e7dd112510d7256de5613a269c96a5fe72dfe5`. PR #251 and PR #252 remain open Draft, unmerged, and GitHub currently reports `mergeable=false` against the updated main. Their CI results remain historical green evidence, not proof that their changes are included in 1.0.5. They are parked; do not treat either fix as shipped.
+
+
+---
+
+## کنترل CI روی main پس از توقف توسعه — ۱۰ دسامبر ۲۰۲۶
+
+Commit مبنای کنترل: `46a5bc0df4b44f1e8ba8cf7829a6b4d51e0805f9`.
+
+نتیجه runهای push روی همین commit:
+- Smoke tests: **SUCCESS** — run [48555926693](https://github.com/Raminhashemi1/sahamban/actions/runs/48555926693).
+- WebKit mobile acceptance proxy: **SUCCESS** — run [48555926598](https://github.com/Raminhashemi1/sahamban/actions/runs/48555926598).
+- Technical Indicators v50 Safety: **SUCCESS** — run 48555926621.
+- Professional Risk v49 Safety: **SUCCESS** — run 48555926596.
+- PWA asset inventory v125: **SUCCESS** — run 48555926650.
+- After-close live market check: **SUCCESS** — run 48555926689.
+- 20-holding lifecycle v121: **SUCCESS** — run 48555926626.
+- Broker safe amounts v124: **SUCCESS** — run 48555926584.
+- Quote-basis and atomicity v122: **SUCCESS** — run 48555926652.
+- 100-holding synthetic lifecycle v127: **SUCCESS** — run 48555926640.
+
+**مرز نتیجه:** این CI روی main سبز است؛ اما نه APK/AAB تولیدی 1.0.5 می‌سازد و نه نصب روی گوشی، حفظ داده، screenshot واقعی، بررسی پنل ناشر یا ارسال فروشگاهی را اثبات می‌کند.
+
+### دو PR ایمنی آماده اما Merge نشده
+- PR #251: تمام ۱۳ workflow مرتبط در head آن SUCCESS؛ هنوز Draft / OPEN / NOT MERGED.
+- PR #252: تمام ۱۳ workflow مرتبط در head آن SUCCESS؛ هنوز Draft / OPEN / NOT MERGED.
+- هر دو تغییر کد در بسته 1.0.4 وجود ندارند و هنوز به main وارد نشده‌اند. این‌ها به‌عنوان گیت ایمنی تعیین‌تکلیف‌نشده باقی می‌مانند؛ سبز بودن CI شاخه PR به‌معنی shipping نیست. بدون بررسی صریح Release، آن‌ها را در نسخه تولیدی ادعا نکنید.
+
+### اقدام بعدی برای ساخت Release
+Workflow فعال `.github/workflows/android-release.yml` فقط `workflow_dispatch` دارد. ورودی‌های از قبل تأییدشده مالک:
+- `version_code=6`
+- `version_name=1.0.5`
+- `output_format=both`
+
+ابزار GitHub متصل در این نشست endpoint اجرای workflow را ارائه نمی‌کند؛ هیچ push trigger، secret یا bypass برای دور زدن این کنترل اضافه نمی‌شود. پس از اجرای دستی workflow، فقط artifactهای تولیدی verifyشده قابل استفاده‌اند. تا آن زمان 1.0.5 برابر `APPROVED / NOT_DISPATCHED` باقی می‌ماند و ارسال فروشگاهی `NOT_SUBMITTED` است.
