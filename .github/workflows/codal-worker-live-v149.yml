@@ -24,6 +24,12 @@ on:
       - 'tests/codal-transport-diagnostic.test.cjs'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
+      - 'codal-disclosure-v137.js'
+      - 'tests/codal-disclosure-v137.test.cjs'
+      - 'server/worker-api.mjs'
+      - 'tests/worker-api.test.cjs'
+      - 'index.html'
+      - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
   workflow_dispatch:
 permissions:
