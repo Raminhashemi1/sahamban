@@ -103,6 +103,8 @@ jobs:
 
       - name: Install and launch test-only APKs in software-rendered Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis
