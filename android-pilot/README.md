@@ -147,6 +147,11 @@ Physical device acceptance update (2026-12-03): The owner completed the isolated
 
 
 ## Android emulator acceptance — v170
+### Latest emulator result — 2026-12-10
+
+**PASS — GitHub Actions run 48485985850.** Ubuntu 24.04 had no KVM access, so the Android API 35 x86_64 emulator used the explicit TCG fallback. The debug `.pilot2` APK built, passed APK signature verification, installed, and launched. The runner-host HTTPS/DNS probe passed. The first two WebView main-frame requests had transient DNS failures; the bounded retries succeeded, the live PWA loaded, and `PWA_DOM_ACCEPTANCE passed=true` was recorded. No fatal Android exception was found.
+
+The retained emulator screenshot and UI hierarchy show `همگام‌سازی نمادهای سبد من` fully inside the WebView viewport. Artifacts: `sahmino-android-pilot-debug-UNSIGNED-FOR-STORE`, `sahmino-android-emulator-acceptance-v170`, and `sahmino-saf-acceptance-debug-TEST-ONLY`. This remains emulator CI acceptance, not a physical-phone test. No production signing, release, Chrome storage access, or real portfolio import was performed.
 
 The debug APK workflow first verifies the published PWA DNS/HTTPS endpoint from the runner host, then installs the primary `.pilot2` build into a clean API 35 Android emulator. The emulator uses explicit public DNS resolvers and disables Android Private DNS for this ephemeral test only. The WebView has two bounded retries for transient main-frame network errors. It navigates into the watchlist module, scrolls `همگام‌سازی نمادهای سبد من` fully into the viewport, and checks a debug-only DOM marker for the Persian title, RTL direction, and the button's complete visible bounds. It retains DNS diagnostics, screenshot, UI hierarchy, and content-free logcat evidence. This is an emulator acceptance proxy, not a substitute for the owner's physical-device test.
 
