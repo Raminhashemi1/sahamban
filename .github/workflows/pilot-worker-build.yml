@@ -9,6 +9,10 @@ on:
       - 'tests/worker-local-runtime.cjs'
       - 'server/d1-prepaid-migration.sql'
       - 'tests/mint-pilot-token.test.cjs'
+      - 'codal-disclosure-v137.js'
+      - 'codal-exchange-attachment-v167.js'
+      - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/codal-exchange-attachment-v167.test.cjs'
       - '.github/workflows/pilot-worker-build.yml'
   pull_request:
     branches: [main]
@@ -29,6 +33,8 @@ jobs:
           node-version: '22'
       - name: Test private pilot security rules
         run: node --test tests/worker-api.test.cjs tests/pilot-orders-api.test.cjs tests/mint-pilot-token.test.cjs
+      - name: Test CODAL disclosure and attachment intake logic
+        run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-exchange-attachment-v167.test.cjs
       - name: Install pinned Wrangler CLI for offline build
         run: npm install --no-save wrangler@4.102.0
       - name: Bundle Cloudflare Worker without deploying or contacting merchant
