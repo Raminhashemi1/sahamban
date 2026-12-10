@@ -48,6 +48,7 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  assert.ok(debugLabel.includes('<string name="app_name">سهمینو (آزمایشی)</string>'));
  assert.equal((m.match(/android:exported="true"/g)||[]).length,1);
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ const smoke=read('tests/android-pilot-emulator-smoke.sh');
  for(const guard of ['setAllowFileAccess(false)','setAllowContentAccess(false)',
   'setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)',
   'setSafeBrowsingEnabled(true)','handler.cancel()','Intent.ACTION_OPEN_DOCUMENT'])
