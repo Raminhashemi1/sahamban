@@ -52,7 +52,7 @@
   }finally{clearTimeout(timer);}
  }
  // Separate, opt-in metadata discovery from the exchange. Never promote to CODAL verification.
- const EXCHANGE='https://cdn.tsetmc.com/api',MAX_INDEX_BYTES=1048576;
+ const EXCHANGE='https://cdn.tsetmc.com/api',TSETMC_WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc',MAX_INDEX_BYTES=1048576;
  const validTicker=s=>typeof s==='string'&&/^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFFA-Za-z0-9‌‍]{1,20}$/u.test(s)&&!/[\s\u0000-\u001f\u007f]/u.test(s);
  const validInstrumentCode=s=>typeof s==='string'&&/^\d{8,25}$/.test(s);
  function dateGregorian(s,day){
@@ -62,20 +62,42 @@
  function exchangeResult(status,items=[],extra={}){
   return {status,items,source:'TSETMC_DISCLOSURE_INDEX',financialEvidence:'INSUFFICIENT_EVIDENCE',originalReportVerified:false,figuresVerified:false,tradingSignalsEnabled:false,...extra};
  }
+ function attachmentMetadata(x){
+  const id=x?.attachmentID;
+  const rawName=typeof x?.fileName==='string'?x.fileName.trim():'';
+  const fileName=rawName.replace(/^"(.*)"$/,'$1').trim();
+  const fileExtension=String(x?.fileExtension??'').trim().replace(/^\./,'').toLowerCase();
+  if(!Number.isSafeInteger(id)||id<=0||!fileName||fileName.length>255||
+   /[\u0000-\u001f\u007f\/\\]/.test(fileName)||!['pdf','xlsx','xls'].includes(fileExtension))return null;
+  return {id,fileName,fileExtension};
+ }
  function reviewExchange(body,target){
   if(!validTicker(target)||!Array.isArray(body?.preparedData)||body.preparedData.length>20)return exchangeResult('UNVERIFIED_EXCHANGE_SCHEMA');
-  let rejected=0,duplicates=0;const byTrace=new Map(),conflicts=new Set();
+  let rejected=0,duplicates=0,attachmentRejected=0;const byTrace=new Map(),conflicts=new Set();
   for(const x of body.preparedData){
    const tracing=x?.tracingNo,title=typeof x?.title==='string'?x.title.trim():'',symbol=norm(x?.symbol),row=x?.mainTableRowID;
    if(symbol!==norm(target)||!title||title.length>500||typeof tracing!=='string'||!/^\d{1,20}$/.test(tracing)||BigInt(tracing)<=0n||!Number.isSafeInteger(row)||row<=0||!dateGregorian(x?.publishDateTime_Gregorian,x?.publishDateTime_DEven)){rejected++;continue;}
-   const item={symbol,title,tracingNo:tracing,publishedGregorian:x.publishDateTime_Gregorian,mainTableRowId:row,originalUrl:null};
+   const attachment=attachmentMetadata(x);
+   if(x?.attachmentID!==undefined&&x?.attachmentID!==null&&!attachment)attachmentRejected++;
+   const item={symbol,title,tracingNo:tracing,publishedGregorian:x.publishDateTime_Gregorian,mainTableRowId:row,originalUrl:null,attachments:[]};
+   if(attachment)item.attachments.push(attachment);
    const prev=byTrace.get(tracing);
-   if(prev){if(prev.title!==item.title||prev.publishedGregorian!==item.publishedGregorian||prev.mainTableRowId!==row)conflicts.add(tracing);else duplicates++;continue;}
+   if(prev){
+    if(prev.title!==item.title||prev.publishedGregorian!==item.publishedGregorian||prev.mainTableRowId!==row){conflicts.add(tracing);continue;}
+    if(attachment){
+     const prior=prev.attachments.find(a=>a.id===attachment.id);
+     if(prior){
+      if(prior.fileName!==attachment.fileName||prior.fileExtension!==attachment.fileExtension)conflicts.add(tracing);
+      else duplicates++;
+     }else prev.attachments.push(attachment);
+    }else duplicates++;
+    continue;
+   }
    byTrace.set(tracing,item);
   }
   for(const key of conflicts){byTrace.delete(key);rejected++;}
   const items=[...byTrace.values()].sort((a,b)=>b.publishedGregorian.localeCompare(a.publishedGregorian));
-  return exchangeResult(items.length?'EXCHANGE_INDEX_METADATA_DISCOVERED_UNVERIFIED':'UNVERIFIED_EXCHANGE_EMPTY_OR_INVALID',items,{rejected,duplicates,conflicts:conflicts.size});
+  return exchangeResult(items.length?'EXCHANGE_INDEX_METADATA_DISCOVERED_UNVERIFIED':'UNVERIFIED_EXCHANGE_EMPTY_OR_INVALID',items,{rejected,duplicates,conflicts:conflicts.size,attachmentRejected});
  }
  async function boundedExchangeJson(response){
   if(!response.ok)throw Error(response.status===429?'EXCHANGE_RATE_LIMIT_429':'EXCHANGE_HTTP_'+response.status);
@@ -89,22 +111,34 @@
    raw+=decoder.decode(value,{stream:true});
   }raw+=decoder.decode();return JSON.parse(raw);}finally{reader.releaseLock();}
  }
- async function searchExchange(symbol,{fetchImpl=fetch,timeoutMs=12000}={}){
+ async function searchExchange(symbol,{fetchImpl=fetch,timeoutMs=20000}={}){
   const target=String(symbol??'').trim();
   if(!validTicker(target))throw Error('INVALID_SYMBOL');
-  async function get(path){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-   try{return await boundedExchangeJson(await fetchImpl(EXCHANGE+path,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/json'}}));}
+  async function requestJson(url,limit=timeoutMs){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),limit);
+   try{return await boundedExchangeJson(await fetchImpl(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/json'}}));}
    finally{clearTimeout(timer);}
   }
-  const found=await get('/Instrument/GetInstrumentSearch/'+encodeURIComponent(target));
+  async function get(path,resource,params){
+   const query=new URLSearchParams({resource,...params});
+   try{return await requestJson(TSETMC_WORKER+'?'+query.toString());}
+   catch(error){
+    const code=String(error?.message||'');
+    const mayUseDirect=['EXCHANGE_HTTP_400','EXCHANGE_HTTP_404','EXCHANGE_HTTP_502','EXCHANGE_HTTP_503','EXCHANGE_HTTP_504'].some(x=>code.startsWith(x))||
+      error?.name==='AbortError'||error instanceof TypeError;
+    if(!mayUseDirect)throw error;
+    return requestJson(EXCHANGE+path,Math.min(timeoutMs,12000));
+   }
+  }
+  const found=await get('/Instrument/GetInstrumentSearch/'+encodeURIComponent(target),'instrument-search',{symbol:target});
   if(!Array.isArray(found?.instrumentSearch)||found.instrumentSearch.length>100)return exchangeResult('UNVERIFIED_INSTRUMENT_SCHEMA');
   const exact=found.instrumentSearch.filter(x=>norm(x?.lVal18AFC)===norm(target));
   if(exact.some(x=>!validInstrumentCode(x.insCode)))return exchangeResult('UNVERIFIED_INSTRUMENT_IDENTITY');
   const codes=[...new Set(exact.map(x=>x.insCode))];
   if(codes.length!==1)return exchangeResult(codes.length?'AMBIGUOUS_INSTRUMENT':'UNVERIFIED_INSTRUMENT_IDENTITY');
-  const response=await get('/Codal/GetPreparedDataByInsCode/20/'+codes[0]);
-  return reviewExchange(response,target);
+  const response=await get('/Codal/GetPreparedDataByInsCode/20/'+codes[0],'disclosure-index',{instrumentId:codes[0]});
+  const reviewed=reviewExchange(response,target);
+  return {...reviewed,instrumentCode:codes[0],items:reviewed.items.map(item=>({...item,instrumentCode:codes[0]}))};
  }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalEvidenceV137');if(!root)return;
@@ -150,7 +184,10 @@
     for(const item of response.items.slice(0,10)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;meta.textContent=' | نماد: '+item.symbol+' | انتشار میلادی (زمان اعلام‌شده): '+item.publishedGregorian.replace('T',' ')+' | رهگیری: '+item.tracingNo;
-     p.append(title,meta);results.append(p);
+     p.append(title,meta);
+     if(item.attachments?.length&&win.SahambanCodalAttachmentV167?.appendControls)
+      win.SahambanCodalAttachmentV167.appendControls(p,item,{win,doc});
+     results.append(p);
     }
    }catch(error){status.textContent='اتصال به فهرست بورس یا اعتبار پاسخ تأیید نشد. هیچ عدد مالی تولید نشد.';}
    finally{button.disabled=false;exchangeButton.disabled=false;}

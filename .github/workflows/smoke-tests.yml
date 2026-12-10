@@ -59,7 +59,7 @@ jobs:
       - run: node --check decision-support-ui-v129.js
       - run: node --test tests/codal-search-quality.test.cjs tests/codal-source-rows-v139.test.cjs tests/codal-original-intake-v138.test.cjs tests/codal-browser-quality.test.cjs
       - run: node --test tests/codal-audit-recheck-v140.test.cjs
-      - run: node --test tests/codal-disclosure-v137.test.cjs
+      - run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-exchange-attachment-v167.test.cjs
       - run: node --test tests/portfolio-price-empty-v116.test.cjs
       - run: node --test tests/market-connectivity-page.test.cjs
       - run: node --test tests/market-symbol-lines.test.cjs
@@ -94,9 +94,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.56.1 axe-core@4.10.3
       - run: npx playwright install --with-deps chromium
-      - name: Check public exchange disclosure metadata in isolated Chromium origin
+      - name: Diagnostic only: direct browser-origin TSETMC disclosure-index transport
         run: node tests/exchange-disclosure-browser-v166.cjs
-      - name: Check exact exchange attachment metadata and bounded PDF bytes in isolated Chromium
+      - name: Diagnostic only: direct browser-origin TSETMC attachment transport
         run: node tests/exchange-attachment-browser-v167.cjs
       - name: Preserve exchange attachment transport evidence
         if: always()
