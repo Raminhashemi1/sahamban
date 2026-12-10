@@ -14,7 +14,7 @@ def releaseSigningConfigured = [releaseStoreFilePath, releaseStorePassword, rele
 def requestedVersionCode = providers.gradleProperty('sahminoVersionCode').getOrElse('1').toInteger()
 def requestedVersionName = providers.gradleProperty('sahminoVersionName').getOrElse('0.1.0-pilot')
 def pilotStartUrl = providers.gradleProperty('sahminoStartUrl').getOrElse('https://raminhashemi1.github.io/sahamban/')
-def debugApplicationIdSuffix = providers.gradleProperty('sahminoDebugApplicationIdSuffix').getOrElse('.pilot')
+def debugApplicationIdSuffix = providers.gradleProperty('sahminoDebugApplicationIdSuffix').getOrElse('.pilot2')
 if (!(debugApplicationIdSuffix ==~ /\.[A-Za-z][A-Za-z0-9_.]*/)) throw new GradleException('Debug application ID suffix must be a dot-prefixed package suffix.')
 if (!pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')) throw new GradleException('Pilot start URL must stay on the trusted Sahmino HTTPS path.')
 

@@ -58,6 +58,11 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  assert.match(java,/sourceOrigin\.getHost\(\)/);
  assert.ok(java.indexOf('reportBackupResult("saved")')>java.indexOf('catch (Exception error)'));
  const readme=read('android-pilot/README.md');
+ assert.match(readme,/package `ir\.sahmino\.app\.pilot2`/);
+ assert.match(java,/PWA_DOM_ACCEPTANCE passed=/);
+ assert.match(java,/BuildConfig\.DEBUG && TrustedNavigation\.isInternal\(url\)/);
+ assert.match(java,/PWA_MAIN_FRAME_ERROR code=/);
+ assert.match(readme,/Android emulator acceptance — v167/);
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
@@ -66,7 +71,7 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
 test('Android release uses the permanent ID and owner-injected signing credentials only',()=>{
  const build=read('android-pilot/app/build.gradle');
  assert.ok(build.includes("applicationId 'ir.sahmino.app'"));
- assert.ok(build.includes("getOrElse('.pilot')"));
+ assert.ok(build.includes("getOrElse('.pilot2')"));
  assert.ok(build.includes("applicationIdSuffix debugApplicationIdSuffix"));
  const debugWorkflow=read('.github/workflows/android-pilot-debug.yml');
  assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.saf"));

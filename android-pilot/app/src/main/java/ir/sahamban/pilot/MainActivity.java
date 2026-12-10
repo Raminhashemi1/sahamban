@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -89,6 +90,28 @@ public final class MainActivity extends Activity {
                     }
                 }
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // Debug-only, content-free acceptance evidence. Never log holdings or user data.
+                if (BuildConfig.DEBUG && TrustedNavigation.isInternal(url)) {
+                    view.evaluateJavascript(
+                        "(function(){var b=document.getElementById('watchSyncPortfolio');var r=b?b.getBoundingClientRect():null;return document.title.includes('سهمینو')&&document.documentElement.dir==='rtl'&&!!b&&b.textContent.trim()==='همگام‌سازی نمادهای سبد من'&&!!r&&r.width>0&&r.height>0;})()",
+                        value -> android.util.Log.i("SahminoPilot",
+                            "PWA_DOM_ACCEPTANCE passed=" + "true".equals(value))
+                    );
+                    android.util.Log.i("SahminoPilot", "PWA_MAIN_FRAME_FINISHED " + Uri.parse(url).getPath());
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (BuildConfig.DEBUG && request.isForMainFrame()) {
+                    android.util.Log.e("SahminoPilot", "PWA_MAIN_FRAME_ERROR code=" + error.getErrorCode());
+                }
             }
 
             @Override

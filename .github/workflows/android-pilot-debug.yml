@@ -15,6 +15,7 @@ on:
       - 'tests/android-pilot-wrapper.test.cjs'
       - 'saf-acceptance-test.html'
       - 'android-pilot/README.md'
+      - 'tests/android-pilot-emulator-smoke.sh'
       - '.github/workflows/android-pilot-debug.yml'
   push:
     paths:
@@ -26,6 +27,7 @@ on:
       - 'tests/android-pilot-wrapper.test.cjs'
       - 'saf-acceptance-test.html'
       - 'android-pilot/README.md'
+      - 'tests/android-pilot-emulator-smoke.sh'
       - '.github/workflows/android-pilot-debug.yml'
 permissions:
   contents: read
@@ -78,6 +80,23 @@ jobs:
         run: |
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android-pilot/app/build/outputs/apk/debug/app-debug.apk
+      - name: Install and verify the live Sahmino PWA inside Android WebView emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: bash tests/android-pilot-emulator-smoke.sh
+      - name: Preserve Android emulator acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sahmino-android-emulator-acceptance-v167
+          path: test-artifacts/sahmino-android-emulator-*
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: sahmino-android-pilot-debug-UNSIGNED-FOR-STORE

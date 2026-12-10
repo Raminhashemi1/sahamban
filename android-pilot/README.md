@@ -7,7 +7,7 @@ https://raminhashemi1.github.io/sahamban/
 ## Strict scope
 
 - This is **not** a signed production release for Myket, Cafe Bazaar, or Google Play.
-  The owner-approved permanent Android package ID is `ir.sahmino.app`; the debug pilot uses the separate ID `ir.sahmino.app.pilot` so it installs alongside prior builds without replacing their data;
+  The owner-approved permanent Android package ID is `ir.sahmino.app`; the debug pilot uses a fresh side-by-side ID `ir.sahmino.app.pilot2` so it installs alongside prior builds without replacing their data;
   the build-generated debug certificate is temporary and must **not** become
   the production signing key.
 - No checkout, Pro subscription, account registration or payments are added.
@@ -87,7 +87,7 @@ Record the device model, Android version, Android System WebView/Chrome version,
 
 | Area | Safe acceptance procedure | Pass evidence |
 |---|---|---|
-| Install / identity | Install the debug APK alongside the existing Chrome PWA; confirm the launcher label and package `ir.sahmino.app`. | App launches; existing PWA and its data remain present. |
+| Install / identity | Install the debug APK alongside the existing Chrome PWA; confirm the launcher label and package `ir.sahmino.app.pilot2`. | App launches; existing PWA and its data remain present. |
 | Trusted navigation | Open the app; follow one same-origin Sahmino link and one external HTTPS link. | Same-origin stays in WebView; external HTTPS opens browser; no unsafe scheme is executed. |
 | RTL / scaling / accessibility | Inspect Persian layout, increase Android display/font size, enable TalkBack and navigate controls. | No clipped critical controls; labels and focus order are usable. |
 | Cold / warm start | Launch, background/resume, force-stop and relaunch. | App returns to the expected page without data loss or crash. |
@@ -144,3 +144,10 @@ Physical device acceptance update (2026-12-03): The owner completed the isolated
 ## ثبت تصاویر واقعی بسته امضاشده 1.0.4
 
 برای تولید سه تصویر از همان APK امضاشده Release، در حال حاضر workflow خودکار capture فعال نیست. تلاش قبلی در ۴ دسامبر بدون job/تصویر معتبر خاتمه یافت و تغییر آزمایشی آن revert شد. تا زمان افزودن و تأیید یک مسیر خودکار معتبر، سه تصویر باید از اجرای واقعی همان APK تهیه و از نظر نسخه، محتوای نمایشی، ابعاد و نبود اطلاعات خصوصی بازبینی شوند. تصویر مرورگر/PWA یا emulator بدون اتصال اثباتی به APK جایگزین این مدرک نیست. capture به‌تنهایی پذیرش فیزیکی روی گوشی مالک را جایگزین نمی‌کند.
+
+
+## Android emulator acceptance — v167
+
+The debug APK workflow installs the primary `.pilot2` build into a clean API 35 Android emulator, launches the real WebView against the published HTTPS PWA, and checks a debug-only DOM marker for the Persian title, RTL direction, and visible `همگام‌سازی نمادهای سبد من` button. It also checks for main-frame load errors or a fatal app crash and retains a screenshot, UI hierarchy, and content-free logcat evidence. This is an emulator acceptance proxy, not a substitute for the owner's physical-device test.
+
+The fresh `ir.sahmino.app.pilot2` package is deliberately distinct from the earlier `.pilot` test package and the original Chrome PWA. It does not import Chrome localStorage or the 19 real holdings. Do not uninstall the original PWA, clear its storage, or import/restore a real portfolio during this test.
