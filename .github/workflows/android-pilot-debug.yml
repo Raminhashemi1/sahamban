@@ -131,7 +131,7 @@ jobs:
             adb shell monkey -p ir.sahmino.app.pilot -c android.intent.category.LAUNCHER 1
             sleep 12
             adb shell pidof ir.sahmino.app.pilot
-            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
+            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:' | head -1 || true)"
             echo "Primary pilot resumed activity: $resumed"
             case "$resumed" in *"ir.sahmino.app.pilot"*) ;; *) echo "Primary pilot activity did not resume"; exit 1 ;; esac
             adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-pilot-emulator.png"
@@ -139,7 +139,7 @@ jobs:
             adb shell monkey -p ir.sahmino.app.saf -c android.intent.category.LAUNCHER 1
             sleep 12
             adb shell pidof ir.sahmino.app.saf
-            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1 || true)"
+            resumed="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:' | head -1 || true)"
             echo "Synthetic SAF pilot resumed activity: $resumed"
             case "$resumed" in *"ir.sahmino.app.saf"*) ;; *) echo "Synthetic SAF activity did not resume"; exit 1 ;; esac
             adb exec-out screencap -p > "$RUNNER_TEMP/sahmino-saf-emulator.png"
