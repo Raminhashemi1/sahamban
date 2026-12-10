@@ -109,7 +109,7 @@ jobs:
           AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -1)"
           test -x "$SDKMANAGER"
           test -x "$AVDMANAGER"
-          yes | "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64" >/dev/null
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64" >/dev/null
           echo no | "$AVDMANAGER" create avd --force --name sahmino-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
           nohup "$ANDROID_HOME/emulator/emulator" -avd sahmino-api35 -accel off -gpu swiftshader_indirect -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2 > "$RUNNER_TEMP/sahmino-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/sahmino-emulator.pid"
