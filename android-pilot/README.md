@@ -148,7 +148,7 @@ Physical device acceptance update (2026-12-03): The owner completed the isolated
 
 ## Android emulator acceptance — v167
 
-The debug APK workflow installs the primary `.pilot2` build into a clean API 35 Android emulator, launches the real WebView against the published HTTPS PWA, and checks a debug-only DOM marker for the Persian title, RTL direction, and visible `همگام‌سازی نمادهای سبد من` button. It also checks for main-frame load errors or a fatal app crash and retains a screenshot, UI hierarchy, and content-free logcat evidence. This is an emulator acceptance proxy, not a substitute for the owner's physical-device test.
+The debug APK workflow installs the primary `.pilot2` build into a clean API 35 Android emulator, launches the real WebView against the published HTTPS PWA, and navigates into the watchlist module (the module hub hides inactive cards), then checks a debug-only DOM marker for the Persian title, RTL direction, and visible `همگام‌سازی نمادهای سبد من` button. It also checks for main-frame load errors or a fatal app crash and retains a screenshot, UI hierarchy, and content-free logcat evidence. This is an emulator acceptance proxy, not a substitute for the owner's physical-device test.
 
 The fresh `ir.sahmino.app.pilot2` package is deliberately distinct from the earlier `.pilot` test package and the original Chrome PWA. It does not import Chrome localStorage or the 19 real holdings. Do not uninstall the original PWA, clear its storage, or import/restore a real portfolio during this test.
 

@@ -95,13 +95,19 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                // Debug-only, content-free acceptance evidence. Never log holdings or user data.
+                // Debug-only, content-free acceptance evidence. Navigate into the watchlist module
+                // first because the PWA's module hub intentionally hides inactive sections.
+                // Never log holdings or user data.
                 if (BuildConfig.DEBUG && TrustedNavigation.isInternal(url)) {
-                    view.evaluateJavascript(
-                        "(function(){var b=document.getElementById('watchSyncPortfolio');var r=b?b.getBoundingClientRect():null;return document.title.includes('سهمینو')&&document.documentElement.dir==='rtl'&&!!b&&b.textContent.trim()==='همگام‌سازی نمادهای سبد من'&&!!r&&r.width>0&&r.height>0;})()",
-                        value -> android.util.Log.i("SahminoPilot",
-                            "PWA_DOM_ACCEPTANCE passed=" + "true".equals(value))
-                    );
+                    view.evaluateJavascript("location.hash='watchlistSection';", null);
+                    view.postDelayed(() -> {
+                        if (!view.isAttachedToWindow()) return;
+                        view.evaluateJavascript(
+                            "(function(){var s=document.getElementById('watchlistSection');var b=document.getElementById('watchSyncPortfolio');var r=b?b.getBoundingClientRect():null;var c=b?getComputedStyle(b):null;return document.title.includes('سهمینو')&&document.documentElement.dir==='rtl'&&location.hash==='#watchlistSection'&&!!s&&!s.hidden&&!!b&&b.textContent.trim()==='همگام‌سازی نمادهای سبد من'&&!!r&&r.width>0&&r.height>0&&!!c&&c.display!=='none'&&c.visibility!=='hidden';})()",
+                            value -> android.util.Log.i("SahminoPilot",
+                                "PWA_DOM_ACCEPTANCE passed=" + "true".equals(value))
+                        );
+                    }, 700);
                     android.util.Log.i("SahminoPilot", "PWA_MAIN_FRAME_FINISHED " + Uri.parse(url).getPath());
                 }
             }
