@@ -126,7 +126,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           script: |
-            set -euo pipefail
+            set -eu
             adb install -r "$RUNNER_TEMP/sahmino-pilot.apk"
             adb shell monkey -p ir.sahmino.app.pilot -c android.intent.category.LAUNCHER 1
             sleep 12
