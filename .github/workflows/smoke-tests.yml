@@ -98,6 +98,8 @@ jobs:
         run: node tests/exchange-disclosure-browser-v166.cjs
       - name: 'Diagnostic only - direct browser-origin TSETMC attachment transport'
         run: node tests/exchange-attachment-browser-v167.cjs
+      - name: Test synthetic CODAL attachment intake UI in Chromium
+        run: node tests/codal-attachment-ui-browser-v167.cjs
       - name: Preserve exchange attachment transport evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -109,8 +111,6 @@ jobs:
             test-artifacts/codal-attachment-ui-browser-v167.png
           if-no-files-found: warn
           retention-days: 14
-      - name: Test synthetic CODAL attachment intake UI in Chromium
-        run: node tests/codal-attachment-ui-browser-v167.cjs
       - run: node tests/browser.cjs
       - run: node tests/field-alert-talkback-v126.cjs
       - run: node tests/learning-v128.cjs
