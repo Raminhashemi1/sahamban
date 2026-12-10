@@ -289,3 +289,6 @@ Fingerprint مرجع مورد انتظار: `51b4ddd7b0521dce94322210aae41496479
 - این دو PR به‌عنوان اصلاحات ایمنیِ از قبل آماده‌شده نگه داشته می‌شوند؛ توسعه جدید انجام نمی‌شود. پیش از ارسال باید روشن شود مسیرهای مربوطه در نسخه اولیه با این اصلاحات ایمن شده‌اند یا صریحاً خارج از استفاده/ادعای نسخه اولیه باقی می‌مانند.
 - PR #248 (آزمون Debug/Emulator) و PR #254 (مستند معماری Fundai) بسته شدند، بدون Merge. Issue #253 به بعد از انتشار اولیه موکول شد.
 - این تصمیم به معنی تأیید یا ادغام PRهای ایمنی نیست؛ وضعیت آن‌ها باید با شواهد واقعی Release Candidate تعیین تکلیف شود.
+
+
+**Snapshot after release-only registration:** main HEAD is `57e7dd112510d7256de5613a269c96a5fe72dfe5`. PR #251 and PR #252 remain open Draft, unmerged, and GitHub currently reports `mergeable=false` against the updated main. Their CI results remain historical green evidence, not proof that their changes are included in 1.0.5. They are parked; do not treat either fix as shipped.
