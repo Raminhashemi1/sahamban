@@ -10,6 +10,13 @@ The prior Node-based discovery job fetched the two TSETMC attachments after matc
 - Browser intake independently cross-matches attachment ID, tracing number, filename, extension, and row order across both TSETMC metadata routes before fetching bytes. It calculates SHA-256 in memory and exposes a user-initiated download link. No raw file is persisted or uploaded by this UI.
 - Distinct attachments under the same tracing number are now retained as one notice with an attachment list; only exact repeated attachment IDs count as duplicates. Conflicting metadata rejects the notice.
 
+## CI acceptance evidence
+- Code commit tested: `24a9ceb8d07c8f16ea4096c2788f2f650854c5cf`; the documentation/PR-description follow-up is `ecf5090289fa00be85431d1bd4065b9afb4435a5`.
+- GitHub Actions smoke + full Chromium workflow: run `48498019872` — **success**. This includes the CODAL disclosure/module unit suites, the synthetic Chromium download UI test, the broader browser suite, accessibility/PWA checks, and constrained Chromium regression.
+- Worker offline bundle verification: run `48498026730` — **success**, including `tests/worker-api.test.cjs` and the CODAL intake test step.
+- The direct browser-origin TSETMC diagnostic still returned an unverified timeout in the isolated CI browser; it is diagnostic-only and non-blocking. The synthetic browser UI test uses a controlled Worker response and proves UI wiring, metadata matching, download links, SHA-256 display, and unchanged localStorage. It does **not** prove production upstream availability.
+- No production Worker deployment, real-origin browser acceptance, official CODAL file comparison, or financial extraction was performed.
+
 ## Non-claims and acceptance gates
 - TSETMC is still the transport source. This does **not** authenticate the original CODAL file, certify the report title's audit classification, validate extracted financial figures, or authorize redistribution.
 - No PDF OCR, row-level financial ingestion, valuation, or trading-signal activation is introduced here. Financial evidence remains \`INSUFFICIENT_EVIDENCE\`; all signal gates remain false.
