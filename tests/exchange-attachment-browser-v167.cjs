@@ -20,8 +20,9 @@ async function main(){
   const outcome=await page.evaluate(async({API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES})=>{
    const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
    const out={metadata:{},attachments:[],originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
+   let stage='INDEX';
    const readJson=async(path)=>{
-    const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+    const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000),headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('HTTP_'+response.status);
     if(!/json/i.test(response.headers.get('content-type')||''))throw Error('CONTENT_TYPE');
     const reader=response.body?.getReader();if(!reader)throw Error('JSON_NO_STREAM');
@@ -36,7 +37,9 @@ async function main(){
     const exact=(index.data?.preparedData||[]).filter(x=>norm(x.symbol)===norm(SYMBOL)&&String(x.tracingNo)===TRACE&&String(x.mainTableRowID)===ROW);
     out.metadata.index={rows:exact.length,allowOrigin:index.allowOrigin,attachments:exact.map(x=>({id:x.attachmentID,fileName:x.fileName,fileExtension:x.fileExtension,title:x.title}))};
     if(exact.length!==2||exact.some(x=>!Number.isSafeInteger(x.attachmentID)||typeof x.fileName!=='string'||!/^pdf$/i.test(String(x.fileExtension||''))))throw Error('INDEX_IDENTITY_MISMATCH');
+    stage='ATTACHMENTS_BY_TRACING';
     const byTrace=await readJson('/Codal/GetFileAttachmentByTracingNo/'+TRACE);
+    stage='ATTACHMENTS_BY_MAIN_ROW';
     const byRow=await readJson('/Codal/GetFileAttachmentByMainTableRowId/'+ROW);
     const traceRows=byTrace.data?.fileAttachment,rowRows=byRow.data?.fileAttachment;
     if(!Array.isArray(traceRows)||!Array.isArray(rowRows)||traceRows.length>100||rowRows.length>100)throw Error('ATTACHMENT_SCHEMA');
@@ -47,9 +50,10 @@ async function main(){
      const corroborated=rowRows.some(x=>x.id===entry.attachmentID&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
      if(matches.length!==1||!corroborated||!Number.isSafeInteger(matches[0].rowOrder)||matches[0].rowOrder<1||matches[0].rowOrder>100)throw Error('ATTACHMENT_IDENTITY_NOT_CORROBORATED');
      const rowOrder=matches[0].rowOrder;
+     stage='ATTACHMENT_BYTES_'+entry.attachmentID;
      const response=await fetch(API+'/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+TRACE+'/'+rowOrder,{
       method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
-      signal:AbortSignal.timeout(30000),headers:{Accept:'application/pdf, application/octet-stream'}
+      signal:AbortSignal.timeout(60000),headers:{Accept:'application/pdf, application/octet-stream'}
      });
      const contentType=response.headers.get('content-type')||'';
      if(!response.ok)throw Error('PDF_HTTP_'+response.status);
@@ -70,7 +74,7 @@ async function main(){
      out.attachments.push({id:entry.attachmentID,rowOrder,fileName:entry.fileName,contentType,bytes,sha256,pdfMagic:true,allowOrigin:response.headers.get('access-control-allow-origin')});
     }
     out.status='EXCHANGE_ATTACHMENTS_BROWSER_FETCHED_UNVERIFIED';
-   }catch(error){out.status='UNVERIFIED_BROWSER_ATTACHMENT_ACCESS';out.error=String(error?.message||error).slice(0,100);}
+   }catch(error){out.status='UNVERIFIED_BROWSER_ATTACHMENT_ACCESS';out.error=stage+':'+String(error?.name||'Error')+':'+String(error?.message||error).slice(0,100);}
    return out;
   },{API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES});
   Object.assign(report,outcome);
