@@ -104,19 +104,24 @@ test('explicit exchange search uses the bounded Worker proxy and exact instrumen
  assert.equal(calls.length,2);assert.equal(r.items.length,1);assert.equal(r.instrumentCode,'47302318535715632');
  assert.equal(r.items[0].instrumentCode,'47302318535715632');
 });
-test('exchange metadata falls back to fixed TSETMC URL only when an older Worker lacks the new resource',async()=>{
+test('exchange metadata fails closed when Worker resource is unavailable and never bypasses the Worker',async()=>{
  const calls=[];const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
- const r=await codal.searchExchange('ونوین',{fetchImpl:async(url)=>{
+ await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async(url)=>{
   const u=new URL(url);calls.push(url);
-  if(u.origin==='https://sahamban-pro-pilot.rhashemi284.workers.dev'){
-   if(u.searchParams.get('resource')==='instrument-search')return reply({instrumentSearch:[{lVal18AFC:'ونوین',insCode:'47302318535715632'}]});
-   return reply({error:'INVALID_QUERY'},400);
-  }
-  if(url.endsWith('/Codal/GetPreparedDataByInsCode/20/47302318535715632'))return reply({preparedData:[exchangeRow()]});
-  throw Error('unexpected external URL');
- }});
- assert.equal(r.items.length,1);assert.equal(calls.length,3);
- assert.ok(calls[2].startsWith('https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/20/'));
+  assert.equal(u.origin,'https://sahamban-pro-pilot.rhashemi284.workers.dev');
+  if(u.searchParams.get('resource')==='instrument-search')return reply({instrumentSearch:[{lVal18AFC:'ونوین',insCode:'47302318535715632'}]});
+  return reply({error:'INVALID_QUERY'},400);
+ }}),/EXCHANGE_HTTP_400/);
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(url=>url.startsWith('https://sahamban-pro-pilot.rhashemi284.workers.dev/')));
+});
+test('exchange metadata does not bypass Worker rate limits or network failures',async()=>{
+ let calls=0;
+ await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>{calls++;return new Response('{\"error\":\"RATE_LIMITED\"}',{status:429,headers:{'content-type':'application/json'}});}}),/EXCHANGE_HTTP_429/);
+ assert.equal(calls,1);
+ calls=0;
+ await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>{calls++;throw new TypeError('network failure');}}),/network failure/);
+ assert.equal(calls,1);
 });
 test('exchange fails closed on ambiguous or numeric identity without further request',async()=>{
  for(const codes of [['123456789','987654321'],[47302318535715632]]){
