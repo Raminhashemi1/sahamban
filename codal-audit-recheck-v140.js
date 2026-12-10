@@ -26,8 +26,9 @@
    packet.verifiedMarketPrice!==false||packet.tradingSignalsEnabled!==false||
    packet.source!=='USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED')return fail('INVALID_PACKET_SCHEMA');
   const doc=packet.document;
-  if(!keys(doc,['symbol','tracingNo','reportUrl','publicationDate','periodStart','periodEnd','unit','auditStatus','statementBasis','sha256','format','fileSizeBytes','originVerified','originalDocumentRead'])||
+  if(!keys(doc,['symbol','tracingNo','reportUrl','publicationDate','periodStart','periodEnd','unit','auditStatus','assuranceConclusion','statementBasis','sha256','format','fileSizeBytes','originVerified','originalDocumentRead'])||
    doc.originVerified!==false||doc.originalDocumentRead!==false||
+   !['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE'].includes(doc.assuranceConclusion)||
    !/^[a-f0-9]{64}$/.test(String(doc.sha256))||!Number.isSafeInteger(doc.fileSizeBytes)||
    doc.fileSizeBytes<1||doc.fileSizeBytes>intake.MAX_BYTES||
    !['PDF','XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
@@ -38,7 +39,7 @@
    originVerified:false,originalDocumentRead:false,
    filing:{symbol:doc.symbol,tracingNo:doc.tracingNo,published:doc.publicationDate,reportUrl:doc.reportUrl}
   },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,
-   statementBasis:doc.statementBasis,
+   assuranceConclusion:doc.assuranceConclusion,statementBasis:doc.statementBasis,
    rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,page:f.sourcePage,sourceRow:f.sourceRow})),
    ...(hasDividend?{dividendEvidence:packet.dividendEvidence}:{})});
   if(!rebuilt.packet||canonical(rebuilt.packet)!==canonical(packet))return fail('INVALID_OR_MODIFIED_PACKET');
