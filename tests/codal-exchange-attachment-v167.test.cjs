@@ -16,6 +16,7 @@ function fakeFetch({trace=rows.trace,main=rows.main,binary=pdf,mime='application
   assert.equal(u.origin,'https://sahamban-pro-pilot.rhashemi284.workers.dev');
   assert.equal(u.pathname,'/api/v1/public/tsetmc');
   assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
+  assert.ok(options.headers.Accept.length<=128,'Accept must remain CORS-safelisted');
   const resource=u.searchParams.get('resource');
   if(resource==='attachment-by-tracing')return new Response(JSON.stringify(trace),{headers:{'Content-Type':'application/json'}});
   if(resource==='attachment-by-main-row')return new Response(JSON.stringify(main),{headers:{'Content-Type':'application/json'}});
