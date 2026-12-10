@@ -51,6 +51,11 @@ public final class MainActivity extends Activity {
         "sahamban-watchlist-v6"
     ));
 
+    private static final int MAX_MAIN_FRAME_RETRIES = 2;
+    private static final long MAIN_FRAME_RETRY_DELAY_MS = 2000L;
+    private int mainFrameRetryCount = 0;
+    private boolean mainFrameLoadFailed = false;
+
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingBackupBytes;
@@ -99,6 +104,10 @@ public final class MainActivity extends Activity {
                 // first because the PWA's module hub intentionally hides inactive sections.
                 // Never log holdings or user data.
                 if (BuildConfig.DEBUG && TrustedNavigation.isInternal(url)) {
+                    if (mainFrameLoadFailed) {
+                        android.util.Log.w("SahminoPilot", "PWA_MAIN_FRAME_FINISHED_RETRY_PENDING");
+                        return;
+                    }
                     view.evaluateJavascript("location.hash='watchlistSection';", null);
                     view.postDelayed(() -> {
                         if (!view.isAttachedToWindow()) return;
@@ -112,8 +121,12 @@ public final class MainActivity extends Activity {
                             if (!view.isAttachedToWindow()) return;
                             view.evaluateJavascript(
                                 "(function(){var s=document.getElementById('watchlistSection');var b=document.getElementById('watchSyncPortfolio');var r=b?b.getBoundingClientRect():null;var c=b?getComputedStyle(b):null;return document.title.includes('سهمینو')&&document.documentElement.dir==='rtl'&&location.hash==='#watchlistSection'&&!!s&&!s.hidden&&!!b&&b.textContent.trim()==='همگام‌سازی نمادهای سبد من'&&!!r&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=window.innerHeight&&!!c&&c.display!=='none'&&c.visibility!=='hidden';})()",
-                                value -> android.util.Log.i("SahminoPilot",
-                                    "PWA_DOM_ACCEPTANCE passed=" + "true".equals(value))
+                                value -> {
+                                    boolean accepted = "true".equals(value);
+                                    if (accepted) mainFrameRetryCount = 0;
+                                    android.util.Log.i("SahminoPilot",
+                                        "PWA_DOM_ACCEPTANCE passed=" + accepted);
+                                }
                             );
                         }, 350);
                     }, 700);
@@ -124,8 +137,26 @@ public final class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 super.onReceivedError(view, request, error);
-                if (BuildConfig.DEBUG && request.isForMainFrame()) {
-                    android.util.Log.e("SahminoPilot", "PWA_MAIN_FRAME_ERROR code=" + error.getErrorCode());
+                if (BuildConfig.DEBUG && request.isForMainFrame()
+                        && TrustedNavigation.isInternal(request.getUrl().toString())) {
+                    mainFrameLoadFailed = true;
+                    int attempt = ++mainFrameRetryCount;
+                    if (attempt <= MAX_MAIN_FRAME_RETRIES) {
+                        android.util.Log.w("SahminoPilot", "PWA_MAIN_FRAME_RETRY attempt="
+                                + attempt + " code=" + error.getErrorCode());
+                        view.postDelayed(() -> {
+                            if (webView != null && !isFinishing()
+                                    && TrustedNavigation.isInternal(webView.getUrl())) {
+                                mainFrameLoadFailed = false;
+                                android.util.Log.i("SahminoPilot",
+                                        "PWA_MAIN_FRAME_RETRYING attempt=" + attempt);
+                                webView.reload();
+                            }
+                        }, MAIN_FRAME_RETRY_DELAY_MS);
+                    } else {
+                        android.util.Log.e("SahminoPilot", "PWA_MAIN_FRAME_ERROR_FINAL code="
+                                + error.getErrorCode());
+                    }
                 }
             }
 
