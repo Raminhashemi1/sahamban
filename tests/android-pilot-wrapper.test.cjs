@@ -67,13 +67,15 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  const readme=read('android-pilot/README.md');
  assert.match(readme,/package `ir\.sahmino\.app\.pilot2`/);
  assert.match(java,/PWA_DOM_ACCEPTANCE passed=/);
+ assert.ok(java.includes("b.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});"));
+ assert.ok(java.includes('r.top>=0&&r.bottom<=window.innerHeight'));
  assert.ok(java.includes("location.hash='watchlistSection';"));
  assert.match(java,/view\.postDelayed\(\(\) ->/);
  assert.ok(java.includes("document.getElementById('watchlistSection')"));
  assert.match(java,/!s\.hidden/);
  assert.match(java,/BuildConfig\.DEBUG && TrustedNavigation\.isInternal\(url\)/);
  assert.match(java,/PWA_MAIN_FRAME_ERROR code=/);
- assert.match(readme,/Android emulator acceptance — v168/);
+ assert.match(readme,/Android emulator acceptance — v169/);
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
