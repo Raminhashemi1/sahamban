@@ -62,7 +62,7 @@
  }
  function mimeMatches(format,type){
   const mime=String(type??'').split(';')[0].trim().toLowerCase();
-  return (format==='pdf'&&mime==='application/pdf')||
+  return (format==='pdf'&&(mime==='application/pdf'||mime==='application/octet-stream'))||
    (format==='xlsx'&&(mime==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'||mime==='application/octet-stream'))||
    (format==='xls'&&(mime==='application/vnd.ms-excel'||mime==='application/octet-stream'));
  }
