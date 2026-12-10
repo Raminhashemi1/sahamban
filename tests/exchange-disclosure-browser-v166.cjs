@@ -15,7 +15,7 @@ const fs=require('node:fs');
   const result=await page.evaluate(async()=>{
     try{const x=await window.SahambanCodalV137.searchExchange('ونوین');
      return {status:x.status,uniqueItems:x.items.length,financialEvidence:x.financialEvidence,originalReportVerified:x.originalReportVerified,tradingSignalsEnabled:x.tradingSignalsEnabled,example:x.items.slice(0,1).map(y=>({symbol:y.symbol,tracingNo:y.tracingNo,publishedGregorian:y.publishedGregorian}))};
-    }catch(e){return {status:'UNVERIFIED_BROWSER_NETWORK_OR_CORS',errorType:e?.name||'Error'};}
+    }catch(e){return {status:'UNVERIFIED_BROWSER_NETWORK_OR_CORS',errorType:e?.name||'Error',errorCode:String(e?.message||e).slice(0,120)};}
   });
   report={...report,...result};
   if(report.tradingSignalsEnabled!==false||report.financialEvidence!=='INSUFFICIENT_EVIDENCE')throw Error('unsafe evidence promotion');
