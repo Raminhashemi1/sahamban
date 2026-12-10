@@ -18,6 +18,7 @@ async function main(){
   await page.route(url,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
   await page.goto(url);
   const outcome=await page.evaluate(async({API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES})=>{
+   const norm=v=>String(v??'').replace(/[\\s\\u200c\\u200e\\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
    const out={metadata:{},attachments:[],originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
    const readJson=async(path)=>{
     const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
