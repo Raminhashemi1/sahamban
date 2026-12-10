@@ -19,7 +19,7 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
  const workflow=read('.github/workflows/android-pilot-debug.yml');
  assert.ok(workflow.includes('saf-acceptance-test.html'));
  assert.match(workflow,/ANDROID_I_WANT_MY_TCG: 'yes'/);
- assert.match(workflow,/push:\\n    branches:\\n      - main/);
+ assert.ok(workflow.includes("push:\\n    branches:\\n      - main"));
 });
 
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
