@@ -22,9 +22,11 @@ The prior Node-based discovery job fetched the two TSETMC attachments after matc
 - Current-head GitHub Actions PR checks: 14/14 completed successfully, including Worker offline bundle, CODAL Node suites, Chromium synthetic attachment UI, PWA, accessibility, mobile, and broader application safety checks. Smoke run `48499562031` and Worker verification run `48499561979` both completed successfully.
 - The synthetic Chromium test uses controlled Worker fixtures. It validates browser UI wiring, metadata matching, user-initiated download links, SHA-256 display, and unchanged localStorage. It is not a live upstream test.
 - The direct browser-origin TSETMC diagnostic remains a diagnostic timeout in isolated CI. The diagnostic is non-blocking by design and does not prove upstream unavailability in all environments.
-- TSETMC announced a new REST web service and documentation at `https://api.tsetmc.com/docs/` (reported 6 Dey 1404). This draft still uses fixed CDN endpoints `cdn.tsetmc.com` / `cdn10.tsetmc.com`; migration or compatibility with the documented REST API has not been verified.
-- No clear public redistribution license/permission for the old CDN endpoints or attachment bytes was located in this review. Source-use authorization remains unresolved; obtain written authorization or a valid data-use agreement before operational use or redistribution.
-- No Cloudflare production deployment, real-PWA-origin acceptance, official CODAL hash comparison, or financial extraction was performed. The deployment workflow only runs from `main` and requires its protected manual approval input.
+- TSETMC announced a REST web-service guide at `https://api.tsetmc.com/docs/` (reported 6 Dey 1404). The official documentation content could not be inspected in this review; this draft still calls fixed `cdn.tsetmc.com` / `cdn10.tsetmc.com` paths. Do not assume the documented service and these legacy CDN routes are equivalent.
+- A separate TSETMC notice says the **legacy website** will be shut down on 30 Azar 1405 (2026-12-21). This notice concerns the old website and does not by itself establish that the CDN API endpoints will also be shut down. Track API compatibility separately.
+- No clear public redistribution license/permission for the CDN endpoints or attachment bytes was located. Source-use authorization remains unresolved; obtain written authorization or a valid data-use agreement before operational use or redistribution.
+- Current live browser-origin diagnostics returned `AbortError` for the disclosure-index probe and `TimeoutError` for attachment metadata. The synthetic Chromium test passed against fixtures; it does not demonstrate live upstream connectivity.
+- Follow-up gate: [#250 — official REST contract and usage rights](https://github.com/Raminhashemi1/sahamban/issues/250). No Cloudflare production deployment, real-PWA-origin acceptance, official CODAL hash comparison, or financial extraction was performed.
 
 ## Non-claims and acceptance gates
 - TSETMC is still the transport source. This does **not** authenticate the original CODAL file, certify the report title's audit classification, validate extracted financial figures, or authorize redistribution.
@@ -33,7 +35,8 @@ The prior Node-based discovery job fetched the two TSETMC attachments after matc
 - The direct-browser diagnostic remains explicitly diagnostic; its successful CI step means the probe ran and retained evidence, not that upstream attachment access passed.
 
 ## Next acceptance gates
-1. Run \`tests/worker-api.test.cjs\`, the new attachment-module unit tests, and the Worker dry-run bundle.
-2. Deploy the reviewed Worker update only after explicit release approval, then verify both metadata routes and PDF bytes from the real PWA origin.
-3. Independently retrieve the same filing from official CODAL and compare its report identity and file hash before marking any source as CODAL-authenticated.
-4. Extract PDF/XLS/XLSX data with page/sheet/cell provenance, independently reconcile financial statement totals and auditor/review classification, and keep unverified figures out of the decision engine.
+1. Resolve #250: inspect the official REST contract and obtain written usage/redistribution authorization; complete this before the 30 Azar legacy-website cutoff where feasible.
+2. Implement and contract-test any required documented-API adapter in a separate reviewed change; preserve fail-closed behavior and the fixed-host allowlist.
+3. Only after explicit authorization and PR approval/merge, deploy through the protected workflow and verify metadata plus PDF/XLS/XLSX bytes from the real PWA origin.
+4. Independently retrieve the same filing from official CODAL and compare report identity and file hash before marking any source as CODAL-authenticated.
+5. Keep OCR, financial extraction, valuation, and decision-engine integration out of scope until separate provenance and accounting checks are accepted.
