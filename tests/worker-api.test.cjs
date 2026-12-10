@@ -313,3 +313,109 @@ test('CODAL rejects oversized streamed UTF-8 responses without trusting content 
  const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(600000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
+
+
+test('TSETMC CODAL disclosure metadata routes are fixed read-only paths with numeric identity checks',async()=>{
+ const {proxyTsetmcRequest}=await api(),calls=[];
+ const response=body=>new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});
+ const cases=[
+  ['disclosure-index',{instrumentId:'47302318535715632'},'/api/Codal/GetPreparedDataByInsCode/20/47302318535715632'],
+  ['attachment-by-tracing',{tracingNo:'1646290'},'/api/Codal/GetFileAttachmentByTracingNo/1646290'],
+  ['attachment-by-main-row',{mainTableRowId:'782795'},'/api/Codal/GetFileAttachmentByMainTableRowId/782795']
+ ];
+ for(const [resource,params,path] of cases){
+  const result=await proxyTsetmcRequest(resource,params,async(url,options)=>{
+   calls.push({url,options});
+   assert.equal(new URL(url).hostname,'cdn.tsetmc.com');
+   assert.equal(new URL(url).pathname,path);
+   assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
+   assert.equal(options.headers.Referer,'https://www.tsetmc.com/');
+   return response({fileAttachment:[]});
+  });
+  assert.equal(result.status,200);assert.deepEqual(result.body,{fileAttachment:[]});
+ }
+ assert.equal(calls.length,3);
+ let rejectedCalls=0;
+ for(const [resource,params] of [
+  ['disclosure-index',{instrumentId:'47302318535715632?x=1'}],
+  ['attachment-by-tracing',{tracingNo:'0'}],
+  ['attachment-by-tracing',{tracingNo:'1/../../x'}],
+  ['attachment-by-main-row',{mainTableRowId:'782795&x=1'}],
+  ['attachment-by-main-row',{mainTableRowId:'-782795'}]
+ ]){
+  const result=await proxyTsetmcRequest(resource,params,async()=>{rejectedCalls++;throw Error('must not fetch');});
+  assert.equal(result.status,400);assert.equal(result.body.error,'INVALID_TSETMC_REQUEST');
+ }
+ assert.equal(rejectedCalls,0);
+});
+
+test('TSETMC PDF attachment proxy validates bounded bytes, MIME and PDF magic',async()=>{
+ const {proxyTsetmcAttachmentRequest}=await api();
+ const bytes=Buffer.from('%PDF-1.7\nsynthetic-only');
+ const result=await proxyTsetmcAttachmentRequest('1646290',1,async(url,options)=>{
+  assert.equal(new URL(url).hostname,'cdn.tsetmc.com');
+  assert.equal(new URL(url).pathname,'/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/1');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  return new Response(bytes,{status:200,headers:{'Content-Type':'application/pdf','Content-Length':String(bytes.length)}});
+ });
+ assert.equal(result.status,200);assert.equal(result.format,'PDF');assert.equal(result.contentType,'application/pdf');
+ assert.deepEqual(Buffer.from(result.body),bytes);
+ const wrongMime=await proxyTsetmcAttachmentRequest('1646290',1,async()=>new Response(bytes,{headers:{'Content-Type':'text/html'}}));
+ assert.equal(wrongMime.status,502);assert.equal(wrongMime.body.error,'UPSTREAM_ATTACHMENT_FORMAT_UNVERIFIED');
+ const oversized=await proxyTsetmcAttachmentRequest('1646290',1,async()=>new Response('',{headers:{'Content-Type':'application/pdf','Content-Length':String(15*1024*1024+1)}}));
+ assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_ATTACHMENT_SIZE');
+ let invalidCalls=0;
+ const invalid=await proxyTsetmcAttachmentRequest('1646290',0,async()=>{invalidCalls++;throw Error('must not fetch');});
+ assert.equal(invalid.status,400);assert.equal(invalidCalls,0);
+});
+
+test('TSETMC binary proxy retries only a fixed mirror after transient upstream failure',async()=>{
+ const {proxyTsetmcAttachmentRequest}=await api();
+ const bytes=Buffer.from('%PDF-1.7\nmirror-fallback');
+ const hosts=[];
+ const result=await proxyTsetmcAttachmentRequest('1646290',2,async(url)=>{
+  hosts.push(new URL(url).hostname);
+  if(hosts.length===1)return new Response('',{status:503});
+  return new Response(bytes,{status:200,headers:{'Content-Type':'application/pdf'}});
+ });
+ assert.equal(result.status,200);assert.deepEqual(hosts,['cdn.tsetmc.com','cdn10.tsetmc.com']);
+ assert.deepEqual(Buffer.from(result.body),bytes);
+});
+
+test('TSETMC Worker routes enforce exact PWA origin, query allowlist, rate limit and binary no-store headers',async()=>{
+ const worker=(await api()).default,original=globalThis.fetch;
+ const pdf=Buffer.from('%PDF-1.7\nroute-test');
+ const upstreamCalls=[];
+ try{
+  globalThis.fetch=async(url)=>{
+   const path=new URL(url).pathname;upstreamCalls.push(path);
+   if(path.endsWith('/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/1'))
+    return new Response(pdf,{status:200,headers:{'Content-Type':'application/pdf','Content-Length':String(pdf.length)}});
+   if(path.endsWith('/GetFileAttachmentByTracingNo/1646290'))
+    return new Response(JSON.stringify({fileAttachment:[{id:693628,tracingNo:'1646290',rowOrder:1,fileName:'گزارش.pdf',fileExtension:'pdf'}]}),{headers:{'Content-Type':'application/json'}});
+   if(path.endsWith('/GetFileAttachmentByMainTableRowId/782795'))
+    return new Response(JSON.stringify({fileAttachment:[{id:693628,rowOrder:0,fileName:'گزارش.pdf',fileExtension:'pdf'}]}),{headers:{'Content-Type':'application/json'}});
+   if(path.endsWith('/GetPreparedDataByInsCode/20/47302318535715632'))
+    return new Response(JSON.stringify({preparedData:[]}),{headers:{'Content-Type':'application/json'}});
+   return new Response('{}',{headers:{'Content-Type':'application/json'}});
+  };
+  const make=path=>new Request('https://worker.example'+path,{headers:{Origin:origin,'CF-Connecting-IP':'198.51.100.18'}});
+  const metadata=await worker.fetch(make('/api/v1/public/tsetmc?resource=attachment-by-tracing&tracingNo=1646290'),env());
+  assert.equal(metadata.status,200);assert.equal(metadata.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.deepEqual((await metadata.json()).fileAttachment.map(x=>x.id),[693628]);
+  const disclosure=await worker.fetch(make('/api/v1/public/tsetmc?resource=disclosure-index&instrumentId=47302318535715632'),env());
+  assert.equal(disclosure.status,200);assert.deepEqual(await disclosure.json(),{preparedData:[]});
+  const binary=await worker.fetch(make('/api/v1/public/tsetmc?resource=attachment-content&tracingNo=1646290&rowOrder=1'),env());
+  assert.equal(binary.status,200);assert.equal(binary.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal(binary.headers.get('Content-Type'),'application/pdf');assert.match(binary.headers.get('Cache-Control'),/no-store/);
+  assert.equal(binary.headers.get('X-Content-Type-Options'),'nosniff');
+  assert.deepEqual(Buffer.from(await binary.arrayBuffer()),pdf);
+  const badQuery=await worker.fetch(make('/api/v1/public/tsetmc?resource=attachment-content&tracingNo=1646290&rowOrder=1&host=https://evil.example'),env());
+  assert.equal(badQuery.status,400);
+  const badOrder=await worker.fetch(make('/api/v1/public/tsetmc?resource=attachment-content&tracingNo=1646290&rowOrder=0'),env());
+  assert.equal(badOrder.status,400);
+  const before=upstreamCalls.length;
+  const hostile=await worker.fetch(new Request('https://worker.example/api/v1/public/tsetmc?resource=attachment-by-tracing&tracingNo=1646290',{headers:{Origin:'https://evil.example'}}),env());
+  assert.equal(hostile.status,403);assert.equal(upstreamCalls.length,before);
+ }finally{globalThis.fetch=original;}
+});
