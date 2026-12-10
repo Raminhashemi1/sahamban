@@ -19,6 +19,7 @@ on:
       - 'tests/codal-transport-diagnostic.test.cjs'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
+      - 'tests/codal-upstream-probe-v150.cjs'
       - '.github/workflows/codal-worker-live-v149.yml'
   workflow_dispatch:
 permissions:
