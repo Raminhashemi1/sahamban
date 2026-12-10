@@ -34,7 +34,7 @@
    .replace(/&#x([0-9a-f]+);/gi,(_,n)=>{const x=parseInt(n,16);return x>0&&x<=0x10ffff&&!(x>=0xd800&&x<=0xdfff)?String.fromCodePoint(x):'';});
  }
  function xmlTag(chunk,name){
-  const re=new RegExp('<(?:[\w.-]+:)?'+name+'(?:\s[^>]*)?>([\s\S]*?)</(?:[\w.-]+:)?'+name+'\s*>','i');
+  const re=new RegExp('<(?:[\\w.-]+:)?'+name+'(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?'+name+'\\s*>','i');
   const m=String(chunk??'').match(re);
   return m?decodeXml(m[1].replace(/<[^>]+>/g,'').trim()):'';
  }
