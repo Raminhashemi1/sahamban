@@ -48,6 +48,9 @@ test('wrong tracing number, filename or main-row metadata blocks the binary requ
  }
 });
 test('binary content type and PDF signature must agree',async()=>{
+ const {fetchImpl:octetFetch}=fakeFetch({mime:'application/octet-stream'});
+ const accepted=await api.fetchAttachments(item,{fetchImpl:octetFetch});
+ assert.equal(accepted.attachments[0].format,'pdf');
  const {fetchImpl}=fakeFetch({mime:'text/html'});
  await assert.rejects(api.fetchAttachments(item,{fetchImpl}),/TSETMC_ATTACHMENT_FORMAT_UNVERIFIED/);
  const bad=Buffer.from('not a PDF file');
