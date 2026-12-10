@@ -23,6 +23,8 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
  assert.match(workflow,/Enable KVM or allow emulator TCG fallback/);
  assert.match(workflow,/ANDROID_I_WANT_MY_TCG=yes/);
  assert.match(workflow,/emulator-boot-timeout: 900/);
+ assert.match(workflow,/dns-server 8\.8\.8\.8,1\.1\.1\.1/);
+ assert.match(workflow,/Verify published PWA DNS and HTTPS from runner host/);
  assert.ok(workflow.indexOf('name: sahmino-android-pilot-debug-UNSIGNED-FOR-STORE')<workflow.indexOf('name: Install and verify the live Sahmino PWA inside Android WebView emulator'));
  assert.match(workflow,/push:\s+branches:\s+- main/);
 });
@@ -69,13 +71,17 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  assert.match(java,/PWA_DOM_ACCEPTANCE passed=/);
  assert.ok(java.includes("b.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});"));
  assert.ok(java.includes('r.top>=0&&r.bottom<=window.innerHeight'));
+ assert.match(smoke,/sahmino-android-emulator-network\.txt/);
+ assert.match(smoke,/PWA_MAIN_FRAME_ERROR_FINAL/);
  assert.ok(java.includes("location.hash='watchlistSection';"));
  assert.match(java,/view\.postDelayed\(\(\) ->/);
  assert.ok(java.includes("document.getElementById('watchlistSection')"));
  assert.match(java,/!s\.hidden/);
  assert.match(java,/BuildConfig\.DEBUG && TrustedNavigation\.isInternal\(url\)/);
- assert.match(java,/PWA_MAIN_FRAME_ERROR code=/);
- assert.match(readme,/Android emulator acceptance — v169/);
+ assert.match(java,/PWA_MAIN_FRAME_RETRY/);
+ assert.match(java,/PWA_MAIN_FRAME_ERROR_FINAL/);
+ assert.match(java,/MAX_MAIN_FRAME_RETRIES = 2/);
+ assert.match(readme,/Android emulator acceptance — v170/);
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
