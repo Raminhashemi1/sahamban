@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const API='https://cdn.tsetmc.com/api';
 const SYMBOL='ونوین',INS_CODE='47302318535715632',TRACE='1646290',ROW='782795';
 const MAX_BYTES=15*1024*1024;
-const norm=v=>String(v??'').replace(/[\\s\\u200c\\u200e\\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
 const failSafe={originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
 async function main(){
  const browser=await chromium.launch({headless:true});
@@ -18,15 +18,17 @@ async function main(){
   await page.route(url,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
   await page.goto(url);
   const outcome=await page.evaluate(async({API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES})=>{
-   const out={metadata:{},attachments:[],...{
-    originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false
-   }};
+   const out={metadata:{},attachments:[],originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
    const readJson=async(path)=>{
-    const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),headers:{Accept:'application/json'}});
+    const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('HTTP_'+response.status);
     if(!/json/i.test(response.headers.get('content-type')||''))throw Error('CONTENT_TYPE');
-    const text=await response.text();if(text.length>1024*1024)throw Error('JSON_TOO_LARGE');
-    return {data:JSON.parse(text),allowOrigin:response.headers.get('access-control-allow-origin')};
+    const reader=response.body?.getReader();if(!reader)throw Error('JSON_NO_STREAM');
+    const chunks=[];let bytes=0;
+    try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>1024*1024){await reader.cancel();throw Error('JSON_SIZE_LIMIT');}chunks.push(value);}}
+    finally{reader.releaseLock();}
+    const all=new Uint8Array(bytes);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.length;}
+    return {data:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all)),allowOrigin:response.headers.get('access-control-allow-origin')};
    };
    try{
     const index=await readJson('/Codal/GetPreparedDataByInsCode/20/'+INS_CODE);
@@ -35,7 +37,7 @@ async function main(){
     if(exact.length!==2||exact.some(x=>!Number.isSafeInteger(x.attachmentID)||typeof x.fileName!=='string'||!/^pdf$/i.test(String(x.fileExtension||''))))throw Error('INDEX_IDENTITY_MISMATCH');
     const byTrace=await readJson('/Codal/GetFileAttachmentByTracingNo/'+TRACE);
     const byRow=await readJson('/Codal/GetFileAttachmentByMainTableRowId/'+ROW);
-    const traceRows=byTrace.data?.fileAttachment, rowRows=byRow.data?.fileAttachment;
+    const traceRows=byTrace.data?.fileAttachment,rowRows=byRow.data?.fileAttachment;
     if(!Array.isArray(traceRows)||!Array.isArray(rowRows)||traceRows.length>100||rowRows.length>100)throw Error('ATTACHMENT_SCHEMA');
     out.metadata.byTracing={rows:traceRows.length,allowOrigin:byTrace.allowOrigin};
     out.metadata.byMainRow={rows:rowRows.length,allowOrigin:byRow.allowOrigin};
@@ -46,15 +48,14 @@ async function main(){
      const rowOrder=matches[0].rowOrder;
      const response=await fetch(API+'/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+TRACE+'/'+rowOrder,{
       method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
-      signal:AbortSignal.timeout(20000),headers:{Accept:'application/pdf, application/octet-stream'}
+      signal:AbortSignal.timeout(30000),headers:{Accept:'application/pdf, application/octet-stream'}
      });
      const contentType=response.headers.get('content-type')||'';
      if(!response.ok)throw Error('PDF_HTTP_'+response.status);
-     if(!/application\\/pdf/i.test(contentType))throw Error('PDF_CONTENT_TYPE');
+     if(!/application\/pdf/i.test(contentType))throw Error('PDF_CONTENT_TYPE');
      const length=response.headers.get('content-length');
-     if(length!==null&&(!/^\\d+$/.test(length)||Number(length)>MAX_BYTES))throw Error('PDF_SIZE_HEADER');
+     if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_BYTES))throw Error('PDF_SIZE_HEADER');
      const reader=response.body?.getReader();if(!reader)throw Error('PDF_NO_STREAM');
-     const hash=await crypto.subtle.digest.bind(crypto.subtle);
      const chunks=[];let bytes=0,prefix=new Uint8Array(0);
      try{
       while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();throw Error('PDF_SIZE_LIMIT');}
@@ -63,7 +64,7 @@ async function main(){
      }finally{reader.releaseLock();}
      const all=new Uint8Array(bytes);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.length;}
      if(bytes<8||String.fromCharCode(...prefix.slice(0,5))!=='%PDF-')throw Error('PDF_MAGIC_MISMATCH');
-     const digest=new Uint8Array(await hash('SHA-256',all));
+     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',all));
      const sha256=[...digest].map(x=>x.toString(16).padStart(2,'0')).join('');
      out.attachments.push({id:entry.attachmentID,rowOrder,fileName:entry.fileName,contentType,bytes,sha256,pdfMagic:true,allowOrigin:response.headers.get('access-control-allow-origin')});
     }
@@ -74,7 +75,7 @@ async function main(){
   Object.assign(report,outcome);
  }finally{
   await browser.close();fs.mkdirSync('test-artifacts',{recursive:true});
-  fs.writeFileSync('test-artifacts/exchange-attachment-browser-v167.json',JSON.stringify(report,null,2)+'\\n');
+  fs.writeFileSync('test-artifacts/exchange-attachment-browser-v167.json',JSON.stringify(report,null,2)+'\n');
   console.log('EXCHANGE_ATTACHMENT_BROWSER_EVIDENCE '+JSON.stringify(report));
  }
  if(report.tradingSignalsEnabled!==false||report.financialEvidence!=='INSUFFICIENT_EVIDENCE')throw Error('unsafe evidence promotion');
