@@ -76,7 +76,7 @@ test('browser gate applies a verified corporate-action sequence to EPS and P/E',
   new vm.Script(fs.readFileSync(path,'utf8'),{filename:path}).runInContext(context);
  const data={symbol:'ونوین',tracing_no:'12345',report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
   publication_date:'1405/08/12',period_start:'1405/01/01',period_end:'1405/06/31',
-  unit:'MILLION_IRR',audit_status:'AUDITED',statement_basis:'CONSOLIDATED',
+  unit:'MILLION_IRR',audit_status:'AUDITED',assurance_conclusion:'UNMODIFIED',statement_basis:'CONSOLIDATED',
   document_sha256:'a'.repeat(64),original_document_read:true,fields:{
    net_income_attributable_to_parent:{amount:2000,source_row:'سود قابل انتساب',source_page:4},
    weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:5}
