@@ -117,7 +117,7 @@ test('exchange metadata fails closed when Worker resource is unavailable and nev
 });
 test('exchange metadata does not bypass Worker rate limits or network failures',async()=>{
  let calls=0;
- await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>{calls++;return new Response('{\"error\":\"RATE_LIMITED\"}',{status:429,headers:{'content-type':'application/json'}});}}),/EXCHANGE_HTTP_429/);
+ await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>{calls++;return new Response('{\"error\":\"RATE_LIMITED\"}',{status:429,headers:{'content-type':'application/json'}});}}),/EXCHANGE_RATE_LIMIT_429/);
  assert.equal(calls,1);
  calls=0;
  await assert.rejects(codal.searchExchange('ونوین',{fetchImpl:async()=>{calls++;throw new TypeError('network failure');}}),/network failure/);
