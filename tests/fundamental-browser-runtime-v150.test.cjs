@@ -51,11 +51,13 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.6')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('decision-support-ui-v129.js?v=129.22'));
+ assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('decision-support-ui-v129.js?v=129.23'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.22'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.23'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
+ assert.ok(ui.includes('assurance_conclusion:doc.assuranceConclusion'));
+ assert.ok(ui.includes("review.assuranceConclusion||'نامشخص'"));
  assert.ok(ui.includes("actionInput.value='';"));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
  assert.match(ui,/decisionPlan\(r,\{fundamentalReview:fundamental\}\)/);
