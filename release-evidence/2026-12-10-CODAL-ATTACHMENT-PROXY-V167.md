@@ -17,6 +17,15 @@ The prior Node-based discovery job fetched the two TSETMC attachments after matc
 - The direct browser-origin TSETMC diagnostic still returned an unverified timeout in the isolated CI browser; it is diagnostic-only and non-blocking. The synthetic browser UI test uses a controlled Worker response and proves UI wiring, metadata matching, download links, SHA-256 display, and unchanged localStorage. It does **not** prove production upstream availability.
 - No production Worker deployment, real-origin browser acceptance, official CODAL file comparison, or financial extraction was performed.
 
+## Final review on 2026-12-10
+- Current PR head before this evidence refresh: `c5ad29177e08592493bb7eb1b6c0c50c40db1b81`.
+- Current-head GitHub Actions PR checks: 14/14 completed successfully, including Worker offline bundle, CODAL Node suites, Chromium synthetic attachment UI, PWA, accessibility, mobile, and broader application safety checks. Smoke run `48499562031` and Worker verification run `48499561979` both completed successfully.
+- The synthetic Chromium test uses controlled Worker fixtures. It validates browser UI wiring, metadata matching, user-initiated download links, SHA-256 display, and unchanged localStorage. It is not a live upstream test.
+- The direct browser-origin TSETMC diagnostic remains a diagnostic timeout in isolated CI. The diagnostic is non-blocking by design and does not prove upstream unavailability in all environments.
+- TSETMC announced a new REST web service and documentation at `https://api.tsetmc.com/docs/` (reported 6 Dey 1404). This draft still uses fixed CDN endpoints `cdn.tsetmc.com` / `cdn10.tsetmc.com`; migration or compatibility with the documented REST API has not been verified.
+- No clear public redistribution license/permission for the old CDN endpoints or attachment bytes was located in this review. Source-use authorization remains unresolved; obtain written authorization or a valid data-use agreement before operational use or redistribution.
+- No Cloudflare production deployment, real-PWA-origin acceptance, official CODAL hash comparison, or financial extraction was performed. The deployment workflow only runs from `main` and requires its protected manual approval input.
+
 ## Non-claims and acceptance gates
 - TSETMC is still the transport source. This does **not** authenticate the original CODAL file, certify the report title's audit classification, validate extracted financial figures, or authorize redistribution.
 - No PDF OCR, row-level financial ingestion, valuation, or trading-signal activation is introduced here. Financial evidence remains \`INSUFFICIENT_EVIDENCE\`; all signal gates remain false.
