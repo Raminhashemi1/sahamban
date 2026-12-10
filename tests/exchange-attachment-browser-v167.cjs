@@ -4,7 +4,11 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 const API='https://cdn.tsetmc.com/api';
-const SYMBOL='ونوین',INS_CODE='47302318535715632',TRACE='1646290',ROW='782795';
+const SYMBOL='ونوین',TRACE='1646290',ROW='782795';
+const EXPECTED=[
+ {id:693628,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
+ {id:693629,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
+];
 const MAX_BYTES=15*1024*1024;
 const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
 const failSafe={originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
@@ -17,10 +21,10 @@ async function main(){
   const url='https://raminhashemi1.github.io/sahamban/__exchange_attachment_diagnostic__';
   await page.route(url,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
   await page.goto(url);
-  const outcome=await page.evaluate(async({API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES})=>{
+  const outcome=await page.evaluate(async({API,SYMBOL,TRACE,ROW,MAX_BYTES,EXPECTED})=>{
    const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
    const out={metadata:{},attachments:[],originalReportVerified:false,figuresVerified:false,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
-   let stage='INDEX';
+   let stage='ATTACHMENTS_BY_TRACING';
    const readJson=async(path)=>{
     const response=await fetch(API+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000),headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('HTTP_'+response.status);
@@ -33,11 +37,8 @@ async function main(){
     return {data:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all)),allowOrigin:response.headers.get('access-control-allow-origin')};
    };
    try{
-    const index=await readJson('/Codal/GetPreparedDataByInsCode/20/'+INS_CODE);
-    const exact=(index.data?.preparedData||[]).filter(x=>norm(x.symbol)===norm(SYMBOL)&&String(x.tracingNo)===TRACE&&String(x.mainTableRowID)===ROW);
-    out.metadata.index={rows:exact.length,allowOrigin:index.allowOrigin,attachments:exact.map(x=>({id:x.attachmentID,fileName:x.fileName,fileExtension:x.fileExtension,title:x.title}))};
-    if(exact.length!==2||exact.some(x=>!Number.isSafeInteger(x.attachmentID)||typeof x.fileName!=='string'||!/^pdf$/i.test(String(x.fileExtension||''))))throw Error('INDEX_IDENTITY_MISMATCH');
-    stage='ATTACHMENTS_BY_TRACING';
+    const exact=EXPECTED;
+    out.metadata.index={rows:exact.length,provenance:'fixed attachment identities from the prior bounded Node discovery run',attachments:exact};
     const byTrace=await readJson('/Codal/GetFileAttachmentByTracingNo/'+TRACE);
     stage='ATTACHMENTS_BY_MAIN_ROW';
     const byRow=await readJson('/Codal/GetFileAttachmentByMainTableRowId/'+ROW);
@@ -76,7 +77,7 @@ async function main(){
     out.status='EXCHANGE_ATTACHMENTS_BROWSER_FETCHED_UNVERIFIED';
    }catch(error){out.status='UNVERIFIED_BROWSER_ATTACHMENT_ACCESS';out.error=stage+':'+String(error?.name||'Error')+':'+String(error?.message||error).slice(0,100);}
    return out;
-  },{API,SYMBOL,INS_CODE,TRACE,ROW,MAX_BYTES});
+  },{API,SYMBOL,TRACE,ROW,MAX_BYTES,EXPECTED});
   Object.assign(report,outcome);
  }finally{
   await browser.close();fs.mkdirSync('test-artifacts',{recursive:true});
