@@ -79,7 +79,7 @@ async function main(){
   const before=await page.evaluate(()=>localStorage.getItem('test-codal-attachment-sentinel'));
   await page.getByRole('button',{name:'دریافت پیوست‌ها و محاسبه هش'}).click();
   await page.locator('.codal-attachment-links a[download]').nth(1).waitFor();
-  const status=await page.locator('#codalEvidenceStatusV137').innerText();
+  const status=await page.locator('#codalEvidenceResultsV137 small[aria-live="polite"]').innerText();
   const links=await page.locator('.codal-attachment-links a[download]').evaluateAll(nodes=>nodes.map(a=>({name:a.download,href:a.href})));
   const hashes=await page.locator('.codal-attachment-links small').allTextContents();
   const after=await page.evaluate(()=>localStorage.getItem('test-codal-attachment-sentinel'));
