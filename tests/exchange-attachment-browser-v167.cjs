@@ -44,12 +44,21 @@ async function main(){
     const byRow=await readJson('/Codal/GetFileAttachmentByMainTableRowId/'+ROW);
     const traceRows=byTrace.data?.fileAttachment,rowRows=byRow.data?.fileAttachment;
     if(!Array.isArray(traceRows)||!Array.isArray(rowRows)||traceRows.length>100||rowRows.length>100)throw Error('ATTACHMENT_SCHEMA');
-    out.metadata.byTracing={rows:traceRows.length,allowOrigin:byTrace.allowOrigin};
-    out.metadata.byMainRow={rows:rowRows.length,allowOrigin:byRow.allowOrigin};
+    const summarize=x=>({
+     id:Number.isSafeInteger(x?.id)?x.id:(typeof x?.id==='string'?x.id.slice(0,24):null),
+     tracingNo:typeof x?.tracingNo==='string'?x.tracingNo.slice(0,24):null,
+     rowOrder:Number.isSafeInteger(x?.rowOrder)?x.rowOrder:null,
+     fileName:typeof x?.fileName==='string'?x.fileName.slice(0,160):null,
+     fileExtension:typeof x?.fileExtension==='string'?x.fileExtension.slice(0,12):null
+    });
+    out.metadata.byTracing={rows:traceRows.length,allowOrigin:byTrace.allowOrigin,items:traceRows.slice(0,100).map(summarize)};
+    out.metadata.byMainRow={rows:rowRows.length,allowOrigin:byRow.allowOrigin,items:rowRows.slice(0,100).map(summarize)};
+    out.metadata.crossMatch=[];
     for(const entry of exact){
      const matches=traceRows.filter(x=>x.id===entry.attachmentID&&String(x.tracingNo)===TRACE&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
-     const corroborated=rowRows.some(x=>x.id===entry.attachmentID&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
-     if(matches.length!==1||!corroborated||!Number.isSafeInteger(matches[0].rowOrder)||matches[0].rowOrder<1||matches[0].rowOrder>100)throw Error('ATTACHMENT_IDENTITY_NOT_CORROBORATED');
+     const corroborated=rowRows.filter(x=>x.id===entry.attachmentID&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
+     out.metadata.crossMatch.push({attachmentId:entry.attachmentID,byTracingMatches:matches.length,byMainRowMatches:corroborated.length});
+     if(matches.length!==1||corroborated.length!==1||!Number.isSafeInteger(matches[0].rowOrder)||matches[0].rowOrder<1||matches[0].rowOrder>100)throw Error('ATTACHMENT_IDENTITY_NOT_CORROBORATED');
      const rowOrder=matches[0].rowOrder;
      stage='ATTACHMENT_BYTES_'+entry.attachmentID;
      const response=await fetch(API+'/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+TRACE+'/'+rowOrder,{
