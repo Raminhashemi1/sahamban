@@ -73,7 +73,7 @@ test('invalid filing, unsafe filename, duplicate IDs and unsupported extensions 
  assert.equal(calls,0);
 });
 test('download filenames are safe and never expose path components',()=>{
- assert.equal(api.safeDownloadName('../private\\\\report.pdf'),'.._private_report.pdf');
+ assert.equal(api.safeDownloadName('../private\\report.pdf'),'.._private_report.pdf');
  assert.equal(api.safeDownloadName('"نسخه نهایی.pdf"'),'نسخه نهایی.pdf');
 });
 test('module does not read or write browser storage or promote financial signals',()=>{
