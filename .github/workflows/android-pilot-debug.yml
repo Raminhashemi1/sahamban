@@ -103,6 +103,14 @@ jobs:
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Verify published PWA DNS and HTTPS from runner host
+        shell: bash
+        run: |
+          set -euo pipefail
+          getent ahostsv4 raminhashemi1.github.io
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 --max-time 30 \
+            https://raminhashemi1.github.io/sahamban/ -o /tmp/sahamban-pwa.html
+          grep -F 'سهمینو' /tmp/sahamban-pwa.html >/dev/null
       - name: Install and verify the live Sahmino PWA inside Android WebView emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -111,13 +119,14 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
           script: bash tests/android-pilot-emulator-smoke.sh
       - name: Preserve Android emulator acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sahmino-android-emulator-acceptance-v169
+          name: sahmino-android-emulator-acceptance-v170
           path: test-artifacts/sahmino-android-emulator-*
           if-no-files-found: warn
           retention-days: 14
