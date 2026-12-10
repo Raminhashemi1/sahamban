@@ -103,9 +103,14 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-exchange-attachment-browser-v167
-          path: test-artifacts/exchange-attachment-browser-v167.json
+          path: |
+            test-artifacts/exchange-attachment-browser-v167.json
+            test-artifacts/codal-attachment-ui-browser-v167.json
+            test-artifacts/codal-attachment-ui-browser-v167.png
           if-no-files-found: warn
           retention-days: 14
+      - name: Test synthetic CODAL attachment intake UI in Chromium
+        run: node tests/codal-attachment-ui-browser-v167.cjs
       - run: node tests/browser.cjs
       - run: node tests/field-alert-talkback-v126.cjs
       - run: node tests/learning-v128.cjs
