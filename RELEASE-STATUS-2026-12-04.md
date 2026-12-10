@@ -326,3 +326,10 @@ Workflow فعال `.github/workflows/android-release.yml` فقط `workflow_dispa
 - `output_format=both`
 
 ابزار GitHub متصل در این نشست endpoint اجرای workflow را ارائه نمی‌کند؛ هیچ push trigger، secret یا bypass برای دور زدن این کنترل اضافه نمی‌شود. پس از اجرای دستی workflow، فقط artifactهای تولیدی verifyشده قابل استفاده‌اند. تا آن زمان 1.0.5 برابر `APPROVED / NOT_DISPATCHED` باقی می‌ماند و ارسال فروشگاهی `NOT_SUBMITTED` است.
+
+
+### انتشار GitHub Pages پس از ثبت دستور توقف توسعه — ۱۰ دسامبر ۲۰۲۶
+
+- Workflow مربوط به GitHub Pages روی همان commit `46a5bc0df4b44f1e8ba8cf7829a6b4d51e0805f9` با نتیجه SUCCESS پایان یافت: [run 48555924991](https://github.com/Raminhashemi1/sahamban/actions/runs/48555924991).
+- مراحل build، report-build-status و deploy همگی SUCCESS هستند.
+- این نتیجه موفقیت deployment pipeline را اثبات می‌کند؛ بررسی محتوای زنده URL از ابزار وب این نشست ممکن نشد، پس ادعای مشاهده مستقل صفحه زنده نمی‌شود.
