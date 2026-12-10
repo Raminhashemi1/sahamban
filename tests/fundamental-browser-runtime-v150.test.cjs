@@ -11,7 +11,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
  const data={symbol:'ونوین',tracing_no:'12345',
   report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
   publication_date:'1405/08/12',period_end:'1405/06/31',unit:'MILLION_IRR',
-  audit_status:'AUDITED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
+  audit_status:'AUDITED',assurance_conclusion:'UNMODIFIED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
   original_document_read:true,fields:{
    revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
    operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
@@ -50,14 +50,14 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.5')<html.indexOf('fundamental-decision-gate-v150.js?v=150.4'));
- assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.4')<html.indexOf('decision-support-ui-v129.js?v=129.22'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.6')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('decision-support-ui-v129.js?v=129.22'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.22'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
  assert.ok(ui.includes("actionInput.value='';"));
- assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.4'));
+ assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
  assert.match(ui,/decisionPlan\(r,\{fundamentalReview:fundamental\}\)/);
  assert.match(ui,/VERIFIED_HISTORICAL_QUOTE_EVENT/);
  assert.ok(ui.includes('fundamental.entryEligible===true'));
