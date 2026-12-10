@@ -9,6 +9,13 @@ MARKER='PWA_DOM_ACCEPTANCE passed=true'
 test -s "$APK"
 mkdir -p test-artifacts
 adb wait-for-device
+{
+  echo "net.dns1=$(adb shell getprop net.dns1 | tr -d '\r')"
+  echo "net.dns2=$(adb shell getprop net.dns2 | tr -d '\r')"
+  echo "--- DNS lookup for published PWA ---"
+  adb shell ping -c 1 -W 3 raminhashemi1.github.io 2>&1 || true
+} > test-artifacts/sahmino-android-emulator-network.txt
+adb shell settings put global private_dns_mode off || true
 adb install -r "$APK"
 adb logcat -c
 adb shell am start -n "$PACKAGE/$ACTIVITY"
@@ -18,6 +25,11 @@ for attempt in $(seq 1 60); do
   if adb logcat -d -s SahminoPilot:I | grep -Fq "$MARKER"; then
     ready=1
     break
+  fi
+  if adb logcat -d -s SahminoPilot:E | grep -Fq 'PWA_MAIN_FRAME_ERROR_FINAL'; then
+    adb logcat -d -v time > test-artifacts/sahmino-android-emulator-logcat.txt
+    echo "The live PWA hostname could not be resolved after bounded WebView retries." >&2
+    exit 1
   fi
   if adb logcat -d -s AndroidRuntime:E | grep -Fq 'FATAL EXCEPTION'; then
     adb logcat -d -v time > test-artifacts/sahmino-android-emulator-logcat.txt
@@ -39,8 +51,8 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-if grep -Fq 'PWA_MAIN_FRAME_ERROR' test-artifacts/sahmino-android-emulator-logcat.txt; then
-  echo "Main-frame navigation reported a WebView load error." >&2
+if grep -Fq 'PWA_MAIN_FRAME_ERROR_FINAL' test-artifacts/sahmino-android-emulator-logcat.txt; then
+  echo "Main-frame navigation failed after bounded DNS/network retries." >&2
   exit 1
 fi
 if grep -Fq 'FATAL EXCEPTION' test-artifacts/sahmino-android-emulator-logcat.txt; then
