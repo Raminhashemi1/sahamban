@@ -139,9 +139,7 @@ jobs:
             adb shell dumpsys window windows > test-artifacts/android-emulator/primary-windows.txt 2>&1 || true
             adb exec-out screencap -p > test-artifacts/android-emulator/primary-screen.png
             resumed="$(grep -F 'ir.sahmino.app.pilot' test-artifacts/android-emulator/primary-top-resumed.txt | head -1 || true)"
-            if [ -z "$resumed" ]; then
-              resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/primary-windows.txt | grep -F 'ir.sahmino.app.pilot' | head -1 || true)"
-            fi
+            if [ -z "$resumed" ]; then resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/primary-windows.txt | grep -F 'ir.sahmino.app.pilot' | head -1 || true)"; fi
             echo "Primary pilot resumed activity: $resumed"
             case "$resumed" in *"ir.sahmino.app.pilot"*) ;; *) adb logcat -d -t 5000 > test-artifacts/android-emulator/primary-logcat.txt; echo "Primary pilot activity did not resume; diagnostics preserved"; exit 1 ;; esac
 
@@ -155,9 +153,7 @@ jobs:
             adb shell dumpsys window windows > test-artifacts/android-emulator/saf-windows.txt 2>&1 || true
             adb exec-out screencap -p > test-artifacts/android-emulator/saf-screen.png
             resumed="$(grep -F 'ir.sahmino.app.saf' test-artifacts/android-emulator/saf-top-resumed.txt | head -1 || true)"
-            if [ -z "$resumed" ]; then
-              resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/saf-windows.txt | grep -F 'ir.sahmino.app.saf' | head -1 || true)"
-            fi
+            if [ -z "$resumed" ]; then resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/saf-windows.txt | grep -F 'ir.sahmino.app.saf' | head -1 || true)"; fi
             echo "Synthetic SAF pilot resumed activity: $resumed"
             case "$resumed" in *"ir.sahmino.app.saf"*) ;; *) adb logcat -d -t 5000 > test-artifacts/android-emulator/saf-logcat.txt; echo "Synthetic SAF activity did not resume; diagnostics preserved"; exit 1 ;; esac
 
