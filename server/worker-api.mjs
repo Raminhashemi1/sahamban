@@ -23,13 +23,41 @@ const QUERY=`SELECT u.id AS user_id, u.status AS account_status,
  WHERE u.auth_subject=? LIMIT 1`;
 const encoder=new TextEncoder();
 const CODAL_SYMBOL=/^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFFA-Za-z0-9‌‍]{1,20}$/u;
+const CODAL_NETWORK_CODES=new Map([
+ ['ENOTFOUND','DNS'],['EAI_AGAIN','DNS'],['ENODATA','DNS'],
+ ['UND_ERR_CONNECT_TIMEOUT','CONNECT_TIMEOUT'],['ETIMEDOUT','CONNECT_TIMEOUT'],
+ ['ECONNREFUSED','CONNECT_REFUSED'],['ENETUNREACH','NETWORK_UNREACHABLE'],['EHOSTUNREACH','NETWORK_UNREACHABLE'],
+ ['ECONNRESET','CONNECTION_RESET'],['UND_ERR_SOCKET','CONNECTION_RESET'],
+ ['UND_ERR_HEADERS_TIMEOUT','HTTP_TIMEOUT'],['UND_ERR_BODY_TIMEOUT','HTTP_TIMEOUT'],
+ ['ERR_TLS_CERT_ALTNAME_INVALID','TLS'],['CERT_HAS_EXPIRED','TLS'],['DEPTH_ZERO_SELF_SIGNED_CERT','TLS'],
+ ['UNABLE_TO_VERIFY_LEAF_SIGNATURE','TLS'],['SELF_SIGNED_CERT_IN_CHAIN','TLS'],['UNABLE_TO_GET_ISSUER_CERT_LOCALLY','TLS'],['ERR_SSL_WRONG_VERSION_NUMBER','TLS']
+]);
+function codalNetworkCategory(error){
+ const visited=new Set();let found=null;
+ function visit(e,depth=0){
+  if(!e||typeof e!=='object'||depth>4||visited.has(e)||found)return;
+  visited.add(e);
+  if(CODAL_NETWORK_CODES.has(e.code)){found=CODAL_NETWORK_CODES.get(e.code);return;}
+  visit(e.cause,depth+1);
+  if(Array.isArray(e.errors))for(const nested of e.errors.slice(0,8))visit(nested,depth+1);
+ }
+ visit(error);return found;
+}
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
  if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
  const endpoint=new URL('https://search.codal.ir/api/search/v2/q');
  endpoint.search=new URLSearchParams({Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
-  const upstream=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,headers:{Accept:'application/json, application/xml, text/xml'}});
+  const upstream=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'follow',signal:controller.signal,headers:{
+   Accept:'application/json, application/xml, text/xml',
+   'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
+   'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+   Referer:'https://www.codal.ir/'
+  }});
+  const finalUrl=new URL(upstream.url||endpoint.toString());
+  if(finalUrl.protocol!=='https:'||!['search.codal.ir','www.codal.ir','codal.ir'].includes(finalUrl.hostname.toLowerCase()))
+   return {status:502,body:{error:'UPSTREAM_REDIRECT_BLOCKED'}};
   if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
   if(!upstream.ok)return {status:502,body:{error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status}};
   const contentType=upstream.headers.get('content-type')||'';
@@ -40,7 +68,10 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   if(raw===null)return {status:502,body:{error:'UPSTREAM_RESPONSE_TOO_LARGE'}};
   if(!raw)return {status:502,body:{error:'UPSTREAM_RESPONSE_INVALID_SIZE'}};
   return {status:200,body:{contentType,raw}};
- }catch(error){return {status:502,body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR'}};}
+ }catch(error){
+  const networkCategory=codalNetworkCategory(error);
+  return {status:502,body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',...(networkCategory?{networkCategory}:{})}};
+ }
  finally{clearTimeout(timer);}
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
@@ -285,4 +316,4 @@ export default {
   return send({proEnabled:true,reason:'ACTIVE',paidUntil:result.paidUntil,autoRenewCancelled:result.autoRenewCancelled},200,cors);
  }
 };
-export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest};
+export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest,codalNetworkCategory};
