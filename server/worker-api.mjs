@@ -49,15 +49,26 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  endpoint.search=new URLSearchParams({Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
-  const upstream=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'follow',signal:controller.signal,headers:{
+  const requestOptions={method:'GET',cache:'no-store',redirect:'manual',signal:controller.signal,headers:{
    Accept:'application/json, application/xml, text/xml',
    'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
    'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
    Referer:'https://www.codal.ir/'
-  }});
-  const finalUrl=new URL(upstream.url||endpoint.toString());
-  if(finalUrl.protocol!=='https:'||!['search.codal.ir','www.codal.ir','codal.ir'].includes(finalUrl.hostname.toLowerCase()))
-   return {status:502,body:{error:'UPSTREAM_REDIRECT_BLOCKED'}};
+  }};
+  const allowedHosts=new Set(['search.codal.ir','www.codal.ir','codal.ir']);
+  let currentUrl=endpoint,upstream=null;
+  for(let hop=0;hop<=3;hop++){
+   upstream=await fetchImpl(currentUrl.toString(),requestOptions);
+   if(![301,302,303,307,308].includes(upstream.status))break;
+   const location=upstream.headers?.get?.('location');
+   if(!location||hop===3)return {status:502,body:{error:'UPSTREAM_REDIRECT_BLOCKED'}};
+   let next;
+   try{next=new URL(location,currentUrl);}catch{return {status:502,body:{error:'UPSTREAM_REDIRECT_BLOCKED'}};}
+   if(next.protocol!=='https:'||!allowedHosts.has(next.hostname.toLowerCase())||next.username||next.password||next.port)
+    return {status:502,body:{error:'UPSTREAM_REDIRECT_BLOCKED'}};
+   try{await upstream.body?.cancel();}catch{}
+   currentUrl=next;
+  }
   if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
   if(!upstream.ok)return {status:502,body:{error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status}};
   const contentType=upstream.headers.get('content-type')||'';
