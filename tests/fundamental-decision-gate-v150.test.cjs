@@ -33,10 +33,12 @@ test('limited review and qualified audit conclusions block entry review distinct
  const r=evaluateFundamentalGate(limited,'ونوین');
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
+ assert.equal(r.auditStatus,'LIMITED_REVIEW');assert.equal(r.assuranceConclusion,'QUALIFIED');
  const qualified=sample();qualified.assurance_conclusion='QUALIFIED';
  const q=evaluateFundamentalGate(qualified,'ونوین');
  assert.equal(q.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.ok(q.reasons.includes('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW'));
+ assert.equal(q.auditStatus,'AUDITED');assert.equal(q.assuranceConclusion,'QUALIFIED');
  const unknown=sample();delete unknown.assurance_conclusion;
  assert.ok(evaluateFundamentalGate(unknown,'ونوین').reasons.includes('ASSURANCE_CONCLUSION_NOT_CONFIRMED'));
 });

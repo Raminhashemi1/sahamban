@@ -16,15 +16,15 @@ function evaluateFundamentalGate(data,expectedSymbol,{marketPriceEvidence,asOfDa
    reasons:checked.errors,financialEvidence:checked.status,entryEligible:false};
  if(data.audit_status==='LIMITED_REVIEW')
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
-   reasons:['LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'],financialEvidence:checked.status,entryEligible:false};
+   reasons:['LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',entryEligible:false};
  if(data.audit_status!=='AUDITED')
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
-   reasons:['AUDITED_STATEMENT_REQUIRED_FOR_ENTRY_REVIEW'],financialEvidence:checked.status,entryEligible:false};
+   reasons:['AUDITED_STATEMENT_REQUIRED_FOR_ENTRY_REVIEW'],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',entryEligible:false};
  if(data.assurance_conclusion!=='UNMODIFIED'){
   const reason=data.assurance_conclusion==='QUALIFIED'?'QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW':
    ['ADVERSE','DISCLAIMER'].includes(data.assurance_conclusion)?'ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW':'ASSURANCE_CONCLUSION_NOT_CONFIRMED';
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
-   reasons:[reason],financialEvidence:checked.status,entryEligible:false};
+   reasons:[reason],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',entryEligible:false};
  }
  let adjustedShareBasis=null,capitalActionErrors=[];
  if(capitalActions!==undefined){
