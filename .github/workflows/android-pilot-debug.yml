@@ -138,10 +138,8 @@ jobs:
             adb shell dumpsys activity activities > test-artifacts/android-emulator/primary-activities.txt 2>&1 || true
             adb shell dumpsys window windows > test-artifacts/android-emulator/primary-windows.txt 2>&1 || true
             adb exec-out screencap -p > test-artifacts/android-emulator/primary-screen.png
-            resumed="$(grep -F 'ir.sahmino.app.pilot' test-artifacts/android-emulator/primary-top-resumed.txt | head -1 || true)"
-            if [ -z "$resumed" ]; then resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/primary-windows.txt | grep -F 'ir.sahmino.app.pilot' | head -1 || true)"; fi
-            echo "Primary pilot resumed activity: $resumed"
-            case "$resumed" in *"ir.sahmino.app.pilot"*) ;; *) adb logcat -d -t 5000 > test-artifacts/android-emulator/primary-logcat.txt; echo "Primary pilot activity did not resume; diagnostics preserved"; exit 1 ;; esac
+            grep -Fq 'mActivityComponent=ir.sahmino.app.pilot/ir.sahamban.pilot.MainActivity' test-artifacts/android-emulator/primary-top-resumed.txt || { adb logcat -d -t 5000 > test-artifacts/android-emulator/primary-logcat.txt; echo "Primary pilot activity did not reach top-resumed state; diagnostics preserved"; exit 1; }
+            echo "PASS: primary pilot activity is top-resumed."
 
             adb install -r android-pilot/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n ir.sahmino.app.saf/ir.sahamban.pilot.MainActivity > test-artifacts/android-emulator/saf-start.txt 2>&1 || true
@@ -152,10 +150,8 @@ jobs:
             adb shell dumpsys activity top-resumed > test-artifacts/android-emulator/saf-top-resumed.txt 2>&1 || true
             adb shell dumpsys window windows > test-artifacts/android-emulator/saf-windows.txt 2>&1 || true
             adb exec-out screencap -p > test-artifacts/android-emulator/saf-screen.png
-            resumed="$(grep -F 'ir.sahmino.app.saf' test-artifacts/android-emulator/saf-top-resumed.txt | head -1 || true)"
-            if [ -z "$resumed" ]; then resumed="$(grep -E 'mCurrentFocus|mFocusedApp' test-artifacts/android-emulator/saf-windows.txt | grep -F 'ir.sahmino.app.saf' | head -1 || true)"; fi
-            echo "Synthetic SAF pilot resumed activity: $resumed"
-            case "$resumed" in *"ir.sahmino.app.saf"*) ;; *) adb logcat -d -t 5000 > test-artifacts/android-emulator/saf-logcat.txt; echo "Synthetic SAF activity did not resume; diagnostics preserved"; exit 1 ;; esac
+            grep -Fq 'mActivityComponent=ir.sahmino.app.saf/ir.sahamban.pilot.MainActivity' test-artifacts/android-emulator/saf-top-resumed.txt || { adb logcat -d -t 5000 > test-artifacts/android-emulator/saf-logcat.txt; echo "Synthetic SAF activity did not reach top-resumed state; diagnostics preserved"; exit 1; }
+            echo "PASS: synthetic SAF pilot activity is top-resumed."
 
             adb shell dumpsys package ir.sahmino.app.pilot > test-artifacts/android-emulator/primary-package.txt
             adb shell dumpsys package ir.sahmino.app.saf > test-artifacts/android-emulator/saf-package.txt
