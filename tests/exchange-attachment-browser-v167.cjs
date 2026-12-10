@@ -55,9 +55,9 @@ async function main(){
     out.metadata.byMainRow={rows:rowRows.length,allowOrigin:byRow.allowOrigin,items:rowRows.slice(0,100).map(summarize)};
     out.metadata.crossMatch=[];
     for(const entry of exact){
-     const matches=traceRows.filter(x=>x.id===entry.attachmentID&&String(x.tracingNo)===TRACE&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
-     const corroborated=rowRows.filter(x=>x.id===entry.attachmentID&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
-     out.metadata.crossMatch.push({attachmentId:entry.attachmentID,byTracingMatches:matches.length,byMainRowMatches:corroborated.length});
+     const matches=traceRows.filter(x=>x.id===entry.id&&String(x.tracingNo)===TRACE&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
+     const corroborated=rowRows.filter(x=>x.id===entry.id&&x.fileName===entry.fileName&&String(x.fileExtension).toLowerCase()==='pdf');
+     out.metadata.crossMatch.push({attachmentId:entry.id,byTracingMatches:matches.length,byMainRowMatches:corroborated.length});
      if(matches.length!==1||corroborated.length!==1||!Number.isSafeInteger(matches[0].rowOrder)||matches[0].rowOrder<1||matches[0].rowOrder>100)throw Error('ATTACHMENT_IDENTITY_NOT_CORROBORATED');
      const rowOrder=matches[0].rowOrder;
      stage='ATTACHMENT_BYTES_'+entry.attachmentID;
