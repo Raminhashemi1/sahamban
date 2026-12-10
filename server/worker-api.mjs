@@ -44,6 +44,8 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  finally{clearTimeout(timer);}
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
+const TSETMC_DISCLOSURE_ID=id=>typeof id==='string'&&/^[1-9][0-9]{0,19}$/.test(id);
+const TSETMC_ATTACHMENT_MAX=15*1024*1024;
 async function readBoundedUpstreamText(response,maxBytes){
  const reader=response.body?.getReader();
  if(!reader)return '';
@@ -71,6 +73,12 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
   path='/api/ClosingPrice/GetClosingPriceInfo/'+params.instrumentId;
  }else if(resource==='daily-history'&&params&&TSETMC_INSTRUMENT_ID(params.instrumentId)){
   path='/api/ClosingPrice/GetClosingPriceDailyList/'+params.instrumentId+'/0';
+ }else if(resource==='disclosure-index'&&params&&TSETMC_INSTRUMENT_ID(params.instrumentId)){
+  path='/api/Codal/GetPreparedDataByInsCode/20/'+params.instrumentId;
+ }else if(resource==='attachment-by-tracing'&&params&&TSETMC_DISCLOSURE_ID(params.tracingNo)){
+  path='/api/Codal/GetFileAttachmentByTracingNo/'+params.tracingNo;
+ }else if(resource==='attachment-by-main-row'&&params&&TSETMC_DISCLOSURE_ID(params.mainTableRowId)){
+  path='/api/Codal/GetFileAttachmentByMainTableRowId/'+params.mainTableRowId;
  }else return {status:400,body:{error:'INVALID_TSETMC_REQUEST'}};
  // Fixed, reviewed public mirrors only; never accept a caller-supplied host or URL.
  const upstreams=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com'];
@@ -113,10 +121,91 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};
 }
 
+
+async function readBoundedUpstreamBytes(response,maxBytes){
+ const reader=response.body?.getReader();
+ if(!reader)return null;
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const next=await reader.read();
+   if(next.done)break;
+   if(!(next.value instanceof Uint8Array))return null;
+   total+=next.value.byteLength;
+   if(total>maxBytes){await reader.cancel().catch(()=>{});return null;}
+   chunks.push(next.value);
+  }
+ }finally{try{reader.releaseLock();}catch(_){}}
+ if(total<8)return null;
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ return bytes;
+}
+function detectTsetmcAttachment(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.byteLength<8)return null;
+ const ascii=(start,end)=>String.fromCharCode(...bytes.subarray(start,end));
+ if(ascii(0,5)==='%PDF-')return 'PDF';
+ if(bytes[0]===0x50&&bytes[1]===0x4b&&bytes[2]===0x03&&bytes[3]===0x04)return 'XLSX';
+ if([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1].every((v,i)=>bytes[i]===v))return 'XLS';
+ return null;
+}
+async function proxyTsetmcAttachmentRequest(tracingNo,rowOrder,fetchImpl=fetch){
+ if(!TSETMC_DISCLOSURE_ID(tracingNo)||!Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100)
+  return {status:400,body:{error:'INVALID_TSETMC_ATTACHMENT_REQUEST'}};
+ const path='/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+tracingNo+'/'+rowOrder;
+ const upstreams=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com'];
+ for(let attempt=0;attempt<upstreams.length;attempt++){
+  const endpoint=new URL(path,upstreams[attempt]);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const upstream=await fetchImpl(endpoint.toString(),{
+    method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+    headers:{
+     Accept:'application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/octet-stream',
+     'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
+     'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+     Referer:'https://www.tsetmc.com/'
+    }
+   });
+   if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
+   if(!upstream.ok){
+    if(attempt===0&&[502,503,504].includes(upstream.status))continue;
+    return {status:502,body:{error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status,attempts:attempt+1}};
+   }
+   const contentType=(upstream.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+   const length=upstream.headers.get('content-length');
+   if(length!==null&&(!/^[0-9]+$/.test(length)||Number(length)>TSETMC_ATTACHMENT_MAX))
+    return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SIZE'}};
+   const bytes=await readBoundedUpstreamBytes(upstream,TSETMC_ATTACHMENT_MAX);
+   if(!bytes)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SIZE_OR_STREAM'}};
+   const format=detectTsetmcAttachment(bytes);
+   const mimeMatches=(format==='PDF'&&(contentType==='application/pdf'||contentType==='application/octet-stream'))||
+    (format==='XLSX'&&(contentType==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'||contentType==='application/octet-stream'))||
+    (format==='XLS'&&(contentType==='application/vnd.ms-excel'||contentType==='application/octet-stream'));
+   if(!format||!mimeMatches)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_FORMAT_UNVERIFIED'}};
+   return {status:200,body:bytes,contentType,format,bytes:bytes.byteLength};
+  }catch(error){
+   if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
+   return {status:error?.name==='AbortError'?504:502,
+    body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1}};
+  }finally{clearTimeout(timer);}
+ }
+ return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};
+}
+
 function send(body,status=200,origin=null){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','Vary':'Origin'};
  if(origin)headers['Access-Control-Allow-Origin']=origin;
  return new Response(JSON.stringify(body),{status,headers});
+}
+function sendBinary(bytes,status,origin,contentType){
+ const headers={
+  'Content-Type':contentType,'Content-Length':String(bytes.byteLength),
+  'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff',
+  'Vary':'Origin','Access-Control-Allow-Origin':origin,
+  'Access-Control-Expose-Headers':'Content-Length, Content-Type'
+ };
+ return new Response(bytes,{status,headers});
 }
 function fromBase64url(value){
  if(typeof value!=='string'||!value||!/^[A-Za-z0-9_-]+$/.test(value)||value.length>4096)throw Error('token encoding');
@@ -182,13 +271,21 @@ export default {
    if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
    const keys=[...url.searchParams.keys()],resource=url.searchParams.get('resource');
    if(!resource||url.searchParams.getAll('resource').length!==1)return send({error:'INVALID_QUERY'},400,cors);
-   let params;
-   if(resource==='instrument-search'&&keys.every(k=>k==='resource'||k==='symbol')&&
-      url.searchParams.getAll('symbol').length===1){
+   let params,binary=false;
+   if(resource==='instrument-search'&&keys.every(k=>k==='resource'||k==='symbol')&&url.searchParams.getAll('symbol').length===1){
     params={symbol:url.searchParams.get('symbol')};
-   }else if((resource==='closing-price'||resource==='daily-history')&&
+   }else if(['closing-price','daily-history','disclosure-index'].includes(resource)&&
       keys.every(k=>k==='resource'||k==='instrumentId')&&url.searchParams.getAll('instrumentId').length===1){
     params={instrumentId:url.searchParams.get('instrumentId')};
+   }else if(resource==='attachment-by-tracing'&&keys.every(k=>k==='resource'||k==='tracingNo')&&url.searchParams.getAll('tracingNo').length===1){
+    params={tracingNo:url.searchParams.get('tracingNo')};
+   }else if(resource==='attachment-by-main-row'&&keys.every(k=>k==='resource'||k==='mainTableRowId')&&url.searchParams.getAll('mainTableRowId').length===1){
+    params={mainTableRowId:url.searchParams.get('mainTableRowId')};
+   }else if(resource==='attachment-content'&&keys.every(k=>['resource','tracingNo','rowOrder'].includes(k))&&
+      url.searchParams.getAll('tracingNo').length===1&&url.searchParams.getAll('rowOrder').length===1){
+    const rowOrderText=url.searchParams.get('rowOrder');
+    if(!/^[1-9][0-9]{0,2}$/.test(rowOrderText))return send({error:'INVALID_QUERY'},400,cors);
+    params={tracingNo:url.searchParams.get('tracingNo'),rowOrder:Number(rowOrderText)};binary=true;
    }else return send({error:'INVALID_QUERY'},400,cors);
    const limiter=env.TSETMC_RATE_LIMITER;
    if(!limiter||typeof limiter.limit!=='function')return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);
@@ -198,6 +295,11 @@ export default {
     allowance=await limiter.limit({key:'tsetmc:'+clientKey});
    }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
    if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
+   if(binary){
+    const result=await proxyTsetmcAttachmentRequest(params.tracingNo,params.rowOrder);
+    if(result.status!==200)return send(result.body,result.status,cors);
+    return sendBinary(result.body,200,cors,result.contentType);
+   }
    const result=await proxyTsetmcRequest(resource,params);
    return send(result.body,result.status,cors);
   }
@@ -285,4 +387,4 @@ export default {
   return send({proEnabled:true,reason:'ACTIVE',paidUntil:result.paidUntil,autoRenewCancelled:result.autoRenewCancelled},200,cors);
  }
 };
-export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest};
+export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest,proxyTsetmcAttachmentRequest,readBoundedUpstreamBytes,detectTsetmcAttachment};
