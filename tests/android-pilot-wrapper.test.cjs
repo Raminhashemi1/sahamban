@@ -73,7 +73,7 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  assert.match(java,/!s\.hidden/);
  assert.match(java,/BuildConfig\.DEBUG && TrustedNavigation\.isInternal\(url\)/);
  assert.match(java,/PWA_MAIN_FRAME_ERROR code=/);
- assert.match(readme,/Android emulator acceptance — v167/);
+ assert.match(readme,/Android emulator acceptance — v168/);
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
  assert.match(readme,/WebMessageListener/);
  assert.match(readme,/256 KiB/);
