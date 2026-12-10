@@ -1,9 +1,15 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const codal=require('../codal-disclosure-v137.js');
+const excel='https://excel.codal.ir/service/Excel/GetAll/ABCDEF1234567890%3D%3D/0';
 const row=(extra={})=>({Symbol:'ونوين',Title:'صورت وضعیت مالی نمونه',TracingNo:'۱۲۳۴۵',
- PublishDateTime:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',Url:'/Reports/Decision.aspx?LetterSerial=12345',...extra});
+ PublishDateTime:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',Url:'/Reports/Decision.aspx?LetterSerial=12345',
+ ExcelUrl:excel,HasExcel:true,HasPdf:false,...extra});
 const body=(rows=[row()])=>({Total:rows.length,Page:1,Letters:rows});
+function workerResponse(raw,contentType='application/json',status=200,error=null){
+ return {ok:status>=200&&status<300,status,headers:{get:()=> 'application/json; charset=utf-8'},
+  json:async()=>status>=200&&status<300?{raw,contentType}:{error:error||'UPSTREAM_NETWORK_ERROR'}};
+}
 test('exact Persian and Arabic symbol match yields metadata only',()=>{
  const r=codal.review(body(),'ونوین');
  assert.equal(r.status,'SEARCH_METADATA_VALIDATED');
@@ -11,6 +17,9 @@ test('exact Persian and Arabic symbol match yields metadata only',()=>{
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(r.tradingSignalsEnabled,false);
  assert.equal(r.items[0].tracingNo,'12345');
+ assert.equal(r.items[0].hasExcel,true);
+ assert.equal(r.items[0].hasPdf,false);
+ assert.equal(r.items[0].excelUrl,excel);
 });
 test('wrong symbol cannot be accepted',()=>{
  const r=codal.review(body([row({Symbol:'فولاد'})]),'ونوین');
@@ -22,59 +31,109 @@ test('duplicate tracing number cannot be counted twice',()=>{
 });
 test('invalid date, missing title and bad tracing are rejected',()=>{
  const r=codal.review(body([row({PublishDateTime:'۱۴۰۵/۱۳/۰۱'}),row({Title:' '}),
- row({TracingNo:'0'}),row({TracingNo:'5e2'})]),'ونوین');
+  row({TracingNo:'0'}),row({TracingNo:'5e2'})]),'ونوین');
  assert.equal(r.items.length,0);assert.equal(r.rejected,4);
+});
+test('Esfand 30 is accepted only in Persian leap years and invalid times are rejected',()=>{
+ assert.equal(codal.dateValid('۱۴۰۳/۱۲/۳۰'),true);
+ assert.equal(codal.dateValid('۱۴۰۵/۱۲/۳۰'),false);
+ assert.equal(codal.dateValid('۱۴۰۵/۱۲/۲۹'),true);
+ assert.equal(codal.dateValid('۱۴۰۵/۰۸/۱۲ ۲۴:۰۰'),false);
+ assert.equal(codal.dateValid('۱۴۰۵/۰۸/۱۲ ۲۳:۵۹:۵۹'),true);
 });
 test('invalid response schemas fail closed',()=>{
  for(const b of [null,{}, {Letters:[],Total:-1,Page:1},{Letters:[row()],Total:0,Page:1},
- {Letters:[],Total:0,Page:0},{Letters:Array.from({length:101},()=>row()),Total:101,Page:1}]){
+  {Letters:[],Total:0,Page:0},{Letters:Array.from({length:101},()=>row()),Total:101,Page:1}]){
   assert.equal(codal.review(b,'ونوین').status,'UNVERIFIED_SEARCH_SCHEMA');
  }
 });
 test('empty search is not evidence of absence',()=>assert.equal(codal.review(body([]),'ونوین').status,'UNVERIFIED_EMPTY_SEARCH'));
 test('only allowlisted original Codal URLs are used',()=>{
  assert.match(codal.reportUrl('/Reports/Decision.aspx?LetterSerial=12345'),/^https:\/\/www\.codal\.ir\//);
- for(const x of ['https://codal.ir.fake.test/Reports/A.aspx?x=1','http://codal.ir/Reports/A.aspx?x=1','javascript:alert(1)',
-  '//codal.ir/Reports/A.aspx?x=1','https://codal.ir/other?x=1','https://user@codal.ir/Reports/A.aspx?x=1']){
+ for(const x of ['https://codal.ir.fake.test/Reports/A.aspx?x=1','http://codal.ir/Reports/A.aspx?x=1',
+  'javascript:alert(1)','//codal.ir/Reports/A.aspx?x=1','https://codal.ir/other?x=1',
+  'https://user@codal.ir/Reports/A.aspx?x=1']){
   assert.equal(codal.reportUrl(x),null);
  }
 });
-test('valid row with unsafe URL has no clickable link',()=>{
- const r=codal.review(body([row({Url:'https://evil.test/Reports/A.aspx?x=1'})]),'ونوین');
- assert.equal(r.items.length,1);assert.equal(r.items[0].originalUrl,null);
+test('Excel download URL is restricted to the official Excel service path',()=>{
+ assert.equal(codal.excelUrl('/service/Excel/GetAll/ABCDEF1234567890%3D%3D/0'),excel);
+ for(const x of ['https://excel.codal.ir.evil.test/service/Excel/GetAll/ABCDEF1234567890/0',
+  'http://excel.codal.ir/service/Excel/GetAll/ABCDEF1234567890/0',
+  'https://excel.codal.ir/other/ABCDEF1234567890',
+  'https://user@excel.codal.ir/service/Excel/GetAll/ABCDEF1234567890/0',
+  'https://excel.codal.ir/service/Excel/GetAll/ABCDEF1234567890/0?redirect=https://evil.test']){
+  assert.equal(codal.excelUrl(x),null);
+ }
 });
-test('search never transmits portfolio and returns only metadata',async()=>{
+test('valid row with unsafe report or Excel URL has no clickable link',()=>{
+ const r=codal.review(body([row({Url:'https://evil.test/Reports/A.aspx?x=1',ExcelUrl:'https://evil.test/file.xlsx'})]),'ونوین');
+ assert.equal(r.items.length,1);assert.equal(r.items[0].originalUrl,null);assert.equal(r.items[0].excelUrl,null);
+});
+test('parses JSON envelope payload and normalizes metadata',()=>{
+ const parsed=codal.parsePayload(JSON.stringify(body()),'application/json');
+ assert.equal(parsed.Total,1);assert.equal(parsed.Letters[0].Symbol,'ونوين');
+});
+test('parses CODAL XML, namespaced tags and encoded report links',()=>{
+ const xml='<?xml version="1.0"?><x:SearchReportListDto><x:Total>1</x:Total><x:Page>1</x:Page><x:Letters><x:CodalLetterHeaderDto>'+
+  '<x:TracingNo>۱۲۳۴۵</x:TracingNo><x:Symbol>ونوين</x:Symbol><x:Title>صورت‌های مالی &amp; گزارش حسابرس</x:Title>'+
+  '<x:PublishDateTime>۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰</x:PublishDateTime><x:HasExcel>true</x:HasExcel><x:HasPdf>false</x:HasPdf>'+
+  '<x:Url>/Reports/Decision.aspx?LetterSerial=12345&amp;sheetId=1</x:Url>'+
+  '<x:ExcelUrl>https://excel.codal.ir/service/Excel/GetAll/ABCDEF1234567890%3D%3D/0</x:ExcelUrl>'+
+  '</x:CodalLetterHeaderDto></x:Letters></x:SearchReportListDto>';
+ const parsed=codal.parsePayload(xml,'application/xml');
+ assert.equal(parsed.Total,1);assert.equal(parsed.Letters.length,1);
+ assert.equal(parsed.Letters[0].Title,'صورت‌های مالی & گزارش حسابرس');
+ assert.equal(parsed.Letters[0].HasExcel,true);
+ assert.equal(codal.review(parsed,'ونوین').items[0].originalUrl,'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345&sheetId=1');
+});
+test('rejects empty, malformed and unrelated JSON/XML payloads',()=>{
+ assert.throws(()=>codal.parsePayload('','application/json'),/EMPTY_UPSTREAM_BODY/);
+ assert.throws(()=>codal.parsePayload('{bad','application/json'));
+ assert.throws(()=>codal.parsePayload('<html>blocked</html>','text/html'),/UNRECOGNIZED_CODAL_XML/);
+ assert.throws(()=>codal.parsePayload('plain text','text/plain'),/UNSUPPORTED_UPSTREAM_FORMAT/);
+});
+test('search uses the fixed Worker route and transmits only the requested public symbol',async()=>{
  let called=0;
  const fetchImpl=async(url,options)=>{
-  called++;assert.match(url,/^https:\/\/search\.codal\.ir\/api\/search\/v2\/q\?/);
-  assert.match(decodeURIComponent(url),/Symbol=ونوین/);
+  called++;
+  assert.match(url,/^https:\/\/sahamban-pro-pilot\.rhashemi284\.workers\.dev\/api\/v1\/public\/codal-search\?/);
+  assert.equal(new URL(url).searchParams.get('symbol'),'ونوین');
   assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
-  assert.equal(options.body,undefined);
-  return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>body()};
+  assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+  assert.deepEqual(options.headers,{Accept:'application/json'});
+  return workerResponse(JSON.stringify(body()));
  };
  const r=await codal.search('ونوین',{fetchImpl});
  assert.equal(called,1);assert.equal(r.status,'SEARCH_METADATA_VALIDATED');
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
-test('HTTP and content-type errors never produce acceptance',async()=>{
- for(const response of [
-  {status:429,ok:false,headers:{get:()=>''}},
-  {status:503,ok:false,headers:{get:()=>''}},
-  {status:200,ok:true,headers:{get:()=> 'text/html'}}
- ])await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>response}));
+test('search accepts XML returned by the Worker envelope',async()=>{
+ const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><CodalLetterHeaderDto>'+
+  '<TracingNo>12345</TracingNo><Symbol>ونوین</Symbol><Title>گزارش</Title><PublishDateTime>۱۴۰۵/۰۸/۱۳</PublishDateTime>'+
+  '<Url>/Reports/Decision.aspx?LetterSerial=12345</Url></CodalLetterHeaderDto></SearchReportListDto>';
+ const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml')});
+ assert.equal(r.status,'SEARCH_METADATA_VALIDATED');assert.equal(r.items.length,1);
 });
-test('invalid symbol is rejected before any fetch',async()=>{
+test('HTTP and Worker upstream errors never produce acceptance',async()=>{
+ for(const [status,error] of [[429,'UPSTREAM_RATE_LIMIT'],[502,'UPSTREAM_NETWORK_ERROR'],[503,'UPSTREAM_HTTP_ERROR']]){
+  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',status,error)}),new RegExp(error));
+ }
+});
+test('invalid Worker envelopes and invalid symbols fail closed',async()=>{
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({raw:12,contentType:'application/xml'})})}),/INVALID_WORKER_ENVELOPE/);
  let called=false;
  await assert.rejects(codal.search(' ',{fetchImpl:async()=>{called=true;}}),/INVALID_SYMBOL/);
  assert.equal(called,false);
 });
-test('browser script parses and UI is wired to PWA precache',()=>{
+test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA precache',()=>{
  const js=fs.readFileSync('codal-disclosure-v137.js','utf8');
  const html=fs.readFileSync('index.html','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=137.2'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=137.2'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=152.0'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.0'));
+ assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
 });
