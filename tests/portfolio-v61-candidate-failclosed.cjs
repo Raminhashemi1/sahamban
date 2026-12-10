@@ -79,7 +79,22 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('#instrumentMappingPanel').innerText(),/خطای تاریخچه/);
   assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-broker-holdings-v1')),holdingsJson,'history diagnostics must not rewrite holdings');
   assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-instrument-mappings-v1')),null,'ambiguous identities must not be persisted automatically');
-  console.log('PASS: multiple exact TSETMC candidates with partial HTTP failures block both portfolio valuation and technical history; user holdings and saved mappings remain unchanged.');
+
+  const savedMapping=JSON.stringify({'وملل':codes[1]});
+  await page.evaluate(value=>localStorage.setItem('sahamban-instrument-mappings-v1',value),savedMapping);
+  await page.locator('#livePortfolioRefresh').click();
+  await page.waitForFunction(()=>document.querySelector('#livePortfolioStatus')?.textContent.includes('شناسه ذخیره‌شده'));
+  assert.equal(await page.locator('#livePortfolioTable').isVisible(),false,'a failed saved mapping must not fall back to another candidate');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-instrument-mappings-v1')),savedMapping,'an existing user mapping must remain byte-for-byte unchanged');
+
+  await page.locator('#technicalHistoryAllV50').click();
+  await page.waitForFunction(()=>document.querySelector('#technicalStatusV50')?.textContent.includes('شناسه ذخیره‌شده'));
+  const savedEvent=await page.evaluate(()=>window.__historyEvent);
+  assert.equal(savedEvent[0].history,null,'failed saved mapping must not be replaced by another candidate history');
+  assert.match(savedEvent[0].error,/شناسه ذخیره‌شده/);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-broker-holdings-v1')),holdingsJson,'existing mapping diagnostics must not rewrite holdings');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-instrument-mappings-v1')),savedMapping,'a failed saved mapping must be preserved unchanged');
+  console.log('PASS: multiple exact TSETMC candidates with partial HTTP failures block both portfolio valuation and technical history; existing user holdings and saved mappings remain unchanged.');
  }finally{
   await browser.close();
   await new Promise(resolve=>server.close(resolve));
