@@ -12,7 +12,7 @@ const attachments=[
 const preparedData=attachments.map(a=>({
  symbol:'ونوین',tracingNo,title:'صورت‌های مالی میان‌دوره‌ای شش‌ماهه منتهی به ۱۴۰۵/۰۶/۳۱',
  mainTableRowID:mainTableRowId,publishDateTime_Gregorian:'2026-12-06T22:41:34',
- publishDateTime_DEven:'14050915',attachmentID:a.id,fileName:a.fileName,fileExtension:a.fileExtension
+ publishDateTime_DEven:20261206,attachmentID:a.id,fileName:a.fileName,fileExtension:a.fileExtension
 }));
 async function main(){
  const calls=[],pageErrors=[];
@@ -25,7 +25,6 @@ async function main(){
  '<div id="codalEvidenceResultsV137"></div></section>'+
  '<script src="/codal-disclosure-v137.js"></script>'+
  '<script src="/codal-exchange-attachment-v167.js"></script>'+
- '<script>window.SahambanCodalDisclosureV137.mount(window);</script>'+
  '</body></html>';
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://127.0.0.1').pathname;
