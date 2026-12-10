@@ -18,6 +18,8 @@ on:
       - 'tests/android-pilot-emulator-smoke.sh'
       - '.github/workflows/android-pilot-debug.yml'
   push:
+    branches:
+      - main
     paths:
       - 'android-pilot/**'
       - 'local-backup-v148.js'
@@ -89,6 +91,9 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: bash tests/android-pilot-emulator-smoke.sh
+        env:
+          # GitHub Linux runners have no KVM; opt in to QEMU TCG software CPU emulation.
+          ANDROID_I_WANT_MY_TCG: 'yes'
       - name: Preserve Android emulator acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
