@@ -19,8 +19,8 @@ The prior Node-based discovery job fetched the two TSETMC attachments after matc
 
 ## Latest verification on 2026-12-10
 
-- Current PR head: `2fdb1c8978c2035bbfa228ba804b3685db035f49`.
-- All 14 PR workflow runs completed successfully on this head. The PR check set and both push checks are green, including smoke, Chromium browser, Worker offline bundle, WebKit, Android debug APK, portfolio lifecycle, technical indicators, risk, broker amount boundaries and asset inventory.
+- Current PR head: `8337f64a99cc970bab4568da0cb6174bb4268b8f` (documentation/evidence follow-up on functional head `2fdb1c8978c2035bbfa228ba804b3685db035f49`).
+- All 14 PR workflow runs completed successfully on the current head. The PR check set is green, including smoke, Chromium browser, Worker offline bundle, WebKit, Android debug APK, portfolio lifecycle, technical indicators, risk, broker amount boundaries and asset inventory.
 - Synthetic Chromium attachment UI acceptance passed with two controlled fixture attachments, two SHA-256 displays, unchanged localStorage and no page errors. This verifies UI wiring and client-side metadata matching against fixtures only; it is not live TSETMC acceptance.
 - Live browser-origin disclosure-index request through the Worker returned `EXCHANGE_HTTP_502`. The direct browser-origin attachment metadata probe timed out at `ATTACHMENTS_BY_TRACING` after its bounded 45-second timeout. No live attachment bytes were downloaded in that browser probe. These outcomes do not prove that TSETMC is universally unavailable; they establish that this CI browser path did not complete.
 - The attachment diagnostic's earlier `ATTACHMENT_IDENTITY_NOT_CORROBORATED` result was caused by a test-only field-name error (`entry.attachmentID` instead of `entry.id`). That diagnostic was corrected. The current result is a timeout, not an identity mismatch.
