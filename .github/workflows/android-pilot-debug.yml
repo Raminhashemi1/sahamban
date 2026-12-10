@@ -108,9 +108,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel off
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-linux-hw-accel: true
           disable-animations: true
-          emulator-boot-timeout: 600000
+          emulator-boot-timeout: 600
           script: |
             set -euo pipefail
             adb install -r "$RUNNER_TEMP/sahmino-pilot.apk"
