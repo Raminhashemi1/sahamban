@@ -161,7 +161,8 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  const fallback=await proxyTsetmcCodalSearch(symbol,fetchImpl);
  const fallbackReason=String(primary.body?.error||'CODAL_UNAVAILABLE');
  if(fallback.status!==200)return {status:fallback.status,body:{
-  ...(fallback.body||{}),fallbackUsed:true,fallbackReason,primarySource:'CODAL_DIRECT',\n  primaryFailure:primary.body?.error||'CODAL_UNAVAILABLE'
+  ...(fallback.body||{}),fallbackUsed:true,fallbackReason,primarySource:'CODAL_DIRECT',
+  primaryFailure:primary.body?.error||'CODAL_UNAVAILABLE'
  }};
  return {...fallback,body:{
   ...fallback.body,fallbackUsed:true,fallbackReason,primarySource:'CODAL_DIRECT',
