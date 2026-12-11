@@ -1,0 +1,52 @@
+name: Sahamban CODAL attachment retrieval v154
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/codal-attachments-api.mjs'
+      - 'server/worker-api.mjs'
+      - 'codal-disclosure-v137.js'
+      - 'tests/codal-attachments-api-v154.test.cjs'
+      - 'tests/codal-attachment-worker-v154.test.cjs'
+      - 'tests/codal-attachments-browser-v154.test.cjs'
+      - 'tests/codal-attachment-retrieval-v154.cjs'
+      - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/worker-api.test.cjs'
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/codal-attachment-retrieval-v154.yml'
+permissions:
+  contents: read
+jobs:
+  codal-attachment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Syntax-check CODAL attachment code
+        run: |
+          node --check server/codal-attachments-api.mjs
+          node --check server/worker-api.mjs
+          node --check codal-disclosure-v137.js
+          node --check tests/codal-attachment-retrieval-v154.cjs
+      - name: Run CODAL attachment and existing regression tests
+        run: >
+          node --test
+          tests/codal-attachments-api-v154.test.cjs
+          tests/codal-attachment-worker-v154.test.cjs
+          tests/codal-attachments-browser-v154.test.cjs
+          tests/codal-disclosure-v137.test.cjs
+          tests/worker-api.test.cjs
+      - name: Compare both live TSETMC attachment metadata routes and probe one unambiguous file
+        run: node tests/codal-attachment-retrieval-v154.cjs
+      - name: Preserve bounded read-only CODAL attachment evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-attachment-retrieval-v154
+          path: test-artifacts/codal-attachment-retrieval-v154.json
+          if-no-files-found: warn
+          retention-days: 14
