@@ -83,8 +83,32 @@ async function main(){
     .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
    const secondaryMetadata=await proxyCodalAttachments(secondarySymbol,secondaryTracingNo);
    if(secondaryMetadata.status===200){
-    secondaryIssuerProbe={symbol:secondarySymbol,status:'ATTACHMENT_METADATA_RECEIVED',
-     tracingNo:secondaryTracingNo,attachmentCount:secondaryMetadata.body.attachments.length};
+    const secondaryAttachment=secondaryMetadata.body.attachments.find(item=>item.fileExtension==='pdf')||
+     secondaryMetadata.body.attachments[0];
+    let secondaryDownloadEvidence=null;
+    if(secondaryAttachment){
+     const secondaryDownload=await proxyCodalAttachment(secondarySymbol,secondaryTracingNo,secondaryAttachment.id);
+     const secondaryMagic=secondaryDownload.status===200?codalAttachmentMagic(secondaryDownload.bytes):null;
+     const secondaryHeaders=secondaryDownload.headers||{};
+     if(secondaryDownload.status!==200||secondaryMagic!==secondaryAttachment.fileExtension||
+        secondaryHeaders['X-Sahamban-Source']!=='TSETMC_CODAL_MIRROR'||
+        secondaryHeaders['X-Sahamban-Original-Verified']!=='false'||
+        secondaryHeaders['X-Sahamban-File-Signature']!=='MATCHED'||
+        Number(secondaryHeaders['Content-Length'])!==secondaryDownload.bytes.length){
+      finish('UNVERIFIED_SECONDARY_ISSUER_DOWNLOAD',{secondarySymbol,tracingNo:secondaryTracingNo,
+       attachmentId:secondaryAttachment.id,httpStatus:secondaryDownload.status,
+       error:secondaryDownload.body?.error||null,magic:secondaryMagic},1);return;
+     }
+     secondaryDownloadEvidence={id:secondaryAttachment.id,rowOrder:secondaryAttachment.rowOrder,
+      fileName:secondaryAttachment.fileName,fileExtension:secondaryAttachment.fileExtension,
+      bytes:secondaryDownload.bytes.length,
+      sha256:crypto.createHash('sha256').update(secondaryDownload.bytes).digest('hex'),
+      signature:secondaryMagic};
+    }
+    secondaryIssuerProbe={symbol:secondarySymbol,status:'ATTACHMENT_BYTES_VERIFIED',
+     tracingNo:secondaryTracingNo,mainTableRowID:secondaryMetadata.body.mainTableRowID,
+     instrumentResolution:secondaryMetadata.body.instrumentResolution,
+     attachmentCount:secondaryMetadata.body.attachments.length,download:secondaryDownloadEvidence};
    }else if(secondaryMetadata.status===404&&secondaryMetadata.body?.error==='CODAL_ATTACHMENT_NOT_FOUND'){
     secondaryIssuerProbe={symbol:secondarySymbol,status:'FILING_FOUND_NO_VERIFIABLE_ATTACHMENT',
      tracingNo:secondaryTracingNo,attachmentCount:0};
