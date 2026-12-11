@@ -133,20 +133,26 @@ async function main(){
     try{
       const statement=await getJson('/Codal/GetStatementContentByInsCode/12/0/-1/'+insCode,'codalStatement');
       const value=statement.body;
+      const statementRows=Array.isArray(value?.statemetnContent)?value.statemetnContent:[];
+      const first=statementRows[0]&&typeof statementRows[0]==='object'?statementRows[0]:{};
+      const preview=Object.fromEntries(Object.entries(first).slice(0,12).map(([k,v])=>[
+        k,typeof v==='string'?v.slice(0,160):v===null?null:typeof v==='number'||typeof v==='boolean'?v:Array.isArray(v)?'array':typeof v
+      ]));
       statementEvidence={
         status:'HTTP_200',httpStatus:statement.httpStatus,
         topLevelKeys:Object.keys(value||{}).slice(0,20),
         payloadTypes:Object.fromEntries(Object.entries(value||{}).slice(0,10).map(([k,v])=>[k,Array.isArray(v)?'array':typeof v])),
-        payloadBytes:Buffer.byteLength(JSON.stringify(value||{}))
+        payloadBytes:Buffer.byteLength(JSON.stringify(value||{})),
+        statementRows:statementRows.length,firstRowKeys:Object.keys(first).slice(0,30),firstRowPreview:preview
       };
     }catch(error){
       statementEvidence={status:'UNVERIFIED',httpStatus:error?.httpStatus??null,networkCode:error?.cause?.code||error?.code||null,errorName:error?.name||null};
     }
     report.statementContent=statementEvidence;
 
-    const preferred=attachments.find(x=>/^(xlsx|xls|pdf)$/i.test(String(x.fileExtension||'').replace(/^\\./,'')))||attachments[0];
+    const preferred=attachments.find(x=>/^(xlsx|xls|pdf)$/i.test(String(x.fileExtension||'').replace(/^\./,'')))||attachments[0];
     const rowOrder=String(preferred.rowOrder??'');
-    if(!/^\\d{1,6}$/.test(rowOrder)){
+    if(!/^\d{1,6}$/.test(rowOrder)){
       finish('TSETMC_CODAL_ATTACHMENT_METADATA_INVALID');
       return;
     }
