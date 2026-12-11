@@ -74,3 +74,16 @@ This fallback is intentionally metadata-only:
 Read-only live probe for `ونوین` on 2026-12-11 returned HTTP 200 from instrument search and prepared-data endpoints, with 50 exact-symbol metadata rows. A separate attachment-byte attempt did **not** pass: the primary TSETMC attachment endpoint returned HTTP 500 and the secondary mirror failed DNS. Original attachment download remains blocked and must not be reported as verified.
 
 After PR #256 is merged, the owner-authorized manual Worker deployment includes a post-deploy CODAL fallback check. The deployment remains manual-only and gated by `DEPLOY_PILOT_NO_PAYMENTS`; this change does not enable checkout or payments.
+
+
+## Revalidation — 2026-12-11: deployed Worker egress is blocked
+
+A new read-only probe now checks the already-deployed Worker itself, separately from direct CI-runner requests to the public mirror. Results:
+
+- Direct CI-runner requests to the fixed TSETMC CDN returned HTTP 200 for issuer search and prepared disclosure metadata. The separate attachment probe retrieved two PDF files and validated their PDF signatures. These bytes remain TSETMC-mirror material, not proof of direct CODAL origin or verified financial figures.
+- The deployed Worker route `GET /api/v1/public/tsetmc?resource=instrument-search&symbol=ونوین` returned HTTP 502 `UPSTREAM_NETWORK_ERROR` after both configured CDN attempts. Therefore, a successful direct request from GitHub Actions must not be presented as proof that the deployed Worker can reach TSETMC.
+- Direct `search.codal.ir`, official `www.codal.ir/ReportList.aspx`, and official `excel.codal.ir` probes from the CI runner remain `UNVERIFIED_NETWORK` (network/DNS/connectivity errors).
+- The new PR live probe also checks exact-origin CORS, rejection of an untrusted origin, issuer metadata provenance, and attachment metadata through the Worker. It is read-only and records live availability as an informational result; deterministic code and regression tests remain hard CI checks.
+- The PR branch now retains safe upstream error classification/type and retry count when fetch fails. The already-deployed Worker is still running the older main-branch code, so these richer diagnostics are not visible there until an owner-approved deployment.
+
+**Release decision: HOLD.** Do not merge or deploy this change as a completed CODAL integration yet. The currently deployed Worker cannot reach the TSETMC mirror, and official CODAL transport is also unverified. The next valid step is owner-side, read-only Cloudflare/Worker egress diagnosis or a provider-approved data route; no geo/access-control bypass, proxy workaround, deployment, or secret access was attempted.
