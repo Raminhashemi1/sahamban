@@ -19,7 +19,7 @@ const report = {
   source: 'TSETMC_CODAL_MIRROR',
   directCodal: false,
   originVerified: false,
-  scope: 'One public issuer; compare both attachment metadata lookups and attempt at most one unambiguous PDF/XLS/XLSX download. No user or portfolio data.',
+  scope: 'One public issuer; compare both attachment metadata lookups and download up to two unambiguous PDF/XLS/XLSX attachments. No user or portfolio data.',
   status: 'RUNNING'
 };
 const norm = value => String(value ?? '').replace(/[\s\u200c\u200e\u200f\ufeff]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').toUpperCase();
@@ -139,14 +139,20 @@ async function main() {
       const path = '/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/' + tracingNo + '/' + chosen.rowOrder;
       const attempts = [];
       let saved = false;
-      for (const host of ['https://cdn.tsetmc.com/api', 'https://cdn10.tsetmc.com/api']) {
+      const hosts = ['https://cdn.tsetmc.com/api', 'https://cdn10.tsetmc.com/api', 'https://cdn.tsetmc.com/api'];
+      for (let hostIndex = 0; hostIndex < hosts.length; hostIndex++) {
+        const host = hosts[hostIndex];
         try {
           const response = await fetch(host + path, {
-            method: 'GET', cache: 'no-store', headers: { ...HEADERS, Accept: '*/*' }, signal: AbortSignal.timeout(20000)
+            method: 'GET', cache: 'no-store', redirect: 'error', headers: { ...HEADERS, Accept: '*/*' }, signal: AbortSignal.timeout(20000)
           });
           const contentType = response.headers.get('content-type') || '';
           attempts.push({ host, httpStatus: response.status, contentType });
-          if (!response.ok) continue;
+          if (!response.ok) {
+            if ([401, 403, 429].includes(response.status)) { saved = true; break; }
+            if (![500, 502, 503, 504].includes(response.status)) { saved = true; break; }
+            continue;
+          }
           const bytes = await readBounded(response, MAX_FILE);
           if (!bytes) {
             failedAttachments.push({ rowOrder: chosen.rowOrder, reason: 'ATTACHMENT_TOO_LARGE_OR_INVALID_LENGTH', attempts });
@@ -178,11 +184,15 @@ async function main() {
       }
       if (!saved) failedAttachments.push({ rowOrder: chosen.rowOrder, reason: 'ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', attempts });
     }
-    finish(downloadedAttachments.length ? 'ATTACHMENT_BYTES_RECEIVED' : 'ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', {
+    const selectedCount = candidates.slice(0, 2).length;
+    const complete = selectedCount > 0 && downloadedAttachments.length === selectedCount && failedAttachments.length === 0;
+    finish(complete ? 'ALL_SELECTED_ATTACHMENTS_RECEIVED' : downloadedAttachments.length ? 'PARTIAL_ATTACHMENT_FAILURE' : 'ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', {
+      selectedAttachmentCount: selectedCount,
       downloadedAttachments,
       failedAttachments,
       note: 'TSETMC mirror bytes only; this does not authenticate direct CODAL origin or the financial figures.'
     });
+    if (!complete) process.exitCode = 1;
   } catch (error) {
     finish('UNVERIFIED_NETWORK_OR_SCHEMA', {
       failedStep: error?.step || null,
