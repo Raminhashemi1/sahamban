@@ -63,7 +63,7 @@ function codalGregorianToJalali(value){
  }catch(_){return '';}
 }
 function codalDirectPayloadValid(raw,contentType=''){
- const source=String(raw??'').replace(/^\\uFEFF/,'').trim();
+ const source=String(raw??'').replace(/^\uFEFF/,'').trim();
  if(!source||source.length>1048576||(/html/i.test(contentType)&&!/xml/i.test(contentType)))return false;
  if(/json/i.test(contentType)||source.startsWith('{')){
   try{
@@ -72,11 +72,11 @@ function codalDirectPayloadValid(raw,contentType=''){
     Number.isSafeInteger(page)&&page>=1&&body.Letters.length<=100&&body.Letters.length<=total;
   }catch(_){return false;}
  }
- if(!source.startsWith('<')||!/<(?:[\\w.-]+:)?SearchReportListDto(?:\\s|>)/i.test(source))return false;
- const totalMatch=source.match(/<(?:[\\w.-]+:)?Total(?:\\s[^>]*)?>([^<]+)<\\/(?:[\\w.-]+:)?Total\\s*>/i);
- const pageMatch=source.match(/<(?:[\\w.-]+:)?Page(?:\\s[^>]*)?>([^<]+)<\\/(?:[\\w.-]+:)?Page\\s*>/i);
+ if(!source.startsWith('<')||!/<(?:[\w.-]+:)?SearchReportListDto(?:\s|>)/i.test(source))return false;
+ const totalMatch=source.match(/<(?:[\w.-]+:)?Total(?:\s[^>]*)?>([^<]+)<\/(?:[\w.-]+:)?Total\s*>/i);
+ const pageMatch=source.match(/<(?:[\w.-]+:)?Page(?:\s[^>]*)?>([^<]+)<\/(?:[\w.-]+:)?Page\s*>/i);
  const total=Number(totalMatch?.[1]),page=pageMatch?Number(pageMatch[1]):1;
- const letters=[...source.matchAll(/<(?:[\\w.-]+:)?CodalLetterHeaderDto(?:\\s[^>]*)?>/gi)].length;
+ const letters=[...source.matchAll(/<(?:[\w.-]+:)?CodalLetterHeaderDto(?:\s[^>]*)?>/gi)].length;
  return !!totalMatch&&Number.isSafeInteger(total)&&total>=0&&Number.isSafeInteger(page)&&page>=1&&
   letters<=100&&letters<=total;
 }
