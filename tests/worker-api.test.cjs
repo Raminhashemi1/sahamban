@@ -360,6 +360,8 @@ test('TSETMC proxy falls back to the fixed CDN mirror after transient network or
  assert.equal(failed.status,502);
  assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');
  assert.equal(failed.body.attempts,2);
+ assert.equal(failed.body.networkCategory,'UNKNOWN');
+ assert.equal(failed.body.networkErrorType,'TypeError');
 });
 
 test('TSETMC proxy rejects rate limits, invalid content type, invalid JSON and oversized responses',async()=>{
