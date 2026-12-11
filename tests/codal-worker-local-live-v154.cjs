@@ -97,6 +97,7 @@ async function main(){
         secondaryHeaders['X-Sahamban-Source']!=='TSETMC_CODAL_MIRROR'||
         secondaryHeaders['X-Sahamban-Original-Verified']!=='false'||
         secondaryHeaders['X-Sahamban-File-Signature']!=='MATCHED'||
+        secondaryHeaders['Content-Type']!==(secondaryAttachment.fileExtension==='pdf'?'application/pdf':secondaryAttachment.fileExtension==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel')||
         Number(secondaryHeaders['Content-Length'])!==secondaryDownload.bytes.length){
       finish('UNVERIFIED_SECONDARY_ISSUER_DOWNLOAD',{secondarySymbol,tracingNo:secondaryTracingNo,
        attachmentId:secondaryAttachment.id,httpStatus:secondaryDownload.status,
@@ -124,32 +125,36 @@ async function main(){
   if(metadata.status!==200||!Array.isArray(metadata.body?.attachments)){
    finish('UNVERIFIED_ATTACHMENT_METADATA',{tracingNo,httpStatus:metadata.status,error:metadata.body?.error||null},1);return;
   }
-  const attachment=metadata.body.attachments.find(item=>item.fileExtension==='pdf');
-  if(!attachment){finish('UNVERIFIED_NO_PDF_ATTACHMENT',{tracingNo,attachmentCount:metadata.body.attachments.length},1);return;}
-  const downloaded=await proxyCodalAttachment(SYMBOL,tracingNo,attachment.id);
-  if(downloaded.status!==200||!(downloaded.bytes instanceof Uint8Array)){
-   finish('UNVERIFIED_ATTACHMENT_DOWNLOAD',{tracingNo,attachmentId:attachment.id,httpStatus:downloaded.status,
-    error:downloaded.body?.error||null},1);return;
-  }
-  const magic=codalAttachmentMagic(downloaded.bytes),headers=downloaded.headers||{};
-  if(headers['X-Sahamban-Source']!=='TSETMC_CODAL_MIRROR'||
-     headers['X-Sahamban-Original-Verified']!=='false'||
-     headers['X-Sahamban-File-Signature']!=='MATCHED'||
-     headers['Content-Type']!=='application/pdf'||
-     Number(headers['Content-Length'])!==downloaded.bytes.length){
-   finish('UNVERIFIED_ATTACHMENT_RESPONSE_HEADERS',{tracingNo,attachmentId:attachment.id,headers},1);return;
-  }
-  if(magic!=='pdf'){
-   finish('UNVERIFIED_ATTACHMENT_SIGNATURE',{tracingNo,attachmentId:attachment.id,magic,bytes:downloaded.bytes.length},1);return;
+  const pdfAttachments=metadata.body.attachments.filter(item=>item.fileExtension==='pdf');
+  if(!pdfAttachments.length){finish('UNVERIFIED_NO_PDF_ATTACHMENT',{tracingNo,attachmentCount:metadata.body.attachments.length},1);return;}
+  const attachmentEvidence=[];
+  for(const attachment of pdfAttachments){
+   const downloaded=await proxyCodalAttachment(SYMBOL,tracingNo,attachment.id);
+   if(downloaded.status!==200||!(downloaded.bytes instanceof Uint8Array)){
+    finish('UNVERIFIED_ATTACHMENT_DOWNLOAD',{tracingNo,attachmentId:attachment.id,httpStatus:downloaded.status,
+     error:downloaded.body?.error||null},1);return;
+   }
+   const magic=codalAttachmentMagic(downloaded.bytes),headers=downloaded.headers||{};
+   if(headers['X-Sahamban-Source']!=='TSETMC_CODAL_MIRROR'||
+      headers['X-Sahamban-Original-Verified']!=='false'||
+      headers['X-Sahamban-File-Signature']!=='MATCHED'||
+      headers['Content-Type']!=='application/pdf'||
+      Number(headers['Content-Length'])!==downloaded.bytes.length){
+    finish('UNVERIFIED_ATTACHMENT_RESPONSE_HEADERS',{tracingNo,attachmentId:attachment.id,headers},1);return;
+   }
+   if(magic!=='pdf'){
+    finish('UNVERIFIED_ATTACHMENT_SIGNATURE',{tracingNo,attachmentId:attachment.id,magic,bytes:downloaded.bytes.length},1);return;
+   }
+   attachmentEvidence.push({id:attachment.id,rowOrder:attachment.rowOrder,fileName:attachment.fileName,
+    fileExtension:attachment.fileExtension,bytes:downloaded.bytes.length,
+    sha256:crypto.createHash('sha256').update(downloaded.bytes).digest('hex'),signature:magic});
   }
   finish('TSETMC_CODAL_WORKER_CODE_LIVE_ATTACHMENT_VERIFIED_UNAUTHENTICATED',{
    tracingNo,filingTitle:String(filing.Title||'').slice(0,240),
-   attachment:{id:attachment.id,rowOrder:attachment.rowOrder,fileName:attachment.fileName,
-    fileExtension:attachment.fileExtension,bytes:downloaded.bytes.length,
-    sha256:crypto.createHash('sha256').update(downloaded.bytes).digest('hex'),
-    signature:magic},
+   attachment:attachmentEvidence[0],attachments:attachmentEvidence,
    metadataEndpointsVerified:true,attachmentBytesVerified:true,
-   originalCodalAuthenticated:false,financialFiguresVerified:false,secondaryIssuerProbe
+   attachmentCount:attachmentEvidence.length,originalCodalAuthenticated:false,
+   financialFiguresVerified:false,secondaryIssuerProbe
   });
  }catch(error){
   finish('UNVERIFIED_LOCAL_WORKER_LIVE_ERROR',{
