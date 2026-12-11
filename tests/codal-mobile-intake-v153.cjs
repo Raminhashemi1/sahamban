@@ -85,7 +85,7 @@ const server=http.createServer((req,res)=>{
   HasExcel:true,HasPdf:true}]};
  const envelope={raw:JSON.stringify(raw),contentType:'application/json',source:'TSETMC_CODAL_MIRROR',
   sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
-  instrumentId:'12345678901234567',directCodal:false,originVerified:false};
+  instrumentId:'12345678901234567',directCodal:false,originVerified:false,\n   fallbackUsed:true,fallbackReason:'CODAL_NETWORK_ERROR',primaryFailure:'CODAL_NETWORK_ERROR'};
  await page.addInitScript(({workerOrigin,envelope})=>{
   const original=window.fetch.bind(window);
   window.__codalMockFetchCount=0;
