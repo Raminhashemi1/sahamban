@@ -196,3 +196,37 @@ test('TSETMC attachment response rejects invalid provenance, mismatched filing a
  await assert.rejects(codal.getAttachments('ونوین','bad',{fetchImpl:async()=>{called=true;}}),/INVALID_CODAL_ATTACHMENT_QUERY/);
  assert.equal(called,false);
 });
+
+test('CODAL attachment download requires provenance headers, MIME and matching binary signature',async()=>{
+ const bytes=Buffer.from('%PDF-1.7\\nverified client fixture');
+ let called=0;
+ const result=await codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async(url,options)=>{
+   called++;const parsed=new URL(url);
+   assert.equal(parsed.pathname,'/api/v1/public/codal-attachment');
+   assert.equal(parsed.searchParams.get('symbol'),'ونوین');
+   assert.equal(parsed.searchParams.get('tracingNo'),'1234567890');
+   assert.equal(parsed.searchParams.get('attachmentId'),'693628');
+   assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
+   assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+   return new Response(bytes,{status:200,headers:{
+    'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+    'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
+   }});
+  }
+ });
+ assert.equal(called,1);assert.equal(result.blob.size,bytes.length);
+ assert.equal(result.contentType,'application/pdf');assert.equal(result.fileExtension,'pdf');
+ await assert.rejects(codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async()=>new Response(bytes,{status:200,headers:{
+   'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+   'X-Sahamban-Original-Verified':'true','X-Sahamban-File-Signature':'MATCHED'
+  }})
+ }));
+ await assert.rejects(codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async()=>new Response(Buffer.from('not pdf'),{status:200,headers:{
+   'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+   'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
+  }})
+ }));
+});
