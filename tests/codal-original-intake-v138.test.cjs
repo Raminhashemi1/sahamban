@@ -21,6 +21,36 @@ test('invalid issuer proof and unsafe URLs are rejected',()=>{
   assert.equal(intake.safeFiling({...record(),...change}),null);
  }
 });
+test('TSETMC mirror metadata can be selected for local file review without inventing a CODAL URL',()=>{
+ const sourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
+ const selected=intake.safeFiling({symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:sourceUrl,instrumentId:'12345678901234567'});
+ assert.ok(selected);
+ assert.equal(selected.reportUrl,null);
+ assert.equal(selected.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(selected.metadataSourceUrl,sourceUrl);
+ for(const change of [
+  {metadataSourceUrl:'https://evil.test/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},
+  {metadataSourceUrl:'http://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},
+  {metadataSourceUrl:sourceUrl+'?redirect=https://evil.test'},
+  {instrumentId:'12345678901234568'}
+ ]){
+  assert.equal(intake.safeFiling({symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+   metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:sourceUrl,instrumentId:'12345678901234567',...change}),null);
+ }
+});
+test('local mirror-file fingerprint remains explicitly unverified',async()=>{
+ const sourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
+ const r=await intake.inspect(file('%PDF-1.7\\nmirror fixture'),{
+  symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:sourceUrl,instrumentId:'12345678901234567'
+ },{subtle:crypto.webcrypto.subtle});
+ assert.equal(r.status,'LOCAL_FILE_FINGERPRINT_ONLY');
+ assert.equal(r.filing.reportUrl,null);
+ assert.equal(r.filing.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(r.originVerified,false);assert.equal(r.originalDocumentRead,false);
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(r.tradingSignalsEnabled,false);
+});
 test('real SHA-256 local file is never authentic financial evidence',async()=>{
  const data='%PDF-1.7\nsynthetic offline example';
  const r=await intake.inspect(file(data),record(),{subtle:crypto.webcrypto.subtle});
@@ -65,9 +95,9 @@ test('browser script parses, is before CODAL discovery and cached',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalOriginalV138','codalOriginalFileV138','codalOriginalCheckV138','codalOriginalStatusV138','codalOriginalSelectedV138'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.2')<html.indexOf('codal-disclosure-v137.js?v=152.0'));
- assert.ok(sw.includes('codal-original-intake-v138.js?v=138.2'));
- assert.ok(sw.includes('codal-disclosure-v137.js?v=152.0'));
+ assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.3')<html.indexOf('codal-disclosure-v137.js?v=152.1'));
+ assert.ok(sw.includes('codal-original-intake-v138.js?v=138.3'));
+ assert.ok(sw.includes('codal-disclosure-v137.js?v=152.1'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon/);
 });
 

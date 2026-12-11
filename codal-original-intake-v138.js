@@ -26,13 +26,28 @@
     if(!leap)return null;
    }catch{return null;}
   }
-  // The originating v137 metadata gate must already have accepted this URL.
+  const metadataSource=String(record.metadataSource||record.source||'');
+  if(metadataSource==='TSETMC_CODAL_MIRROR'){
+   const raw=typeof record.metadataSourceUrl==='string'?record.metadataSourceUrl:record.sourceUrl;
+   if(typeof raw!=='string'||raw.length>2048)return null;
+   try{
+    const u=new URL(raw);
+    const match=u.pathname.match(/^\/api\/Codal\/GetPreparedDataByInsCode\/50\/(\d{8,25})$/);
+    if(u.protocol!=='https:'||u.hostname.toLowerCase()!=='cdn.tsetmc.com'||
+       u.username||u.password||u.port||u.search||u.hash||!match||
+       (record.instrumentId!==undefined&&String(record.instrumentId)!==match[1]))return null;
+    return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,
+     reportUrl:null,metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:u.href,instrumentId:match[1]};
+   }catch{return null;}
+  }
+  // The originating v137 metadata gate must already have accepted this official report URL.
   const url=typeof record.originalUrl==='string'?record.originalUrl:(typeof record.reportUrl==='string'?record.reportUrl:null);
   if(!url||!/^https:\/\/(?:www\.)?codal\.ir\/(?:Reports\/|DownloadFile\.aspx\?)/i.test(url))return null;
   try{
    const u=new URL(url);
    if(u.username||u.password||u.port||!u.searchParams.size)return null;
-   return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,reportUrl:u.href};
+   return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,
+    reportUrl:u.href,metadataSource:'CODAL_OFFICIAL_REPORT_LINK',metadataSourceUrl:null,instrumentId:null};
   }catch{return null;}
  }
  function fileKind(name,bytes){
@@ -69,8 +84,11 @@
   let current=null,version=0;
   function select(record){
    version++;win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
-   selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published:'اطلاعیه با هویت و نشانی معتبر انتخاب نشده است.';
+   selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published+
+    (current.metadataSource==='TSETMC_CODAL_MIRROR'?' | فراداده از آینه TSETMC؛ اصل فایل باید دستی از کدال دریافت شود و هنوز به این اطلاعیه منتسب/تأیید نشده است.':''):'اطلاعیه با هویت و نشانی معتبر انتخاب نشده است.';
    fileInput.disabled=!current;button.disabled=!current;
+   if(current?.metadataSource==='TSETMC_CODAL_MIRROR')
+    status.textContent='فایل PDF یا Excel همین اطلاعیه را جداگانه از وب‌سایت رسمی کدال دریافت و انتخاب کنید. فقط هش محلی محاسبه می‌شود؛ پیوند فایل به اطلاعیه و اصالت آن تأیید نمی‌شود.';
    return Boolean(current);
   }
   fileInput.disabled=true;button.disabled=true;
@@ -98,6 +116,7 @@
    finally{if(version===stamp)button.disabled=!current;}
   });
   win.SahambanCodalIntakeV138.select=select;
+  win.SahambanCodalIntakeV138.getSelectedFile=()=>fileInput.files?.[0]||null;
  }
  return {MAX_BYTES,safeFiling,fileKind,inspect,mount};
 });

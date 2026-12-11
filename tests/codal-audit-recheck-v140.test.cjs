@@ -28,6 +28,24 @@ test('matching exact source bytes yields only local file match without authentic
  assert.equal(result.figuresVerified,false);assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(result.tradingSignalsEnabled,false);
 });
+test('TSETMC mirror metadata packet rechecks identical local bytes without source authentication',async()=>{
+ const source=file(docBytes);
+ const metadataSourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
+ const h=await orig.inspect(source,{symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl,instrumentId:'12345678901234567'},{subtle:webcrypto.subtle});
+ assert.equal(h.status,'LOCAL_FILE_FINGERPRINT_ONLY');
+ const result=rows.auditPacket({fingerprint:h,periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',
+  auditStatus:'UNAUDITED',statementBasis:'STANDALONE',
+  rows:[{metric:'net_income',amount:'1234',page:'3',sourceRow:'سود خالص'}]});
+ assert.equal(result.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(result.packet.document.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(recheck.validate(result.packet).status,'PACKET_STRUCTURE_UNVERIFIED');
+ const checked=await recheck.recheck(result.packet,source,{subtle:webcrypto.subtle});
+ assert.equal(checked.status,'LOCAL_FILE_BYTES_MATCH');
+ assert.equal(checked.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(checked.originVerified,false);assert.equal(checked.figuresVerified,false);
+ assert.equal(checked.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(checked.tradingSignalsEnabled,false);
+});
 test('modified PDF of same size is rejected',async()=>{
  const {packet}=await fixture();
  const changed=Buffer.from(docBytes);changed[changed.length-1]^=1;
@@ -77,12 +95,12 @@ test('local UI is embedded without storage, network, or scripttag injections',()
  new vm.Script(js);
  for(const id of ['codalAuditJsonV140','codalAuditOriginalV140','codalAuditRecheckV140','codalAuditRecheckStatusV140'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.2'));
+ assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.3'));
  const from=html.indexOf('<section class="card" id="codalRowsV139"');
  const inner=html.indexOf('<div class="card" id="codalAuditRecheckPanelV140"');
  const next=html.indexOf('<section class="card" id="decisionSupportV129"');
  assert.ok(from>=0 && from<inner && inner<next,'recheck must stay within the visible financial-row module');
- assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.2'));
+ assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.3'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(|innerHTML/);
 });
 

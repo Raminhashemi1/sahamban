@@ -18,6 +18,20 @@ test('local row annotations carry source and hash but never certify financial fi
  assert.equal(r.tradingSignalsEnabled,false);
  assert.ok(!('eps' in r.evidence));
 });
+test('local row packet preserves TSETMC mirror provenance without authenticating the selected file',()=>{
+ const x=sample();
+ x.fingerprint.filing={symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  reportUrl:null,metadataSource:'TSETMC_CODAL_MIRROR',
+  metadataSourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'};
+ const r=rows.auditPacket(x);
+ assert.equal(r.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(r.packet.document.reportUrl,null);
+ assert.equal(r.packet.document.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(r.packet.document.metadataSourceUrl,x.fingerprint.filing.metadataSourceUrl);
+ assert.equal(r.packet.document.originVerified,false);
+ assert.equal(r.packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.packet.tradingSignalsEnabled,false);
+});
 test('rejects missing original hash and forged verification flags',()=>{
  for(const fingerprint of [null,{...sample().fingerprint,sha256:'z'.repeat(64)},
  {...sample().fingerprint,originVerified:true},{...sample().fingerprint,originalDocumentRead:true}]){
@@ -57,8 +71,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.5'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.5')<html.indexOf('codal-original-intake-v138.js?v=138.2'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.6'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.6')<html.indexOf('codal-original-intake-v138.js?v=138.3'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -93,8 +107,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.5'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.5'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.6'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.6'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);

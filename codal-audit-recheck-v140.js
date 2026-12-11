@@ -26,21 +26,35 @@
    packet.verifiedMarketPrice!==false||packet.tradingSignalsEnabled!==false||
    packet.source!=='USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED')return fail('INVALID_PACKET_SCHEMA');
   const doc=packet.document;
-  if(!keys(doc,['symbol','tracingNo','reportUrl','publicationDate','periodStart','periodEnd','unit','auditStatus','statementBasis','sha256','format','fileSizeBytes','originVerified','originalDocumentRead'])||
+  const legacyDocumentKeys=['symbol','tracingNo','reportUrl','publicationDate','periodStart','periodEnd','unit','auditStatus','statementBasis','sha256','format','fileSizeBytes','originVerified','originalDocumentRead'];
+  const provenanceDocumentKeys=[...legacyDocumentKeys,'metadataSource','metadataSourceUrl'];
+  const hasProvenance=keys(doc,provenanceDocumentKeys);
+  if((!hasProvenance&&!keys(doc,legacyDocumentKeys))||
    doc.originVerified!==false||doc.originalDocumentRead!==false||
    !/^[a-f0-9]{64}$/.test(String(doc.sha256))||!Number.isSafeInteger(doc.fileSizeBytes)||
    doc.fileSizeBytes<1||doc.fileSizeBytes>intake.MAX_BYTES||
    !['PDF','XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(packet.fields)||packet.fields.length<1||packet.fields.length>20)return fail('INVALID_PACKET_DOCUMENT');
   if(packet.fields.some(f=>!keys(f,['metric','amount','unit','sourcePage','sourceRow'])))return fail('INVALID_PACKET_FIELDS');
+  const metadataSource=hasProvenance?doc.metadataSource:(doc.reportUrl?'CODAL_OFFICIAL_REPORT_LINK':null);
+  const metadataSourceUrl=hasProvenance?doc.metadataSourceUrl:null;
+  if(!['CODAL_OFFICIAL_REPORT_LINK','TSETMC_CODAL_MIRROR'].includes(metadataSource)||
+     (metadataSource==='TSETMC_CODAL_MIRROR'&&doc.reportUrl!==null)||
+     !intake.safeFiling({symbol:doc.symbol,tracingNo:doc.tracingNo,published:doc.publicationDate,
+      reportUrl:doc.reportUrl,metadataSource,metadataSourceUrl}))return fail('INVALID_PACKET_DOCUMENT_PROVENANCE');
   const rebuilt=rows.auditPacket({fingerprint:{
    status:'LOCAL_FILE_FINGERPRINT_ONLY',sha256:doc.sha256,format:doc.format,fileSizeBytes:doc.fileSizeBytes,
    originVerified:false,originalDocumentRead:false,
-   filing:{symbol:doc.symbol,tracingNo:doc.tracingNo,published:doc.publicationDate,reportUrl:doc.reportUrl}
+   filing:{symbol:doc.symbol,tracingNo:doc.tracingNo,published:doc.publicationDate,reportUrl:doc.reportUrl,
+    metadataSource,metadataSourceUrl}
   },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,
    statementBasis:doc.statementBasis,
    rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,page:f.sourcePage,sourceRow:f.sourceRow})),
    ...(hasDividend?{dividendEvidence:packet.dividendEvidence}:{})});
+  if(rebuilt.packet&&!hasProvenance){
+   delete rebuilt.packet.document.metadataSource;
+   delete rebuilt.packet.document.metadataSourceUrl;
+  }
   if(!rebuilt.packet||canonical(rebuilt.packet)!==canonical(packet))return fail('INVALID_OR_MODIFIED_PACKET');
   return {status:'PACKET_STRUCTURE_UNVERIFIED',financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
@@ -49,11 +63,14 @@
   if(checked.status!=='PACKET_STRUCTURE_UNVERIFIED')return checked;
   const d=packet.document;
   if(!file||!Number.isSafeInteger(file.size)||file.size!==d.fileSizeBytes)return fail('FILE_SIZE_MISMATCH');
-  const read=await intake.inspect(file,{symbol:d.symbol,tracingNo:d.tracingNo,published:d.publicationDate,reportUrl:d.reportUrl},{subtle});
+  const read=await intake.inspect(file,{symbol:d.symbol,tracingNo:d.tracingNo,published:d.publicationDate,
+   reportUrl:d.reportUrl,metadataSource:d.metadataSource||(d.reportUrl?'CODAL_OFFICIAL_REPORT_LINK':null),
+   metadataSourceUrl:d.metadataSourceUrl},{subtle});
   if(read.status!=='LOCAL_FILE_FINGERPRINT_ONLY')return fail('SOURCE_FILE_UNREADABLE_'+(read.reason||'UNKNOWN'));
   if(read.sha256!==d.sha256||read.format!==d.format||read.fileSizeBytes!==d.fileSizeBytes)
    return fail('FILE_HASH_OR_FORMAT_MISMATCH');
   return {status:'LOCAL_FILE_BYTES_MATCH',symbol:d.symbol,tracingNo:d.tracingNo,sha256:d.sha256,
+   metadataSource:d.metadataSource||(d.reportUrl?'CODAL_OFFICIAL_REPORT_LINK':null),
    financialEvidence:'INSUFFICIENT_EVIDENCE',originVerified:false,originalDocumentRead:false,
    tradingSignalsEnabled:false,figuresVerified:false,
    note:'Only the same local bytes were matched. CODAL provenance, report authenticity and user-entered figures remain unverified.'};

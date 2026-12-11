@@ -118,7 +118,13 @@
    if(!envelope||typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
     throw new Error('INVALID_WORKER_ENVELOPE');
    const body=parsePayload(envelope.raw,envelope.contentType);
-   return {...review(body,clean),source:envelope.source||'CODAL_DIRECT',sourceUrl:envelope.sourceUrl||null};
+   const source=typeof envelope.source==='string'?envelope.source:'CODAL_DIRECT';
+   const sourceUrl=typeof envelope.sourceUrl==='string'?envelope.sourceUrl:null;
+   const instrumentId=typeof envelope.instrumentId==='string'?envelope.instrumentId:null;
+   const reviewed=review(body,clean);
+   const items=reviewed.items.map(item=>({...item,metadataSource:source,metadataSourceUrl:sourceUrl,instrumentId}));
+   return {...reviewed,items,source,sourceUrl,instrumentId,
+    directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true};
   }finally{clearTimeout(timer);}
  }
  function mount(win){
@@ -135,13 +141,14 @@
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
-    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'اطلاعیه‌های کدال از آینه داده‌ای TSETMC دریافت شدند؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.';
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
+     (response.source==='TSETMC_CODAL_MIRROR'?' فایل اصلی از این آینه ارائه نمی‌شود؛ برای بررسی محلی، PDF یا Excel را دستی از سایت رسمی کدال دریافت کنید.':'');
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
      meta.style.display='block';
      meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
-      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ اصل فایل دریافت/تأیید نشده':'');
+      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ لینک/اصل فایل در این مسیر ارائه نشده':'');
      p.append(title,meta);
      if(item.originalUrl){
       const a=doc.createElement('a');a.href=item.originalUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
@@ -151,9 +158,10 @@
       const a=doc.createElement('a');a.href=item.excelUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
       a.textContent='دریافت فایل Excel از کدال';a.style.display='block';p.append(a);
      }
-     if(item.originalUrl&&win.SahambanCodalIntakeV138?.select){
+     if(win.SahambanCodalIntakeV138?.select&&
+        (item.originalUrl||response.source==='TSETMC_CODAL_MIRROR')){
       const choose=doc.createElement('button');choose.type='button';choose.className='secondary';
-      choose.textContent='انتخاب برای بررسی اصل سند';
+      choose.textContent=item.originalUrl?'انتخاب برای بررسی اصل سند':'انتخاب برای بررسی محلی فایل';
       choose.addEventListener('click',()=>{if(win.SahambanCodalIntakeV138.select(item))win.location.hash='codalOriginalV138';});
       p.append(choose);
      }

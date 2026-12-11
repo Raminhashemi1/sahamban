@@ -31,7 +31,8 @@ test('browser UI and local cache available without portfolio or external network
  new vm.Script(code);
  for(const id of ['codalXlsxCompareV142','codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142','codalXlsxCompareStatusV142'])
  assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.0'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.2')<html.indexOf('codal-xlsx-match-v142.js?v=142.0'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.1'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.3')<html.indexOf('codal-xlsx-match-v142.js?v=142.1'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
+ assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
 });

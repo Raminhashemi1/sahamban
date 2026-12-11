@@ -76,6 +76,8 @@
   const filing=fingerprint.filing;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],tradingSignalsEnabled:false,
    evidence:{symbol:filing.symbol,tracingNo:filing.tracingNo,reportUrl:filing.reportUrl,
+    metadataSource:filing.metadataSource||'CODAL_OFFICIAL_REPORT_LINK',
+    metadataSourceUrl:filing.metadataSourceUrl||null,
     publicationDate:published,periodStart:start,periodEnd:end,unit,auditStatus,statementBasis,
     documentSha256:fingerprint.sha256,format:fingerprint.format,fileSizeBytes:fingerprint.fileSizeBytes,
     ...(dividend?{dividendEvidence:dividend}:{}),source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',originVerified:false,originalDocumentRead:false,fields},
@@ -88,8 +90,9 @@
   // Explicit allowlist: never include raw file bytes, portfolio state, session values, or unknown input fields.
   const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
    financialEvidence:'INSUFFICIENT_EVIDENCE',verifiedMarketPrice:false,tradingSignalsEnabled:false,
-   document:{symbol:e.symbol,tracingNo:e.tracingNo,reportUrl:e.reportUrl,publicationDate:e.publicationDate,
-    periodStart:e.periodStart,periodEnd:e.periodEnd,unit:e.unit,auditStatus:e.auditStatus,statementBasis:e.statementBasis,
+   document:{symbol:e.symbol,tracingNo:e.tracingNo,reportUrl:e.reportUrl,
+    metadataSource:e.metadataSource,metadataSourceUrl:e.metadataSourceUrl,
+    publicationDate:e.publicationDate,periodStart:e.periodStart,periodEnd:e.periodEnd,unit:e.unit,auditStatus:e.auditStatus,statementBasis:e.statementBasis,
     sha256:e.documentSha256,format:e.format,fileSizeBytes:e.fileSizeBytes,
     originVerified:false,originalDocumentRead:false},
    source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',
