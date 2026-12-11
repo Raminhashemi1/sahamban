@@ -57,7 +57,7 @@
     const textContent=await page.getTextContent({includeMarkedContent:false});
     const items=(textContent.items||[]).filter(item=>item&&typeof item.str==='string'&&item.str.trim());
     totalItems+=items.length;
-    const text=items.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim();
+    const text=items.map(item=>item.str+(item.hasEOL?'\n':' ')).join('').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
     totalChars+=text.length;
     if(totalItems>maxItems||totalChars>maxTextChars)return fail('PDF_TEXT_EXTRACTION_LIMIT',{pageCount:pdf.numPages});
     const matched=TERMS.filter(term=>text.includes(term));
