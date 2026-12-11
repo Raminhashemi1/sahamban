@@ -64,18 +64,26 @@ const server=http.createServer((req,res)=>{
  const envelope={raw:JSON.stringify(raw),contentType:'application/json',source:'TSETMC_CODAL_MIRROR',
   sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
   instrumentId:'12345678901234567',directCodal:false,originVerified:false};
- await page.addInitScript(({workerOrigin,envelope})=>{
+ const attachmentEnvelope={source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+  symbol:'ونوین',tracingNo:'1234567890',attachments:[
+   {id:'693628',rowOrder:1,fileName:'گزارش تفسیری.pdf',fileExtension:'pdf'}
+  ]};
+ await page.addInitScript(({workerOrigin,envelope,attachmentEnvelope})=>{
   const original=window.fetch.bind(window);
-  window.__codalMockFetchCount=0;
+  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;
   window.fetch=(input,init)=>{
    let url;try{url=new URL(typeof input==='string'?input:input.url,location.href);}catch{return original(input,init);}
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
     window.__codalMockFetchCount++;
     return Promise.resolve(new Response(JSON.stringify(envelope),{status:200,headers:{'content-type':'application/json'}}));
    }
+   if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-attachments'){
+    window.__codalAttachmentMockCount++;
+    return Promise.resolve(new Response(JSON.stringify(attachmentEnvelope),{status:200,headers:{'content-type':'application/json'}}));
+   }
    return original(input,init);
   };
- },{workerOrigin,envelope});
+ },{workerOrigin,envelope,attachmentEnvelope});
  page.on('request',request=>{
   if(!request.url().startsWith(origin))external.push({url:request.url(),method:request.method(),postData:request.postData()});
  });
@@ -102,6 +110,18 @@ const server=http.createServer((req,res)=>{
   console.log('CODAL_SEARCH_STATUS '+searchStatus);
   assert.equal(await page.evaluate(()=>window.__codalMockFetchCount),1,'CODAL search should use one mocked read-only Worker request');
   assert.match(searchStatus,/فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد/);
+  const loadAttachments=page.getByRole('button',{name:'دریافت پیوست‌های اطلاعیه'});
+  assert.equal(await loadAttachments.count(),1,'TSETMC filing should expose the controlled attachment lookup');
+  await loadAttachments.click();
+  await page.waitForFunction(()=>window.__codalAttachmentMockCount===1&&
+   document.querySelector('#codalEvidenceResultsV137 a[href*="/api/v1/public/codal-attachment"]'));
+  const downloadLink=page.locator('#codalEvidenceResultsV137 a[href*="/api/v1/public/codal-attachment"]');
+  assert.equal(await downloadLink.count(),1,'verified attachment metadata should produce one Worker download link');
+  const downloadUrl=new URL(await downloadLink.getAttribute('href'));
+  assert.equal(downloadUrl.pathname,'/api/v1/public/codal-attachment');
+  assert.equal(downloadUrl.searchParams.get('symbol'),'ونوین');
+  assert.equal(downloadUrl.searchParams.get('tracingNo'),'1234567890');
+  assert.equal(downloadUrl.searchParams.get('attachmentId'),'693628');
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
   await localChoice.click();
