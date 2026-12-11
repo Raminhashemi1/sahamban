@@ -171,7 +171,7 @@
   return endpoint.href;
  }
  async function downloadAttachment(symbol,tracingNo,attachmentId,{fetchImpl=fetch,expectedExtension,timeoutMs=30000}={}){
-  const extension=String(expectedExtension??'').replace(/^\\./,'').toLowerCase();
+  const extension=String(expectedExtension??'').replace(/^\./,'').toLowerCase();
   if(!['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_EXTENSION');
   const endpoint=attachmentUrl(symbol,tracingNo,attachmentId);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
