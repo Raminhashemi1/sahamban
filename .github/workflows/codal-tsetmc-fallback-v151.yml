@@ -24,8 +24,6 @@ jobs:
         run: node --check tests/codal-tsetmc-fallback-v151.cjs
       - name: Test exact attachment metadata and row-order selection
         run: node --test tests/codal-tsetmc-fallback-v151.test.cjs
-      - name: Probe one issuer through TSETMC Codal CDN endpoints
-        run: node tests/codal-tsetmc-fallback-v151.cjs
       - name: Probe current Worker attachment code against live TSETMC without deployment
         run: |
           node --check tests/codal-worker-local-live-v154.cjs
@@ -35,8 +33,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-tsetmc-fallback-v151
-          path: |
-            test-artifacts/codal-tsetmc-fallback-v151.json
-            test-artifacts/codal-worker-local-live-v154.json
+          path: test-artifacts/codal-worker-local-live-v154.json
           if-no-files-found: warn
           retention-days: 14
