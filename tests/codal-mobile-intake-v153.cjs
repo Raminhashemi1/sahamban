@@ -108,7 +108,14 @@ const server=http.createServer((req,res)=>{
   const pdf=Buffer.from('%PDF-1.7\nsynthetic local CODAL report');
   await page.locator('#codalOriginalFileV138').setInputFiles({name:'report.pdf',mimeType:'application/pdf',buffer:pdf});
   await page.locator('#codalOriginalCheckV138').click();
-  await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA-256'));
+  await page.waitForFunction(()=>{
+   const status=document.getElementById('codalOriginalStatusV138')?.textContent||'';
+   return !status.includes('در حال محاسبه اثرانگشت محلی فایل')&&
+    document.getElementById('codalOriginalCheckV138')?.disabled===false;
+  });
+  const pdfStatus=await page.locator('#codalOriginalStatusV138').innerText();
+  console.log('CODAL_PDF_HASH_STATUS '+pdfStatus);
+  assert.match(pdfStatus,/اثر انگشت محلی SHA-256/);
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'local fingerprint should unlock only the unverified row draft');
 
   // Change to a synthetic XLSX; this must invalidate the old hash and then reuse
