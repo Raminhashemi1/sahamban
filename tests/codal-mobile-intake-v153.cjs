@@ -70,7 +70,7 @@ const server=http.createServer((req,res)=>{
   ]};
  await page.addInitScript(({workerOrigin,envelope,attachmentEnvelope})=>{
   const original=window.fetch.bind(window);
-  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;window.__codalBinaryMockCount=0;
+  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;window.__codalBinaryMockCount=0;\n  window.__codalAttachmentRequests=[];window.__codalBinaryRequests=[];
   window.fetch=(input,init)=>{
    let url;try{url=new URL(typeof input==='string'?input:input.url,location.href);}catch{return original(input,init);}
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
@@ -121,12 +121,19 @@ const server=http.createServer((req,res)=>{
   assert.equal(await loadAttachments.count(),1,'TSETMC filing should expose the controlled attachment lookup');
   await loadAttachments.click();
   await page.waitForFunction(()=>window.__codalAttachmentMockCount===1&&
-   document.querySelector('#codalEvidenceResultsV137 a[href*="/api/v1/public/codal-attachment"]'));
+   [...document.querySelectorAll('#codalEvidenceResultsV137 button')].some(button=>
+    button.textContent.includes('گزارش تفسیری.pdf')));
+  const attachmentRequest=await page.evaluate(()=>window.__codalAttachmentRequests[0]);
+  assert.deepEqual(attachmentRequest,{method:'GET',symbol:'ونوین',tracingNo:'1234567890',keys:['symbol','tracingNo']},
+   'attachment metadata must use the fixed read-only Worker query');
   const downloadButton=page.locator('#codalEvidenceResultsV137 button').filter({hasText:'گزارش تفسیری.pdf'});
   assert.equal(await downloadButton.count(),1,'verified attachment metadata should produce a controlled download button');
   const [download]=await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
   assert.equal(download.suggestedFilename(),'گزارش تفسیری.pdf');
   assert.equal(await page.evaluate(()=>window.__codalBinaryMockCount),1,'binary download must use the fixed Worker endpoint');
+  const binaryRequest=await page.evaluate(()=>window.__codalBinaryRequests[0]);
+  assert.deepEqual(binaryRequest,{method:'GET',symbol:'ونوین',tracingNo:'1234567890',attachmentId:'693628',
+   keys:['symbol','tracingNo','attachmentId']},'binary download must use the fixed read-only Worker query');
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
   await localChoice.click();
