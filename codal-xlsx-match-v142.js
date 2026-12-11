@@ -41,7 +41,9 @@
   if(!source||!button||!status||!sheet||!labelCell||!valueCell||!expectedLabel||!expectedAmount)return;
   let seq=0;
   const selectedFile=()=>source.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
-  source.addEventListener('change',()=>{seq++;status.textContent='فایل تغییر کرد؛ هر مقایسه قبلی باطل است.';});
+  const invalidate=()=>{seq++;status.textContent='فایل تغییر کرد؛ هر مقایسه قبلی باطل است.';};
+  source.addEventListener('change',invalidate);
+  doc.getElementById('codalOriginalFileV138')?.addEventListener('change',invalidate);
   button.addEventListener('click',async()=>{
    const stamp=++seq;
    button.disabled=true;status.textContent='در حال استخراج و مقایسه دقیق سلول‌های فایل روی همین دستگاه.';
