@@ -101,7 +101,7 @@
   return {status:items.length?'SEARCH_METADATA_VALIDATED':body.Letters.length?'UNVERIFIED_NO_VALID_LETTERS':'UNVERIFIED_EMPTY_SEARCH',
    items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
- async function search(symbol,{fetchImpl=fetch,timeoutMs=15000}={}){
+ async function search(symbol,{fetchImpl=fetch,timeoutMs=30000}={}){
   const clean=String(symbol??'').trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
@@ -118,16 +118,21 @@
    if(!envelope||typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
     throw new Error('INVALID_WORKER_ENVELOPE');
    const body=parsePayload(envelope.raw,envelope.contentType);
-   const source=typeof envelope.source==='string'?envelope.source:'CODAL_DIRECT';
+   const source=envelope.source;
+   const direct=source==='CODAL_DIRECT'&&envelope.directCodal===true&&
+    envelope.originVerified===true&&envelope.fallbackUsed===false;
+   const mirror=source==='TSETMC_CODAL_MIRROR'&&envelope.directCodal===false&&
+    envelope.originVerified===false&&envelope.fallbackUsed===true&&
+    typeof envelope.fallbackReason==='string'&&typeof envelope.primaryFailure==='string';
+   if(!direct&&!mirror)throw new Error('INVALID_WORKER_PROVENANCE');
    const sourceUrl=typeof envelope.sourceUrl==='string'?envelope.sourceUrl:null;
    const instrumentId=typeof envelope.instrumentId==='string'?envelope.instrumentId:null;
    const reviewed=review(body,clean);
    const items=reviewed.items.map(item=>({...item,metadataSource:source,metadataSourceUrl:sourceUrl,instrumentId}));
    return {...reviewed,items,source,sourceUrl,instrumentId,
-    directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true,
-    fallbackUsed:envelope.fallbackUsed===true,
-    fallbackReason:typeof envelope.fallbackReason==='string'?envelope.fallbackReason:null,
-    primaryFailure:typeof envelope.primaryFailure==='string'?envelope.primaryFailure:null};
+    directCodal:direct,originVerified:direct,fallbackUsed:mirror,
+    fallbackReason:mirror?envelope.fallbackReason:null,
+    primaryFailure:mirror?envelope.primaryFailure:null};
   }finally{clearTimeout(timer);}
  }
  async function listAttachments(tracingNo,{fetchImpl=fetch,timeoutMs=15000}={}){
