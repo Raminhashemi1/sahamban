@@ -183,7 +183,7 @@ const server=http.createServer((req,res)=>{
   const pdfPreview=await page.locator('#codalPdfPagesV155').innerText();
   const normalizedPdfPreview=pdfPreview.replace(/[۰-۹]/g,digit=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
   assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
-  assert.match(pdfPreviewStatus,/متن 1 از 1 صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+pdfPreviewStatus);
+  assert.match(pdfPreviewStatus,/متن [1۱] از [1۱] صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+pdfPreviewStatus);
   assert.match(pdfPreviewStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
