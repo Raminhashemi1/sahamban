@@ -1,5 +1,5 @@
 'use strict';
-/* v141: local XLSX cell preview using browser-native deflate-raw; untrusted source, no ratios. */
+/* v141.3: local XLSX cell preview can reuse the selected CODAL intake file; untrusted source, no ratios. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -160,11 +160,12 @@
    list=doc.getElementById('codalXlsxCellsV141');
   if(!input||!button||!status||!list)return;
   let generation=0;
+  const selectedFile=()=>input.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   input.addEventListener('change',()=>{generation++;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';});
   button.addEventListener('click',async()=>{
    const current=++generation;button.disabled=true;list.replaceChildren();status.textContent='در حال استخراج محلی سلول‌ها؛ فایلی ارسال نمی‌شود.';
    try{
-    const result=await extract(input.files?.[0]);
+    const result=await extract(selectedFile());
     if(current!==generation)return;
     for(const sheet of result.sheets){
      const heading=doc.createElement('li');
