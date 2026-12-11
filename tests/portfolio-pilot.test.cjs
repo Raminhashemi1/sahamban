@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
   });
   await page.route('https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/**',async route=>{
    const i=Number(route.request().url().split('/').at(-1))-20000000000;
-   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({closingPriceInfo:{pClosing:2000+i,dEven:today}})});
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({closingPriceInfo:{insCode:String(20000000000+i),pClosing:2000+i,dEven:today}})});
   });
   await page.route('https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/**',async route=>{
    const i=Number(route.request().url().split('/').at(-2))-20000000000;

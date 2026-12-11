@@ -99,6 +99,7 @@ jobs:
       - run: node tests/external-screener-browser-v130.cjs
       - run: node tests/market-sample-browser-v131.cjs
       - run: node tests/holdings-ui-matrix-v117.cjs
+      - run: node tests/portfolio-v61-candidate-failclosed.cjs
       - run: node tests/portfolio-axe-v118.cjs
       - run: node tests/pwa-install-v119.cjs
       - name: Preserve PWA install readiness proof (Chromium)

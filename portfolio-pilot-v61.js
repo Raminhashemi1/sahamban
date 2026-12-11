@@ -78,6 +78,7 @@
   const result=await fetchJson('/ClosingPrice/GetClosingPriceInfo/'+insCode);
   const info=result?.closingPriceInfo;
   if(!info||typeof info!=='object')throw Error('پاسخ قیمت نماد معتبر نیست.');
+  if(String(info.insCode??'')!==String(insCode))throw Error('پاسخ قیمت برای شناسه درخواست‌شده نیست؛ شناسه دریافتی '+String(info.insCode??'نامشخص')+'.');
   const closing=Number(info.pClosing),last=Number(info.pDrCotVal);
   const safeMarketCount=raw=>{if(raw===null||raw===undefined||raw==='')return null;const value=Number(raw);return Number.isSafeInteger(value)&&value>=0?value:null;};
   const tradedValue=safeMarketCount(info.qTotCap),tradedVolume=safeMarketCount(info.qTotTran5J),tradeCount=safeMarketCount(info.zTotTran);
@@ -107,11 +108,14 @@
   const savedMapping=readInstrumentMappings()[holding.symbol];
   const selectedCandidates=savedMapping?exact.filter(candidate=>String(candidate.insCode)===String(savedMapping)):exact;
   if(savedMapping&&!selectedCandidates.length)throw Error('شناسه ذخیره‌شده '+savedMapping+' برای '+holding.symbol+' در جست‌وجوی این نوبت پیدا نشد؛ شناسه حفظ شد و جایگزین خودکار انجام نشد.');
-  const valid=[];
+  const valid=[],candidateFailures=[];
   let lastError='';
   for(const candidate of selectedCandidates){
    try{const verified=await verifiedCode(holding,String(candidate.insCode));verified.flow=Number.isFinite(Number(candidate.flow))?Number(candidate.flow):null;valid.push(verified);}
-   catch(e){lastError=e.message;}
+   catch(e){lastError=e.message;candidateFailures.push({insCode:String(candidate.insCode),error:String(e?.message||e).slice(0,160)});}
+  }
+  if(!savedMapping&&selectedCandidates.length>1&&candidateFailures.length){
+   throw Error('بررسی شناسه‌های دقیق '+holding.symbol+' ناقص است؛ '+candidateFailures.map(x=>x.insCode+': '+x.error).join(' | ')+'؛ هیچ شناسه‌ای انتخاب نشد.');
   }
   if(savedMapping&&valid.length!==1)throw Error('قیمت شناسه ذخیره‌شده '+savedMapping+' برای '+holding.symbol+' تأیید نشد؛ شناسه حفظ شد و جایگزین خودکار انجام نشد. '+lastError);
   if(valid.length!==1)throw Error(valid.length?'چند شناسه تازه و معتبر برای '+holding.symbol+' وجود دارد؛ انتخاب خودکار ایمن نیست.':'هیچ شناسه‌ای برای '+holding.symbol+' با قیمت و تاریخ معتبر تأیید نشد. '+lastError);
@@ -246,7 +250,8 @@
    (c.cgrValCot?' | گروه='+c.cgrValCot:'')+
    (c.lastDate?' | آخرین تاریخ معامله='+c.lastDate:'')+
    (c.historyEndDate?' | آخرین تاریخچه='+c.historyEndDate+' | تعداد رکورد='+c.historyCount:'')+
-   (c.yMarNSC?' | شناسه طبقه‌بندی بازار='+c.yMarNSC:'');
+   (c.yMarNSC?' | شناسه طبقه‌بندی بازار='+c.yMarNSC:'')+
+   (c.historyError?' | خطای تاریخچه='+String(c.historyError).slice(0,160):'');
  }
  function renderInstrumentMappingPanel(){
   const panel=$('instrumentMappingPanel');
@@ -376,7 +381,7 @@
     const historyStartDate=history[0].date,historyEndDate=history[history.length-1].date;
     const diagnosticCandidate={...enrichedCandidate,historyStartDate,historyEndDate,historyCount:history.length};
     return {ok:true,quote:{symbol:holding.symbol,marketDate:historyEndDate,history:history.slice(-250),insCode},candidate:diagnosticCandidate};
-   }catch(e){const detail=e?.name==='AbortError'?'مهلت اتصال تمام شد':(typeof e==='string'?e:(e?.message||(()=>{try{return JSON.stringify(e)}catch(_){return String(e)}})()||'خطای بدون پیام از سرویس تاریخچه'));return {ok:false,insCode,error:detail,candidate:enrichedCandidate};}
+   }catch(e){const detail=e?.name==='AbortError'?'مهلت اتصال تمام شد':(typeof e==='string'?e:(e?.message||(()=>{try{return JSON.stringify(e)}catch(_){return String(e)}})()||'خطای بدون پیام از سرویس تاریخچه'));return {ok:false,insCode,error:detail,candidate:{...enrichedCandidate,historyError:detail}};}
   }));
   const valid=checks.filter(x=>x.ok);
   const savedMapping=readInstrumentMappings()[holding.symbol];
@@ -395,8 +400,13 @@
    // A missing candidate or failed history is not proof that a saved mapping is stale:
    // search responses can be incomplete and market APIs can fail transiently.
    // Never delete or replace a saved identity automatically.
-   if(valid.length)mappingCandidates[holding.symbol]=valid.map(x=>x.candidate).filter(Boolean);
+   if(valid.length)mappingCandidates[holding.symbol]=checks.map(x=>({...x.candidate,...(x.error?{historyError:x.error}:{})})).filter(Boolean);
    throw Error('شناسه ذخیره‌شده '+savedMapping+' برای '+holding.symbol+' در این نوبت تأیید نشد؛ ممکن است پاسخ جست‌وجو ناقص یا سرویس بازار موقتاً مختل باشد. شناسه حفظ شد و انتخاب خودکار دیگری انجام نشد.');
+  }
+  const incomplete=checks.filter(x=>!x.ok);
+  if(candidates.length>1&&incomplete.length){
+   mappingCandidates[holding.symbol]=checks.map(x=>({...x.candidate,...(x.error?{historyError:x.error}:{})})).filter(Boolean);
+   throw Error('بررسی شناسه‌های دقیق '+holding.symbol+' ناقص است؛ '+incomplete.map(x=>String(x.insCode)+': '+String(x.error||'خطای نامشخص').slice(0,160)).join(' | ')+'؛ هیچ شناسه‌ای انتخاب نشد.');
   }
   if(valid.length===1)return valid[0].quote;
   if(valid.length>1){

@@ -396,7 +396,7 @@ async function main(){
    const endpoint=route.request().url();
    let body;
    if(endpoint.includes('GetClosingPriceDailyList'))body={closingPriceDaily:[{dEven:sameDate?Number(date):Number(yesterday),pClosing:2100}]};
-   else if(endpoint.includes('GetClosingPriceInfo'))body={closingPriceInfo:{dEven:Number(date),pClosing:2100}};
+   else if(endpoint.includes('GetClosingPriceInfo'))body={closingPriceInfo:{insCode:endpoint.split('/').pop().split('?')[0],dEven:Number(date),pClosing:2100}};
    else throw Error('Unexpected market API route: '+endpoint);
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });

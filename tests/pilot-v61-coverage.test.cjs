@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const src=fs.readFileSync('portfolio-pilot-v61.js','utf8');
 const html=fs.readFileSync('portfolio-pilot-v61.html','utf8');
-assert.ok(html.includes('portfolio-pilot-v61.js?v=61.2'));
+assert.ok(html.includes('portfolio-pilot-v61.js?v=61.4'));
 assert.ok(html.includes('دریافت و بررسی تاریخچه همه نمادهای سبد'));
 assert.ok(!/۱۹ نماد|19 نماد|19 symbols/.test(html));
 assert.ok(src.includes("quotes.filter(q=>q.priceKind==='آخرین معامله').length"));
@@ -20,6 +20,9 @@ assert.ok(src.includes("quote.instrumentTypeCode==='301'"));
 assert.ok(src.includes("'/Fund/GetETFByInsCode/'"));
 assert.ok(src.includes("String(fund.insCode??'')===String(quote.insCode)"));
 assert.ok(src.includes("verified-portfolio-asset-types-v62"));
+assert.ok(src.includes("selectedCandidates.length>1&&candidateFailures.length"));
+assert.ok(src.includes("candidates.length>1&&incomplete.length"));
+assert.ok(src.includes("historyError"));
 
 assert.ok(src.indexOf("if(quote.instrumentFlow===18)")<src.indexOf("else if(quote.instrumentTypeCode==='300')"));
 
