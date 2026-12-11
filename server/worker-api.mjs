@@ -210,9 +210,11 @@ function codalAttachmentMagic(bytes){
 }
 async function readBoundedUpstreamBytes(response,maxBytes){
  const length=response.headers.get('content-length');
- if(length!==null&&(!/^\d+$/.test(length)||Number(length)>maxBytes))return null;
+ if(length!==null&&!/^\d+$/.test(length))return undefined;
+ const expectedLength=length===null?null:Number(length);
+ if(expectedLength!==null&&expectedLength>maxBytes)return null;
  const reader=response.body?.getReader();
- if(!reader)return null;
+ if(!reader)return undefined;
  const chunks=[];let total=0;
  try{
   while(true){
