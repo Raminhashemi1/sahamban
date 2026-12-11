@@ -1,8 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const ocr=require('../codal-pdf-ocr-v156.js');
-const reportText='گزارش بررسی اجمالی حسابرس مستقل دامنه بررسی اجمالی از این رو اظهارنظر ارائه نمی‌کند مبانی نتیجه‌گیری مشروط نتیجه‌گیری مشروط سازمان امور مالیاتی بدهی مالیاتی ارائه و افشا رعایت نگردیده بانک تعاون اسلامی عراق صندوق توسعه ملی صورت تطبیق حساب‌های فی‌مابین کارگزاران خارجی';
+// OCR excerpts captured from the actual TSETMC-mirror PDF, physical pages 3–8.
+const reportText=fs.readFileSync(require('node:path').join(__dirname,'fixtures/codal-review-v156.ocr.txt'),'utf8');
 
 function file(name='report.pdf',bytes=Buffer.from('%PDF-1.7\nfixture')){
  return {name,size:bytes.length,async arrayBuffer(){return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}};
