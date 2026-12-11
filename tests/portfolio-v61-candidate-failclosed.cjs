@@ -43,6 +43,7 @@ const server=http.createServer((req,res)=>{
     return;
    }
    if(path.includes('/ClosingPrice/GetClosingPriceInfo/')){
+    if(code===codes[1]){await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({closingPriceInfo:{insCode:validCode,pClosing:4840,pDrCotVal:4840,dEven:history.at(-1).dEven,hEven:121741,qTotCap:48000000,qTotTran5J:10000,zTotTran:25}})});return;}
     if(code!==validCode){await route.fulfill({status:500,contentType:'application/json',body:'{}'});return;}
     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({closingPriceInfo:{insCode:validCode,pClosing:4840,pDrCotVal:4840,dEven:history.at(-1).dEven,hEven:121741,qTotCap:48000000,qTotTran5J:10000,zTotTran:25}})});
     return;
@@ -65,6 +66,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#livePortfolioStatus')?.textContent.includes('بررسی شناسه‌های دقیق وملل ناقص است'));
   assert.equal(await page.locator('#livePortfolioTable').isVisible(),false,'partial instrument resolution must not render portfolio valuation');
   assert.match(await page.locator('#livePortfolioStatus').innerText(),/هیچ شناسه‌ای انتخاب نشد/);
+  assert.match(await page.locator('#livePortfolioStatus').innerText(),/پاسخ قیمت برای شناسه درخواست‌شده نیست/,'HTTP 200 with a mismatched insCode must fail identity verification');
   assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-broker-holdings-v1')),holdingsJson,'holdings must remain byte-for-byte unchanged');
 
   await page.locator('#technicalHistoryAllV50').click();
