@@ -166,12 +166,12 @@ jobs:
                typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
               throw Error('CODAL fallback provenance/schema was not explicit and fail-closed');
             const body=JSON.parse(envelope.raw);
-            const norm=value=>String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+            const norm=value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
             const valid=(body.Letters||[]).some(row=>
               norm(row?.Symbol)===norm('ونوین')&&
               typeof row?.Title==='string'&&row.Title.trim().length>0&&
-              /^\\d{1,20}$/.test(String(row?.TracingNo??''))&&
-              /^(13|14)\\d{2}[/\\-]\\d{1,2}[/\\-]\\d{1,2}$/.test(String(row?.PublishDateTime||row?.SentDateTime||'')));
+              /^\d{1,20}$/.test(String(row?.TracingNo??''))&&
+              /^(13|14)\d{2}[/\-]\d{1,2}[/\-]\d{1,2}$/.test(String(row?.PublishDateTime||row?.SentDateTime||'')));
             if(!Array.isArray(body?.Letters)||body.Letters.length===0||!valid)
               throw Error('CODAL fallback returned no exact-symbol filing with valid metadata');
             console.log('PASS: TSETMC mirror returned '+body.Letters.length+' CODAL filing metadata row(s) for ونوین; original document and financial figures remain unverified.');
