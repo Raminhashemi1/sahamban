@@ -103,7 +103,7 @@
  }
 
 
- const TSETMC_BROWSER_HOSTS=Object.freeze(['https://cdn.tsetmc.com','https://cdn10.tsetmc.com']);
+ const TSETMC_BROWSER_HOSTS=Object.freeze(['https://cdn.tsetmc.com','https://cdn10.tsetmc.com','https://cdn.tsetmc.com']);
  const TSETMC_JSON_LIMIT=1024*1024,TSETMC_FILE_LIMIT=15*1024*1024;
  const NETWORK_FAILURE_CODES=new Set(['UPSTREAM_NETWORK_ERROR','UPSTREAM_TIMEOUT','CODAL_NETWORK_ERROR','CODAL_TIMEOUT','UPSTREAM_HTTP_ERROR','CODAL_HTTP_ERROR']);
  function canUseBrowserMirror(error,allowMissingRoute=false){
