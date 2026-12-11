@@ -27,6 +27,14 @@ function fileNameKey(value){
 function extensionKey(value){
   return String(value??'').trim().replace(/^\./,'').toLowerCase();
 }
+function detectAttachmentMagic(bytes,contentType=''){
+  const buffer=Buffer.from(bytes??[]);
+  if(buffer.length>=5&&buffer.subarray(0,5).toString('ascii')==='%PDF-')return 'PDF';
+  if(buffer.length>=4&&buffer[0]===0x50&&buffer[1]===0x4b&&buffer[2]===0x03&&buffer[3]===0x04)return 'ZIP_OR_XLSX';
+  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])))return 'OLE_XLS';
+  if(/text\/html/i.test(String(contentType)))return 'HTML_DOCUMENT';
+  return 'UNCLASSIFIED_BYTES';
+}
 // rowOrder is authoritative only on the tracing-number endpoint. The main-row
 // endpoint corroborates attachment identity but returns rowOrder=0.
 function selectAttachment(traceRows,rowRows,latest,tracingNo){
@@ -190,11 +198,7 @@ async function main(){
           finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_TOO_LARGE',{downloadAttempts,attachmentContentType:fileType});
           return;
         }
-        const prefix=Buffer.from(bytes.subarray(0,16)).toString('hex');
-        const magic=bytes.length>=4&&bytes[0]===0x50&&bytes[1]===0x4b?'ZIP_OR_XLSX'
-          :bytes.length>=4&&bytes.subarray(0,4).toString()==='%PDF'?'PDF'
-          :bytes.length>=8&&prefix.startsWith('d0cf11e0a1b11ae1')?'OLE_XLS'
-          :fileType.includes('text/html')?'HTML_DOCUMENT':'UNCLASSIFIED_BYTES';
+        const magic=detectAttachmentMagic(bytes,fileType);
         finish('TSETMC_CODAL_ATTACHMENT_BYTES_RECEIVED',{
           downloadAttempts,attachmentContentType:fileType,attachmentBytes:bytes.length,
           attachmentSha256:crypto.createHash('sha256').update(bytes).digest('hex'),
@@ -220,4 +224,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(error=>{finish('UNVERIFIED_DIAGNOSTIC_ERROR',{safeError:String(error?.message||error).slice(0,160)});});
-module.exports={fileNameKey,extensionKey,selectAttachment};
+module.exports={fileNameKey,extensionKey,selectAttachment,detectAttachmentMagic};
