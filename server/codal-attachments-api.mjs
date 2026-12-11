@@ -25,10 +25,10 @@ function validRowOrder(value) {
     (typeof value === 'string' && /^[0-9]{1,6}$/.test(value));
 }
 function safeFileName(value, extension) {
-  let name = String(value ?? '').replace(/[\\/\\\\]/g, '/').split('/').pop() || '';
-  name = name.replace(/[\\u0000-\\u001f\\u007f]/g, '').replace(/[<>:"|?*]/g, '_').trim().slice(0, 160);
+  let name = String(value ?? '').replace(/^[\"']+|[\"']+$/g, '').replace(/[\/\\]/g, '/').split('/').pop() || '';
+  name = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[<>:\"|?*]/g, '_').trim().slice(0, 160);
   if (!name) name = 'codal-attachment.' + extension;
-  if (!/\\.[A-Za-z0-9]{1,8}$/.test(name)) name += '.' + extension;
+  if (!/\.[A-Za-z0-9]{1,8}$/.test(name)) name += '.' + extension;
   return name;
 }
 async function readBounded(response, maxBytes) {
@@ -78,7 +78,7 @@ async function requestMirror(path, { fetchImpl = fetch, maxBytes, accept = HEADE
         return last;
       }
       if (json && !/json/i.test(contentType)) return { status: 502, error: 'UPSTREAM_CONTENT_TYPE_UNVERIFIED' };
-      if (!json && /json|text\\/html/i.test(contentType)) {
+      if (!json && /json|text\/html/i.test(contentType)) {
         return { status: 502, error: 'UPSTREAM_NOT_A_FILE', upstreamContentType: contentType.slice(0, 100) };
       }
       const bytes = await readBounded(response, maxBytes);
@@ -105,8 +105,8 @@ function normalizeAttachments(value) {
   for (const item of value) {
     if (!item || typeof item !== 'object' || !validRowOrder(item.rowOrder)) continue;
     const rawName = String(item.fileName ?? '');
-    const fromName = rawName.match(/\\.([A-Za-z0-9]{1,8})$/)?.[1]?.toLowerCase() || '';
-    const rawExtension = String(item.fileExtension ?? '').replace(/^\\./, '').toLowerCase();
+    const fromName = rawName.replace(/^[\"']+|[\"']+$/g, '').match(/\.([A-Za-z0-9]{1,8})$/)?.[1]?.toLowerCase() || '';
+    const rawExtension = String(item.fileExtension ?? '').replace(/^\./, '').toLowerCase();
     const extension = EXTENSIONS.has(rawExtension) ? rawExtension : fromName;
     if (!EXTENSIONS.has(extension)) continue;
     const rowOrder = Number(item.rowOrder);
