@@ -132,10 +132,10 @@ test('search accepts XML returned by the Worker envelope',async()=>{
  const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml',200,null,{source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false})});
  assert.equal(r.status,'SEARCH_METADATA_VALIDATED');assert.equal(r.items.length,1);
 });
-test('HTTP and Worker upstream errors never produce acceptance',async()=>{
- for(const [status,error] of [[429,'UPSTREAM_RATE_LIMIT'],[502,'UPSTREAM_NETWORK_ERROR'],[503,'UPSTREAM_HTTP_ERROR']]){
-  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',status,error)}),new RegExp(error));
- }
+test('rate limits do not bypass the Worker; failed mirror transport remains unverified',async()=>{
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',429,'UPSTREAM_RATE_LIMIT')}),/UPSTREAM_RATE_LIMIT/);
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',502,'UPSTREAM_NETWORK_ERROR')}),/TSETMC_BROWSER_FETCH_FAILED/);
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',503,'UPSTREAM_HTTP_ERROR')}),/TSETMC_BROWSER_FETCH_FAILED/);
 });
 test('invalid Worker envelopes and contradictory source provenance fail closed',async()=>{
  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({raw:12,contentType:'application/xml'})})}),/INVALID_WORKER_ENVELOPE/);
