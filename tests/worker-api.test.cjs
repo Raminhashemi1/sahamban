@@ -642,6 +642,40 @@ test('duplicate TSETMC ticker resolves only from one recent active quote corrobo
  assert.ok(!calls.includes('/api/ClosingPrice/GetClosingPriceInfo/'+inactiveId));
  assert.ok(calls.includes('/api/Codal/GetPreparedDataByInsCode/50/'+activeId));
 });
+test('duplicate TSETMC ticker rejects mismatched quote identity, duplicate history rows and non-finite prices',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const date=new Date().toISOString().slice(0,10).replaceAll('-','');
+ async function run({quoteCode=activeId,duplicateHistory=false,pClosing=4840}={}){
+  return proxyCodalSearch('وملل',async url=>{
+   const p=new URL(url).pathname;
+   if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+    instrumentSearch:[{lVal18AFC:'وملل',insCode:activeId,lastDate:1},{lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}]
+   }),{status:200,headers:{'Content-Type':'application/json'}});
+   if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+    closingPriceInfo:{insCode:quoteCode,finalLastDate:Number(date),pClosing,last:true,
+     instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+   }),{status:200,headers:{'Content-Type':'application/json'}});
+   if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0'){
+    const row={insCode:activeId,dEven:Number(date),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000};
+    return new Response(JSON.stringify({closingPriceDaily:duplicateHistory?[row,row]:[row]}),{
+     status:200,headers:{'Content-Type':'application/json'}
+    });
+   }
+   throw Error('prepared data must not be fetched for an unverified duplicate');
+  });
+ }
+ for(const options of [
+  {quoteCode:inactiveId},
+  {duplicateHistory:true},
+  {pClosing:'Infinity'}
+ ]){
+  const result=await run(options);
+  assert.equal(result.status,409);
+  assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+ }
+});
+
 test('duplicate TSETMC ticker stays ambiguous when the quote is stale or the history does not corroborate',async()=>{
  const {proxyCodalSearch}=await api();
  const activeId='12345678901234567',inactiveId='12345678901234568';
