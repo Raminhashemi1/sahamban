@@ -20,6 +20,7 @@ on:
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
   push:
+    branches: [main]
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-search-quality.cjs'
