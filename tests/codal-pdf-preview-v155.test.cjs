@@ -39,7 +39,7 @@ test('local PDF extraction returns bounded text preview and explicitly unverifie
   let destroyed = false, progress = 0;
   const engine = mockPdfjs({
     1: [{ str: 'صفحه عنوان' }, { str: 'بانک' }],
-    2: [{ str: 'صورت‌های مالی' }, { str: 'سود خالص' }, { str: '12345' }],
+    2: [{ str: 'صورت‌های مالی', hasEOL: true }, { str: 'سود خالص', hasEOL: true }, { str: '12345' }],
     3: [{ str: 'درآمد' }, { str: 'دارایی' }]
   }, { onDestroy() { destroyed = true; } });
   const result = await pdf.extract(fixtureFile(), {
@@ -55,6 +55,7 @@ test('local PDF extraction returns bounded text preview and explicitly unverifie
   assert.equal(result.tradingSignalsEnabled, false);
   assert.equal(result.financialEvidence, 'INSUFFICIENT_EVIDENCE');
   assert.ok(result.previewPages.some(p => p.page === 2 && p.keywords.includes('سود خالص')));
+  assert.match(result.previewPages.find(p => p.page === 2).text, /سود خالص\\n12345/);
   assert.equal(progress, 3);
   assert.equal(destroyed, true);
 });
