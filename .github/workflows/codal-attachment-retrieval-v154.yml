@@ -6,6 +6,9 @@ on:
       - 'server/codal-attachments-api.mjs'
       - 'server/worker-api.mjs'
       - 'codal-disclosure-v137.js'
+      - 'codal-pdf-preview-v155.js'
+      - 'tests/codal-pdf-preview-v155.test.cjs'
+      - 'tests/codal-pdfjs-diagnostic-v155.mjs'
       - 'tests/codal-attachments-api-v154.test.cjs'
       - 'tests/codal-attachment-worker-v154.test.cjs'
       - 'tests/codal-attachments-browser-v154.test.cjs'
@@ -31,6 +34,8 @@ jobs:
           node --check server/codal-attachments-api.mjs
           node --check server/worker-api.mjs
           node --check codal-disclosure-v137.js
+          node --check codal-pdf-preview-v155.js
+          node --check tests/codal-pdfjs-diagnostic-v155.mjs
           node --check tests/codal-attachment-retrieval-v154.cjs
       - name: Run CODAL attachment and existing regression tests
         run: >
@@ -38,6 +43,7 @@ jobs:
           tests/codal-attachments-api-v154.test.cjs
           tests/codal-attachment-worker-v154.test.cjs
           tests/codal-attachments-browser-v154.test.cjs
+          tests/codal-pdf-preview-v155.test.cjs
           tests/codal-disclosure-v137.test.cjs
           tests/worker-api.test.cjs
       - name: Compare both live TSETMC attachment metadata routes and probe one unambiguous file
