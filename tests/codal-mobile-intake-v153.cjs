@@ -219,7 +219,7 @@ const server=http.createServer((req,res)=>{
    };
    assert.equal(report.externalPostOrUploadRequests,0,'real PDF bytes must never be uploaded');
    fs.mkdirSync('test-artifacts',{recursive:true});
-   fs.writeFileSync('test-artifacts/codal-real-pdf-mobile-v160-'+engine+'.json',JSON.stringify(report,null,2)+'\\n');
+   fs.writeFileSync('test-artifacts/codal-real-pdf-mobile-v160-'+engine+'.json',JSON.stringify(report,null,2)+ '\n');
    console.log('CODAL_REAL_PDF_MOBILE_STATUS: '+report.status);
    console.log('CODAL_REAL_PDF_MOBILE_EVIDENCE: '+JSON.stringify(report));
   }else{
