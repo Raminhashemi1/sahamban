@@ -62,7 +62,7 @@ async function main(){
     const code=u.pathname.slice(price.length);
     if(code===failCode)return route.fulfill({status:503,contentType:'application/json',body:'{}'});
     const h=instruments.find(x=>x.code===code);
-    return respond({closingPriceInfo:h?{pClosing:h.close,pDrCotVal:h.last,dEven:Number(marketDate),hEven:113005,qTotCap:3500000,qTotTran5J:1000,zTotTran:24}:null});
+    return respond({closingPriceInfo:h?{insCode:h.code,pClosing:h.close,pDrCotVal:h.last,dEven:Number(marketDate),hEven:113005,qTotCap:3500000,qTotTran5J:1000,zTotTran:24}:null});
    }
    if(u.pathname.startsWith(info)){
     const code=u.pathname.slice(info.length);
