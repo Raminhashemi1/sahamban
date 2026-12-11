@@ -91,3 +91,10 @@ A new read-only probe now checks the already-deployed Worker itself, separately 
 ## Mobile CODAL connection test — 2026-12-11
 
 A live browser run at 390x844 with touch emulation loaded the published diagnostic page at the exact allowed GitHub Pages origin and sent one read-only GET for ونوین. CORS matched `https://raminhashemi1.github.io`, but the deployed Worker returned HTTP 502 `UPSTREAM_NETWORK_ERROR`; no disclosure metadata was established. This confirms that the mobile page can reach the Worker, while the Worker-to-upstream connection remains the blocker. The separate CODAL-only debug APK was built and signature-verified for physical-device testing; it is not a production release. Physical phone acceptance is still pending.
+
+
+## User-run Android Chrome CODAL check — 2026-12-11
+
+The owner ran the published Sahmino PWA CODAL search on an Android phone for the exact symbol «ونوین». The app displayed: “درگاه سهمینو نتوانست از آینه داده‌ای TSETMC اطلاعات اطلاعیه‌ها را دریافت کند.” It explicitly reported insufficient fundamental information and no generated financial values or signal. This is consistent with the previously observed deployed Worker HTTP 502 UPSTREAM_NETWORK_ERROR on the instrument-search step. It is a failed live connection, not evidence that the issuer has no disclosures. The mobile app UI and form submission are functioning; the unresolved fault is Worker-to-TSETMC upstream transport. No portfolio data was involved.
+
+The current CI transport evidence narrows the other network paths as follows: direct search.codal.ir returned UND_ERR_CONNECT_TIMEOUT; official www.codal.ir and excel.codal.ir returned EAI_AGAIN (DNS). The deployed Worker’s current response does not expose a lower-level cause (networkCategory: UNKNOWN) because the deployed main-branch Worker predates the richer diagnostics in this draft PR. Do not retry repeatedly, interpret this as an empty result, merge, or deploy as a successful CODAL integration. Next safe step is a separately approved diagnostic deployment or an owner-approved provider route; no credentials or deployment action was taken.
