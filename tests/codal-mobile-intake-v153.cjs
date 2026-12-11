@@ -70,7 +70,8 @@ const server=http.createServer((req,res)=>{
   ]};
  await page.addInitScript(({workerOrigin,envelope,attachmentEnvelope})=>{
   const original=window.fetch.bind(window);
-  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;window.__codalBinaryMockCount=0;\n  window.__codalAttachmentRequests=[];window.__codalBinaryRequests=[];
+  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;window.__codalBinaryMockCount=0;
+  window.__codalAttachmentRequests=[];window.__codalBinaryRequests=[];
   window.fetch=(input,init)=>{
    let url;try{url=new URL(typeof input==='string'?input:input.url,location.href);}catch{return original(input,init);}
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
