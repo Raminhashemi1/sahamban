@@ -40,8 +40,8 @@ async function readBounded(response,maxBytes){
   for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength;}
   return out;
 }
-async function getJson(path,label){
-  const response=await fetch(API+path,{
+async function getJson(path,label,base=API){
+  const response=await fetch(base+path,{
     method:'GET',cache:'no-store',headers:HEADERS,signal:AbortSignal.timeout(15000)
   });
   const type=response.headers.get('content-type')||'';
@@ -128,37 +128,60 @@ async function main(){
       finish('TSETMC_CODAL_METADATA_VERIFIED_ATTACHMENT_NOT_FOUND');
       return;
     }
-    const preferred=attachments.find(x=>/^(xlsx|xls|pdf)$/i.test(String(x.fileExtension||'').replace(/^\./,'')))||attachments[0];
+    // Inspect the TSETMC statement-content route as a separate fallback.
+    let statementEvidence={status:'NOT_TESTED'};
+    try{
+      const statement=await getJson('/Codal/GetStatementContentByInsCode/12/0/-1/'+insCode,'codalStatement');
+      const value=statement.body;
+      statementEvidence={
+        status:'HTTP_200',httpStatus:statement.httpStatus,
+        topLevelKeys:Object.keys(value||{}).slice(0,20),
+        payloadTypes:Object.fromEntries(Object.entries(value||{}).slice(0,10).map(([k,v])=>[k,Array.isArray(v)?'array':typeof v])),
+        payloadBytes:Buffer.byteLength(JSON.stringify(value||{}))
+      };
+    }catch(error){
+      statementEvidence={status:'UNVERIFIED',httpStatus:error?.httpStatus??null,networkCode:error?.cause?.code||error?.code||null,errorName:error?.name||null};
+    }
+    report.statementContent=statementEvidence;
+
+    const preferred=attachments.find(x=>/^(xlsx|xls|pdf)$/i.test(String(x.fileExtension||'').replace(/^\\./,'')))||attachments[0];
     const rowOrder=String(preferred.rowOrder??'');
-    if(!/^\d{1,6}$/.test(rowOrder)){
+    if(!/^\\d{1,6}$/.test(rowOrder)){
       finish('TSETMC_CODAL_ATTACHMENT_METADATA_INVALID');
       return;
     }
-    const fileResponse=await fetch(API+'/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+tracingNo+'/'+rowOrder,{
-      method:'GET',cache:'no-store',headers:HEADERS,signal:AbortSignal.timeout(20000)
-    });
-    const fileType=fileResponse.headers.get('content-type')||'';
-    if(!fileResponse.ok){
-      finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_HTTP_FAILED',{
-        attachmentDownloadHttpStatus:fileResponse.status,attachmentContentType:fileType
-      });
-      return;
+    const downloadAttempts=[];
+    for(const host of ['https://cdn.tsetmc.com/api','https://cdn10.tsetmc.com/api']){
+      try{
+        const fileResponse=await fetch(host+'/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+tracingNo+'/'+rowOrder,{
+          method:'GET',cache:'no-store',headers:{...HEADERS,Accept:'*/*'},signal:AbortSignal.timeout(20000)
+        });
+        const fileType=fileResponse.headers.get('content-type')||'';
+        downloadAttempts.push({host,httpStatus:fileResponse.status,contentType:fileType});
+        if(!fileResponse.ok)continue;
+        const bytes=await readBounded(fileResponse,MAX_FILE);
+        if(bytes===null){
+          finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_TOO_LARGE',{downloadAttempts,attachmentContentType:fileType});
+          return;
+        }
+        const prefix=Buffer.from(bytes.subarray(0,16)).toString('hex');
+        const magic=bytes.length>=4&&bytes[0]===0x50&&bytes[1]===0x4b?'ZIP_OR_XLSX'
+          :bytes.length>=4&&bytes.subarray(0,4).toString()==='%PDF'?'PDF'
+          :bytes.length>=8&&prefix.startsWith('d0cf11e0a1b11ae1')?'OLE_XLS'
+          :fileType.includes('text/html')?'HTML_DOCUMENT':'UNCLASSIFIED_BYTES';
+        finish('TSETMC_CODAL_ATTACHMENT_BYTES_RECEIVED',{
+          downloadAttempts,attachmentContentType:fileType,attachmentBytes:bytes.length,
+          attachmentSha256:crypto.createHash('sha256').update(bytes).digest('hex'),
+          attachmentMagic:magic,attachmentRowOrder:rowOrder,
+          note:'This verifies TSETMC CDN transport and a mirrored public attachment only. It does not certify direct CODAL origin authenticity or financial figures.'
+        });
+        return;
+      }catch(error){
+        downloadAttempts.push({host,errorName:error?.name||null,networkCode:error?.cause?.code||error?.code||null});
+      }
     }
-    const bytes=await readBounded(fileResponse,MAX_FILE);
-    if(bytes===null){
-      finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_TOO_LARGE',{attachmentContentType:fileType});
-      return;
-    }
-    const prefix=Buffer.from(bytes.subarray(0,16)).toString('hex');
-    const magic=bytes.length>=4&&bytes[0]===0x50&&bytes[1]===0x4b?'ZIP_OR_XLSX'
-      :bytes.length>=4&&bytes.subarray(0,4).toString()==='%PDF'?'PDF'
-      :bytes.length>=8&&prefix.startsWith('d0cf11e0a1b11ae1')?'OLE_XLS'
-      :fileType.includes('text/html')?'HTML_DOCUMENT':'UNCLASSIFIED_BYTES';
-    finish('TSETMC_CODAL_ATTACHMENT_BYTES_RECEIVED',{
-      attachmentDownloadHttpStatus:fileResponse.status,attachmentContentType:fileType,
-      attachmentBytes:bytes.length,attachmentSha256:crypto.createHash('sha256').update(bytes).digest('hex'),
-      attachmentMagic:magic,attachmentRowOrder:rowOrder,
-      note:'This verifies TSETMC CDN transport and a mirrored public attachment only. It does not certify direct CODAL origin authenticity or financial figures.'
+    finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_HTTP_FAILED',{
+      downloadAttempts,statementContent:statementEvidence
     });
   }catch(error){
     finish(error?.name==='TimeoutError'||error?.name==='AbortError'?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK',{
