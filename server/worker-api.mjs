@@ -186,14 +186,14 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};
 }
 
-const TSETMC_CODAL_ROW_ID=id=>typeof id==='string'&&/^\\d{1,20}$/.test(id)&&BigInt(id)>0n;
+const TSETMC_CODAL_ROW_ID=id=>typeof id==='string'&&/^\d{1,20}$/.test(id)&&BigInt(id)>0n;
 const CODAL_ATTACHMENT_MAX_BYTES=25*1024*1024;
 function codalFileNameKey(value){
- return String(value??'').trim().replace(/^"(.*)"$/,'$1').replace(/\\s+/g,' ')
+ return String(value??'').trim().replace(/^"(.*)"$/,'$1').replace(/\s+/g,' ')
   .replace(/ي/g,'ی').replace(/ك/g,'ک');
 }
 function codalAttachmentExtension(value){
- return String(value??'').trim().replace(/^\\./,'').toLowerCase();
+ return String(value??'').trim().replace(/^\./,'').toLowerCase();
 }
 function codalAttachmentMagic(bytes){
  if(bytes?.length>=5&&bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d)return 'pdf';
@@ -204,7 +204,7 @@ function codalAttachmentMagic(bytes){
 }
 async function readBoundedUpstreamBytes(response,maxBytes){
  const length=response.headers.get('content-length');
- if(length!==null&&(!/^\\d+$/.test(length)||Number(length)>maxBytes))return null;
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>maxBytes))return null;
  const reader=response.body?.getReader();
  if(!reader)return null;
  const chunks=[];let total=0;
@@ -224,8 +224,8 @@ async function readBoundedUpstreamBytes(response,maxBytes){
  return bytes;
 }
 async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
- if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\\s\\u0000-\\u001F\\u007F]/u.test(symbol)||
-    typeof tracingNo!=='string'||!/^\\d{1,20}$/.test(tracingNo)||BigInt(tracingNo)<=0n)
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol)||
+    typeof tracingNo!=='string'||!/^\d{1,20}$/.test(tracingNo)||BigInt(tracingNo)<=0n)
   return {status:400,body:{error:'INVALID_CODAL_ATTACHMENT_QUERY'}};
  const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
  if(instrument.status!==200)return instrument;
@@ -294,14 +294,14 @@ async function proxyCodalAttachment(symbol,tracingNo,attachmentId,fetchImpl=fetc
     return {status:502,body:{error:'UPSTREAM_ATTACHMENT_HTTP_ERROR',upstreamStatus:upstream.status}};
    }
    const contentType=upstream.headers.get('content-type')||'';
-   if(/text\\/html/i.test(contentType))return {status:502,body:{error:'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT'}};
+   if(/text\/html/i.test(contentType))return {status:502,body:{error:'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT'}};
    const bytes=await readBoundedUpstreamBytes(upstream,CODAL_ATTACHMENT_MAX_BYTES);
    if(bytes===null)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_TOO_LARGE'}};
    const magic=codalAttachmentMagic(bytes);
    if(!magic||magic!==selected.fileExtension)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH'}};
    const mime=magic==='pdf'?'application/pdf':magic==='xlsx'?
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel';
-   const safeName=selected.fileName.replace(/[\\/\\u0000-\\u001F\\u007F]/g,'_').slice(0,180)||('codal-attachment.'+magic);
+   const safeName=selected.fileName.replace(/[\/\u0000-\u001F\u007F]/g,'_').slice(0,180)||('codal-attachment.'+magic);
    const encodedName=encodeURIComponent(safeName).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
    return {status:200,bytes,headers:{
     'Content-Type':mime,'Content-Length':String(bytes.byteLength),
