@@ -6,6 +6,8 @@ on:
       - 'codal-pdf-preview-v155.js'
       - 'codal-pdf-ocr-v156.js'
       - 'tests/codal-pdf-ocr-v156.test.cjs'
+      - 'tests/codal-tesseract-live-v156.cjs'
+      - 'tests/fixtures/persian-ocr-v156.png.b64'
       - 'codal-disclosure-v137.js'
       - 'codal-original-intake-v138.js'
       - 'index.html'
@@ -39,6 +41,8 @@ jobs:
           npx playwright install --with-deps chromium webkit
       - name: Test local Persian OCR and cautious CODAL audit classification
         run: node --test tests/codal-pdf-ocr-v156.test.cjs
+      - name: Validate real Tesseract.js Persian OCR engine and model in Chromium
+        run: node tests/codal-tesseract-live-v156.cjs
       - name: Verify CODAL PDF preview and no-upload behavior in Android Chromium mobile viewport
         run: SAHAMBAN_CODAL_ENGINE=chromium node tests/codal-mobile-intake-v153.cjs
       - name: Verify CODAL PDF preview and no-upload behavior in mobile WebKit
