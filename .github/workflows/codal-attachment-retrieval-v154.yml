@@ -48,6 +48,16 @@ jobs:
           tests/worker-api.test.cjs
       - name: Compare both live TSETMC attachment metadata routes and probe one unambiguous file
         run: node tests/codal-attachment-retrieval-v154.cjs
+      - name: Run PDF.js text-layer diagnostic on the retrieved real CODAL mirror PDF
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f test-artifacts/codal-attachment-v154-sample-2.pdf ]; then
+            npm install --no-save pdfjs-dist@4.10.38
+            node tests/codal-pdfjs-diagnostic-v155.mjs test-artifacts/codal-attachment-v154-sample-2.pdf
+          else
+            echo 'No real PDF sample was retrieved; PDF.js diagnostic skipped.'
+          fi
       - name: Preserve bounded read-only CODAL attachment evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -56,5 +66,6 @@ jobs:
           path: |
             test-artifacts/codal-attachment-retrieval-v154.json
             test-artifacts/codal-attachment-v154-sample-*
+            test-artifacts/codal-pdfjs-diagnostic-v155.json
           if-no-files-found: warn
           retention-days: 14
