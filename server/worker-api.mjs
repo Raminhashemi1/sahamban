@@ -68,17 +68,19 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  // is a direct CODAL response or authenticated original-document evidence.
  const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
  if(instrument.status!==200)return instrument;
- const candidates=Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[];
- const exact=candidates.find(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
-  TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
- if(!exact){
+ const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
+  .filter(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
+   TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
+ const instrumentIds=[...new Set(candidates.map(item=>String(item.insCode)))];
+ if(!instrumentIds.length){
   return {status:200,body:{
    contentType:'application/json; charset=utf-8',
    raw:JSON.stringify({Total:0,Page:1,Letters:[]}),
    source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false
   }};
  }
- const instrumentId=String(exact.insCode);
+ if(instrumentIds.length!==1)return {status:409,body:{error:'AMBIGUOUS_INSTRUMENT_ID'}};
+ const instrumentId=instrumentIds[0];
  const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl);
  if(prepared.status!==200)return prepared;
  const rows=Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[];
@@ -105,6 +107,10 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com'+sourcePath,
   directCodal:false,originVerified:false,instrumentId
  }};
+}
+function codalAsciiDigits(value){
+ return String(value??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
+  .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
 async function readBoundedUpstreamText(response,maxBytes){
@@ -238,7 +244,7 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  if(prepared.status!==200)return prepared;
  const filingRows=(Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[])
   .filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)&&
-   String(row?.tracingNo??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632))===tracingNo);
+   codalAsciiDigits(row?.tracingNo)===tracingNo);
  const mainRows=[...new Set(filingRows.map(row=>String(row?.mainTableRowID??'')).filter(TSETMC_CODAL_ROW_ID))];
  if(mainRows.length!==1)return {status:mainRows.length?409:404,body:{error:mainRows.length?'AMBIGUOUS_CODAL_FILING':'CODAL_FILING_NOT_FOUND'}};
  const [byTrace,byRow]=await Promise.all([
@@ -254,7 +260,7 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
   const id=String(item?.id??''),fileName=String(item?.fileName??''),nameKey=codalFileNameKey(fileName);
   const extension=codalAttachmentExtension(item?.fileExtension),rowOrder=Number(item?.rowOrder);
   if(!TSETMC_CODAL_ROW_ID(id)||!nameKey||nameKey.length>240||!['pdf','xls','xlsx'].includes(extension)||
-     String(item?.tracingNo??'')!==tracingNo||!Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100)continue;
+     codalAsciiDigits(item?.tracingNo)!==tracingNo||!Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100)continue;
   const sameTraceId=traceRows.filter(row=>String(row?.id??'')===id);
   if(sameTraceId.length!==1)continue;
   const corroborated=rowRows.filter(row=>String(row?.id??'')===id&&
