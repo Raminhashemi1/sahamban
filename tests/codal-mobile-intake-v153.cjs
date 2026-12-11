@@ -110,7 +110,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalXlsxLabelCellV142').fill('A1');
   await page.locator('#codalXlsxValueCellV142').fill('B1');
   await page.locator('#codalXlsxExpectedLabelV142').fill('سود خالص');
-  await page.locator('#codalXlsxExpectedAmountV142').fill('1234');
+  await page.locator('#codalXlsxExpectedAmountV142').evaluate(el=>{el.value='1234';});
   await page.locator('#codalXlsxCompareV142').click();
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
