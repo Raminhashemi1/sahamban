@@ -118,7 +118,7 @@
    if(!envelope||typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
     throw new Error('INVALID_WORKER_ENVELOPE');
    const body=parsePayload(envelope.raw,envelope.contentType);
-   return review(body,clean);
+   return {...review(body,clean),source:envelope.source||'CODAL_DIRECT',sourceUrl:envelope.sourceUrl||null};
   }finally{clearTimeout(timer);}
  }
  function mount(win){
@@ -129,19 +129,19 @@
   button.addEventListener('click',async()=>{
    results.replaceChildren();const symbol=input.value.trim();
    if(!symbol||symbol.length>MAX_SYMBOL){status.textContent='نماد معتبر وارد کنید.';return;}
-   button.disabled=true;status.textContent='در حال جست‌وجوی کدال از طریق درگاه سرور سهمینو؛ نتیجه هنوز تأیید نشده است.';
+   button.disabled=true;status.textContent='در حال دریافت فهرست اطلاعیه‌های کدال از مسیر جایگزین TSETMC؛ نتیجه هنوز تأیید نشده است.';
    try{
     const response=await search(symbol);
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
-    status.textContent='مشخصات '+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.';
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'اطلاعیه‌های کدال از آینه داده‌ای TSETMC دریافت شدند؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.';
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
      meta.style.display='block';
      meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
-      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد');
+      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ اصل فایل دریافت/تأیید نشده':'');
      p.append(title,meta);
      if(item.originalUrl){
       const a=doc.createElement('a');a.href=item.originalUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
@@ -162,9 +162,9 @@
    }catch(error){
     const code=String(error?.message||error);
     const message=code==='UPSTREAM_NETWORK_ERROR'?
-     'درگاه سهمینو پاسخ داد، اما ارتباط آن با سامانه کدال برقرار نشد. این خطا به معنی نبود اطلاعیه نیست.':
-     code==='UPSTREAM_TIMEOUT'?'مهلت پاسخ کدال تمام شد. این خطا به معنی نبود اطلاعیه نیست.':
-     code==='UPSTREAM_RATE_LIMIT'?'کدال محدودیت تعداد درخواست اعمال کرده است؛ فعلاً درخواست را تکرار نکنید.':
+     'درگاه سهمینو نتوانست از آینه داده‌ای TSETMC اطلاعات اطلاعیه‌ها را دریافت کند. این خطا به معنی نبود اطلاعیه نیست.':
+     code==='UPSTREAM_TIMEOUT'?'مهلت پاسخ آینه داده‌ای TSETMC تمام شد. این خطا به معنی نبود اطلاعیه نیست.':
+     code==='UPSTREAM_RATE_LIMIT'?'منبع TSETMC محدودیت تعداد درخواست اعمال کرده است؛ فعلاً درخواست را تکرار نکنید.':
      'جست‌وجوی کدال تأیید نشد ('+code+'). این خطا به معنی نبود اطلاعیه نیست.';
     status.textContent=message+' تحلیل بنیادی: اطلاعات ناکافی؛ هیچ عدد مالی یا سیگنالی تولید نشد.';
    }finally{button.disabled=false;}
