@@ -18,9 +18,9 @@ function classify({status,contentType,body}){
  if(status===429)return 'UNVERIFIED_RATE_LIMIT';
  if(status===401||status===403)return 'UNVERIFIED_ACCESS_DENIED';
  if(status<200||status>=300)return 'UNVERIFIED_HTTP';
- if(!/text\\/html|application\\/xhtml\\+xml/i.test(type))return 'UNVERIFIED_CONTENT_TYPE';
- if(!/^<(?:!doctype\\s+html|html\\b)/i.test(html))return 'UNVERIFIED_NOT_HTML';
- if(!/codal|reportlist|__viewstate|search\\.codal\\.ir/i.test(html))return 'UNVERIFIED_UNRECOGNIZED_PAGE';
+ if(!/text\/html|application\/xhtml\+xml/i.test(type))return 'UNVERIFIED_CONTENT_TYPE';
+ if(!/^<(?:!doctype\s+html|html\b)/i.test(html))return 'UNVERIFIED_NOT_HTML';
+ if(!/codal|reportlist|__viewstate|search\.codal\.ir/i.test(html))return 'UNVERIFIED_UNRECOGNIZED_PAGE';
  return 'OFFICIAL_REPORT_LIST_HTML_RECEIVED_UNVERIFIED';
 }
 async function probe({fetchImpl=globalThis.fetch,timeoutMs=15000}={}){
@@ -53,7 +53,7 @@ async function probe({fetchImpl=globalThis.fetch,timeoutMs=15000}={}){
 async function main(){
  const result={checkedAt:new Date().toISOString(),...(await probe())};
  fs.mkdirSync('test-artifacts',{recursive:true});
- fs.writeFileSync('test-artifacts/codal-official-web-v158.json',JSON.stringify(result,null,2)+'\\n');
+ fs.writeFileSync('test-artifacts/codal-official-web-v158.json',JSON.stringify(result,null,2)+'\n');
  console.log('CODAL_OFFICIAL_WEB_STATUS: '+result.status);
  console.log('CODAL_OFFICIAL_WEB_EVIDENCE: '+JSON.stringify(result));
 }
