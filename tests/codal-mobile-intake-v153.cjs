@@ -83,6 +83,8 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
    window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare));
+  await page.getByRole('link',{name:'ورود به ماژول جست‌وجوی کدال'}).click();
+  await page.waitForFunction(()=>document.getElementById('codalEvidenceV137')?.hidden===false);
   await page.locator('#codalEvidenceSymbolV137').fill('ونوین');
   await page.locator('#codalEvidenceRunV137').click();
   await page.waitForFunction(()=>document.getElementById('codalEvidenceStatusV137')?.textContent.includes('فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد'));
@@ -102,6 +104,9 @@ const server=http.createServer((req,res)=>{
   });
   await page.locator('#codalOriginalCheckV138').click();
   await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA-256'));
+  await page.locator('#sahambanHomeControlV87').click();
+  await page.getByRole('link',{name:'ورود به ماژول ردیف‌های مالی کدال'}).click();
+  await page.waitForFunction(()=>document.getElementById('codalRowsV139')?.hidden===false);
   await page.locator('#codalXlsxRunV141').click();
   await page.waitForFunction(()=>document.getElementById('codalXlsxStatusV141')?.textContent.includes('محتوای 1 کاربرگ'));
   assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/سود خالص/);
