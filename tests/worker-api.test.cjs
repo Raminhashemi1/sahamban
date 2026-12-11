@@ -517,9 +517,15 @@ test('CODAL attachment public routes enforce origin, query, method, limiter and 
   assert.equal(binary.status,200);assert.equal(binary.headers.get('Content-Type'),'application/pdf');
   assert.equal(binary.headers.get('X-Sahamban-Original-Verified'),'false');
   assert.equal(binary.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.match(binary.headers.get('Access-Control-Expose-Headers'),/X-Sahamban-File-Signature/);
+  assert.match(binary.headers.get('Content-Disposition'),/attachment/);
   assert.equal(Buffer.from(await binary.arrayBuffer()).subarray(0,5).toString('ascii'),'%PDF-');
   const badBinary=await worker.fetch(new Request(binaryUrl+'&redirect=https://evil.example',{headers:{Origin:origin}}),env(storage));
   assert.equal(badBinary.status,400);
+  const binaryDenied=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.46'}}),{
+   ...env(storage),TSETMC_RATE_LIMITER:{async limit(){return {success:false};}}
+  });
+  assert.equal(binaryDenied.status,429);
   const post=await worker.fetch(new Request(base,{method:'POST',headers:{Origin:origin}}),env(storage));
   assert.equal(post.status,405);
   assert.equal(storage.calls.length,0,'public CODAL reads must never touch user D1 or portfolio records');
