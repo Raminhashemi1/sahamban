@@ -80,6 +80,7 @@ async function requestJson(path,label){
   throw Object.assign(new Error(label+'_HTTP_'+response.status),{
    step:label,httpStatus:response.status,workerError:failure.error||null,
    upstreamStatus:failure.upstreamStatus??null,networkCategory:failure.networkCategory??null,
+   networkErrorType:failure.networkErrorType??null,attempts:failure.attempts??null,
    fallbackReason:failure.fallbackReason??null,primaryFailure:failure.primaryFailure??null,
    responseKeys:Object.keys(failure||{}),retryAfter:response.headers.get('retry-after')||null
   });
