@@ -109,7 +109,7 @@ const server=http.createServer((req,res)=>{
   const searchStatus=await page.locator('#codalEvidenceStatusV137').innerText();
   console.log('CODAL_SEARCH_STATUS '+searchStatus);
   assert.equal(await page.evaluate(()=>window.__codalMockFetchCount),1,'CODAL search should use one mocked read-only Worker request');
-  assert.match(searchStatus,/فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد/);
+  assert.match(searchStatus,/فراداده اطلاعیه‌ها از آینه TSETMC دریافت شد/);
   const loadAttachments=page.getByRole('button',{name:'دریافت پیوست‌های اطلاعیه'});
   assert.equal(await loadAttachments.count(),1,'TSETMC filing should expose the controlled attachment lookup');
   await loadAttachments.click();
