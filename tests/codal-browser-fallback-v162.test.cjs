@@ -65,7 +65,7 @@ test('Worker upstream 502 falls back to exact-symbol TSETMC browser metadata wit
  assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(result.tradingSignalsEnabled,false);
  assert.equal(calls.filter(x=>x.url.startsWith(WORKER)).length,1);
- assert.equal(calls.filter(x=>x.url.startsWith('https://cdn.')).length,2);
+ assert.equal(calls.filter(x=>/^https:\/\/cdn(?:10)?\.tsetmc\.com\//.test(x.url)).length,2);
 });
 test('browser mirror rejects a non-exact instrument match rather than returning an empty filing list',async()=>{
  const fetchImpl=async(url,options)=>{
@@ -75,7 +75,7 @@ test('browser mirror rejects a non-exact instrument match rather than returning 
  };
  await assert.rejects(codal.search(SYMBOL,{fetchImpl}),/TSETMC_EXACT_INSTRUMENT_NOT_FOUND/);
 });
-test('attachment metadata falls back to the fixed TSETMC route and marks duplicate row orders ambiguous',async()=>{
+test('attachment metadata falls back to the fixed TSETMC route and validates unique row orders',async()=>{
  const fetchImpl=async(url,options)=>{
   if(url.startsWith(WORKER))return workerFailure();
   assertBrowserGet(url,options);
