@@ -14,7 +14,7 @@ const report={checkedAt:new Date().toISOString(),page:PAGE,symbol:SYMBOL,
 function finish(status,extra={}){
  report.status=status;Object.assign(report,extra);
  fs.mkdirSync('test-artifacts',{recursive:true});
- fs.writeFileSync('test-artifacts/codal-mobile-live-v157.json',JSON.stringify(report,null,2)+'\\n');
+ fs.writeFileSync('test-artifacts/codal-mobile-live-v157.json',JSON.stringify(report,null,2)+'\n');
  console.log('CODAL_MOBILE_LIVE_STATUS: '+status);
  console.log('CODAL_MOBILE_LIVE_EVIDENCE: '+JSON.stringify(report));
 }
