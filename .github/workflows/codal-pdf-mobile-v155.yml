@@ -10,6 +10,16 @@ on:
       - 'sw.js'
       - 'tests/codal-mobile-intake-v153.cjs'
       - '.github/workflows/codal-pdf-mobile-v155.yml'
+  push:
+    branches: [codal-attachments-v154-20261211]
+    paths:
+      - 'codal-pdf-preview-v155.js'
+      - 'codal-disclosure-v137.js'
+      - 'codal-original-intake-v138.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/codal-mobile-intake-v153.cjs'
+      - '.github/workflows/codal-pdf-mobile-v155.yml'
 permissions:
   contents: read
 jobs:
