@@ -47,6 +47,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-attachment-retrieval-v154
-          path: test-artifacts/codal-attachment-retrieval-v154.json
+          path: |
+            test-artifacts/codal-attachment-retrieval-v154.json
+            test-artifacts/codal-attachment-v154-sample.pdf
           if-no-files-found: warn
           retention-days: 14
