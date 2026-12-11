@@ -101,7 +101,8 @@
   return {status:items.length?'SEARCH_METADATA_VALIDATED':body.Letters.length?'UNVERIFIED_NO_VALID_LETTERS':'UNVERIFIED_EMPTY_SEARCH',
    items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
- async function search(symbol,{fetchImpl=fetch,timeoutMs=15000}={}){
+ // Worker may fail over between two fixed TSETMC mirrors for two sequential search calls.
+ async function search(symbol,{fetchImpl=fetch,timeoutMs=35000}={}){
   const clean=String(symbol??'').trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
@@ -127,7 +128,8 @@
     directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true};
   }finally{clearTimeout(timer);}
  }
- async function getAttachments(symbol,tracingNo,{fetchImpl=fetch,timeoutMs=20000}={}){
+ // Attachment metadata resolves the issuer, filing and two corroborating attachment endpoints.
+ async function getAttachments(symbol,tracingNo,{fetchImpl=fetch,timeoutMs=50000}={}){
   const clean=String(symbol??'').trim(),trace=ascii(tracingNo).trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean)||
      !/^\d{1,20}$/.test(trace)||BigInt(trace)<=0n)throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
@@ -170,7 +172,8 @@
   endpoint.searchParams.set('attachmentId',id);
   return endpoint.href;
  }
- async function downloadAttachment(symbol,tracingNo,attachmentId,{fetchImpl=fetch,expectedExtension,timeoutMs=30000}={}){
+ // Binary download revalidates metadata before a bounded two-mirror file transfer.
+ async function downloadAttachment(symbol,tracingNo,attachmentId,{fetchImpl=fetch,expectedExtension,timeoutMs=90000}={}){
   const extension=String(expectedExtension??'').replace(/^\./,'').toLowerCase();
   if(!['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_EXTENSION');
   const endpoint=attachmentUrl(symbol,tracingNo,attachmentId);
