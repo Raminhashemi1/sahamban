@@ -61,7 +61,11 @@ function finish(status,extra={}){
    status='UNVERIFIED_CORS_ORIGIN';
   else if(requestFailure)status='UNVERIFIED_BROWSER_NETWORK';
   finish(status,{
-   httpStatus,workerError:responseBody?.error||null,upstreamAttempts:responseBody?.attempts??null,
+   httpStatus,workerError:responseBody?.error||null,
+   attempts:responseBody?.attempts??null,networkCategory:responseBody?.networkCategory??null,
+   networkErrorType:responseBody?.networkErrorType??null,upstreamStatus:responseBody?.upstreamStatus??null,
+   fallbackReason:responseBody?.fallbackReason??null,primaryFailure:responseBody?.primaryFailure??null,
+   fallbackUsed:responseBody?.fallbackUsed===true,
    allowOrigin:responseHeaders['access-control-allow-origin']||null,
    workerRequest,requestFailure,pageStatus:pageStatus.slice(0,600),resultCount,
    note:status==='MOBILE_BROWSER_DISCLOSURE_METADATA_AVAILABLE'
