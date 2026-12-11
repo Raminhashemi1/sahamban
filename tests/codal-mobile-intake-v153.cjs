@@ -91,7 +91,14 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalEvidenceV137')?.hidden===false);
   await page.locator('#codalEvidenceSymbolV137').fill('ونوین');
   await page.locator('#codalEvidenceRunV137').click();
-  await page.waitForFunction(()=>document.getElementById('codalEvidenceStatusV137')?.textContent.includes('فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد'));
+  await page.waitForFunction(()=>{
+   const t=document.getElementById('codalEvidenceStatusV137')?.textContent||'';
+   return /فراداده|خطا|دریافت نشد|پاسخ|اطلاعیه/.test(t)&&!t.includes('هنوز جست‌وجویی انجام نشده است');
+  });
+  const searchStatus=await page.locator('#codalEvidenceStatusV137').innerText();
+  console.log('CODAL_SEARCH_STATUS '+searchStatus);
+  console.log('CODAL_EXTERNAL_REQUESTS '+JSON.stringify(external));
+  assert.match(searchStatus,/فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد/);
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
   await localChoice.click();
