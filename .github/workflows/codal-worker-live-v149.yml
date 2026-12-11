@@ -96,8 +96,9 @@ jobs:
       - run: node --check tests/codal-attachment-retrieval-v154.cjs
       - run: node --check tests/codal-pdfjs-diagnostic-v155.mjs
       - run: node --check codal-pdf-preview-v155.js
-      - name: Probe deployed CODAL Worker (manual only)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Probe deployed CODAL Worker (read-only)
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: node tests/codal-worker-live-v149.cjs
       - name: Probe CODAL attachment metadata and download (PR read-only)
         if: github.event_name == 'pull_request'
