@@ -166,7 +166,7 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
     }
    });
    if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
-   if(!upstream.ok){
+   if(upstream.status!==200){
     // Do not route around an explicit upstream rate limit or access denial.
     // Retry the fixed mirror only for transient server-side failures.
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
@@ -224,6 +224,7 @@ async function readBoundedUpstreamBytes(response,maxBytes){
    chunks.push(chunk);
   }
  }finally{try{reader.releaseLock();}catch{}}
+ if(expectedLength!==null&&total!==expectedLength)return undefined;
  if(!total)return new Uint8Array();
  const bytes=new Uint8Array(total);let offset=0;
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
@@ -296,7 +297,7 @@ async function proxyCodalAttachment(symbol,tracingNo,attachmentId,fetchImpl=fetc
      Referer:'https://www.tsetmc.com/'}
    });
    if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
-   if(!upstream.ok){
+   if(upstream.status!==200){
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
     return {status:502,body:{error:'UPSTREAM_ATTACHMENT_HTTP_ERROR',upstreamStatus:upstream.status}};
    }
@@ -304,6 +305,7 @@ async function proxyCodalAttachment(symbol,tracingNo,attachmentId,fetchImpl=fetc
    if(/text\/html/i.test(contentType))return {status:502,body:{error:'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT'}};
    const bytes=await readBoundedUpstreamBytes(upstream,CODAL_ATTACHMENT_MAX_BYTES);
    if(bytes===null)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_TOO_LARGE'}};
+   if(bytes===undefined)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_LENGTH_MISMATCH'}};
    const magic=codalAttachmentMagic(bytes);
    if(!magic||magic!==selected.fileExtension)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH'}};
    const mime=magic==='pdf'?'application/pdf':magic==='xlsx'?
