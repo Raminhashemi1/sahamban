@@ -186,7 +186,8 @@ test('TSETMC attachment response rejects invalid provenance, mismatched filing a
   {...base,symbol:'فولاد'},
   {...base,attachments:[{...base.attachments[0],rowOrder:0}]},
   {...base,attachments:[{...base.attachments[0],id:'../evil'}]},
-  {...base,attachments:[base.attachments[0],base.attachments[0]]}
+  {...base,attachments:[base.attachments[0],base.attachments[0]]},
+  {...base,attachments:[base.attachments[0],{id:'2',rowOrder:1,fileName:'other.pdf',fileExtension:'pdf'}]}
  ]){
   await assert.rejects(codal.getAttachments('ونوین','1234567890',{fetchImpl:async()=>({
    ok:true,status:200,json:async()=>payload
