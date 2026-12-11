@@ -153,4 +153,6 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  assert.ok(sw.includes('./codal-disclosure-v137.js?v=154.0'));
  assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
+ assert.ok(js.includes('if(item.hasPdf||item.hasExcel)'));
+ assert.ok(js.includes('بررسی پیوست‌ها از مسیر پشتیبان TSETMC'));
 });
