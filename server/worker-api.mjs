@@ -112,9 +112,10 @@ async function proxyDirectCodalSearch(symbol,fetchImpl=fetch){
   }};
  }catch(error){
   const networkCategory=codalNetworkCategory(error);
+  const networkErrorType=error?.name==='AbortError'?'AbortError':error instanceof TypeError?'TypeError':'Error';
   return {status:502,fallbackEligible:true,body:{
    error:error?.name==='AbortError'?'CODAL_TIMEOUT':'CODAL_NETWORK_ERROR',
-   ...(networkCategory?{networkCategory}:{})
+   networkCategory:networkCategory||'UNKNOWN',networkErrorType
   }};
  }finally{clearTimeout(timer);}
 }
@@ -236,8 +237,10 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch,timeoutMs=7000
   }catch(error){
    if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
    const networkCategory=codalNetworkCategory(error);
+   const networkErrorType=error?.name==='AbortError'?'AbortError':error instanceof TypeError?'TypeError':'Error';
    return {status:error?.name==='AbortError'?504:502,
-    body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1,...(networkCategory?{networkCategory}:{})}};
+    body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',
+     attempts:attempt+1,networkCategory:networkCategory||'UNKNOWN',networkErrorType}};
   }finally{clearTimeout(timer);}
  }
  return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};
