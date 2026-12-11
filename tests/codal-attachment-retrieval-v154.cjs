@@ -184,11 +184,6 @@ async function main() {
       note: 'TSETMC mirror bytes only; this does not authenticate direct CODAL origin or the financial figures.'
     });
   } catch (error) {
-        attempts.push({ host, errorName: error?.name || null, networkCode: error?.cause?.code || error?.code || null });
-      }
-    }
-    finish('ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', { downloadAttempts: attempts });
-  } catch (error) {
     finish('UNVERIFIED_NETWORK_OR_SCHEMA', {
       failedStep: error?.step || null,
       httpStatus: error?.httpStatus ?? null,
