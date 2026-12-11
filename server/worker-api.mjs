@@ -255,10 +255,11 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
   const extension=codalAttachmentExtension(item?.fileExtension),rowOrder=Number(item?.rowOrder);
   if(!TSETMC_CODAL_ROW_ID(id)||!nameKey||nameKey.length>240||!['pdf','xls','xlsx'].includes(extension)||
      String(item?.tracingNo??'')!==tracingNo||!Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100)continue;
+  const sameTraceId=traceRows.filter(row=>String(row?.id??'')===id);
+  if(sameTraceId.length!==1)continue;
   const corroborated=rowRows.filter(row=>String(row?.id??'')===id&&
    codalFileNameKey(row?.fileName)===nameKey&&codalAttachmentExtension(row?.fileExtension)===extension);
   if(corroborated.length!==1)continue;
-  if(attachments.some(row=>row.id===id))continue;
   attachments.push({id,rowOrder,fileName,fileExtension:extension});
  }
  if(!attachments.length)return {status:404,body:{error:'CODAL_ATTACHMENT_NOT_FOUND'}};
