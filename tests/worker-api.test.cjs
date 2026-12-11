@@ -285,6 +285,15 @@ test('CODAL proxy uses TSETMC only after transient direct-source failure and kee
  assert.equal(failed.status,502);assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');
  assert.equal(failed.body.fallbackUsed,true);assert.equal(failed.body.primaryFailure,'CODAL_NETWORK_ERROR');
  assert.equal(failed.body.networkCategory,'DNS');assert.equal(failed.body.networkErrorType,'TypeError');
+ let timeoutCalls=0;
+ const timeout=await proxyCodalSearch('ونوین',async()=>{
+  timeoutCalls++;throw new TypeError('fetch failed',{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}});
+ });
+ assert.equal(timeoutCalls,3);
+ assert.equal(timeout.status,502);assert.equal(timeout.body.error,'UPSTREAM_NETWORK_ERROR');
+ assert.equal(timeout.body.attempts,2);assert.equal(timeout.body.networkCategory,'CONNECT_TIMEOUT');
+ assert.equal(timeout.body.networkErrorType,'TypeError');
+ assert.equal(timeout.body.primaryFailure,'CODAL_NETWORK_ERROR');
 });
 test('TSETMC proxy allows only fixed public resources and validates symbols/IDs before network access',async()=>{
  const {proxyTsetmcRequest}=await api();let calls=0;
