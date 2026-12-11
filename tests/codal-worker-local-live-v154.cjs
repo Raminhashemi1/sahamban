@@ -1,0 +1,63 @@
+'use strict';
+// Live, read-only integration test of the current Worker CODAL code against TSETMC.
+// This imports the PR's Worker functions directly; it does not call or deploy Cloudflare.
+const fs=require('node:fs');
+const crypto=require('node:crypto');
+const SYMBOL='ونوین';
+const REPORT_PATH='test-artifacts/codal-worker-local-live-v154.json';
+function finish(status,extra={},exitCode=0){
+ const report={checkedAt:new Date().toISOString(),symbol:SYMBOL,
+  scope:'Current local Worker code -> public TSETMC Codal mirror; read-only. No Cloudflare deployment, no direct CODAL authentication, no financial figure verification.',
+  source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+  financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false,status,...extra};
+ fs.mkdirSync('test-artifacts',{recursive:true});
+ fs.writeFileSync(REPORT_PATH,JSON.stringify(report,null,2)+'\\n');
+ console.log('CODAL_WORKER_LOCAL_LIVE_STATUS '+status);
+ console.log('CODAL_WORKER_LOCAL_LIVE_EVIDENCE '+JSON.stringify(report));
+ if(exitCode)process.exitCode=exitCode;
+}
+async function main(){
+ try{
+  const {proxyCodalSearch,proxyCodalAttachments,proxyCodalAttachment,codalAttachmentMagic}=
+   await import('../server/worker-api.mjs');
+  const search=await proxyCodalSearch(SYMBOL);
+  if(search.status!==200||typeof search.body?.raw!=='string'){
+   finish('UNVERIFIED_SEARCH_FAILED',{httpStatus:search.status,error:search.body?.error||null},1);return;
+  }
+  const payload=JSON.parse(search.body.raw);
+  const rows=Array.isArray(payload?.Letters)?payload.Letters:[];
+  const filing=rows.find(row=>String(row?.TracingNo||'').trim()&&
+   String(row?.Symbol||'').replace(/ي/g,'ی').replace(/ك/g,'ک')===SYMBOL);
+  if(!filing){finish('UNVERIFIED_NO_MATCHING_FILING',{returnedRows:rows.length},1);return;}
+  const tracingNo=String(filing.TracingNo).trim();
+  const metadata=await proxyCodalAttachments(SYMBOL,tracingNo);
+  if(metadata.status!==200||!Array.isArray(metadata.body?.attachments)){
+   finish('UNVERIFIED_ATTACHMENT_METADATA',{tracingNo,httpStatus:metadata.status,error:metadata.body?.error||null},1);return;
+  }
+  const attachment=metadata.body.attachments.find(item=>item.fileExtension==='pdf');
+  if(!attachment){finish('UNVERIFIED_NO_PDF_ATTACHMENT',{tracingNo,attachmentCount:metadata.body.attachments.length},1);return;}
+  const downloaded=await proxyCodalAttachment(SYMBOL,tracingNo,attachment.id);
+  if(downloaded.status!==200||!(downloaded.bytes instanceof Uint8Array)){
+   finish('UNVERIFIED_ATTACHMENT_DOWNLOAD',{tracingNo,attachmentId:attachment.id,httpStatus:downloaded.status,
+    error:downloaded.body?.error||null},1);return;
+  }
+  const magic=codalAttachmentMagic(downloaded.bytes);
+  if(magic!=='pdf'){
+   finish('UNVERIFIED_ATTACHMENT_SIGNATURE',{tracingNo,attachmentId:attachment.id,magic,bytes:downloaded.bytes.length},1);return;
+  }
+  finish('TSETMC_CODAL_WORKER_CODE_LIVE_ATTACHMENT_VERIFIED_UNAUTHENTICATED',{
+   tracingNo,filingTitle:String(filing.Title||'').slice(0,240),
+   attachment:{id:attachment.id,rowOrder:attachment.rowOrder,fileName:attachment.fileName,
+    fileExtension:attachment.fileExtension,bytes:downloaded.bytes.length,
+    sha256:crypto.createHash('sha256').update(downloaded.bytes).digest('hex'),
+    signature:magic},
+   metadataEndpointsVerified:true,attachmentBytesVerified:true,
+   originalCodalAuthenticated:false,financialFiguresVerified:false
+  });
+ }catch(error){
+  finish('UNVERIFIED_LOCAL_WORKER_LIVE_ERROR',{
+   errorName:error?.name||null,error:String(error?.message||error).slice(0,180)
+  },1);
+ }
+}
+main();
