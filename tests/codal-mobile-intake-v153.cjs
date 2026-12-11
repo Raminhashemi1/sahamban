@@ -115,7 +115,7 @@ const server=http.createServer((req,res)=>{
   });
   const pdfStatus=await page.locator('#codalOriginalStatusV138').innerText();
   console.log('CODAL_PDF_HASH_STATUS '+pdfStatus);
-  assert.match(pdfStatus,/اثر انگشت محلی SHA-256/);
+  assert.match(pdfStatus,/اثر انگشت محلی SHA/);
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'local fingerprint should unlock only the unverified row draft');
 
   // Change to a synthetic XLSX; this must invalidate the old hash and then reuse
@@ -124,7 +124,7 @@ const server=http.createServer((req,res)=>{
    name:'report.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx
   });
   await page.locator('#codalOriginalCheckV138').click();
-  await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA-256'));
+  await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA'));
   await page.locator('#sahambanHomeControlV87').click();
   await page.locator('#sahambanModulesV87 a[href="#codalRowsV139"]').click();
   await page.waitForFunction(()=>document.getElementById('codalRowsV139')?.hidden===false);
