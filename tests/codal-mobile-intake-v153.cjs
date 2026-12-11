@@ -31,6 +31,26 @@ const xlsx=storedZip({
  'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
+function simplePdf(text='Net income 1234'){
+ const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,'\\const root=path.resolve(__dirname,'..');')+') Tj ET';
+ const objects=[
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  '<< /Length '+Buffer.byteLength(stream,'binary')+' >>\nstream\n'+stream+'\nendstream'
+ ];
+ let output='%PDF-1.4\n';const offsets=[0];
+ for(let i=0;i<objects.length;i++){
+  offsets.push(Buffer.byteLength(output,'binary'));
+  output+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';
+ }
+ const xref=Buffer.byteLength(output,'binary');
+ output+='xref\n0 6\n0000000000 65535 f \n';
+ for(const offset of offsets.slice(1))output+=String(offset).padStart(10,'0')+' 00000 n \n';
+ output+='trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ return Buffer.from(output,'binary');
+}
 const root=path.resolve(__dirname,'..');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
  '.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml',
@@ -81,7 +101,7 @@ const server=http.createServer((req,res)=>{
  });
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
-  if(url.origin===origin){await route.continue();return;}
+  if(url.origin===origin||(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.startsWith('/npm/pdfjs-dist@4.10.38/'))){await route.continue();return;}
   await route.abort();
  });
  try{
@@ -152,27 +172,14 @@ const server=http.createServer((req,res)=>{
   // Exercise the new local PDF text preview with an injected PDF.js test double.
   // The actual PDF.js parser is tested separately in CI against the live public PDF fixture.
   await page.evaluate(()=>{
-   window.SahambanPdfJsLibraryV155={
-    getDocument:()=>({
-     promise:Promise.resolve({
-      numPages:1,
-      getPage:async()=>({
-       getTextContent:async()=>({items:[{str:'صورت سود و زیان'},{str:'سود خالص'},{str:'1234'}]}),
-       cleanup(){}
-      }),
-      cleanup:async()=>{}
-     }),
-     destroy:async()=>{}
-    })
-   };
   });
   await page.locator('#codalOriginalFileV138').setInputFiles({
-   name:'report.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nsynthetic PDF text fixture')
+   name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')
   });
   await page.locator('#codalPdfRunV155').click();
   await page.waitForFunction(()=>document.getElementById('codalPdfStatusV155')?.textContent.includes('متن 1 از 1 صفحه استخراج شد'));
   const pdfPreview=await page.locator('#codalPdfPagesV155').innerText();
-  assert.match(pdfPreview,/سود خالص/,'local PDF text layer should be previewed');
+  assert.match(pdfPreview,/Net income 1234/,'local PDF text layer should be previewed');
   const pdfStatus=await page.locator('#codalPdfStatusV155').innerText();
   assert.match(pdfStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
