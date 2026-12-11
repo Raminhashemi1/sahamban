@@ -147,8 +147,8 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=152.1'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.1'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=154.0'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=154.0'));
  assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
 });
