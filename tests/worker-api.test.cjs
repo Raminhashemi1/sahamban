@@ -621,7 +621,7 @@ test('duplicate TSETMC ticker resolves only from one recent active quote corrobo
    ]
   }),{status:200,headers:{'Content-Type':'application/json'}});
   if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
-   closingPriceInfo:{finalLastDate:Number(date),pClosing:4840,last:true,
+   closingPriceInfo:{insCode:'0',finalLastDate:Number(date),pClosing:4840,last:true,
     instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
   }),{status:200,headers:{'Content-Type':'application/json'}});
   if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0')return new Response(JSON.stringify({
