@@ -89,16 +89,19 @@ async function resolveTsetmcInstrumentId(candidates,fetchImpl=fetch){
   const info=price.body?.closingPriceInfo||{};
   const finalDate=String(info.finalLastDate??'');
   const historyRows=Array.isArray(history.body?.closingPriceDaily)?history.body.closingPriceDaily:[];
-  const matchedRow=historyRows.find(row=>String(row?.insCode??'')===instrumentId&&
+  const matchedRows=historyRows.filter(row=>String(row?.insCode??'')===instrumentId&&
    String(row?.dEven??'')===finalDate);
-  const quoteValid=price.status===200&&info.last===true&&
+  const matchedRow=matchedRows.length===1?matchedRows[0]:null;
+  const positiveFinite=value=>Number.isFinite(Number(value))&&Number(value)>0;
+  const quoteIdentityValid=info.insCode===undefined||info.insCode===null||String(info.insCode)===instrumentId;
+  const quoteValid=price.status===200&&quoteIdentityValid&&info.last===true&&
    String(info.instrumentState?.cEtavalTitle??'')==='مجاز'&&
-   Number(info.pClosing)>0&&Number(info.zTotTran)>0&&
-   Number(info.qTotTran5J)>0&&Number(info.qTotCap)>0&&
+   positiveFinite(info.pClosing)&&positiveFinite(info.zTotTran)&&
+   positiveFinite(info.qTotTran5J)&&positiveFinite(info.qTotCap)&&
    tsetmcDateWithinDays(finalDate,7);
-  const historyValid=history.status===200&&!!matchedRow&&
+  const historyValid=history.status===200&&!!matchedRow&&positiveFinite(matchedRow.pClosing)&&
    Number(matchedRow.pClosing)===Number(info.pClosing)&&
-   Number(matchedRow.zTotTran)>0&&Number(matchedRow.qTotTran5J)>0&&Number(matchedRow.qTotCap)>0;
+   positiveFinite(matchedRow.zTotTran)&&positiveFinite(matchedRow.qTotTran5J)&&positiveFinite(matchedRow.qTotCap);
   return {instrumentId,valid:quoteValid&&historyValid};
  }));
  const valid=checks.filter(item=>item.valid);
@@ -111,7 +114,9 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  // is a direct CODAL response or authenticated original-document evidence.
  const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
  if(instrument.status!==200)return instrument;
- const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
+ if(!Array.isArray(instrument.body?.instrumentSearch))
+  return {status:502,body:{error:'UPSTREAM_INSTRUMENT_SCHEMA_INVALID'}};
+ const candidates=instrument.body.instrumentSearch
   .filter(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
    TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
  if(!candidates.length){
@@ -126,7 +131,9 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  const instrumentId=resolved.instrumentId;
  const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl);
  if(prepared.status!==200)return prepared;
- const rows=Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[];
+ if(!Array.isArray(prepared.body?.preparedData)||prepared.body.preparedData.length>50)
+  return {status:502,body:{error:'UPSTREAM_CODAL_SCHEMA_INVALID'}};
+ const rows=prepared.body.preparedData;
  const letters=rows.filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)).map(row=>{
   const published=codalGregorianToJalali(row?.publishDateTime_DEven??row?.publishDateTime_Gregorian);
   return {
@@ -281,7 +288,9 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
   return {status:400,body:{error:'INVALID_CODAL_ATTACHMENT_QUERY'}};
  const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
  if(instrument.status!==200)return instrument;
- const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
+ if(!Array.isArray(instrument.body?.instrumentSearch))
+  return {status:502,body:{error:'UPSTREAM_INSTRUMENT_SCHEMA_INVALID'}};
+ const candidates=instrument.body.instrumentSearch
   .filter(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
     TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
  if(!candidates.length)return {status:404,body:{error:'INSTRUMENT_NOT_FOUND'}};
@@ -289,7 +298,9 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  if(!resolved)return {status:409,body:{error:'AMBIGUOUS_INSTRUMENT_ID'}};
  const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId:resolved.instrumentId,top:50},fetchImpl);
  if(prepared.status!==200)return prepared;
- const filingRows=(Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[])
+ if(!Array.isArray(prepared.body?.preparedData)||prepared.body.preparedData.length>50)
+  return {status:502,body:{error:'UPSTREAM_CODAL_SCHEMA_INVALID'}};
+ const filingRows=prepared.body.preparedData
   .filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)&&
    codalAsciiDigits(row?.tracingNo)===tracingNo);
  const mainRows=[...new Set(filingRows.map(row=>String(row?.mainTableRowID??'')).filter(TSETMC_CODAL_ROW_ID))];
@@ -300,8 +311,11 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  ]);
  if(byTrace.status!==200)return byTrace;
  if(byRow.status!==200)return byRow;
- const traceRows=Array.isArray(byTrace.body?.fileAttachment)?byTrace.body.fileAttachment:[];
- const rowRows=Array.isArray(byRow.body?.fileAttachment)?byRow.body.fileAttachment:[];
+ if(!Array.isArray(byTrace.body?.fileAttachment)||!Array.isArray(byRow.body?.fileAttachment)||
+    byTrace.body.fileAttachment.length>100||byRow.body.fileAttachment.length>100)
+  return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SCHEMA_INVALID'}};
+ const traceRows=byTrace.body.fileAttachment;
+ const rowRows=byRow.body.fileAttachment;
  const attachments=[];
  for(const item of traceRows){
   const id=String(item?.id??''),fileName=String(item?.fileName??''),nameKey=codalFileNameKey(fileName);
@@ -317,6 +331,8 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  }
  if(!attachments.length)return {status:404,body:{error:'CODAL_ATTACHMENT_NOT_FOUND'}};
  if(attachments.length>20)return {status:502,body:{error:'CODAL_ATTACHMENT_LIST_TOO_LARGE'}};
+ if(new Set(attachments.map(item=>item.rowOrder)).size!==attachments.length)
+  return {status:409,body:{error:'AMBIGUOUS_CODAL_ATTACHMENT_ROW_ORDER'}};
  attachments.sort((a,b)=>a.rowOrder-b.rowOrder||a.id.localeCompare(b.id));
  return {status:200,body:{
   source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
