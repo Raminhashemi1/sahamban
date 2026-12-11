@@ -29,7 +29,7 @@ async function main(){
   const filing=rows.find(row=>String(row?.TracingNo||'').trim()&&
    String(row?.Symbol||'').replace(/ي/g,'ی').replace(/ك/g,'ک')===SYMBOL);
   if(!filing){finish('UNVERIFIED_NO_MATCHING_FILING',{returnedRows:rows.length},1);return;}
-  const tracingNo=String(filing.TracingNo).trim();
+  const tracingNo=String(filing.TracingNo).trim().replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
   const metadata=await proxyCodalAttachments(SYMBOL,tracingNo);
   if(metadata.status!==200||!Array.isArray(metadata.body?.attachments)){
    finish('UNVERIFIED_ATTACHMENT_METADATA',{tracingNo,httpStatus:metadata.status,error:metadata.body?.error||null},1);return;
