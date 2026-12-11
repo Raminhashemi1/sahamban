@@ -62,8 +62,9 @@ async function readBounded(response, maxBytes) {
 }
 async function requestMirror(path, { fetchImpl = fetch, maxBytes, accept = HEADERS.Accept, json = false } = {}) {
   let last = null;
-  for (let index = 0; index < MIRRORS.length; index++) {
-    const host = MIRRORS[index];
+  const upstreamSequence = [MIRRORS[0], MIRRORS[1], MIRRORS[0]];
+  for (let index = 0; index < upstreamSequence.length; index++) {
+    const host = upstreamSequence[index];
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
@@ -74,7 +75,7 @@ async function requestMirror(path, { fetchImpl = fetch, maxBytes, accept = HEADE
       const contentType = response.headers.get('content-type') || '';
       if (!response.ok) {
         last = { status: 502, error: 'UPSTREAM_HTTP_ERROR', upstreamStatus: response.status, attempts: index + 1 };
-        if (index === 0 && [500, 502, 503, 504].includes(response.status)) continue;
+        if (index < upstreamSequence.length - 1 && [500, 502, 503, 504].includes(response.status)) continue;
         return last;
       }
       if (json && !/json/i.test(contentType)) return { status: 502, error: 'UPSTREAM_CONTENT_TYPE_UNVERIFIED' };
@@ -91,7 +92,7 @@ async function requestMirror(path, { fetchImpl = fetch, maxBytes, accept = HEADE
         error: error?.name === 'AbortError' ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_NETWORK_ERROR',
         attempts: index + 1
       };
-      if (index === 0) continue;
+      if (index < upstreamSequence.length - 1) continue;
       return last;
     } finally {
       clearTimeout(timer);
