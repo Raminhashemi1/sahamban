@@ -23,7 +23,7 @@ permissions:
 jobs:
   codal-attachment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -58,6 +58,17 @@ jobs:
           else
             echo 'No real PDF sample was retrieved; PDF.js diagnostic skipped.'
           fi
+      - name: Verify the retrieved real PDF in mobile Chromium and WebKit (390x844)
+        if: always()
+        run: |
+          if [ ! -f test-artifacts/codal-attachment-v154-sample-2.pdf ]; then
+            echo 'No real PDF sample was retrieved; mobile real-file preview skipped.'
+            exit 0
+          fi
+          npm install --no-save playwright@1.56.1 pdfjs-dist@4.10.38
+          npx playwright install --with-deps chromium webkit
+          SAHAMBAN_CODAL_ENGINE=chromium SAHAMBAN_CODAL_PDF_FIXTURE=test-artifacts/codal-attachment-v154-sample-2.pdf node tests/codal-mobile-intake-v153.cjs
+          SAHAMBAN_CODAL_ENGINE=webkit SAHAMBAN_CODAL_PDF_FIXTURE=test-artifacts/codal-attachment-v154-sample-2.pdf node tests/codal-mobile-intake-v153.cjs
       - name: Preserve bounded read-only CODAL attachment evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -67,5 +78,6 @@ jobs:
             test-artifacts/codal-attachment-retrieval-v154.json
             test-artifacts/codal-attachment-v154-sample-*
             test-artifacts/codal-pdfjs-diagnostic-v155.json
+            test-artifacts/codal-real-pdf-mobile-v160-*.json
           if-no-files-found: warn
           retention-days: 14
