@@ -8,7 +8,7 @@ const ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
 const ORIGIN='https://raminhashemi1.github.io';
 const SYMBOL='ونوین';
 const endpoint=ROOT+'/api/v1/public/codal-search?symbol='+encodeURIComponent(SYMBOL);
-const report={checkedAt:new Date().toISOString(),source:endpoint,symbol:SYMBOL,scope:'Read-only request to the deployed Worker proxy with exact PWA Origin; no filing downloads.',status:'RUNNING'};
+const report={checkedAt:new Date().toISOString(),source:endpoint,symbol:SYMBOL,scope:'Read-only request to the deployed Worker proxy with exact PWA Origin; disclosure metadata is sourced from the TSETMC Codal mirror, not direct search.codal.ir; no filing downloads.',status:'RUNNING'};
 function decodeXml(value){return String(value||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
 function parsePayload(raw,contentType){
  const source=String(raw||'').replace(/^\uFEFF/,'').trim();
@@ -70,6 +70,8 @@ async function main(){
   const body=parsePayload(payload.raw,payload.contentType);
   const quality=verifySearchMetadata(body,SYMBOL);
   finish(quality.status,{
+   sourceType:payload.source||'UNKNOWN',sourceUrl:payload.sourceUrl||null,
+   directCodalOriginVerified:false,
    httpStatus:response.status,upstreamContentType:payload.contentType,
    totalResults:quality.total??Number(body.Total),returnedLetters:body.Letters?.length??0,
    acceptedLetters:quality.accepted?.length??0,rejectedReasons:quality.rejected?.map(x=>x.reason)??[],
