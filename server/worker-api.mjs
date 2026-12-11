@@ -93,7 +93,10 @@ async function resolveTsetmcInstrumentId(candidates,fetchImpl=fetch){
    String(row?.dEven??'')===finalDate);
   const matchedRow=matchedRows.length===1?matchedRows[0]:null;
   const positiveFinite=value=>Number.isFinite(Number(value))&&Number(value)>0;
-  const quoteIdentityValid=info.insCode===undefined||info.insCode===null||String(info.insCode)===instrumentId;
+  const quoteCode=String(info.insCode??'');
+  // TSETMC currently emits the placeholder '0' in closingPriceInfo.insCode for
+  // some instruments; the daily-history row remains the authoritative ID check.
+  const quoteIdentityValid=!quoteCode||quoteCode==='0'||quoteCode===instrumentId;
   const quoteValid=price.status===200&&quoteIdentityValid&&info.last===true&&
    String(info.instrumentState?.cEtavalTitle??'')==='مجاز'&&
    positiveFinite(info.pClosing)&&positiveFinite(info.zTotTran)&&
