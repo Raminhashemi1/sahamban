@@ -132,35 +132,58 @@ async function main() {
       .flatMap(item => item.items.filter(x => !x.ambiguousRowOrder && x.rowOrder !== null &&
         ['pdf', 'xls', 'xlsx'].includes(x.fileExtension)).map(x => ({ ...x, metadataSource: item.source })));
     if (!candidates.length) return finish('AMBIGUOUS_OR_UNSUPPORTED_ATTACHMENT_METADATA');
-    const chosen = candidates[0];
-    report.selectedAttachment = chosen;
-    const path = '/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/' + tracingNo + '/' + chosen.rowOrder;
-    const attempts = [];
-    for (const host of ['https://cdn.tsetmc.com/api', 'https://cdn10.tsetmc.com/api']) {
-      try {
-        const response = await fetch(host + path, {
-          method: 'GET', cache: 'no-store', headers: { ...HEADERS, Accept: '*/*' }, signal: AbortSignal.timeout(20000)
-        });
-        const contentType = response.headers.get('content-type') || '';
-        attempts.push({ host, httpStatus: response.status, contentType });
-        if (!response.ok) continue;
-        const bytes = await readBounded(response, MAX_FILE);
-        if (!bytes) return finish('ATTACHMENT_TOO_LARGE_OR_INVALID_LENGTH', { downloadAttempts: attempts });
-        const signature = detect(Buffer.from(bytes));
-        if (signature !== chosen.fileExtension) return finish('ATTACHMENT_SIGNATURE_MISMATCH', {
-          downloadAttempts: attempts, attachmentBytes: bytes.length, detectedExtension: signature
-        });
-        fs.mkdirSync('test-artifacts', { recursive: true });
-        fs.writeFileSync('test-artifacts/codal-attachment-v154-sample.pdf', Buffer.from(bytes));
-        return finish('ATTACHMENT_BYTES_RECEIVED', {
-          downloadAttempts: attempts,
-          attachmentBytes: bytes.length,
-          attachmentSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-          detectedExtension: signature,
-          sampleArtifact: 'codal-attachment-v154-sample.pdf',
-          note: 'TSETMC mirror bytes only; this does not authenticate direct CODAL origin or the financial figures.'
-        });
-      } catch (error) {
+    const downloadedAttachments = [];
+    const failedAttachments = [];
+    fs.mkdirSync('test-artifacts', { recursive: true });
+    for (const chosen of candidates.slice(0, 2)) {
+      const path = '/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/' + tracingNo + '/' + chosen.rowOrder;
+      const attempts = [];
+      let saved = false;
+      for (const host of ['https://cdn.tsetmc.com/api', 'https://cdn10.tsetmc.com/api']) {
+        try {
+          const response = await fetch(host + path, {
+            method: 'GET', cache: 'no-store', headers: { ...HEADERS, Accept: '*/*' }, signal: AbortSignal.timeout(20000)
+          });
+          const contentType = response.headers.get('content-type') || '';
+          attempts.push({ host, httpStatus: response.status, contentType });
+          if (!response.ok) continue;
+          const bytes = await readBounded(response, MAX_FILE);
+          if (!bytes) {
+            failedAttachments.push({ rowOrder: chosen.rowOrder, reason: 'ATTACHMENT_TOO_LARGE_OR_INVALID_LENGTH', attempts });
+            saved = true;
+            break;
+          }
+          const signature = detect(Buffer.from(bytes));
+          if (signature !== chosen.fileExtension) {
+            failedAttachments.push({ rowOrder: chosen.rowOrder, reason: 'ATTACHMENT_SIGNATURE_MISMATCH', bytes: bytes.length, detectedExtension: signature, attempts });
+            saved = true;
+            break;
+          }
+          const artifactName = 'codal-attachment-v154-sample-' + chosen.rowOrder + '.' + signature;
+          fs.writeFileSync('test-artifacts/' + artifactName, Buffer.from(bytes));
+          downloadedAttachments.push({
+            rowOrder: chosen.rowOrder,
+            fileName: chosen.fileName,
+            bytes: bytes.length,
+            sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+            detectedExtension: signature,
+            sampleArtifact: artifactName,
+            attempts
+          });
+          saved = true;
+          break;
+        } catch (error) {
+          attempts.push({ host, errorName: error?.name || null, networkCode: error?.cause?.code || error?.code || null });
+        }
+      }
+      if (!saved) failedAttachments.push({ rowOrder: chosen.rowOrder, reason: 'ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', attempts });
+    }
+    finish(downloadedAttachments.length ? 'ATTACHMENT_BYTES_RECEIVED' : 'ATTACHMENT_DOWNLOAD_UPSTREAM_FAILED', {
+      downloadedAttachments,
+      failedAttachments,
+      note: 'TSETMC mirror bytes only; this does not authenticate direct CODAL origin or the financial figures.'
+    });
+  } catch (error) {
         attempts.push({ host, errorName: error?.name || null, networkCode: error?.cause?.code || error?.code || null });
       }
     }
