@@ -32,6 +32,11 @@ async function main() {
   check(publicIndex.includes('https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform'), 'public support section links to the feedback form');
   check(publicIndex.includes('./privacy.html') && publicIndex.includes('سیاست حریم خصوصی سهمینو'),
     'public homepage links to the privacy policy');
+  const { bytes: codalProbeBytes } = await fetchAsset('codal-mobile-origin-test.html');
+  const codalProbe = codalProbeBytes.toString('utf8');
+  check(codalProbe.includes('آزمون اتصال مستقیم کدال') && codalProbe.includes('https://cdn.tsetmc.com') &&
+    codalProbe.includes('credentials:\'omit\'') && codalProbe.includes('GetAttachmentContentFileByTracingNoAndRowOrder'),
+    'public mobile CODAL CORS probe is deployed with fixed-host read-only checks');
   const { bytes: privacy } = await fetchAsset('privacy.html');
   const privacyText = privacy.toString('utf8');
   check(privacyText.includes('TSETMC') && privacyText.includes('CODAL') &&
