@@ -18,7 +18,7 @@ function finish(status,extra={},exitCode=0){
 }
 async function main(){
  try{
-  const {proxyCodalSearch,proxyCodalAttachments,proxyCodalAttachment,codalAttachmentMagic}=
+  const {proxyCodalSearch,proxyCodalAttachments,proxyCodalAttachment,proxyTsetmcRequest,codalAttachmentMagic}=
    await import('../server/worker-api.mjs');
   const search=await proxyCodalSearch(SYMBOL);
   if(search.status!==200||typeof search.body?.raw!=='string'){
@@ -35,7 +35,21 @@ async function main(){
   const secondarySymbol='وملل';
   const secondarySearch=await proxyCodalSearch(secondarySymbol);
   if(secondarySearch.status!==200||typeof secondarySearch.body?.raw!=='string'){
-   finish('UNVERIFIED_SECONDARY_ISSUER_SEARCH',{secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null},1);return;
+   const instrument=await proxyTsetmcRequest('instrument-search',{symbol:secondarySymbol});
+   const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
+    .filter(item=>String(item?.lVal18AFC||item?.lVal18||'').replace(/ي/g,'ی').replace(/ك/g,'ک')===secondarySymbol)
+    .map(item=>({
+     insCode:String(item.insCode||''),lVal18AFC:String(item.lVal18AFC||''),
+     lVal18:String(item.lVal18||''),lVal30:String(item.lVal30||''),
+     cgrValCot:String(item.cgrValCot||''),cComVal:String(item.cComVal||''),
+     flow:item.flow??null,flowTitle:String(item.flowTitle||''),
+     yMarNSC:String(item.yMarNSC||''),instrumentType:String(item.instrumentType||''),
+     lastDate:item.lastDate??null
+    }));
+   finish(secondarySearch.body?.error==='AMBIGUOUS_INSTRUMENT_ID'?'UNVERIFIED_SECONDARY_ISSUER_AMBIGUOUS':'UNVERIFIED_SECONDARY_ISSUER_SEARCH',{
+    secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null,
+    instrumentSearchHttpStatus:instrument.status,candidateCount:candidates.length,candidates
+   },1);return;
   }
   const secondaryPayload=JSON.parse(secondarySearch.body.raw);
   const secondaryRows=Array.isArray(secondaryPayload?.Letters)?secondaryPayload.Letters:[];
