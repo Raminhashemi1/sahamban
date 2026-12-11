@@ -154,7 +154,7 @@ async function proxyTsetmcCodalSearch(symbol,fetchImpl=fetch){
  }};
 }
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
- if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\\s\\u0000-\\u001F\\u007F]/u.test(symbol))
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol))
   return {status:400,body:{error:'INVALID_SYMBOL'}};
  const primary=await proxyDirectCodalSearch(symbol,fetchImpl);
  if(primary.status===200||primary.fallbackEligible!==true)return primary;
