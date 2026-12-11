@@ -192,7 +192,7 @@ const server=http.createServer((req,res)=>{
   const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
   const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
   console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
-  assert.match(ocrStatus,/0 صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
+  assert.match(ocrStatus,/[0۰] صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
   assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
   assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
 
