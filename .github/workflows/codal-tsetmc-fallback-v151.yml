@@ -4,6 +4,7 @@ on:
     branches: [codal-completion-20261210]
     paths:
       - 'tests/codal-tsetmc-fallback-v151.cjs'
+      - 'tests/codal-tsetmc-fallback-v151.test.cjs'
       - '.github/workflows/codal-tsetmc-fallback-v151.yml'
   workflow_dispatch:
 permissions:
@@ -19,6 +20,8 @@ jobs:
           node-version: '22'
       - name: Validate diagnostic script
         run: node --check tests/codal-tsetmc-fallback-v151.cjs
+      - name: Test exact attachment metadata and row-order selection
+        run: node --test tests/codal-tsetmc-fallback-v151.test.cjs
       - name: Probe one issuer through TSETMC Codal CDN endpoints
         run: node tests/codal-tsetmc-fallback-v151.cjs
       - name: Preserve bounded read-only evidence
