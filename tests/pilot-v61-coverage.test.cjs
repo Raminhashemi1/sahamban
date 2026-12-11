@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const src=fs.readFileSync('portfolio-pilot-v61.js','utf8');
 const html=fs.readFileSync('portfolio-pilot-v61.html','utf8');
-assert.ok(html.includes('portfolio-pilot-v61.js?v=61.3'));
+assert.ok(html.includes('portfolio-pilot-v61.js?v=61.4'));
 assert.ok(html.includes('دریافت و بررسی تاریخچه همه نمادهای سبد'));
 assert.ok(!/۱۹ نماد|19 نماد|19 symbols/.test(html));
 assert.ok(src.includes("quotes.filter(q=>q.priceKind==='آخرین معامله').length"));
