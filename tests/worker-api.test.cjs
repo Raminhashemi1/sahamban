@@ -400,6 +400,7 @@ function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'
  const calls=[];
  const fetchImpl=async(url,options={})=>{
   const parsed=new URL(url),p=parsed.pathname;calls.push({url:parsed.href,path:p,options});
+  if(!['cdn.tsetmc.com','cdn10.tsetmc.com'].includes(parsed.hostname))throw Error('unapproved upstream host');
   if(options.method!=='GET'||options.redirect!=='error')throw Error('unsafe upstream request');
   if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
    instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
@@ -472,6 +473,9 @@ test('CODAL attachment download rejects HTML, wrong signatures, oversized and un
  const large=codalMirrorFixture({contentLength:25*1024*1024+1});
  const largeResult=await proxyCodalAttachment('ونوین','1646290','693628',large.fetchImpl);
  assert.equal(largeResult.status,502);assert.equal(largeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
+ const streamedLarge=codalMirrorFixture({fileBytes:Buffer.alloc(25*1024*1024+1,0x41)});
+ const streamedLargeResult=await proxyCodalAttachment('ونوین','1646290','693628',streamedLarge.fetchImpl);
+ assert.equal(streamedLargeResult.status,502);assert.equal(streamedLargeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
  const unknown=codalMirrorFixture();
  const unknownResult=await proxyCodalAttachment('ونوین','1646290','999999',unknown.fetchImpl);
  assert.equal(unknownResult.status,404);assert.equal(unknownResult.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
@@ -485,6 +489,13 @@ test('CODAL attachment public routes enforce origin, query, method, limiter and 
   assert.equal(blocked.status,403);
   const extra=await worker.fetch(new Request(base+'&url=https://evil.example',{headers:{Origin:origin}}),env(storage));
   assert.equal(extra.status,400);
+  const duplicate=await worker.fetch(new Request(base+'&tracingNo=999',{headers:{Origin:origin}}),env(storage));
+  assert.equal(duplicate.status,400);
+  let deniedKey=null;
+  const denied=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.45'}}),{
+   ...env(storage),TSETMC_RATE_LIMITER:{async limit(input){deniedKey=input.key;return {success:false};}}
+  });
+  assert.equal(denied.status,429);assert.equal(deniedKey,'codal:203.0.113.45');
   const preflight=await worker.fetch(new Request(base,{method:'OPTIONS',headers:{
    Origin:origin,'Access-Control-Request-Method':'GET'
   }}),env(storage));
