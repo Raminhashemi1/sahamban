@@ -46,3 +46,19 @@ The owner explicitly confirmed that the separate exact-cell comparison test in t
 Status: `OWNER-REPORTED PASS` for the phone exact-cell comparison, based on the owner's direct confirmation. The exact worksheet/cell addresses, expected label/value, displayed result text, device build, and screenshot are not present in the currently accessible conversation context, so those details are intentionally not reconstructed or invented. This is separate from the screenshot-visible 3-worksheet / 566-cell extraction result above.
 
 The comparison remains a local file-content check only; it does not authenticate CODAL origin or independently validate financial statements.
+
+
+## CODAL search transport acceptance — BLOCKED (2026-12-11)
+
+The owner supplied a phone screenshot from the separate «آزمون اتصال کدال» diagnostic for symbol `ونوین`. It returned HTTP 502 / `UPSTREAM_NETWORK_ERROR`. The diagnostic itself correctly explains that this is a transport failure, not evidence that no disclosure exists.
+
+Independent CI evidence from the deployed read-only Worker probe (workflow run `48722144014`, checked at `2026-12-11T05:38:38Z`) corroborates the same outcome:
+- Exact GitHub Pages CORS preflight and wrong-origin denial checks passed before the request.
+- The allowed-origin GET returned HTTP 502 with `UPSTREAM_NETWORK_ERROR`.
+- The direct CODAL search diagnostic from the GitHub runner recorded `EAI_AGAIN` / DNS resolution failure.
+- The official Excel endpoint probe separately recorded `UND_ERR_CONNECT_TIMEOUT`.
+- The artifact is retained as `sahamban-codal-worker-live-v149`; its recorded statuses are `UNVERIFIED_WORKER_OR_UPSTREAM_HTTP`, `UNVERIFIED_NETWORK`, and `UNVERIFIED_NETWORK`, respectively.
+
+**Acceptance status: `BLOCKED_EXTERNAL_NETWORK`.** This establishes that CODAL search and the official Excel endpoint were unreachable from the tested Worker/CI paths at that check time. It does not establish a global CODAL outage or an absence of issuer disclosures. Do not mark live CODAL discovery, official document transport, original-report authenticity, or financial figures as passed. Do not ask the owner to repeat the already-passed XLSX extraction or exact-cell comparison, or to re-run the same connectivity check while this external transport failure remains unresolved.
+
+Next acceptance action: retry the read-only Worker probe when the upstream network path is available; resume mobile acceptance only after the probe returns a valid CODAL search response. No PWA code change or new financial-data upload is required for this blocked-state record.
