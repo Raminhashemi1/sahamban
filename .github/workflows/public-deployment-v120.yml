@@ -16,13 +16,13 @@ on:
       - 'app.js'
       - 'codal-mobile-origin-test.html'
       - 'tests/codal-mobile-origin-test-v161.test.cjs'
-      - 'codal-mobile-origin-test.html'
-      - 'tests/codal-mobile-origin-test-v161.test.cjs'
       - 'tests/public-deployment-v120.cjs'
       - '.github/workflows/public-deployment-v120.yml'
   pull_request:
     branches: [main]
     paths:
+      - 'codal-mobile-origin-test.html'
+      - 'tests/codal-mobile-origin-test-v161.test.cjs'
       - 'tests/public-deployment-v120.cjs'
       - '.github/workflows/public-deployment-v120.yml'
 jobs:
