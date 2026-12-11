@@ -161,7 +161,9 @@
   if(!input||!button||!status||!list)return;
   let generation=0;
   const selectedFile=()=>input.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
-  input.addEventListener('change',()=>{generation++;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';});
+  const invalidate=()=>{generation++;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';};
+  input.addEventListener('change',invalidate);
+  doc.getElementById('codalOriginalFileV138')?.addEventListener('change',invalidate);
   button.addEventListener('click',async()=>{
    const current=++generation;button.disabled=true;list.replaceChildren();status.textContent='در حال استخراج محلی سلول‌ها؛ فایلی ارسال نمی‌شود.';
    try{
