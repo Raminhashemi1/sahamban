@@ -44,14 +44,30 @@ async function main(){
      cgrValCot:String(item.cgrValCot||''),cComVal:String(item.cComVal||''),
      flow:item.flow??null,flowTitle:String(item.flowTitle||''),
      yMarNSC:String(item.yMarNSC||''),instrumentType:String(item.instrumentType||''),
-     lastDate:item.lastDate??null,rawFields:Object.keys(item)
+     lastDate:item.lastDate??null,cIsin:String(item.cIsin||''),
+     instrumentID:String(item.instrumentID||''),sourceID:String(item.sourceID||''),
+     cgrValCotTitle:String(item.cgrValCotTitle||''),zTitad:item.zTitad??null,baseVol:item.baseVol??null,
+     insCode2:String(item.insCode2||''),insCode3:String(item.insCode3||''),insCode4:String(item.insCode4||''),
+     rawFields:Object.keys(item)
     }));
    const candidateDiagnostics=[];
    for(const candidate of candidates){
-    const price=await proxyTsetmcRequest('closing-price',{instrumentId:candidate.insCode});
+    const [price,history]=await Promise.all([
+     proxyTsetmcRequest('closing-price',{instrumentId:candidate.insCode}),
+     proxyTsetmcRequest('daily-history',{instrumentId:candidate.insCode})
+    ]);
+    const priceInfo=price.body?.closingPriceInfo||{};
+    const historyBody=history.body||{};
+    const historyArray=Object.values(historyBody).find(Array.isArray)||[];
     candidateDiagnostics.push({...candidate,closingPriceStatus:price.status,
-     closingPriceKeys:Object.keys(price.body||{}),
-     closingPricePreview:JSON.stringify(price.body||{}).slice(0,1600)});
+     closingPriceKeys:Object.keys(price.body||{}),closingPriceInfo:{
+      insCode:priceInfo.insCode??null,finalLastDate:priceInfo.finalLastDate??null,
+      pClosing:priceInfo.pClosing??null,last:priceInfo.last??null,
+      state:priceInfo.instrumentState?.cEtavalTitle??null,tradeCount:priceInfo.zTotTran??null,
+      volume:priceInfo.qTotTran5J??null,turnover:priceInfo.qTotCap??null
+     },closingPricePreview:JSON.stringify(price.body||{}).slice(0,1000),
+     dailyHistoryStatus:history.status,dailyHistoryKeys:Object.keys(historyBody),
+     dailyHistoryCount:historyArray.length,dailyHistoryLast:historyArray.slice(-2)});
    }
    finish(secondarySearch.body?.error==='AMBIGUOUS_INSTRUMENT_ID'?'UNVERIFIED_SECONDARY_ISSUER_AMBIGUOUS':'UNVERIFIED_SECONDARY_ISSUER_SEARCH',{
     secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null,
