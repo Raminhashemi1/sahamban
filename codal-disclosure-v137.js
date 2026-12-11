@@ -214,7 +214,7 @@
    fallbackReason:'WORKER_UPSTREAM_UNAVAILABLE',primaryFailure:String(primaryFailure).slice(0,100)};
  }
  function safeMirrorFileName(value,extension){
-  let name=String(value||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/[<>:"|?*]/g,'_').split('/').pop().split('\\').pop().trim().slice(0,160);
+  let name=String(value||'').replace(/^[\"']+|[\"']+$/g,'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/[<>:"|?*]/g,'_').split('/').pop().split('\\').pop().trim().slice(0,160);
   if(!name)name='codal-attachment.'+extension;
   if(!/\.[A-Za-z0-9]{1,8}$/.test(name))name+='.'+extension;
   return name;
