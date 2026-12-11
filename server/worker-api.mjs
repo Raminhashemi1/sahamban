@@ -119,7 +119,7 @@ async function proxyDirectCodalSearch(symbol,fetchImpl=fetch){
  }finally{clearTimeout(timer);}
 }
 async function proxyTsetmcCodalSearch(symbol,fetchImpl=fetch){
- const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
+ const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl,4500);
  if(instrument.status!==200)return instrument;
  const candidates=Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[];
  const exact=candidates.find(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
@@ -132,7 +132,7 @@ async function proxyTsetmcCodalSearch(symbol,fetchImpl=fetch){
   }};
  }
  const instrumentId=String(exact.insCode);
- const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl);
+ const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl,4500);
  if(prepared.status!==200)return prepared;
  const rows=Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[];
  const letters=rows.filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)).map(row=>{
@@ -189,7 +189,7 @@ async function readBoundedUpstreamText(response,maxBytes){
   return text+decoder.decode();
  }finally{try{reader.releaseLock();}catch(_){}}
 }
-async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
+async function proxyTsetmcRequest(resource,params,fetchImpl=fetch,timeoutMs=7000){
  let path;
  if(resource==='instrument-search'&&params&&typeof params.symbol==='string'&&CODAL_SYMBOL.test(params.symbol)){
   path='/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(params.symbol);
@@ -205,7 +205,7 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  const upstreams=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com'];
  for(let attempt=0;attempt<upstreams.length;attempt++){
   const endpoint=new URL(path,upstreams[attempt]);
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
    const upstream=await fetchImpl(endpoint.toString(),{
     method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
