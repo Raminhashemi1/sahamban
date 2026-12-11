@@ -194,7 +194,7 @@ const server=http.createServer((req,res)=>{
   console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
   assert.match(ocrStatus,/0 صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
   assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
-  assert.match(ocrResult,/INSUFFICIENT_EVIDENCE|تأیید نمی‌کند|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
+  assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
