@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10213d"><title>آزمون اتصال مستقیم کدال در مرورگر سهمینو</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#0d1b32;color:#edf4ff}
+*{box-sizing:border-box}body{margin:0;padding:20px;max-width:760px;margin-inline:auto;line-height:1.8}
+.card{background:#172b49;border:1px solid #49617e;border-radius:18px;padding:18px;margin:14px 0}
+h1{font-size:1.3rem;margin:0 0 8px}h2{font-size:1.05rem;margin:0 0 10px}
+p{margin:8px 0}.muted{color:#c1d0e4;font-size:.92rem}
+label{display:block;margin:14px 0 6px}input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #6b85a7;background:#0e2039;color:white}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;background:#20c9ad;color:#062b2a;font-weight:bold;margin:10px 0;min-height:48px}
+button:disabled{opacity:.55}.step{padding:10px 12px;border-bottom:1px solid #405672}.ok{color:#70edb0}.bad{color:#ffb4a9}
+a{color:#91dfff;word-break:break-word}
+</style></head>
+<body>
+<h1>آزمون اتصال مستقیم کدال در مرورگر گوشی</h1>
+<p class="muted">این آزمون بررسی می‌کند آیا Chrome می‌تواند با درخواست برنامه‌نویسی‌شده (CORS) به آینه TSETMC وصل شود یا فقط بازکردن مستقیم نشانی‌ها در تب جداگانه ممکن است.</p>
+<div class="card">
+<p><strong>حریم خصوصی:</strong> فقط درخواست‌های عمومی GET به دو میزبان ثابت TSETMC ارسال می‌شود. هیچ اطلاعات سبد، حساب کاربری یا فایل شخصی ارسال یا ذخیره نمی‌شود. حداکثر دو پیوست عمومی و هر فایل حداکثر ۱۵ مگابایت بررسی می‌شود.</p>
+<p class="muted">موفقیت این آزمون، دسترسی به آینه TSETMC را نشان می‌دهد؛ نه اتصال مستقیم به دامنه رسمی کدال یا تأیید اصالت و محتوای مالی سند.</p>
+<label for="symbol">نماد</label><input id="symbol" value="ونوین" maxlength="20" autocomplete="off">
+<button id="run" type="button">شروع آزمون اتصال مستقیم</button>
+<p id="summary" aria-live="polite" class="muted">آزمون هنوز اجرا نشده است.</p>
+</div>
+<div class="card"><h2>نتایج مرحله‌به‌مرحله</h2><div id="steps"></div></div>
+<div class="card"><h2>فایل‌های دریافت‌شده</h2><div id="files" class="muted">پس از آزمون، نتیجه اینجا نمایش داده می‌شود.</div></div>
+<script>
+(()=>{
+'use strict';
+const HOSTS=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com'],MAX_JSON=1048576,MAX_FILE=15728640;
+const $=id=>document.getElementById(id);
+const norm=v=>String(v??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+function step(label,ok,detail=''){
+ const row=document.createElement('div');row.className='step';
+ const title=document.createElement('strong');title.className=ok?'ok':'bad';title.textContent=(ok?'✓ ':'✕ ')+label;row.append(title);
+ if(detail){const p=document.createElement('div');p.className='muted';p.textContent=detail;row.append(p)}
+ $('steps').append(row);
+}
+async function bytes(response,max){
+ const len=response.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))throw Error('RESPONSE_TOO_LARGE');
+ const reader=response.body?.getReader();if(!reader){const b=new Uint8Array(await response.arrayBuffer());if(b.length>max)throw Error('RESPONSE_TOO_LARGE');return b}
+ const chunks=[];let total=0;try{while(true){const x=await reader.read();if(x.done)break;total+=x.value.length;if(total>max){await reader.cancel().catch(()=>{});throw Error('RESPONSE_TOO_LARGE')}chunks.push(x.value)}}finally{try{reader.releaseLock()}catch{}}
+ const out=new Uint8Array(total);let at=0;for(const c of chunks){out.set(c,at);at+=c.length}return out;
+}
+async function get(path,max,json){
+ const errors=[];for(const host of HOSTS){try{
+  const r=await fetch(host+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:json?'application/json':'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream, */*'}});
+  if(!r.ok)throw Error('HTTP_'+r.status);const type=r.headers.get('content-type')||'';
+  if(json&&!/json/i.test(type))throw Error('NOT_JSON');if(!json&&/json|text\/html/i.test(type))throw Error('NOT_A_FILE');
+  const data=await bytes(r,max);if(!data.length)throw Error('EMPTY_RESPONSE');return {data,type,host};
+ }catch(e){errors.push(host+': '+String(e.message||e).slice(0,90))}}
+ throw Error(errors.join(' | '));
+}
+function json(result){try{return JSON.parse(new TextDecoder().decode(result.data))}catch{throw Error('INVALID_JSON')}}
+function signature(b){if(b.length>=5&&String.fromCharCode(...b.slice(0,5))==='%PDF-')return'pdf';if(b.length>=4&&b[0]===80&&b[1]===75&&b[2]===3&&b[3]===4)return'xlsx';if(b.length>=8&&[208,207,17,224,161,177,26,225].every((v,i)=>b[i]===b[i]))return'xls';return''}
+async function run(){
+ $('run').disabled=true;$('steps').replaceChildren();$('files').replaceChildren();$('summary').textContent='در حال آزمون…';
+ try{
+  const symbol=$('symbol').value.trim();if(!symbol||symbol.length>20||/[\s\u0000-\u001f\u007f]/.test(symbol))throw Error('نماد معتبر وارد کنید.');
+  const ir=await get('/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol),MAX_JSON,true),ib=json(ir);
+  const candidates=Array.isArray(ib.instrumentSearch)?ib.instrumentSearch:[];
+  const inst=candidates.find(x=>norm(x.lVal18AFC||x.lVal18)===norm(symbol)&&/^\d{8,25}$/.test(String(x.insCode||'')));
+  if(!inst)throw Error('EXACT_INSTRUMENT_NOT_FOUND');
+  step('۱. جست‌وجوی دقیق نماد',true,'نماد '+symbol+'؛ شناسه '+inst.insCode+'؛ '+ir.host);
+  const pr=await get('/api/Codal/GetPreparedDataByInsCode/50/'+inst.insCode,MAX_JSON,true),pb=json(pr);
+  const rows=(Array.isArray(pb.preparedData)?pb.preparedData:[]).filter(x=>norm(x.symbol)===norm(symbol)&&/^\d{1,20}$/.test(String(x.tracingNo||''))&&BigInt(String(x.tracingNo))>0n);
+  rows.sort((a,b)=>String(b.publishDateTime_DEven||b.publishDateTime_Gregorian||'').localeCompare(String(a.publishDateTime_DEven||a.publishDateTime_Gregorian||'')));
+  if(!rows.length)throw Error('NO_VALID_DISCLOSURE_ROWS');const filing=rows[0],tracing=String(filing.tracingNo);
+  step('۲. دریافت فهرست اطلاعیه‌ها',true,rows.length+' اطلاعیه؛ '+String(filing.title||'بدون عنوان')+'؛ رهگیری '+tracing);
+  const mr=await get('/api/Codal/GetFileAttachmentByTracingNo/'+tracing,MAX_JSON,true),mb=json(mr);
+  const all=Array.isArray(mb.fileAttachment)?mb.fileAttachment:[];
+  const files=all.filter(x=>Number.isSafeInteger(Number(x.rowOrder))&&Number(x.rowOrder)>=0&&['pdf','xls','xlsx'].includes(String(x.fileExtension||'').replace(/^\./,'').toLowerCase()));
+  if(!files.length)throw Error('NO_SUPPORTED_ATTACHMENTS');step('۳. دریافت مشخصات پیوست‌ها',true,files.length+' پیوست؛ '+mr.host);
+  const counts=new Map();for(const f of files){const n=Number(f.rowOrder);counts.set(n,(counts.get(n)||0)+1)}
+  const chosen=files.filter(f=>counts.get(Number(f.rowOrder))===1).slice(0,2);if(!chosen.length)throw Error('AMBIGUOUS_ATTACHMENT_ROW_ORDER');
+  const links=[];
+  for(const f of chosen){
+   const row=Number(f.rowOrder),expected=String(f.fileExtension).replace(/^\./,'').toLowerCase();
+   const fr=await get('/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/'+tracing+'/'+row,MAX_FILE,false),actual=signature(fr.data);
+   if(actual!==expected)throw Error('FILE_SIGNATURE_MISMATCH rowOrder='+row);
+   const mime=actual==='pdf'?'application/pdf':actual==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+   const href=URL.createObjectURL(new Blob([fr.data],{type:mime})),name=String(f.fileName||('codal-'+tracing+'-'+row+'.'+actual)).replace(/[\\/\u0000-\u001f]/g,'_').slice(0,160);
+   links.push({href,name});step('۴. دریافت و بررسی '+name,true,actual.toUpperCase()+'؛ '+fr.data.length.toLocaleString('fa-IR')+' بایت؛ امضای فایل معتبر');
+  }
+  const ul=document.createElement('ul');for(const f of links){const li=document.createElement('li'),a=document.createElement('a');a.href=f.href;a.download=f.name;a.textContent='دانلود '+f.name;li.append(a);ul.append(li)}$('files').replaceChildren(ul);
+  $('summary').textContent='موفق: Chrome توانست مستقیماً نماد، اطلاعیه، مشخصات پیوست و محتوای فایل را از آینه TSETMC بخواند. این هنوز اتصال داخل سهمینو یا اصالت مستقیم کدال را تأیید نمی‌کند.';
+ }catch(e){const msg=String(e.message||e);step('آزمون مستقیم مرورگر کامل نشد',false,msg);$('summary').textContent=msg.includes('Failed to fetch')||msg.includes('NetworkError')?'CORS یا شبکه مانع خواندن پاسخ مستقیم شد؛ بازشدن نشانی در تب جداگانه به‌تنهایی دسترسی برنامه‌نویسی‌شده را ثابت نمی‌کند.':'آزمون ناموفق: '+msg}
+ finally{$('run').disabled=false}
+}
+$('run').addEventListener('click',run);
+})();
+</script></body></html>
