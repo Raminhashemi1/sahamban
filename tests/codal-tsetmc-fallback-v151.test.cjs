@@ -29,7 +29,7 @@ test('requires a unique match in both metadata endpoints',()=>{
 });
 
 test('normalizes quoted filenames, whitespace, and Persian/Arabic letter variants',()=>{
- assert.equal(fileNameKey('"  گزارش  كدال.pdf  "'),'گزارش كدال.pdf');
+ assert.equal(fileNameKey('"گزارش  كدال.pdf"'),'گزارش کدال.pdf');
  assert.equal(selectAttachment(
   [{...byTrace[0],fileName:'گزارش تفسیری مدیریت(کدال) 14050631-O.pdf'}],
   [{...byMainRow,fileName:'"گزارش تفسیری مدیریت(کدال) 14050631-O.pdf"'}],
