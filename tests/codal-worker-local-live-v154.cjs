@@ -44,11 +44,18 @@ async function main(){
      cgrValCot:String(item.cgrValCot||''),cComVal:String(item.cComVal||''),
      flow:item.flow??null,flowTitle:String(item.flowTitle||''),
      yMarNSC:String(item.yMarNSC||''),instrumentType:String(item.instrumentType||''),
-     lastDate:item.lastDate??null
+     lastDate:item.lastDate??null,rawFields:Object.keys(item)
     }));
+   const candidateDiagnostics=[];
+   for(const candidate of candidates){
+    const price=await proxyTsetmcRequest('closing-price',{instrumentId:candidate.insCode});
+    candidateDiagnostics.push({...candidate,closingPriceStatus:price.status,
+     closingPriceKeys:Object.keys(price.body||{}),
+     closingPricePreview:JSON.stringify(price.body||{}).slice(0,1600)});
+   }
    finish(secondarySearch.body?.error==='AMBIGUOUS_INSTRUMENT_ID'?'UNVERIFIED_SECONDARY_ISSUER_AMBIGUOUS':'UNVERIFIED_SECONDARY_ISSUER_SEARCH',{
     secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null,
-    instrumentSearchHttpStatus:instrument.status,candidateCount:candidates.length,candidates
+    instrumentSearchHttpStatus:instrument.status,candidateCount:candidates.length,candidates:candidateDiagnostics
    },1);return;
   }
   const secondaryPayload=JSON.parse(secondarySearch.body.raw);
