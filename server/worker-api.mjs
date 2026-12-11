@@ -138,10 +138,10 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
      Number.isSafeInteger(params.top)&&params.top>=1&&params.top<=50){
   path='/api/Codal/GetPreparedDataByInsCode/'+params.top+'/'+params.instrumentId;
  }else if(resource==='codal-attachments-by-tracing'&&params&&typeof params.tracingNo==='string'&&
-     /^\\d{1,20}$/.test(params.tracingNo)&&BigInt(params.tracingNo)>0n){
+     /^\d{1,20}$/.test(params.tracingNo)&&BigInt(params.tracingNo)>0n){
   path='/api/Codal/GetFileAttachmentByTracingNo/'+params.tracingNo;
  }else if(resource==='codal-attachments-by-row'&&params&&typeof params.mainTableRowID==='string'&&
-     /^\\d{1,20}$/.test(params.mainTableRowID)&&BigInt(params.mainTableRowID)>0n){
+     /^\d{1,20}$/.test(params.mainTableRowID)&&BigInt(params.mainTableRowID)>0n){
   path='/api/Codal/GetFileAttachmentByMainTableRowId/'+params.mainTableRowID;
  }else return {status:400,body:{error:'INVALID_TSETMC_REQUEST'}};
  // Fixed, reviewed public mirrors only; never accept a caller-supplied host or URL.
