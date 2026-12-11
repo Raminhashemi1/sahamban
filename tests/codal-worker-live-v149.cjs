@@ -77,7 +77,12 @@ async function requestJson(path,label){
  const contentType=response.headers.get('content-type')||'';
  if(!response.ok){
   const failure=await response.json().catch(()=>({}));
-  throw Object.assign(new Error(label+'_HTTP_'+response.status),{step:label,httpStatus:response.status,workerError:failure.error||null});
+  throw Object.assign(new Error(label+'_HTTP_'+response.status),{
+   step:label,httpStatus:response.status,workerError:failure.error||null,
+   upstreamStatus:failure.upstreamStatus??null,networkCategory:failure.networkCategory??null,
+   fallbackReason:failure.fallbackReason??null,primaryFailure:failure.primaryFailure??null,
+   responseKeys:Object.keys(failure||{}),retryAfter:response.headers.get('retry-after')||null
+  });
  }
  if(!/json/i.test(contentType))throw Object.assign(new Error(label+'_CONTENT_TYPE'),{step:label,httpStatus:response.status,contentType});
  const raw=await boundedText(response,MAX_METADATA_BYTES);
@@ -147,7 +152,10 @@ async function main(){
   finish(evidence.timeout?'UNVERIFIED_TIMEOUT':'UNVERIFIED_NETWORK_OR_SCHEMA',{
    ...evidence,failedStep:error?.step||null,httpStatus:error?.httpStatus??null,
    allowOrigin:error?.allowOrigin??null,networkErrorCode:evidence.networkCodes[0]||'UNKNOWN',
-   safeError:String(error?.message||error).slice(0,160)
+   workerError:error?.workerError??null,upstreamStatus:error?.upstreamStatus??null,
+   networkCategory:error?.networkCategory??null,fallbackReason:error?.fallbackReason??null,
+   primaryFailure:error?.primaryFailure??null,responseKeys:error?.responseKeys??[],
+   retryAfter:error?.retryAfter??null,safeError:String(error?.message||error).slice(0,160)
   });
   process.exitCode=1;
  }
