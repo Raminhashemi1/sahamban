@@ -393,7 +393,7 @@
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
-    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'اتصال مستقیم کدال برقرار نشد؛ مسیر پشتیبان TSETMC استفاده شد. ':'اطلاعیه‌ها مستقیماً از کدال دریافت شدند. ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ اتصال مستقیم کدال برقرار نشد. ':'اطلاعیه‌ها مستقیماً از کدال دریافت شدند. ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
      (response.source==='TSETMC_CODAL_MIRROR'?' فراداده و پیوست‌ها از آینه TSETMC هستند؛ دریافت فایل از آینه، اصالت مستقیم کدال را تأیید نمی‌کند.':' لینک‌های موجود به فایل‌ها و صفحات رسمی کدال هدایت می‌شوند.');
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
