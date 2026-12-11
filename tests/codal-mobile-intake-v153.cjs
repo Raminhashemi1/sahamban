@@ -124,7 +124,9 @@ const server=http.createServer((req,res)=>{
   const searchStatus=await page.locator('#codalEvidenceStatusV137').innerText();
   console.log('CODAL_SEARCH_STATUS '+searchStatus);
   assert.equal(await page.evaluate(()=>window.__codalMockFetchCount),1,'CODAL search should use one mocked read-only Worker request');
-  assert.match(searchStatus,/فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد/);
+   assert.match(searchStatus,/اتصال مستقیم کدال برقرار نشد؛ مسیر پشتیبان TSETMC استفاده شد/);
+   assert.match(searchStatus,/فراداده و پیوست‌ها از آینه TSETMC هستند/);
+   assert.doesNotMatch(searchStatus,/اطلاعیه‌ها مستقیماً از کدال دریافت شدند/);
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
   await localChoice.click();
