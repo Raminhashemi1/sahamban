@@ -127,6 +127,61 @@
     directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true};
   }finally{clearTimeout(timer);}
  }
+ async function listAttachments(tracingNo,{fetchImpl=fetch,timeoutMs=15000}={}){
+  const tracing=ascii(tracingNo).trim();
+  if(!/^[0-9]{1,20}$/.test(tracing)||BigInt(tracing)<=0n)throw new Error('INVALID_TRACING_NO');
+  const endpoint=new URL('/api/v1/public/codal-attachments',WORKER_ROOT);
+  endpoint.searchParams.set('tracingNo',tracing);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/json'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   const body=await response.json();
+   if(!body||body.source!=='TSETMC_CODAL_MIRROR'||body.directCodal!==false||
+      body.originVerified!==false||body.tracingNo!==tracing||!Array.isArray(body.attachments)||
+      body.attachments.length>100)throw new Error('INVALID_ATTACHMENT_METADATA');
+   const attachments=body.attachments.filter(x=>x&&Number.isSafeInteger(x.rowOrder)&&x.rowOrder>=0&&
+    typeof x.fileName==='string'&&x.fileName.length>0&&x.fileName.length<=200&&
+    ['pdf','xls','xlsx'].includes(x.fileExtension)&&typeof x.ambiguousRowOrder==='boolean');
+   if(attachments.length!==body.attachments.length)throw new Error('INVALID_ATTACHMENT_METADATA');
+   return {source:body.source,directCodal:false,originVerified:false,tracingNo:tracing,attachments};
+  }finally{clearTimeout(timer);}
+ }
+ async function downloadAttachment(tracingNo,rowOrder,{fetchImpl=fetch,timeoutMs=25000}={}){
+  const tracing=ascii(tracingNo).trim();
+  if(!/^[0-9]{1,20}$/.test(tracing)||BigInt(tracing)<=0n)throw new Error('INVALID_TRACING_NO');
+  if(!Number.isSafeInteger(Number(rowOrder))||Number(rowOrder)<0||Number(rowOrder)>999999)throw new Error('INVALID_ROW_ORDER');
+  const endpoint=new URL('/api/v1/public/codal-attachment',WORKER_ROOT);
+  endpoint.searchParams.set('tracingNo',tracing);endpoint.searchParams.set('rowOrder',String(Number(rowOrder)));
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   if(response.headers.get('X-Codal-Source')!=='TSETMC_CODAL_MIRROR'||
+      response.headers.get('X-Codal-Origin-Verified')!=='false')throw new Error('UNVERIFIED_ATTACHMENT_HEADERS');
+   const contentType=response.headers.get('Content-Type')||'';
+   const extension=contentType==='application/pdf'?'pdf':
+    contentType==='application/vnd.ms-excel'?'xls':
+    contentType==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'?'xlsx':'';
+   if(!extension)throw new Error('UNSUPPORTED_ATTACHMENT_CONTENT_TYPE');
+   const disposition=response.headers.get('Content-Disposition')||'';
+   const match=disposition.match(/filename\*=UTF-8''([^;]+)/i);
+   let fileName='codal-'+tracing+'-'+Number(rowOrder)+'.'+extension;
+   if(match){try{fileName=decodeURIComponent(match[1]);}catch{throw new Error('INVALID_ATTACHMENT_FILENAME');}}
+   if(!fileName||fileName.length>200||/[\/\\\u0000-\u001f\u007f]/.test(fileName))throw new Error('INVALID_ATTACHMENT_FILENAME');
+   const blob=await response.blob();
+   if(!blob.size||blob.size>15*1024*1024)throw new Error('INVALID_ATTACHMENT_SIZE');
+   return {blob,fileName,contentType,source:'TSETMC_CODAL_MIRROR',originVerified:false};
+  }finally{clearTimeout(timer);}
+ }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalEvidenceV137');if(!root)return;
   const input=doc.getElementById('codalEvidenceSymbolV137'),button=doc.getElementById('codalEvidenceRunV137');
@@ -142,7 +197,7 @@
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
     status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
-     (response.source==='TSETMC_CODAL_MIRROR'?' فایل اصلی از این آینه ارائه نمی‌شود؛ برای بررسی محلی، PDF یا Excel را دستی از سایت رسمی کدال دریافت کنید.':'');
+     (response.source==='TSETMC_CODAL_MIRROR'?' پیوست‌ها از آینه TSETMC قابل بررسی‌اند؛ دریافت فایل از آینه، اصالت مستقیم کدال را تأیید نمی‌کند.':'');
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
@@ -157,6 +212,55 @@
      if(item.excelUrl){
       const a=doc.createElement('a');a.href=item.excelUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
       a.textContent='دریافت فایل Excel از کدال';a.style.display='block';p.append(a);
+     }
+     if(response.source==='TSETMC_CODAL_MIRROR'){
+      const attachmentPanel=doc.createElement('div'),loadAttachments=doc.createElement('button'),
+       attachmentStatus=doc.createElement('p'),attachmentList=doc.createElement('div');
+      loadAttachments.type='button';loadAttachments.className='secondary';
+      loadAttachments.textContent='نمایش پیوست‌های PDF و Excel';
+      attachmentStatus.className='muted';attachmentStatus.setAttribute('aria-live','polite');
+      loadAttachments.addEventListener('click',async()=>{
+       loadAttachments.disabled=true;attachmentList.replaceChildren();
+       attachmentStatus.textContent='در حال دریافت فراداده پیوست‌ها از آینه TSETMC...';
+       try{
+        const found=await listAttachments(item.tracingNo);
+        if(!found.attachments.length){
+         attachmentStatus.textContent='پیوست PDF/XLS/XLSX قابل شناسایی از آینه دریافت نشد؛ این وضعیت به معنی نبود فایل در کدال نیست.';
+         return;
+        }
+        attachmentStatus.textContent=found.attachments.length+' پیوست قابل شناسایی از آینه دریافت شد. اصل کدال و اصالت فایل هنوز تأیید نشده است.';
+        for(const attachment of found.attachments){
+         const row=doc.createElement('p'),label=doc.createElement('small');
+         label.textContent=attachment.fileName+' | ردیف پیوست: '+attachment.rowOrder+
+          (attachment.ambiguousRowOrder?' | شماره ردیف تکراری؛ دانلود خودکار مسدود شد':'');
+         row.append(label);
+         if(!attachment.ambiguousRowOrder){
+          const download=doc.createElement('button');download.type='button';download.className='secondary';
+          download.textContent='دریافت '+attachment.fileExtension.toUpperCase();
+          download.addEventListener('click',async()=>{
+           download.disabled=true;attachmentStatus.textContent='در حال دریافت پیوست از آینه TSETMC...';
+           try{
+            const result=await downloadAttachment(item.tracingNo,attachment.rowOrder);
+            const objectUrl=win.URL.createObjectURL(result.blob),anchor=doc.createElement('a');
+            anchor.href=objectUrl;anchor.download=result.fileName;anchor.rel='noopener';
+            doc.body.append(anchor);anchor.click();anchor.remove();
+            win.setTimeout(()=>win.URL.revokeObjectURL(objectUrl),30000);
+            attachmentStatus.textContent='فایل از آینه TSETMC دریافت شد. اصالت مستقیم کدال یا ارتباط قطعی فایل با اصل اطلاعیه تأیید نشده است. برای بررسی محلی، فایل دانلودشده را در بخش اثر انگشت و استخراج XLSX انتخاب کنید.';
+           }catch(error){
+            const code=String(error?.message||error);
+            attachmentStatus.textContent='دریافت پیوست تأیید نشد ('+code+'). فایل به‌عنوان اصل کدال ثبت نمی‌شود.';
+           }finally{download.disabled=false;}
+          });
+          row.append(doc.createTextNode(' '),download);
+         }
+         attachmentList.append(row);
+        }
+       }catch(error){
+        attachmentStatus.textContent='فراداده پیوست دریافت نشد ('+String(error?.message||error)+'). این خطا به معنی نبود اطلاعیه یا فایل نیست.';
+       }finally{loadAttachments.disabled=false;}
+      });
+      attachmentPanel.append(loadAttachments,attachmentStatus,attachmentList);
+      p.append(attachmentPanel);
      }
      if(win.SahambanCodalIntakeV138?.select&&
         (item.originalUrl||response.source==='TSETMC_CODAL_MIRROR')){
@@ -178,5 +282,5 @@
    }finally{button.disabled=false;}
   });
  }
- return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,mount});
+ return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,listAttachments,downloadAttachment,mount});
 });
