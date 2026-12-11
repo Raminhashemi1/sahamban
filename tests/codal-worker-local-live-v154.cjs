@@ -67,7 +67,10 @@ async function main(){
       volume:priceInfo.qTotTran5J??null,turnover:priceInfo.qTotCap??null
      },closingPricePreview:JSON.stringify(price.body||{}).slice(0,1000),
      dailyHistoryStatus:history.status,dailyHistoryKeys:Object.keys(historyBody),
-     dailyHistoryCount:historyArray.length,dailyHistoryLast:historyArray.slice(-2)});
+     dailyHistoryCount:historyArray.length,
+     dailyHistoryMatch:historyArray.filter(row=>String(row?.dEven??'')===String(priceInfo.finalLastDate??'')).slice(0,3),
+     dailyHistoryRecent:historyArray.slice(0,5),
+     dailyHistoryLast:historyArray.slice(-2)});
    }
    finish(secondarySearch.body?.error==='AMBIGUOUS_INSTRUMENT_ID'?'UNVERIFIED_SECONDARY_ISSUER_AMBIGUOUS':'UNVERIFIED_SECONDARY_ISSUER_SEARCH',{
     secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null,
