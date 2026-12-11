@@ -18,6 +18,7 @@ test('probe is read-only, fixed-host, bounded and does not touch portfolio or br
   for (const required of [
     "const HOSTS=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com']",
     "method:'GET'", "mode:'cors'", "credentials:'omit'", "redirect:'error'",
+    "headers:{Accept:json?'application/json':'*/*'}",
     'MAX_FILE=15728640', 'GetInstrumentSearch/', 'GetPreparedDataByInsCode/50/',
     'GetFileAttachmentByTracingNo/', 'GetAttachmentContentFileByTracingNoAndRowOrder/',
     'b[i]===v'
