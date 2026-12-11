@@ -78,6 +78,7 @@
   const result=await fetchJson('/ClosingPrice/GetClosingPriceInfo/'+insCode);
   const info=result?.closingPriceInfo;
   if(!info||typeof info!=='object')throw Error('پاسخ قیمت نماد معتبر نیست.');
+  if(String(info.insCode??'')!==String(insCode))throw Error('پاسخ قیمت برای شناسه درخواست‌شده نیست؛ شناسه دریافتی '+String(info.insCode??'نامشخص')+'.');
   const closing=Number(info.pClosing),last=Number(info.pDrCotVal);
   const safeMarketCount=raw=>{if(raw===null||raw===undefined||raw==='')return null;const value=Number(raw);return Number.isSafeInteger(value)&&value>=0?value:null;};
   const tradedValue=safeMarketCount(info.qTotCap),tradedVolume=safeMarketCount(info.qTotTran5J),tradeCount=safeMarketCount(info.zTotTran);
