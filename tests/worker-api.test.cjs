@@ -284,6 +284,7 @@ test('CODAL proxy uses TSETMC only after transient direct-source failure and kee
  const failed=await proxyCodalSearch('ونوین',async()=>{throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});});
  assert.equal(failed.status,502);assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');
  assert.equal(failed.body.fallbackUsed,true);assert.equal(failed.body.primaryFailure,'CODAL_NETWORK_ERROR');
+ assert.equal(failed.body.networkCategory,'DNS');assert.equal(failed.body.networkErrorType,'TypeError');
 });
 test('TSETMC proxy allows only fixed public resources and validates symbols/IDs before network access',async()=>{
  const {proxyTsetmcRequest}=await api();let calls=0;
