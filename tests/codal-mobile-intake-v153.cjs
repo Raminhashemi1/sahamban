@@ -1,0 +1,126 @@
+'use strict';
+/* Mobile-browser acceptance for the CODAL metadata -> local file -> XLSX flow. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const {chromium,webkit}=require('playwright');
+
+function u16(b,o,v){b.writeUInt16LE(v,o);}
+function u32(b,o,v){b.writeUInt32LE(v>>>0,o);}
+function storedZip(files){
+ const local=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(files)){
+  const n=Buffer.from(name,'utf8'),raw=Buffer.from(value,'utf8');
+  const lh=Buffer.alloc(30),ch=Buffer.alloc(46);
+  u32(lh,0,0x04034b50);u16(lh,6,0);u16(lh,8,0);
+  u32(lh,14,0);u32(lh,18,raw.length);u32(lh,22,raw.length);
+  u16(lh,26,n.length);u16(lh,28,0);
+  u32(ch,0,0x02014b50);u16(ch,8,0);u16(ch,10,0);
+  u32(ch,16,0);u32(ch,20,raw.length);u32(ch,24,raw.length);
+  u16(ch,28,n.length);u16(ch,30,0);u16(ch,32,0);u32(ch,42,offset);
+  local.push(lh,n,raw);central.push(ch,n);
+  offset+=lh.length+n.length+raw.length;
+ }
+ const directory=Buffer.concat(central),end=Buffer.alloc(22),count=Object.keys(files).length;
+ u32(end,0,0x06054b50);u16(end,8,count);u16(end,10,count);
+ u32(end,12,directory.length);u32(end,16,offset);u16(end,20,0);
+ return Buffer.concat([...local,directory,end]);
+}
+const xlsx=storedZip({
+ 'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
+ 'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
+});
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
+ '.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml',
+ '.png':'image/png','.webmanifest':'application/manifest+json','.mp3':'audio/mpeg'};
+const server=http.createServer((req,res)=>{
+ let pathname;
+ try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch{res.writeHead(400).end();return;}
+ if(pathname==='/')pathname='/index.html';
+ const target=path.resolve(root,'.'+pathname);
+ if(!target.startsWith(root+path.sep)&&target!==root){res.writeHead(403).end();return;}
+ fs.readFile(target,(error,data)=>{
+  if(error){res.writeHead(404).end('not found');return;}
+  res.writeHead(200,{'content-type':types[path.extname(target)]||'application/octet-stream',
+   'cache-control':'no-store','content-length':data.length});
+  res.end(data);
+ });
+});
+(async()=>{
+ const engine=process.env.SAHAMBAN_CODAL_ENGINE==='webkit'?'webkit':'chromium';
+ const browserType=engine==='webkit'?webkit:chromium;
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const address=server.address(),origin='http://127.0.0.1:'+address.port;
+ const workerOrigin='https://sahamban-pro-pilot.rhashemi284.workers.dev';
+ const browser=await browserType.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const page=await context.newPage();
+ const external=[];
+ const raw={Total:1,Page:1,Letters:[{Symbol:'ونوین',Title:'صورت‌های مالی میان‌دوره‌ای نمونه',
+  TracingNo:'1234567890',PublishDateTime:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',Url:'',ExcelUrl:'',
+  HasExcel:true,HasPdf:true}]};
+ page.on('request',request=>{
+  if(!request.url().startsWith(origin))external.push({url:request.url(),method:request.method(),postData:request.postData()});
+ });
+ await page.route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url());
+  if(url.origin===origin){await route.continue();return;}
+  if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
+   const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, OPTIONS',
+    'access-control-allow-headers':'accept','content-type':'application/json','cache-control':'no-store'};
+   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+   await route.fulfill({status:200,headers,body:JSON.stringify({
+    raw:JSON.stringify(raw),contentType:'application/json',source:'TSETMC_CODAL_MIRROR',
+    sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
+    instrumentId:'12345678901234567',directCodal:false,originVerified:false
+   })});return;
+  }
+  await route.abort();
+ });
+ try{
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
+   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare));
+  await page.locator('#codalEvidenceSymbolV137').fill('ونوین');
+  await page.locator('#codalEvidenceRunV137').click();
+  await page.waitForFunction(()=>document.getElementById('codalEvidenceStatusV137')?.textContent.includes('فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد'));
+  const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
+  assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
+  await localChoice.click();
+  const pdf=Buffer.from('%PDF-1.7\nsynthetic local CODAL report');
+  await page.locator('#codalOriginalFileV138').setInputFiles({name:'report.pdf',mimeType:'application/pdf',buffer:pdf});
+  await page.locator('#codalOriginalCheckV138').click();
+  await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA-256'));
+  assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'local fingerprint should unlock only the unverified row draft');
+
+  // Change to a synthetic XLSX; this must invalidate the old hash and then reuse
+  // the same selected File object for both preview and exact-cell comparison.
+  await page.locator('#codalOriginalFileV138').setInputFiles({
+   name:'report.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx
+  });
+  await page.locator('#codalOriginalCheckV138').click();
+  await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA-256'));
+  await page.locator('#codalXlsxRunV141').click();
+  await page.waitForFunction(()=>document.getElementById('codalXlsxStatusV141')?.textContent.includes('محتوای 1 کاربرگ'));
+  assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/سود خالص/);
+  assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/1234/);
+  await page.locator('#codalXlsxSheetV142').fill('1');
+  await page.locator('#codalXlsxLabelCellV142').fill('A1');
+  await page.locator('#codalXlsxValueCellV142').fill('B1');
+  await page.locator('#codalXlsxExpectedLabelV142').fill('سود خالص');
+  await page.locator('#codalXlsxExpectedAmountV142').fill('1234');
+  await page.locator('#codalXlsxCompareV142').click();
+  await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
+  const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
+  assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
+  assert.ok(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')));
+  assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
+  assert.ok(external.every(r=>!r.postData),'no external request may contain file bytes');
+  console.log('PASS '+engine+' 390x844: CODAL mirror selection, local PDF hash, local XLSX preview and exact cell comparison; no file upload; evidence remains unverified.');
+ }finally{
+  await context.close();await browser.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});
