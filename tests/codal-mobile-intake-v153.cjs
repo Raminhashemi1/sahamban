@@ -79,10 +79,15 @@ const server=http.createServer((req,res)=>{
    }
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-attachments'){
     window.__codalAttachmentMockCount++;
+    window.__codalAttachmentRequests.push({method:init?.method||'GET',symbol:url.searchParams.get('symbol'),
+     tracingNo:url.searchParams.get('tracingNo'),keys:[...url.searchParams.keys()]});
     return Promise.resolve(new Response(JSON.stringify(attachmentEnvelope),{status:200,headers:{'content-type':'application/json'}}));
    }
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-attachment'){
     window.__codalBinaryMockCount++;
+    window.__codalBinaryRequests.push({method:init?.method||'GET',symbol:url.searchParams.get('symbol'),
+     tracingNo:url.searchParams.get('tracingNo'),attachmentId:url.searchParams.get('attachmentId'),
+     keys:[...url.searchParams.keys()]});
     return Promise.resolve(new Response(new Uint8Array([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37]),{status:200,headers:{
      'content-type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
      'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
