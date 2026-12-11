@@ -54,7 +54,9 @@ async function main(){
    const failure=await response.json().catch(()=>({}));
    finish(response.status===429?'UNVERIFIED_RATE_LIMIT':'UNVERIFIED_WORKER_OR_UPSTREAM_HTTP',{
     httpStatus:response.status,contentType,workerError:failure.error||null,
-    upstreamStatus:failure.upstreamStatus??null
+    networkCategory:failure.networkCategory||null,
+    upstreamStatus:failure.upstreamStatus??null,
+    retryAfter:response.headers.get('retry-after')||null
    });
    return;
   }
