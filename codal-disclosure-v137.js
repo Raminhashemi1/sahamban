@@ -124,7 +124,10 @@
    const reviewed=review(body,clean);
    const items=reviewed.items.map(item=>({...item,metadataSource:source,metadataSourceUrl:sourceUrl,instrumentId}));
    return {...reviewed,items,source,sourceUrl,instrumentId,
-    directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true};
+    directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true,
+    fallbackUsed:envelope.fallbackUsed===true,
+    fallbackReason:typeof envelope.fallbackReason==='string'?envelope.fallbackReason:null,
+    primaryFailure:typeof envelope.primaryFailure==='string'?envelope.primaryFailure:null};
   }finally{clearTimeout(timer);}
  }
  async function listAttachments(tracingNo,{fetchImpl=fetch,timeoutMs=15000}={}){
@@ -190,14 +193,14 @@
   button.addEventListener('click',async()=>{
    results.replaceChildren();const symbol=input.value.trim();
    if(!symbol||symbol.length>MAX_SYMBOL){status.textContent='نماد معتبر وارد کنید.';return;}
-   button.disabled=true;status.textContent='در حال دریافت فهرست اطلاعیه‌های کدال از مسیر جایگزین TSETMC؛ نتیجه هنوز تأیید نشده است.';
+   button.disabled=true;status.textContent='در حال دریافت مستقیم اطلاعیه‌ها از کدال؛ در صورت عدم دسترسی، مسیر پشتیبان TSETMC فعال می‌شود.';
    try{
     const response=await search(symbol);
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
-    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
-     (response.source==='TSETMC_CODAL_MIRROR'?' پیوست‌ها از آینه TSETMC قابل بررسی‌اند؛ دریافت فایل از آینه، اصالت مستقیم کدال را تأیید نمی‌کند.':'');
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'اتصال مستقیم کدال برقرار نشد؛ مسیر پشتیبان TSETMC استفاده شد. ':'اطلاعیه‌ها مستقیماً از کدال دریافت شدند. ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
+     (response.source==='TSETMC_CODAL_MIRROR'?' فراداده و پیوست‌ها از آینه TSETMC هستند؛ دریافت فایل از آینه، اصالت مستقیم کدال را تأیید نمی‌کند.':' لینک‌های موجود به فایل‌ها و صفحات رسمی کدال هدایت می‌شوند.');
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
