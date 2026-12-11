@@ -37,3 +37,12 @@ Accordingly, this record does **not** claim:
 - Preserve this successful extraction/preview result as completed.
 - Do not repeat the extraction test or request the same input files from the owner.
 - If later acceptance work needs to establish a distinct property (for example, exact cell matching or independent CODAL source corroboration), use the existing code/tests and available evidence first; keep that separate from the already-passed phone extraction test.
+
+
+## Follow-up owner confirmation — exact-cell comparison (2026-12-11)
+
+The owner explicitly confirmed that the separate exact-cell comparison test in the `codal-xlsx-match-v142` UI had already been completed on the previous day and its result had already been sent in the earlier conversation. **Do not request the owner to repeat the cell-comparison test or resend its screenshot.**
+
+Status: `OWNER-REPORTED PASS` for the phone exact-cell comparison, based on the owner's direct confirmation. The exact worksheet/cell addresses, expected label/value, displayed result text, device build, and screenshot are not present in the currently accessible conversation context, so those details are intentionally not reconstructed or invented. This is separate from the screenshot-visible 3-worksheet / 566-cell extraction result above.
+
+The comparison remains a local file-content check only; it does not authenticate CODAL origin or independently validate financial statements.
