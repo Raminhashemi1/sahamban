@@ -6,9 +6,9 @@ const row=(extra={})=>({Symbol:'ونوين',Title:'صورت وضعیت مالی 
  PublishDateTime:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',Url:'/Reports/Decision.aspx?LetterSerial=12345',
  ExcelUrl:excel,HasExcel:true,HasPdf:false,...extra});
 const body=(rows=[row()])=>({Total:rows.length,Page:1,Letters:rows});
-function workerResponse(raw,contentType='application/json',status=200,error=null){
+function workerResponse(raw,contentType='application/json',status=200,error=null,metadata={}){
  return {ok:status>=200&&status<300,status,headers:{get:()=> 'application/json; charset=utf-8'},
-  json:async()=>status>=200&&status<300?{raw,contentType}:{error:error||'UPSTREAM_NETWORK_ERROR'}};
+  json:async()=>status>=200&&status<300?{raw,contentType,...metadata}:{error:error||'UPSTREAM_NETWORK_ERROR'}};
 }
 test('exact Persian and Arabic symbol match yields metadata only',()=>{
  const r=codal.review(body(),'ونوین');
@@ -108,6 +108,21 @@ test('search uses the fixed Worker route and transmits only the requested public
  assert.equal(called,1);assert.equal(r.status,'SEARCH_METADATA_VALIDATED');
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
+test('TSETMC mirror metadata carries explicit provenance and remains link-free',async()=>{
+ const sourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
+ const mirrorBody=body([row({Url:'',ExcelUrl:'',HasExcel:true,HasPdf:true})]);
+ const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(JSON.stringify(mirrorBody),
+  'application/json',200,null,{source:'TSETMC_CODAL_MIRROR',sourceUrl,instrumentId:'12345678901234567',
+   directCodal:false,originVerified:false})});
+ assert.equal(r.source,'TSETMC_CODAL_MIRROR');
+ assert.equal(r.directCodal,false);assert.equal(r.originVerified,false);
+ assert.equal(r.items[0].metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(r.items[0].metadataSourceUrl,sourceUrl);
+ assert.equal(r.items[0].instrumentId,'12345678901234567');
+ assert.equal(r.items[0].originalUrl,null);assert.equal(r.items[0].excelUrl,null);
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.tradingSignalsEnabled,false);
+});
 test('search accepts XML returned by the Worker envelope',async()=>{
  const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><CodalLetterHeaderDto>'+
   '<TracingNo>12345</TracingNo><Symbol>ونوین</Symbol><Title>گزارش</Title><PublishDateTime>۱۴۰۵/۰۸/۱۳</PublishDateTime>'+
@@ -132,7 +147,7 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=152.0'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=152.1'));
  assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.0'));
  assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
