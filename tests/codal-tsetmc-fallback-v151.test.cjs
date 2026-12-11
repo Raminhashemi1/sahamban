@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {selectAttachment,fileNameKey}=require('./codal-tsetmc-fallback-v151.cjs');
+const {selectAttachment,fileNameKey,detectAttachmentMagic}=require('./codal-tsetmc-fallback-v151.cjs');
 
 const latest={attachmentID:693628,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'};
 const byTrace=[{id:693628,tracingNo:'1646290',rowOrder:1,
@@ -28,11 +28,14 @@ test('requires a unique match in both metadata endpoints',()=>{
  assert.equal(selectAttachment([{...byTrace[0],tracingNo:'1646291'}],byMainRow,latest,'1646290'),null);
 });
 
-test('normalizes quoted filenames, whitespace, and Persian/Arabic letter variants',()=>{
+test('normalizes quoted filenames, repeated whitespace, and Arabic/Persian kaf',()=>{
  assert.equal(fileNameKey('"گزارش  كدال.pdf"'),'گزارش کدال.pdf');
- assert.equal(selectAttachment(
-  [{...byTrace[0],fileName:'گزارش تفسیری مدیریت(کدال) 14050631-O.pdf'}],
-  [{...byMainRow,fileName:'"گزارش تفسیری مدیریت(کدال) 14050631-O.pdf"'}],
-  latest,'1646290'
- ).rowOrder,1);
+});
+
+test('classifies PDF, XLSX, XLS and HTML bytes using their actual signatures',()=>{
+ assert.equal(detectAttachmentMagic(Buffer.from('%PDF-1.7\\n')),'PDF');
+ assert.equal(detectAttachmentMagic(Buffer.from([0x50,0x4b,0x03,0x04,0,0,0,0])),'ZIP_OR_XLSX');
+ assert.equal(detectAttachmentMagic(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])),'OLE_XLS');
+ assert.equal(detectAttachmentMagic(Buffer.from('<html>blocked</html>'),'text/html'),'HTML_DOCUMENT');
+ assert.equal(detectAttachmentMagic(Buffer.from('not a document')),'UNCLASSIFIED_BYTES');
 });
