@@ -169,10 +169,8 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
-  // Exercise the new local PDF text preview with an injected PDF.js test double.
-  // The actual PDF.js parser is tested separately in CI against the live public PDF fixture.
-  await page.evaluate(()=>{
-  });
+  // Exercise the actual pinned PDF.js CDN loader and local text extraction in WebKit.
+  // The file is generated in memory and must never be uploaded.
   await page.locator('#codalOriginalFileV138').setInputFiles({
    name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')
   });
