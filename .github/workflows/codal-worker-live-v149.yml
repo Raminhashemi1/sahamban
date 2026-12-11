@@ -27,6 +27,10 @@ on:
       - '.github/workflows/codal-worker-live-v149.yml'
   push:
     paths:
+      - 'tests/codal-pdf-preview-v155.test.cjs'
+      - 'codal-pdf-preview-v155.js'
+      - 'tests/codal-pdfjs-diagnostic-v155.mjs'
+      - 'tests/codal-attachment-retrieval-v154.cjs'
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
