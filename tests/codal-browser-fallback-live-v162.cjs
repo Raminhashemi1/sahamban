@@ -1,0 +1,99 @@
+'use strict';
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const PAGE='https://raminhashemi1.github.io/sahamban/codal-mobile-origin-test.html';
+const WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev';
+const report={checkedAt:new Date().toISOString(),page:PAGE,viewport:{width:390,height:844,isMobile:true,hasTouch:true},
+ scope:'Inject the candidate CODAL browser module into the published exact GitHub Pages origin. Force only the Worker request to return a simulated upstream 502, then validate real browser CORS reads to fixed TSETMC mirror endpoints and one real attachment. Public issuer data only; no user or portfolio data.'};
+function finish(status,extra={}){
+ Object.assign(report,extra);report.status=status;
+ fs.mkdirSync('test-artifacts',{recursive:true});
+ fs.writeFileSync('test-artifacts/codal-browser-fallback-live-v162.json',JSON.stringify(report,null,2)+'\n');
+ console.log('CODAL_BROWSER_FALLBACK_LIVE_STATUS: '+status);
+ console.log('CODAL_BROWSER_FALLBACK_LIVE_EVIDENCE: '+JSON.stringify(report));
+}
+(async()=>{
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage();page.setDefaultTimeout(90000);
+  await page.goto(PAGE,{waitUntil:'domcontentloaded',timeout:30000});
+  await page.addScriptTag({path:'codal-disclosure-v137.js'});
+  const result=await page.evaluate(async({workerRoot})=>{
+   const api=window.SahambanCodalV137;
+   if(!api||typeof api.search!=='function'||typeof api.listAttachments!=='function'||typeof api.downloadAttachment!=='function')
+    throw new Error('CANDIDATE_CODAL_MODULE_NOT_LOADED');
+   const nativeFetch=window.fetch.bind(window);
+   let officialProbe={status:'UNVERIFIED',httpStatus:null,contentType:null,letters:null,error:null};
+   try{
+    const officialUrl=new URL('https://search.codal.ir/api/search/v2/q');
+    officialUrl.search=new URLSearchParams({Symbol:'ونوین',PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{
+     const response=await nativeFetch(officialUrl.toString(),{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+      signal:controller.signal,headers:{Accept:'application/json'}});
+     officialProbe.httpStatus=response.status;officialProbe.contentType=response.headers.get('content-type')||'';
+     if(response.status===403)officialProbe.status='DIRECT_CODAL_BROWSER_ACCESS_DENIED';
+     else if(response.status===429)officialProbe.status='DIRECT_CODAL_BROWSER_RATE_LIMITED';
+     else if(!response.ok)officialProbe.status='DIRECT_CODAL_BROWSER_HTTP_ERROR';
+     else{
+      const length=Number(response.headers.get('content-length')||0);
+      if(length>1048576)throw new Error('CODAL_RESPONSE_TOO_LARGE');
+      const raw=await response.text();
+      if(raw.length>1048576)throw new Error('CODAL_RESPONSE_TOO_LARGE');
+      const parsed=api.parsePayload(raw,officialProbe.contentType);
+      const reviewed=api.review(parsed,'ونوین');
+      officialProbe.letters=reviewed.items.length;
+      officialProbe.status=reviewed.status==='SEARCH_METADATA_VALIDATED'?'DIRECT_CODAL_BROWSER_METADATA_VALIDATED':
+       reviewed.status==='UNVERIFIED_EMPTY_SEARCH'?'DIRECT_CODAL_BROWSER_VALID_EMPTY':'DIRECT_CODAL_BROWSER_SCHEMA_UNVERIFIED';
+     }
+    }finally{clearTimeout(timer);}
+   }catch(error){
+    officialProbe.status=error?.name==='AbortError'?'DIRECT_CODAL_BROWSER_TIMEOUT':
+     error?.name==='TypeError'?'DIRECT_CODAL_BROWSER_CORS_OR_NETWORK':'DIRECT_CODAL_BROWSER_UNVERIFIED';
+    officialProbe.error=String(error?.message||error).slice(0,160);
+   }
+   const calls=[];
+   const fetchImpl=async(url,options)=>{
+    calls.push({url,method:options?.method||'GET'});
+    if(String(url).startsWith(workerRoot))
+     return new Response(JSON.stringify({error:'UPSTREAM_NETWORK_ERROR'}),{status:502,headers:{'content-type':'application/json'}});
+    return nativeFetch(url,options);
+   };
+   const search=await api.search('ونوین',{fetchImpl});
+   if(search.status!=='SEARCH_METADATA_VALIDATED'||search.source!=='TSETMC_CODAL_MIRROR'||search.directCodal!==false||!search.items.length)
+    throw new Error('BROWSER_MIRROR_SEARCH_NOT_VALIDATED');
+   const filing=search.items.find(x=>x.hasPdf||x.hasExcel);
+   if(!filing)throw new Error('NO_DISCLOSURE_WITH_SUPPORTED_ATTACHMENT');
+   const metadata=await api.listAttachments(filing.tracingNo,{fetchImpl});
+   const attachment=metadata.attachments.find(x=>!x.ambiguousRowOrder&&x.fileExtension==='pdf');
+   if(!attachment)throw new Error('NO_UNAMBIGUOUS_PDF_ATTACHMENT');
+   const file=await api.downloadAttachment(filing.tracingNo,attachment.rowOrder,{
+    fetchImpl,fileExtension:attachment.fileExtension,fileName:attachment.fileName
+   });
+   const bytes=new Uint8Array(await file.blob.arrayBuffer());
+   const signature=String.fromCharCode(...bytes.slice(0,5));
+   if(signature!=='%PDF-'||!bytes.length||bytes.length>15*1024*1024)
+    throw new Error('REAL_PDF_SIGNATURE_OR_SIZE_INVALID');
+   const digest=await crypto.subtle.digest('SHA-256',bytes);
+   const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+   return {
+    searchStatus:search.status,source:search.source,directCodal:search.directCodal,
+    originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
+    filingCount:search.items.length,tracingNo:filing.tracingNo,
+    attachmentCount:metadata.attachments.length,rowOrder:attachment.rowOrder,
+    fileName:file.fileName,fileBytes:bytes.length,fileSignature:signature,sha256:hash,
+    fileSource:file.source,fileOriginVerified:file.originVerified,
+    workerRequestCount:calls.filter(x=>x.url.startsWith(workerRoot)).length,
+    mirrorHosts:Array.from(new Set(calls.map(x=>{try{return new URL(x.url).origin}catch{return ''}}).filter(x=>x.includes('tsetmc.com'))))
+    ,officialProbe
+   };
+  },{workerRoot:WORKER});
+  finish('BROWSER_ORIGIN_SEARCH_AND_REAL_PDF_OK',result);
+  await context.close();
+ }catch(error){
+  finish('UNVERIFIED_BROWSER_FALLBACK',{errorName:error?.name||'Error',safeError:String(error?.message||error).slice(0,220)});
+  process.exitCode=1;
+ }finally{await browser?.close().catch(()=>{});}
+})().catch(error=>{finish('UNVERIFIED_DIAGNOSTIC_ERROR',{safeError:String(error?.message||error).slice(0,220)});process.exitCode=1;});

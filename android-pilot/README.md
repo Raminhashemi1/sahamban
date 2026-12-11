@@ -144,3 +144,15 @@ Physical device acceptance update (2026-12-03): The owner completed the isolated
 ## ثبت تصاویر واقعی بسته امضاشده 1.0.4
 
 برای تولید سه تصویر از همان APK امضاشده Release، در حال حاضر workflow خودکار capture فعال نیست. تلاش قبلی در ۴ دسامبر بدون job/تصویر معتبر خاتمه یافت و تغییر آزمایشی آن revert شد. تا زمان افزودن و تأیید یک مسیر خودکار معتبر، سه تصویر باید از اجرای واقعی همان APK تهیه و از نظر نسخه، محتوای نمایشی، ابعاد و نبود اطلاعات خصوصی بازبینی شوند. تصویر مرورگر/PWA یا emulator بدون اتصال اثباتی به APK جایگزین این مدرک نیست. capture به‌تنهایی پذیرش فیزیکی روی گوشی مالک را جایگزین نمی‌کند.
+
+
+## CODAL connection test on a physical Android phone
+
+The Android debug workflow also builds a separate CODAL-only connection test APK (artifact: sahmino-codal-connection-debug-TEST-ONLY). It uses the isolated package ID ir.sahmino.app.codaltest, opens the public market-connectivity-test.html#codal-diagnostic page at launch, and can be installed alongside the Sahmino pilot and Chrome PWA. It performs only a read-only GET for the public issuer symbol shown on the page (default: ونوین); it does not read holdings, broker files, local backups, credentials, or personal data.
+
+This APK is debug-signed for device testing only, not a store release. The page currently calls the already-deployed Worker. A successful phone test must show validated filing metadata; UPSTREAM_NETWORK_ERROR / HTTP 502 means the Worker could not reach its upstream source and is not evidence that the issuer has no disclosures. The APK opens the published GitHub Pages diagnostic page, so it tests the currently published page and Worker, not unmerged branch-only PDF/attachment UI changes.
+
+Physical acceptance: install the .codaltest APK, open it, tap آزمون اتصال کدال, and record the full status text plus phone model, Android version, and Android System WebView/Chrome version. Do not include screenshots or exports containing portfolio data. When the Worker connection is fixed and metadata is returned, repeat the test and confirm the exact symbol, publication date, tracing number, and displayed source label.
+
+
+Build and mobile diagnostic evidence (2026-12-11): CODAL-only debug APK built successfully in GitHub Actions run 48846306077, artifact sahmino-codal-connection-debug-TEST-ONLY (artifact ID 16556606006), package ir.sahmino.app.codaltest, SHA-256 847bf0454a35a564951490f0434ffecbd7af1e4d66a343d8147a9d6dfb35efb7. APK signature verification passed using APK Signature Scheme v2 with one signer. The 390x844 mobile-browser live test reached the Worker with the exact allowed GitHub Pages CORS origin and a read-only GET, but received HTTP 502 UPSTREAM_NETWORK_ERROR; no filing metadata was established. Synthetic local PDF preview/no-upload checks passed in Chromium and WebKit. Physical-device installation and the same one-button CODAL check are still pending.

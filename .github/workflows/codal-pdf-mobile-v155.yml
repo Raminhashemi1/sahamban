@@ -1,0 +1,64 @@
+name: Sahamban CODAL PDF mobile preview v155
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'codal-pdf-preview-v155.js'
+      - 'codal-pdf-ocr-v156.js'
+      - 'tests/codal-pdf-ocr-v156.test.cjs'
+      - 'tests/codal-tesseract-live-v156.cjs'
+      - 'tests/fixtures/persian-ocr-v156.png.b64'
+      - 'codal-disclosure-v137.js'
+      - 'codal-original-intake-v138.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/codal-mobile-intake-v153.cjs'
+      - 'market-connectivity-test.html'
+      - 'tests/codal-mobile-live-v157.cjs'
+      - '.github/workflows/codal-pdf-mobile-v155.yml'
+  push:
+    branches: [codal-attachments-v154-20261211]
+    paths:
+      - 'codal-pdf-preview-v155.js'
+      - 'codal-disclosure-v137.js'
+      - 'codal-original-intake-v138.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/codal-mobile-intake-v153.cjs'
+      - 'market-connectivity-test.html'
+      - 'tests/codal-mobile-live-v157.cjs'
+      - '.github/workflows/codal-pdf-mobile-v155.yml'
+permissions:
+  contents: read
+jobs:
+  codal-pdf-mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install WebKit browser test dependencies
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Test local Persian OCR and cautious CODAL audit classification
+        run: node --test tests/codal-pdf-ocr-v156.test.cjs
+      - name: Validate real Tesseract.js Persian OCR engine and model in Chromium
+        run: node tests/codal-tesseract-live-v156.cjs
+      - name: Probe live CODAL endpoint in 390x844 mobile Chromium viewport
+        continue-on-error: true
+        run: node tests/codal-mobile-live-v157.cjs
+      - name: Verify CODAL PDF preview and no-upload behavior in Android Chromium mobile viewport
+        run: SAHAMBAN_CODAL_ENGINE=chromium node tests/codal-mobile-intake-v153.cjs
+      - name: Verify CODAL PDF preview and no-upload behavior in mobile WebKit
+        run: SAHAMBAN_CODAL_ENGINE=webkit node tests/codal-mobile-intake-v153.cjs
+      - name: Preserve CODAL mobile PDF preview evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-pdf-mobile-v155
+          path: test-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
