@@ -508,3 +508,37 @@ test('CODAL attachment public routes enforce origin, query, method, limiter and 
   assert.equal(storage.calls.length,0,'public CODAL reads must never touch user D1 or portfolio records');
  }finally{globalThis.fetch=originalFetch;}
 });
+
+test('CODAL search rejects multiple exact issuer instrument IDs instead of choosing the first',async()=>{
+ const {proxyCodalSearch}=await api();let preparedCalled=false;
+ const result=await proxyCodalSearch('ونوین',async url=>{
+  const parsed=new URL(url);
+  if(parsed.pathname.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+   instrumentSearch:[
+    {lVal18AFC:'ونوین',insCode:'12345678901234567'},
+    {lVal18AFC:'ونوین',insCode:'12345678901234568'}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  preparedCalled=true;throw Error('must not fetch prepared data for ambiguous issuer');
+ });
+ assert.equal(result.status,409);
+ assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+ assert.equal(preparedCalled,false);
+});
+test('CODAL attachment downloads recognize XLSX and legacy XLS signatures',async()=>{
+ const {proxyCodalAttachment}=await api();
+ const fixtures=[
+  {ext:'xlsx',bytes:Buffer.from([0x50,0x4b,0x03,0x04,0,0,0,0]),mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},
+  {ext:'xls',bytes:Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]),mime:'application/vnd.ms-excel'}
+ ];
+ for(const item of fixtures){
+  const trace=[{id:693628,tracingNo:'1646290',rowOrder:1,fileName:'report.'+item.ext,fileExtension:item.ext}];
+  const rows=[{id:693628,tracingNo:null,rowOrder:0,fileName:'report.'+item.ext,fileExtension:item.ext}];
+  const fixture=codalMirrorFixture({fileBytes:item.bytes,fileType:item.mime,
+   traceRowsOverride:trace,rowRowsOverride:rows,rowOrder:1});
+  const result=await proxyCodalAttachment('ونوین','1646290','693628',fixture.fetchImpl);
+  assert.equal(result.status,200);
+  assert.equal(result.headers['Content-Type'],item.mime);
+  assert.equal(result.headers['X-Sahamban-File-Signature'],'MATCHED');
+ }
+});
