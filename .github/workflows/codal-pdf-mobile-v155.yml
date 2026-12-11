@@ -13,6 +13,8 @@ on:
       - 'index.html'
       - 'sw.js'
       - 'tests/codal-mobile-intake-v153.cjs'
+      - 'market-connectivity-test.html'
+      - 'tests/codal-mobile-live-v157.cjs'
       - '.github/workflows/codal-pdf-mobile-v155.yml'
   push:
     branches: [codal-attachments-v154-20261211]
@@ -23,6 +25,8 @@ on:
       - 'index.html'
       - 'sw.js'
       - 'tests/codal-mobile-intake-v153.cjs'
+      - 'market-connectivity-test.html'
+      - 'tests/codal-mobile-live-v157.cjs'
       - '.github/workflows/codal-pdf-mobile-v155.yml'
 permissions:
   contents: read
@@ -43,6 +47,9 @@ jobs:
         run: node --test tests/codal-pdf-ocr-v156.test.cjs
       - name: Validate real Tesseract.js Persian OCR engine and model in Chromium
         run: node tests/codal-tesseract-live-v156.cjs
+      - name: Probe live CODAL endpoint in 390x844 mobile Chromium viewport
+        continue-on-error: true
+        run: node tests/codal-mobile-live-v157.cjs
       - name: Verify CODAL PDF preview and no-upload behavior in Android Chromium mobile viewport
         run: SAHAMBAN_CODAL_ENGINE=chromium node tests/codal-mobile-intake-v153.cjs
       - name: Verify CODAL PDF preview and no-upload behavior in mobile WebKit
