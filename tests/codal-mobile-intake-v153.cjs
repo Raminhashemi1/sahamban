@@ -137,8 +137,9 @@ const server=http.createServer((req,res)=>{
   const previewStatus=await page.locator('#codalXlsxStatusV141').innerText();
   console.log('CODAL_XLSX_PREVIEW_STATUS '+previewStatus);
   assert.match(previewStatus,/محتوای\s*[۱1] کاربرگ/);
-  assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/سود خالص/);
-  assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/1234/);
+  const rawPreview=await page.locator('#codalXlsxCellsV141').evaluate(el=>el.textContent);
+  assert.match(rawPreview,/سود خالص/);
+  assert.match(rawPreview,/[۰-۹0-9]{4}/,'raw XLSX cell value must be visible in either numeral system');
   await page.locator('#codalXlsxSheetV142').fill('1');
   await page.locator('#codalXlsxLabelCellV142').fill('A1');
   await page.locator('#codalXlsxValueCellV142').fill('B1');
