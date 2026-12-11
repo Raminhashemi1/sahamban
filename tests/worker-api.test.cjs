@@ -388,7 +388,7 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
 });
 
 function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'),fileType='application/pdf',fileStatus=200,rowOrder=1,
- traceRowsOverride,rowRowsOverride,contentLength}={}){
+ traceRowsOverride,rowRowsOverride,contentLength,instrumentBodyOverride,preparedBodyOverride,traceBodyOverride,rowBodyOverride}={}){
  const traceRows=traceRowsOverride||[
   {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
   {id:693629,tracingNo:'1646290',rowOrder:2,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
@@ -402,17 +402,17 @@ function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'
   const parsed=new URL(url),p=parsed.pathname;calls.push({url:parsed.href,path:p,options});
   if(!['cdn.tsetmc.com','cdn10.tsetmc.com'].includes(parsed.hostname))throw Error('unapproved upstream host');
   if(options.method!=='GET'||options.redirect!=='error')throw Error('unsafe upstream request');
-  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify(instrumentBodyOverride??{
    instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
   }),{status:200,headers:{'Content-Type':'application/json'}});
-  if(p==='/api/Codal/GetPreparedDataByInsCode/50/12345678901234567')return new Response(JSON.stringify({
+  if(p==='/api/Codal/GetPreparedDataByInsCode/50/12345678901234567')return new Response(JSON.stringify(preparedBodyOverride??{
    preparedData:[
     {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693628},
     {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693629}
    ]
   }),{status:200,headers:{'Content-Type':'application/json'}});
-  if(p==='/api/Codal/GetFileAttachmentByTracingNo/1646290')return new Response(JSON.stringify({fileAttachment:traceRows}),{status:200,headers:{'Content-Type':'application/json'}});
-  if(p==='/api/Codal/GetFileAttachmentByMainTableRowId/782795')return new Response(JSON.stringify({fileAttachment:rowRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByTracingNo/1646290')return new Response(JSON.stringify(traceBodyOverride??{fileAttachment:traceRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByMainTableRowId/782795')return new Response(JSON.stringify(rowBodyOverride??{fileAttachment:rowRows}),{status:200,headers:{'Content-Type':'application/json'}});
   if(p==='/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/'+rowOrder){
    const headers={'Content-Type':fileType};
    if(contentLength!==undefined)headers['Content-Length']=String(contentLength);
@@ -422,6 +422,25 @@ function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'
  };
  return {fetchImpl,calls};
 }
+test('CODAL search rejects upstream schema drift instead of returning a false empty search',async()=>{
+ const {proxyCodalSearch}=await api();
+ const invalidInstrument=await proxyCodalSearch('ونوین',async()=>new Response(JSON.stringify({unexpected:[]}),{
+  status:200,headers:{'Content-Type':'application/json'}
+ }));
+ assert.equal(invalidInstrument.status,502);
+ assert.equal(invalidInstrument.body.error,'UPSTREAM_INSTRUMENT_SCHEMA_INVALID');
+
+ const invalidPrepared=await proxyCodalSearch('ونوین',async url=>{
+  const p=new URL(url).pathname;
+  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+   instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  return new Response(JSON.stringify({unexpected:[]}),{status:200,headers:{'Content-Type':'application/json'}});
+ });
+ assert.equal(invalidPrepared.status,502);
+ assert.equal(invalidPrepared.body.error,'UPSTREAM_CODAL_SCHEMA_INVALID');
+});
+
 test('CODAL attachment metadata cross-matches both TSETMC endpoints and preserves tracing rowOrder',async()=>{
  const {proxyCodalAttachments}=await api(),fixture=codalMirrorFixture();
  const result=await proxyCodalAttachments('ونوین','1646290',fixture.fetchImpl);
@@ -448,6 +467,25 @@ test('CODAL attachment lookup fails closed for ambiguous or mismatched metadata'
  const duplicate=await proxyCodalAttachments('ونوین','1646290',ambiguous.fetchImpl);
  assert.equal(duplicate.status,404);
  assert.equal(duplicate.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+
+ const duplicateOrder=codalMirrorFixture({
+  traceRowsOverride:[
+   {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'a.pdf',fileExtension:'pdf'},
+   {id:693629,tracingNo:'1646290',rowOrder:1,fileName:'b.pdf',fileExtension:'pdf'}
+  ],
+  rowRowsOverride:[
+   {id:693628,rowOrder:0,fileName:'a.pdf',fileExtension:'pdf'},
+   {id:693629,rowOrder:0,fileName:'b.pdf',fileExtension:'pdf'}
+  ]
+ });
+ const rowOrderResult=await proxyCodalAttachments('ونوین','1646290',duplicateOrder.fetchImpl);
+ assert.equal(rowOrderResult.status,409);
+ assert.equal(rowOrderResult.body.error,'AMBIGUOUS_CODAL_ATTACHMENT_ROW_ORDER');
+
+ const badSchema=codalMirrorFixture({traceBodyOverride:{unexpected:[]}});
+ const schemaResult=await proxyCodalAttachments('ونوین','1646290',badSchema.fetchImpl);
+ assert.equal(schemaResult.status,502);
+ assert.equal(schemaResult.body.error,'UPSTREAM_ATTACHMENT_SCHEMA_INVALID');
 });
 test('CODAL attachment download uses verified tracing rowOrder and validates actual PDF signature',async()=>{
  const {proxyCodalAttachment}=await api(),fixture=codalMirrorFixture({rowOrder:1});
