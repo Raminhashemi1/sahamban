@@ -8,6 +8,8 @@ on:
       - 'tests/codal-pdfjs-diagnostic-v155.mjs'
       - 'tests/codal-pdf-preview-v155.test.cjs'
       - 'codal-pdf-preview-v155.js'
+      - 'codal-pdf-ocr-v156.js'
+      - 'tests/codal-pdf-ocr-v156.test.cjs'
       - 'tests/codal-attachments-api-v154.test.cjs'
       - 'tests/codal-attachment-worker-v154.test.cjs'
       - 'tests/codal-attachments-browser-v154.test.cjs'
@@ -69,6 +71,9 @@ jobs:
         run: node tests/codal-official-document-v143.cjs
       - name: Test local PDF.js extraction limits and provenance
         run: node --test tests/codal-pdf-preview-v155.test.cjs
+      - name: Test local Persian OCR and cautious CODAL audit classification
+        run: node --test tests/codal-pdf-ocr-v156.test.cjs
+      - run: node --check codal-pdf-ocr-v156.js
       - name: Test CODAL browser Worker integration, XML parsing and safe links
         run: node --test tests/codal-disclosure-v137.test.cjs
       - name: Test CODAL Worker upstream headers, redirects and error handling
