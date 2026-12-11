@@ -129,7 +129,14 @@ const server=http.createServer((req,res)=>{
   await page.locator('#sahambanModulesV87 a[href="#codalRowsV139"]').click();
   await page.waitForFunction(()=>document.getElementById('codalRowsV139')?.hidden===false);
   await page.locator('#codalXlsxRunV141').click();
-  await page.waitForFunction(()=>document.getElementById('codalXlsxStatusV141')?.textContent.includes('محتوای 1 کاربرگ'));
+  await page.waitForFunction(()=>{
+   const status=document.getElementById('codalXlsxStatusV141')?.textContent||'';
+   return !status.includes('در حال استخراج محلی سلول‌ها')&&
+    document.getElementById('codalXlsxRunV141')?.disabled===false;
+  });
+  const previewStatus=await page.locator('#codalXlsxStatusV141').innerText();
+  console.log('CODAL_XLSX_PREVIEW_STATUS '+previewStatus);
+  assert.match(previewStatus,/محتوای 1 کاربرگ/);
   assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/سود خالص/);
   assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/1234/);
   await page.locator('#codalXlsxSheetV142').fill('1');
