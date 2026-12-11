@@ -129,7 +129,7 @@ test('search accepts XML returned by the Worker envelope',async()=>{
  const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><CodalLetterHeaderDto>'+
   '<TracingNo>12345</TracingNo><Symbol>ونوین</Symbol><Title>گزارش</Title><PublishDateTime>۱۴۰۵/۰۸/۱۳</PublishDateTime>'+
   '<Url>/Reports/Decision.aspx?LetterSerial=12345</Url></CodalLetterHeaderDto></SearchReportListDto>';
- const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml')});
+ const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml',200,null,{source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false})});
  assert.equal(r.status,'SEARCH_METADATA_VALIDATED');assert.equal(r.items.length,1);
 });
 test('HTTP and Worker upstream errors never produce acceptance',async()=>{
@@ -137,8 +137,16 @@ test('HTTP and Worker upstream errors never produce acceptance',async()=>{
   await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',status,error)}),new RegExp(error));
  }
 });
-test('invalid Worker envelopes and invalid symbols fail closed',async()=>{
+test('invalid Worker envelopes and contradictory source provenance fail closed',async()=>{
  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({raw:12,contentType:'application/xml'})})}),/INVALID_WORKER_ENVELOPE/);
+ for(const metadata of [
+  {},
+  {source:'CODAL_DIRECT',directCodal:false,originVerified:false,fallbackUsed:false},
+  {source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,fallbackUsed:false},
+  {source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:true}
+ ]){
+  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse(JSON.stringify(body()),'application/json',200,null,metadata)}),/INVALID_WORKER_PROVENANCE/);
+ }
  let called=false;
  await assert.rejects(codal.search(' ',{fetchImpl:async()=>{called=true;}}),/INVALID_SYMBOL/);
  assert.equal(called,false);
