@@ -102,10 +102,11 @@ test('search uses the fixed Worker route and transmits only the requested public
   assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
   assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
   assert.deepEqual(options.headers,{Accept:'application/json'});
-  return workerResponse(JSON.stringify(body()));
+  return workerResponse(JSON.stringify(body()),'application/json',200,null,{source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false});
  };
  const r=await codal.search('ونوین',{fetchImpl});
  assert.equal(called,1);assert.equal(r.status,'SEARCH_METADATA_VALIDATED');
+ assert.equal(r.source,'CODAL_DIRECT');assert.equal(r.directCodal,true);assert.equal(r.originVerified,true);assert.equal(r.fallbackUsed,false);
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
 test('TSETMC mirror metadata carries explicit provenance and remains link-free',async()=>{
@@ -113,9 +114,10 @@ test('TSETMC mirror metadata carries explicit provenance and remains link-free',
  const mirrorBody=body([row({Url:'',ExcelUrl:'',HasExcel:true,HasPdf:true})]);
  const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(JSON.stringify(mirrorBody),
   'application/json',200,null,{source:'TSETMC_CODAL_MIRROR',sourceUrl,instrumentId:'12345678901234567',
-   directCodal:false,originVerified:false})});
+   directCodal:false,originVerified:false,fallbackUsed:true,fallbackReason:'CODAL_NETWORK_ERROR',primaryFailure:'CODAL_NETWORK_ERROR'})});
  assert.equal(r.source,'TSETMC_CODAL_MIRROR');
  assert.equal(r.directCodal,false);assert.equal(r.originVerified,false);
+ assert.equal(r.fallbackUsed,true);assert.equal(r.fallbackReason,'CODAL_NETWORK_ERROR');assert.equal(r.primaryFailure,'CODAL_NETWORK_ERROR');
  assert.equal(r.items[0].metadataSource,'TSETMC_CODAL_MIRROR');
  assert.equal(r.items[0].metadataSourceUrl,sourceUrl);
  assert.equal(r.items[0].instrumentId,'12345678901234567');
