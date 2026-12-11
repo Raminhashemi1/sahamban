@@ -44,11 +44,11 @@ function codalNetworkCategory(error){
  visit(error);return found;
 }
 function codalNormalizeSymbol(value){
- return String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+ return String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
 }
 function codalGregorianToJalali(value){
  const digits=String(value??'').replace(/[^0-9]/g,'').slice(0,8);
- if(!/^\\d{8}$/.test(digits))return '';
+ if(!/^\d{8}$/.test(digits))return '';
  const year=Number(digits.slice(0,4)),month=Number(digits.slice(4,6)),day=Number(digits.slice(6,8));
  const date=new Date(Date.UTC(year,month-1,day));
  if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return '';
@@ -57,12 +57,12 @@ function codalGregorianToJalali(value){
    year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'
   });
   const parts=Object.fromEntries(formatter.formatToParts(date).map(part=>[part.type,part.value]));
-  if(!/^14\\d{2}$/.test(parts.year||'')&&!/^13\\d{2}$/.test(parts.year||''))return '';
+  if(!/^14\d{2}$/.test(parts.year||'')&&!/^13\d{2}$/.test(parts.year||''))return '';
   return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
  }catch(_){return '';}
 }
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
- if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\\s\\u0000-\\u001F\\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
  // search.codal.ir is geo-restricted from the global Worker egress. Use the
  // TSETMC Codal mirror for issuer-scoped disclosure metadata; never claim it
  // is a direct CODAL response or authenticated original-document evidence.
