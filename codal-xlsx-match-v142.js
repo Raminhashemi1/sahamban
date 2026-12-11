@@ -1,5 +1,5 @@
 'use strict';
-/* v142: compare manually claimed label/amount to exact XLSX cells, without source authenticity. */
+/* v142.1: compare manually claimed label/amount to exact XLSX cells, reusing local CODAL intake when available. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -40,12 +40,13 @@
    expectedLabel=inp('ExpectedLabel'),expectedAmount=inp('ExpectedAmount');
   if(!source||!button||!status||!sheet||!labelCell||!valueCell||!expectedLabel||!expectedAmount)return;
   let seq=0;
+  const selectedFile=()=>source.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   source.addEventListener('change',()=>{seq++;status.textContent='فایل تغییر کرد؛ هر مقایسه قبلی باطل است.';});
   button.addEventListener('click',async()=>{
    const stamp=++seq;
    button.disabled=true;status.textContent='در حال استخراج و مقایسه دقیق سلول‌های فایل روی همین دستگاه.';
    try{
-    const preview=await parser.extract(source.files?.[0]);
+    const preview=await parser.extract(selectedFile());
     if(stamp!==seq)return;
     const r=compare(preview,{sheetIndex:sheet.value,labelCell:labelCell.value,valueCell:valueCell.value,
       expectedLabel:expectedLabel.value,expectedAmount:expectedAmount.value});
