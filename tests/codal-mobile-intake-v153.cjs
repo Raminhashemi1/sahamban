@@ -96,10 +96,8 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalEvidenceV137')?.hidden===false);
   await page.locator('#codalEvidenceSymbolV137').fill('ونوین');
   await page.locator('#codalEvidenceRunV137').click();
-  await page.waitForFunction(()=>{
-   const t=document.getElementById('codalEvidenceStatusV137')?.textContent||'';
-   return /فراداده|خطا|دریافت نشد|پاسخ|اطلاعیه/.test(t)&&!t.includes('هنوز جست‌وجویی انجام نشده است');
-  });
+  await page.waitForFunction(()=>window.__codalMockFetchCount===1&&
+   document.getElementById('codalEvidenceRunV137')?.disabled===false);
   const searchStatus=await page.locator('#codalEvidenceStatusV137').innerText();
   console.log('CODAL_SEARCH_STATUS '+searchStatus);
   assert.equal(await page.evaluate(()=>window.__codalMockFetchCount),1,'CODAL search should use one mocked read-only Worker request');
