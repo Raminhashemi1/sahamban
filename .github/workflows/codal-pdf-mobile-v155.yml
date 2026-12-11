@@ -1,0 +1,37 @@
+name: Sahamban CODAL PDF mobile preview v155
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'codal-pdf-preview-v155.js'
+      - 'codal-disclosure-v137.js'
+      - 'codal-original-intake-v138.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/codal-mobile-intake-v153.cjs'
+      - '.github/workflows/codal-pdf-mobile-v155.yml'
+permissions:
+  contents: read
+jobs:
+  codal-pdf-mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install WebKit browser test dependencies
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps webkit
+      - name: Verify CODAL PDF preview and no-upload behavior in mobile WebKit
+        run: SAHAMBAN_CODAL_ENGINE=webkit node tests/codal-mobile-intake-v153.cjs
+      - name: Preserve CODAL mobile PDF preview evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-pdf-mobile-v155
+          path: test-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
