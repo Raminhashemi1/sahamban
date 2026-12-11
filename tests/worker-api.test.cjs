@@ -477,26 +477,34 @@ test('CODAL attachment download rejects HTML, wrong signatures, oversized and un
  assert.equal(unknownResult.status,404);assert.equal(unknownResult.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
 });
 test('CODAL attachment public routes enforce origin, query, method, limiter and binary headers',async()=>{
- const worker=(await api()).default,fixture=codalMirrorFixture(),originalFetch=globalThis.fetch;
+ const worker=(await api()).default,fixture=codalMirrorFixture(),originalFetch=globalThis.fetch,storage=db();
  globalThis.fetch=fixture.fetchImpl;
  const base='https://worker.example/api/v1/public/codal-attachments?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290';
  try{
-  const blocked=await worker.fetch(new Request(base,{headers:{Origin:'https://evil.example'}}),env());
+  const blocked=await worker.fetch(new Request(base,{headers:{Origin:'https://evil.example'}}),env(storage));
   assert.equal(blocked.status,403);
-  const extra=await worker.fetch(new Request(base+'&url=https://evil.example',{headers:{Origin:origin}}),env());
+  const extra=await worker.fetch(new Request(base+'&url=https://evil.example',{headers:{Origin:origin}}),env(storage));
   assert.equal(extra.status,400);
-  const missing=await worker.fetch(new Request(base,{headers:{Origin:origin}}),{...env(),TSETMC_RATE_LIMITER:undefined});
+  const preflight=await worker.fetch(new Request(base,{method:'OPTIONS',headers:{
+   Origin:origin,'Access-Control-Request-Method':'GET'
+  }}),env(storage));
+  assert.equal(preflight.status,204);
+  assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/GET/);
+  const missing=await worker.fetch(new Request(base,{headers:{Origin:origin}}),{...env(storage),TSETMC_RATE_LIMITER:undefined});
   assert.equal(missing.status,503);
-  const list=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env());
+  const list=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env(storage));
   assert.equal(list.status,200);assert.equal(list.headers.get('Access-Control-Allow-Origin'),origin);
   const body=await list.json();assert.equal(body.attachments.length,2);
   const binaryUrl='https://worker.example/api/v1/public/codal-attachment?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290&attachmentId=693628';
-  const binary=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env());
+  const binary=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env(storage));
   assert.equal(binary.status,200);assert.equal(binary.headers.get('Content-Type'),'application/pdf');
   assert.equal(binary.headers.get('X-Sahamban-Original-Verified'),'false');
   assert.equal(binary.headers.get('Access-Control-Allow-Origin'),origin);
   assert.equal(Buffer.from(await binary.arrayBuffer()).subarray(0,5).toString('ascii'),'%PDF-');
-  const post=await worker.fetch(new Request(base,{method:'POST',headers:{Origin:origin}}),env());
+  const badBinary=await worker.fetch(new Request(binaryUrl+'&redirect=https://evil.example',{headers:{Origin:origin}}),env(storage));
+  assert.equal(badBinary.status,400);
+  const post=await worker.fetch(new Request(base,{method:'POST',headers:{Origin:origin}}),env(storage));
   assert.equal(post.status,405);
+  assert.equal(storage.calls.length,0,'public CODAL reads must never touch user D1 or portfolio records');
  }finally{globalThis.fetch=originalFetch;}
 });
