@@ -79,6 +79,20 @@ test('metadata lookup retries the fixed secondary mirror after a transient 500',
   assert.match(urls[1], /^https:\/\/cdn10\.tsetmc\.com\//);
 });
 
+test('metadata lookup retries the primary mirror after both mirror network attempts fail', async () => {
+  const urls = [];
+  const result = await proxyCodalAttachments('1646290', async url => {
+    urls.push(url);
+    if (urls.length === 1) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } });
+    if (urls.length === 2) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+    return json({ fileAttachment: [{ id: 1, rowOrder: 2, fileName: 'report.pdf', fileExtension: 'pdf' }] });
+  });
+  assert.equal(result.status, 200);
+  assert.match(urls[0], /^https:\/\/cdn\.tsetmc\.com\//);
+  assert.match(urls[1], /^https:\/\/cdn10\.tsetmc\.com\//);
+  assert.match(urls[2], /^https:\/\/cdn\.tsetmc\.com\//);
+});
+
 test('download resolves a unique row order, validates PDF bytes and preserves mirror provenance', async () => {
   const calls = [];
   const result = await proxyCodalAttachment('1646290', '1', async (url, options) => {
