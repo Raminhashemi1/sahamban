@@ -116,6 +116,9 @@ test('browser mirror rejects a file whose signature disagrees with attachment me
  await assert.rejects(codal.downloadAttachment(TRACING,2,{fetchImpl,fileExtension:'pdf'}),/TSETMC_ATTACHMENT_SIGNATURE_MISMATCH/);
 });
 test('Worker 404 attachment routes fall back, while search 404, 429 and 403 do not bypass',async()=>{
+ let missingRouteCalls=0;
+ await assert.rejects(codal.search(SYMBOL,{fetchImpl:async()=>{missingRouteCalls++;return workerFailure(404,'NOT_FOUND');}}),/NOT_FOUND/);
+ assert.equal(missingRouteCalls,1);
  for(const [status,error] of [[429,'UPSTREAM_RATE_LIMIT'],[403,'CODAL_ACCESS_DENIED']]){
   let calls=0;
   const fetchImpl=async()=>{calls++;return workerFailure(status,error);};
