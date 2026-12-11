@@ -104,7 +104,7 @@ async function main(){
    finish('SECURITY_CHECK_FAILED',{wrongOriginStatus:denied.status});
    process.exitCode=1;return;
   }
-  const norm=value=>String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+   const norm=value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
   const instrumentSearch=await requestJson('/api/v1/public/tsetmc?resource=instrument-search&symbol='+encodeURIComponent(SYMBOL),'instrumentSearch');
   const instrumentRows=Array.isArray(instrumentSearch.body?.instrumentSearch)?instrumentSearch.body.instrumentSearch:[];
   const exactInstrument=instrumentRows.find(item=>norm(item?.lVal18AFC||item?.lVal18)===norm(SYMBOL)&&
