@@ -303,8 +303,12 @@ async function proxyCodalAttachment(symbol,tracingNo,attachmentId,fetchImpl=fetc
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
     return {status:502,body:{error:'UPSTREAM_ATTACHMENT_HTTP_ERROR',upstreamStatus:upstream.status}};
    }
-   const contentType=upstream.headers.get('content-type')||'';
-   if(/text\/html/i.test(contentType))return {status:502,body:{error:'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT'}};
+   const contentType=(upstream.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+   if(contentType==='text/html')return {status:502,body:{error:'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT'}};
+   const expectedUpstreamMime=selected.fileExtension==='pdf'?'application/pdf':selected.fileExtension==='xlsx'?
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel';
+   if(contentType&&contentType!==expectedUpstreamMime&&contentType!=='application/octet-stream'&&contentType!=='binary/octet-stream')
+    return {status:502,body:{error:'UPSTREAM_ATTACHMENT_CONTENT_TYPE_MISMATCH'}};
    const bytes=await readBoundedUpstreamBytes(upstream,CODAL_ATTACHMENT_MAX_BYTES);
    if(bytes===null)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_TOO_LARGE'}};
    if(bytes===undefined)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_LENGTH_MISMATCH'}};
