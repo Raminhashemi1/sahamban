@@ -302,7 +302,7 @@ async function proxyCodalAttachment(symbol,tracingNo,attachmentId,fetchImpl=fetc
    if(!magic||magic!==selected.fileExtension)return {status:502,body:{error:'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH'}};
    const mime=magic==='pdf'?'application/pdf':magic==='xlsx'?
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel';
-   const safeName=selected.fileName.replace(/[\/\u0000-\u001F\u007F]/g,'_').slice(0,180)||('codal-attachment.'+magic);
+   const safeName=codalFileNameKey(selected.fileName).replaceAll(String.fromCharCode(92),'_').replaceAll('/','_').replace(/[\u0000-\u001F\u007F]/g,'_').slice(0,180)||('codal-attachment.'+magic);
    const encodedName=encodeURIComponent(safeName).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
    return {status:200,bytes,headers:{
     'Content-Type':mime,'Content-Length':String(bytes.byteLength),
