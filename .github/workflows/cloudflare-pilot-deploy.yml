@@ -143,6 +143,40 @@ jobs:
             console.log('PASS: live TSETMC search returned '+body.instrumentSearch.length+' instrument record(s)');
           })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
           NODE
+      - name: Verify live CODAL disclosure discovery through TSETMC mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          (async()=>{
+            const root='https://sahamban-pro-pilot.rhashe284.workers.dev';
+            const origin='https://raminhashemi1.github.io';
+            const endpoint=root+'/api/v1/public/codal-search?symbol='+encodeURIComponent('ونوین');
+            const response=await fetch(endpoint,{
+              headers:{Origin:origin,Accept:'application/json'},
+              signal:AbortSignal.timeout(25000)
+            });
+            if(response.headers.get('access-control-allow-origin')!==origin)
+              throw Error('CODAL fallback CORS origin did not match the PWA');
+            const envelope=await response.json().catch(()=>null);
+            if(response.status!==200)
+              throw Error('CODAL fallback failed: HTTP '+response.status+' '+String(envelope?.error||'invalid response'));
+            if(envelope?.source!=='TSETMC_CODAL_MIRROR'||
+               envelope.directCodal!==false||envelope.originVerified!==false||
+               typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
+              throw Error('CODAL fallback provenance/schema was not explicit and fail-closed');
+            const body=JSON.parse(envelope.raw);
+            const norm=value=>String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+            const valid=(body.Letters||[]).some(row=>
+              norm(row?.Symbol)===norm('ونوین')&&
+              typeof row?.Title==='string'&&row.Title.trim().length>0&&
+              /^\\d{1,20}$/.test(String(row?.TracingNo??''))&&
+              /^(13|14)\\d{2}[/\\-]\\d{1,2}[/\\-]\\d{1,2}$/.test(String(row?.PublishDateTime||row?.SentDateTime||'')));
+            if(!Array.isArray(body?.Letters)||body.Letters.length===0||!valid)
+              throw Error('CODAL fallback returned no exact-symbol filing with valid metadata');
+            console.log('PASS: TSETMC mirror returned '+body.Letters.length+' CODAL filing metadata row(s) for ونوین; original document and financial figures remain unverified.');
+          })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
+          NODE
       - name: Confirm live Worker rejects unauthenticated access and checkout
         shell: bash
         run: |
