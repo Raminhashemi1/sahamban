@@ -470,6 +470,9 @@ test('CODAL attachment download rejects HTML, wrong signatures, oversized and un
  const wrong=codalMirrorFixture({fileBytes:Buffer.from('not a PDF'),fileType:'application/pdf'});
  const wrongResult=await proxyCodalAttachment('ونوین','1646290','693628',wrong.fetchImpl);
  assert.equal(wrongResult.status,502);assert.equal(wrongResult.body.error,'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH');
+ const wrongMime=codalMirrorFixture({fileType:'application/json'});
+ const wrongMimeResult=await proxyCodalAttachment('ونوین','1646290','693628',wrongMime.fetchImpl);
+ assert.equal(wrongMimeResult.status,502);assert.equal(wrongMimeResult.body.error,'UPSTREAM_ATTACHMENT_CONTENT_TYPE_MISMATCH');
  const large=codalMirrorFixture({contentLength:25*1024*1024+1});
  const largeResult=await proxyCodalAttachment('ونوین','1646290','693628',large.fetchImpl);
  assert.equal(largeResult.status,502);assert.equal(largeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
