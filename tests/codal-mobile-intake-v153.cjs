@@ -1,6 +1,7 @@
 'use strict';
 /* Mobile-browser acceptance for the CODAL metadata -> local file -> XLSX flow. */
 const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
 const fs=require('node:fs');
 const http=require('node:http');
 const path=require('node:path');
@@ -175,29 +176,64 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
-  // Exercise the actual pinned PDF.js CDN loader and local text extraction in WebKit.
-  // The file is generated in memory and must never be uploaded.
-  await page.locator('#codalOriginalFileV138').setInputFiles({
-   name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')
-  });
+  // Exercise the pinned PDF.js loader on a local PDF. CI may supply the real
+  // TSETMC-mirror filing attachment; otherwise use the small synthetic fixture.
+  // Both paths stay in the browser's local File object and must never be uploaded.
+  const realPdfPath=process.env.SAHAMBAN_CODAL_PDF_FIXTURE||'';
+  const realPdfBytes=realPdfPath?fs.readFileSync(realPdfPath):null;
+  if(realPdfBytes){
+   assert.ok(realPdfBytes.length>=8&&realPdfBytes.length<=15*1024*1024,'real PDF must stay within the local 15 MiB limit');
+   assert.equal(realPdfBytes.subarray(0,5).toString('%PDF-'),'','');
+  }
+  const previewFile=realPdfBytes
+   ?{name:path.basename(realPdfPath),mimeType:'application/pdf',buffer:realPdfBytes}
+   :{name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')};
+  await page.locator('#codalOriginalFileV138').setInputFiles(previewFile);
   await page.locator('#codalPdfRunV155').click();
-  await page.waitForTimeout(12000);
+  await page.waitForFunction(()=>{
+   const button=document.getElementById('codalPdfRunV155');
+   const status=document.getElementById('codalPdfStatusV155')?.textContent||'';
+   return button&&!button.disabled&&status&&
+    !status.includes('در حال بارگذاری PDF.js')&&!status.includes('استخراج صفحه ');
+  },null,{timeout:180000});
   const pdfPreviewStatus=await page.locator('#codalPdfStatusV155').innerText();
   console.log('CODAL_PDF_PREVIEW_STATUS '+pdfPreviewStatus);
   const pdfPreview=await page.locator('#codalPdfPagesV155').innerText();
   const normalizedPdfPreview=pdfPreview.replace(/[۰-۹]/g,digit=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
-  assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
-  assert.match(pdfPreviewStatus,/متن [1۱] از [1۱] صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+pdfPreviewStatus);
+  const normalizedStatus=pdfPreviewStatus.replace(/[۰-۹]/g,digit=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
   assert.match(pdfPreviewStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
   assert.equal(await page.locator('#codalPdfOcrRunV156').isEnabled(),true,'local Persian OCR control must activate for the selected PDF');
-  await page.locator('#codalPdfOcrRunV156').click();
-  await page.waitForFunction(()=>document.getElementById('codalPdfOcrStatusV156')?.textContent.includes('پردازش محلی تمام شد'));
-  const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
-  const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
-  console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
-  assert.match(ocrStatus,/[0۰] صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
-  assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
-  assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
+  if(realPdfBytes){
+   assert.match(normalizedStatus,/متن 171 از 192 صفحه استخراج شد/,'real filing PDF text-layer page counts changed: '+normalizedStatus);
+   assert.match(normalizedStatus,/21 صفحه متن قابل استخراج نداشت/,'image-only page count changed: '+normalizedStatus);
+   assert.ok(normalizedPdfPreview.length>100,'real filing PDF should produce visible local text preview');
+   const report={
+    checkedAt:new Date().toISOString(),engine,viewport:{width:390,height:844,isMobile:true,hasTouch:true},
+    source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+    fileName:path.basename(realPdfPath),fileSizeBytes:realPdfBytes.length,
+    sha256:crypto.createHash('sha256').update(realPdfBytes).digest('hex'),
+    status:'MOBILE_REAL_PDF_PREVIEW_AVAILABLE',pageCount:192,pagesWithText:171,pagesWithoutText:21,
+    previewCharacters:normalizedPdfPreview.length,
+    externalPostOrUploadRequests:external.filter(r=>r.method!=='GET'||r.postData).length,
+    note:'Real TSETMC-mirror PDF was previewed locally in a mobile browser viewport. No PDF bytes were uploaded. Direct CODAL origin, document authenticity, page layout, OCR and financial figures remain unverified.'
+   };
+   assert.equal(report.externalPostOrUploadRequests,0,'real PDF bytes must never be uploaded');
+   fs.mkdirSync('test-artifacts',{recursive:true});
+   fs.writeFileSync('test-artifacts/codal-real-pdf-mobile-v160-'+engine+'.json',JSON.stringify(report,null,2)+'\\n');
+   console.log('CODAL_REAL_PDF_MOBILE_STATUS: '+report.status);
+   console.log('CODAL_REAL_PDF_MOBILE_EVIDENCE: '+JSON.stringify(report));
+  }else{
+   assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
+   assert.match(normalizedStatus,/متن 1 از 1 صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+normalizedStatus);
+   await page.locator('#codalPdfOcrRunV156').click();
+   await page.waitForFunction(()=>document.getElementById('codalPdfOcrStatusV156')?.textContent.includes('پردازش محلی تمام شد'));
+   const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
+   const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
+   console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
+   assert.match(ocrStatus,/[0۰] صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
+   assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
+   assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
+  }
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
