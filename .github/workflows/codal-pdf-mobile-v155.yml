@@ -34,7 +34,9 @@ jobs:
       - name: Install WebKit browser test dependencies
         run: |
           npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps webkit
+          npx playwright install --with-deps chromium webkit
+      - name: Verify CODAL PDF preview and no-upload behavior in Android Chromium mobile viewport
+        run: SAHAMBAN_CODAL_ENGINE=chromium node tests/codal-mobile-intake-v153.cjs
       - name: Verify CODAL PDF preview and no-upload behavior in mobile WebKit
         run: SAHAMBAN_CODAL_ENGINE=webkit node tests/codal-mobile-intake-v153.cjs
       - name: Preserve CODAL mobile PDF preview evidence
