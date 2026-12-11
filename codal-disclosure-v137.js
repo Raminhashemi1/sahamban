@@ -111,7 +111,7 @@
   const status=Number(error.status||error.httpStatus||0),code=String(error.code||error.message||'').split(':')[0];
   if(status===401||status===403||status===429||['UPSTREAM_RATE_LIMIT','CODAL_RATE_LIMITED','CODAL_ACCESS_DENIED'].includes(code))return false;
   return (status>=500&&NETWORK_FAILURE_CODES.has(code))||NETWORK_FAILURE_CODES.has(code)||
-   (typeof TypeError!=='undefined'&&error instanceof TypeError);
+   (typeof TypeError!=='undefined'&&error instanceof TypeError)||error?.name==='AbortError';
  }
  async function readBoundedBytes(response,maxBytes){
   const length=response.headers?.get?.('content-length');
