@@ -386,3 +386,117 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
  const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
+
+function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'),fileType='application/pdf',rowOrder=1,
+ traceRowsOverride,rowRowsOverride,contentLength}={}){
+ const traceRows=traceRowsOverride||[
+  {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
+  {id:693629,tracingNo:'1646290',rowOrder:2,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
+ ];
+ const rowRows=rowRowsOverride||[
+  {id:693628,tracingNo:null,rowOrder:0,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
+  {id:693629,tracingNo:null,rowOrder:0,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
+ ];
+ const calls=[];
+ const fetchImpl=async(url,options={})=>{
+  const parsed=new URL(url),p=parsed.pathname;calls.push({url:parsed.href,path:p,options});
+  if(options.method!=='GET'||options.redirect!=='error')throw Error('unsafe upstream request');
+  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+   instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetPreparedDataByInsCode/50/12345678901234567')return new Response(JSON.stringify({
+   preparedData:[
+    {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693628},
+    {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693629}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByTracingNo/1646290')return new Response(JSON.stringify({fileAttachment:traceRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByMainTableRowId/782795')return new Response(JSON.stringify({fileAttachment:rowRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/'+rowOrder){
+   const headers={'Content-Type':fileType};
+   if(contentLength!==undefined)headers['Content-Length']=String(contentLength);
+   return new Response(fileBytes,{status:200,headers});
+  }
+  throw Error('unexpected upstream path '+p);
+ };
+ return {fetchImpl,calls};
+}
+test('CODAL attachment metadata cross-matches both TSETMC endpoints and preserves tracing rowOrder',async()=>{
+ const {proxyCodalAttachments}=await api(),fixture=codalMirrorFixture();
+ const result=await proxyCodalAttachments('ونوین','1646290',fixture.fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(result.body.source,'TSETMC_CODAL_MIRROR');
+ assert.equal(result.body.directCodal,false);
+ assert.equal(result.body.originVerified,false);
+ assert.equal(result.body.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(result.body.attachments.length,2);
+ assert.deepEqual(result.body.attachments.map(x=>[x.id,x.rowOrder]),[['693628',1],['693629',2]]);
+ assert.ok(fixture.calls.some(x=>x.path==='/api/Codal/GetFileAttachmentByTracingNo/1646290'));
+ assert.ok(fixture.calls.some(x=>x.path==='/api/Codal/GetFileAttachmentByMainTableRowId/782795'));
+});
+test('CODAL attachment lookup fails closed for ambiguous or mismatched metadata',async()=>{
+ const {proxyCodalAttachments}=await api();
+ const mismatch=codalMirrorFixture({rowRowsOverride:[{id:693628,rowOrder:0,fileName:'different.pdf',fileExtension:'pdf'}]});
+ const rejected=await proxyCodalAttachments('ونوین','1646290',mismatch.fetchImpl);
+ assert.equal(rejected.status,404);
+ assert.equal(rejected.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+ const ambiguous=codalMirrorFixture({traceRowsOverride:[
+  {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'a.pdf',fileExtension:'pdf'},
+  {id:693628,tracingNo:'1646290',rowOrder:2,fileName:'a.pdf',fileExtension:'pdf'}
+ ]});
+ const duplicate=await proxyCodalAttachments('ونوین','1646290',ambiguous.fetchImpl);
+ assert.equal(duplicate.status,200);
+ assert.equal(duplicate.body.attachments.length,0);
+});
+test('CODAL attachment download uses verified tracing rowOrder and validates actual PDF signature',async()=>{
+ const {proxyCodalAttachment}=await api(),fixture=codalMirrorFixture({rowOrder:1});
+ const result=await proxyCodalAttachment('ونوین','1646290','693628',fixture.fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(Buffer.from(result.bytes).subarray(0,5).toString('ascii'),'%PDF-');
+ assert.equal(result.headers['Content-Type'],'application/pdf');
+ assert.equal(result.headers['X-Sahamban-Source'],'TSETMC_CODAL_MIRROR');
+ assert.equal(result.headers['X-Sahamban-Original-Verified'],'false');
+ assert.equal(result.headers['X-Sahamban-File-Signature'],'MATCHED');
+ assert.match(result.headers['Content-Disposition'],/filename\*=UTF-8''/);
+ assert.ok(fixture.calls.some(x=>x.path.endsWith('/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/1')));
+ assert.ok(!fixture.calls.some(x=>x.path.endsWith('/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/0')));
+});
+test('CODAL attachment download rejects HTML, wrong signatures, oversized and unknown files',async()=>{
+ const {proxyCodalAttachment}=await api();
+ const html=codalMirrorFixture({fileBytes:Buffer.from('<html>blocked</html>'),fileType:'text/html'});
+ const htmlResult=await proxyCodalAttachment('ونوین','1646290','693628',html.fetchImpl);
+ assert.equal(htmlResult.status,502);assert.equal(htmlResult.body.error,'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT');
+ const wrong=codalMirrorFixture({fileBytes:Buffer.from('not a PDF'),fileType:'application/pdf'});
+ const wrongResult=await proxyCodalAttachment('ونوین','1646290','693628',wrong.fetchImpl);
+ assert.equal(wrongResult.status,502);assert.equal(wrongResult.body.error,'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH');
+ const large=codalMirrorFixture({contentLength:25*1024*1024+1});
+ const largeResult=await proxyCodalAttachment('ونوین','1646290','693628',large.fetchImpl);
+ assert.equal(largeResult.status,502);assert.equal(largeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
+ const unknown=codalMirrorFixture();
+ const unknownResult=await proxyCodalAttachment('ونوین','1646290','999999',unknown.fetchImpl);
+ assert.equal(unknownResult.status,404);assert.equal(unknownResult.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+});
+test('CODAL attachment public routes enforce origin, query, method, limiter and binary headers',async()=>{
+ const worker=(await api()).default,fixture=codalMirrorFixture(),originalFetch=globalThis.fetch;
+ globalThis.fetch=fixture.fetchImpl;
+ const base='https://worker.example/api/v1/public/codal-attachments?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290';
+ try{
+  const blocked=await worker.fetch(new Request(base,{headers:{Origin:'https://evil.example'}}),env());
+  assert.equal(blocked.status,403);
+  const extra=await worker.fetch(new Request(base+'&url=https://evil.example',{headers:{Origin:origin}}),env());
+  assert.equal(extra.status,400);
+  const missing=await worker.fetch(new Request(base,{headers:{Origin:origin}}),{...env(),TSETMC_RATE_LIMITER:undefined});
+  assert.equal(missing.status,503);
+  const list=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env());
+  assert.equal(list.status,200);assert.equal(list.headers.get('Access-Control-Allow-Origin'),origin);
+  const body=await list.json();assert.equal(body.attachments.length,2);
+  const binaryUrl='https://worker.example/api/v1/public/codal-attachment?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290&attachmentId=693628';
+  const binary=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env());
+  assert.equal(binary.status,200);assert.equal(binary.headers.get('Content-Type'),'application/pdf');
+  assert.equal(binary.headers.get('X-Sahamban-Original-Verified'),'false');
+  assert.equal(binary.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal(Buffer.from(await binary.arrayBuffer()).subarray(0,5).toString('ascii'),'%PDF-');
+  const post=await worker.fetch(new Request(base,{method:'POST',headers:{Origin:origin}}),env());
+  assert.equal(post.status,405);
+ }finally{globalThis.fetch=originalFetch;}
+});
