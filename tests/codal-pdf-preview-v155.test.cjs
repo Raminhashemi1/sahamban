@@ -55,7 +55,7 @@ test('local PDF extraction returns bounded text preview and explicitly unverifie
   assert.equal(result.tradingSignalsEnabled, false);
   assert.equal(result.financialEvidence, 'INSUFFICIENT_EVIDENCE');
   assert.ok(result.previewPages.some(p => p.page === 2 && p.keywords.includes('سود خالص')));
-  assert.match(result.previewPages.find(p => p.page === 2).text, /سود خالص\\n12345/);
+  assert.match(result.previewPages.find(p => p.page === 2).text, /سود خالص\n12345/);
   assert.equal(progress, 3);
   assert.equal(destroyed, true);
 });
