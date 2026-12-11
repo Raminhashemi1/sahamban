@@ -110,7 +110,7 @@ test('OCR page cap fails closed before creating an OCR worker',async()=>{
 
 test('invalid file and invalid PDF signature are rejected before OCR',async()=>{
  assert.equal((await ocr.extractAndOcr(file('report.xlsx'),{pdfjs:mockPdfjs([])})).reason,'PDF_FILE_REQUIRED_OR_SIZE_INVALID');
- assert.equal((await ocr.extractAndOcr(file('bad.pdf',Buffer.from('not pdf')),{pdfjs:mockPdfjs([])})).reason,'PDF_SIGNATURE_INVALID');
+ assert.equal((await ocr.extractAndOcr(file('bad.pdf',Buffer.from('not a pdf')),{pdfjs:mockPdfjs([])})).reason,'PDF_SIGNATURE_INVALID');
 });
 
 test('PDF text extraction without image pages still runs report classification without loading OCR engine',async()=>{
