@@ -170,6 +170,38 @@
   endpoint.searchParams.set('attachmentId',id);
   return endpoint.href;
  }
+ async function downloadAttachment(symbol,tracingNo,attachmentId,{fetchImpl=fetch,expectedExtension,timeoutMs=30000}={}){
+  const extension=String(expectedExtension??'').replace(/^\\./,'').toLowerCase();
+  if(!['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_EXTENSION');
+  const endpoint=attachmentUrl(symbol,tracingNo,attachmentId);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const response=await fetchImpl(endpoint,{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   if(response.headers?.get('X-Sahamban-Source')!=='TSETMC_CODAL_MIRROR'||
+      response.headers?.get('X-Sahamban-Original-Verified')!=='false'||
+      response.headers?.get('X-Sahamban-File-Signature')!=='MATCHED')
+    throw new Error('UNVERIFIED_CODAL_ATTACHMENT_RESPONSE');
+   const expectedMime=extension==='pdf'?'application/pdf':extension==='xlsx'?
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel';
+   if(String(response.headers?.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!==expectedMime)
+    throw new Error('CODAL_ATTACHMENT_MIME_MISMATCH');
+   if(typeof response.blob!=='function')throw new Error('CODAL_ATTACHMENT_BODY_UNAVAILABLE');
+   const blob=await response.blob();
+   if(!blob||!Number.isSafeInteger(blob.size)||blob.size<8||blob.size>25*1024*1024)
+    throw new Error('CODAL_ATTACHMENT_SIZE_INVALID');
+   const bytes=new Uint8Array(await blob.slice(0,8).arrayBuffer());
+   const signature=extension==='pdf'?bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d:
+    extension==='xlsx'?bytes[0]===0x50&&bytes[1]===0x4b&&bytes[2]===0x03&&bytes[3]===0x04:
+    bytes[0]===0xd0&&bytes[1]===0xcf&&bytes[2]===0x11&&bytes[3]===0xe0&&bytes[4]===0xa1&&bytes[5]===0xb1&&bytes[6]===0x1a&&bytes[7]===0xe1;
+   if(!signature)throw new Error('CODAL_ATTACHMENT_SIGNATURE_MISMATCH');
+   return {blob,contentType:expectedMime,fileExtension:extension};
+  }finally{clearTimeout(timer);}
+ }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalEvidenceV137');if(!root)return;
   const input=doc.getElementById('codalEvidenceSymbolV137'),button=doc.getElementById('codalEvidenceRunV137');
@@ -211,10 +243,28 @@
         const list=doc.createElement('div');
         if(!found.attachments.length){list.textContent='پیوست قابل تطبیق پیدا نشد؛ این نتیجه به معنی نبود اصل اطلاعیه نیست.';}
         for(const file of found.attachments){
-         const a=doc.createElement('a');a.href=attachmentUrl(symbol,item.tracingNo,file.id);
-         a.target='_blank';a.rel='noopener noreferrer nofollow';a.style.display='block';
-         a.textContent='دریافت '+file.fileName+' ('+file.fileExtension.toUpperCase()+')';
-         list.append(a);
+         const download=doc.createElement('button');download.type='button';download.className='secondary';
+         download.textContent='دریافت '+file.fileName+' ('+file.fileExtension.toUpperCase()+')';
+         download.addEventListener('click',async()=>{
+          download.disabled=true;download.textContent='در حال دریافت فایل…';
+          try{
+           const result=await downloadAttachment(symbol,item.tracingNo,file.id,{
+            fetchImpl:win.fetch.bind(win),expectedExtension:file.fileExtension
+           });
+           const objectUrl=win.URL.createObjectURL(result.blob),anchor=doc.createElement('a');
+           anchor.href=objectUrl;anchor.download=file.fileName;anchor.hidden=true;doc.body.append(anchor);
+           anchor.click();anchor.remove();
+           win.setTimeout(()=>win.URL.revokeObjectURL(objectUrl),30000);
+           const note=doc.createElement('small');
+           note.textContent='فایل از آینه TSETMC دریافت شد؛ اصالت مستقیم کدال و ارقام مالی تأیید نشده‌اند.';
+           list.append(note);
+          }catch(error){
+           const note=doc.createElement('small');
+           note.textContent='دریافت فایل تأیید نشد ('+String(error?.message||error)+'). تحلیل بنیادی همچنان اطلاعات ناکافی است.';
+           list.append(note);
+          }finally{download.disabled=false;download.textContent='دریافت '+file.fileName+' ('+file.fileExtension.toUpperCase()+')';}
+         });
+         list.append(download);
         }
         load.replaceWith(list);
        }catch(error){
@@ -244,5 +294,5 @@
    }finally{button.disabled=false;}
   });
  }
- return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,getAttachments,attachmentUrl,mount});
+ return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,getAttachments,attachmentUrl,downloadAttachment,mount});
 });
