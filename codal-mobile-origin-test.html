@@ -46,7 +46,7 @@ async function bytes(response,max){
 }
 async function get(path,max,json){
  const errors=[];for(const host of HOSTS){try{
-  const r=await fetch(host+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:json?'application/json':'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream, */*'}});
+  const r=await fetch(host+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:json?'application/json':'*/*'}});
   if(!r.ok)throw Error('HTTP_'+r.status);const type=r.headers.get('content-type')||'';
   if(json&&!/json/i.test(type))throw Error('NOT_JSON');if(!json&&/json|text\/html/i.test(type))throw Error('NOT_A_FILE');
   const data=await bytes(r,max);if(!data.length)throw Error('EMPTY_RESPONSE');return {data,type,host};
