@@ -61,22 +61,27 @@ const server=http.createServer((req,res)=>{
  const raw={Total:1,Page:1,Letters:[{Symbol:'ونوین',Title:'صورت‌های مالی میان‌دوره‌ای نمونه',
   TracingNo:'1234567890',PublishDateTime:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',Url:'',ExcelUrl:'',
   HasExcel:true,HasPdf:true}]};
+ const envelope={raw:JSON.stringify(raw),contentType:'application/json',source:'TSETMC_CODAL_MIRROR',
+  sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
+  instrumentId:'12345678901234567',directCodal:false,originVerified:false};
+ await page.addInitScript(({workerOrigin,envelope})=>{
+  const original=window.fetch.bind(window);
+  window.__codalMockFetchCount=0;
+  window.fetch=(input,init)=>{
+   let url;try{url=new URL(typeof input==='string'?input:input.url,location.href);}catch{return original(input,init);}
+   if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
+    window.__codalMockFetchCount++;
+    return Promise.resolve(new Response(JSON.stringify(envelope),{status:200,headers:{'content-type':'application/json'}}));
+   }
+   return original(input,init);
+  };
+ },{workerOrigin,envelope});
  page.on('request',request=>{
   if(!request.url().startsWith(origin))external.push({url:request.url(),method:request.method(),postData:request.postData()});
  });
  await page.route('**/*',async route=>{
-  const req=route.request(),url=new URL(req.url());
+  const url=new URL(route.request().url());
   if(url.origin===origin){await route.continue();return;}
-  if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
-   const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, OPTIONS',
-    'access-control-allow-headers':'accept','content-type':'application/json','cache-control':'no-store'};
-   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
-   await route.fulfill({status:200,headers,body:JSON.stringify({
-    raw:JSON.stringify(raw),contentType:'application/json',source:'TSETMC_CODAL_MIRROR',
-    sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
-    instrumentId:'12345678901234567',directCodal:false,originVerified:false
-   })});return;
-  }
   await route.abort();
  });
  try{
@@ -97,7 +102,7 @@ const server=http.createServer((req,res)=>{
   });
   const searchStatus=await page.locator('#codalEvidenceStatusV137').innerText();
   console.log('CODAL_SEARCH_STATUS '+searchStatus);
-  console.log('CODAL_EXTERNAL_REQUESTS '+JSON.stringify(external));
+  assert.equal(await page.evaluate(()=>window.__codalMockFetchCount),1,'CODAL search should use one mocked read-only Worker request');
   assert.match(searchStatus,/فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد/);
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
@@ -131,7 +136,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
-  assert.ok(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')));
+  assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
   assert.ok(external.every(r=>!r.postData),'no external request may contain file bytes');
   console.log('PASS '+engine+' 390x844: CODAL mirror selection, local PDF hash, local XLSX preview and exact cell comparison; no file upload; evidence remains unverified.');
