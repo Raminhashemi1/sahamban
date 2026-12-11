@@ -252,7 +252,7 @@
             fetchImpl:win.fetch.bind(win),expectedExtension:file.fileExtension
            });
            const objectUrl=win.URL.createObjectURL(result.blob),anchor=doc.createElement('a');
-           anchor.href=objectUrl;anchor.download=file.fileName;anchor.hidden=true;doc.body.append(anchor);
+           anchor.href=objectUrl;anchor.download=file.fileName.replaceAll(String.fromCharCode(92),'_').replaceAll('/','_').slice(0,180);anchor.hidden=true;doc.body.append(anchor);
            anchor.click();anchor.remove();
            win.setTimeout(()=>win.URL.revokeObjectURL(objectUrl),30000);
            const note=doc.createElement('small');
