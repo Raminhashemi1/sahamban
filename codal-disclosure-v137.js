@@ -102,6 +102,7 @@
    items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
 
+
  const TSETMC_BROWSER_HOSTS=Object.freeze(['https://cdn.tsetmc.com','https://cdn10.tsetmc.com']);
  const TSETMC_JSON_LIMIT=1024*1024,TSETMC_FILE_LIMIT=15*1024*1024;
  const NETWORK_FAILURE_CODES=new Set(['UPSTREAM_NETWORK_ERROR','UPSTREAM_TIMEOUT','CODAL_NETWORK_ERROR','CODAL_TIMEOUT','UPSTREAM_HTTP_ERROR','CODAL_HTTP_ERROR']);
@@ -136,7 +137,7 @@
   return bytes;
  }
  async function requestBrowserMirror(path,{fetchImpl=fetch,maxBytes=TSETMC_JSON_LIMIT,json=true,timeoutMs=12000}={}){
-  if(typeof path!=='string'||!path.startsWith('/api/')||path.length>500||/[\\u0000-\\u001f\\u007f]/.test(path))
+  if(typeof path!=='string'||!path.startsWith('/api/')||path.length>500||/[\u0000-\u001f\u007f]/.test(path))
    throw new Error('INVALID_TSETMC_PATH');
   const errors=[];
   for(const host of TSETMC_BROWSER_HOSTS){
@@ -154,7 +155,7 @@
     }
     const contentType=response.headers?.get?.('content-type')||'';
     if(json&&!/json/i.test(contentType))throw new Error('TSETMC_CONTENT_TYPE_UNVERIFIED');
-    if(!json&&/json|text\\/html/i.test(contentType))throw new Error('TSETMC_NOT_A_FILE');
+    if(!json&&/json|text\/html/i.test(contentType))throw new Error('TSETMC_NOT_A_FILE');
     const bytes=await readBoundedBytes(response,maxBytes);
     return {bytes,contentType,host};
    }catch(error){
@@ -173,14 +174,14 @@
  }
  function gregorianToJalali(value){
   const raw=ascii(value).trim();if(dateValid(raw))return raw;
-  const digits=raw.replace(/[^0-9]/g,'').slice(0,8);if(!/^\\d{8}$/.test(digits))return '';
+  const digits=raw.replace(/[^0-9]/g,'').slice(0,8);if(!/^\d{8}$/.test(digits))return '';
   const year=Number(digits.slice(0,4)),month=Number(digits.slice(4,6)),day=Number(digits.slice(6,8));
   const date=new Date(Date.UTC(year,month-1,day));
   if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return '';
   try{
    const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
    const parts=Object.fromEntries(fmt.formatToParts(date).map(p=>[p.type,p.value]));
-   if(!/^(13|14)\\d{2}$/.test(parts.year||''))return '';
+   if(!/^(13|14)\d{2}$/.test(parts.year||''))return '';
    return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
   }catch{return '';}
  }
@@ -188,7 +189,7 @@
   const instrumentResult=await browserMirrorJson('/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol),fetchImpl);
   const candidates=Array.isArray(instrumentResult.body.instrumentSearch)?instrumentResult.body.instrumentSearch:[];
   const exact=candidates.find(item=>norm(item?.lVal18AFC||item?.lVal18)===norm(symbol)&&
-   typeof item?.insCode==='string'&&/^\\d{8,25}$/.test(item.insCode));
+   typeof item?.insCode==='string'&&/^\d{8,25}$/.test(item.insCode));
   if(!exact)throw new Error('TSETMC_EXACT_INSTRUMENT_NOT_FOUND');
   const instrumentId=exact.insCode;
   const preparedPath='/api/Codal/GetPreparedDataByInsCode/50/'+instrumentId;
@@ -213,9 +214,9 @@
    fallbackReason:'WORKER_UPSTREAM_UNAVAILABLE',primaryFailure:String(primaryFailure).slice(0,100)};
  }
  function safeMirrorFileName(value,extension){
-  let name=String(value||'').replace(/[\\/\\\\\\u0000-\\u001f\\u007f]/g,'_').replace(/[<>:"|?*]/g,'_').trim().slice(0,160);
+  let name=String(value||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/[<>:"|?*]/g,'_').split('/').pop().split('\\').pop().trim().slice(0,160);
   if(!name)name='codal-attachment.'+extension;
-  if(!/\\.[A-Za-z0-9]{1,8}$/.test(name))name+='.'+extension;
+  if(!/\.[A-Za-z0-9]{1,8}$/.test(name))name+='.'+extension;
   return name;
  }
  async function listBrowserMirrorAttachments(tracing,fetchImpl){
@@ -227,11 +228,11 @@
    const rowOrder=Number(item?.rowOrder);
    if(!Number.isSafeInteger(rowOrder)||rowOrder<0||rowOrder>999999)continue;
    const rawName=String(item?.fileName??'');
-   const fromName=rawName.replace(/^["']+|["']+$/g,'').match(/\\.([A-Za-z0-9]{1,8})$/)?.[1]?.toLowerCase()||'';
-   const rawExt=String(item?.fileExtension??'').replace(/^\\./,'').toLowerCase();
+   const fromName=rawName.replace(/^["']+|["']+$/g,'').match(/\.([A-Za-z0-9]{1,8})$/)?.[1]?.toLowerCase()||'';
+   const rawExt=String(item?.fileExtension??'').replace(/^\./,'').toLowerCase();
    const extension=['pdf','xls','xlsx'].includes(rawExt)?rawExt:fromName;
    if(!['pdf','xls','xlsx'].includes(extension))continue;
-   attachments.push({id:/^\\d{1,20}$/.test(String(item?.id??''))?String(item.id):null,
+   attachments.push({id:/^\d{1,20}$/.test(String(item?.id??''))?String(item.id):null,
     rowOrder,fileName:safeMirrorFileName(rawName,extension),fileExtension:extension,supported:true});
   }
   const counts=new Map();for(const item of attachments)counts.set(item.rowOrder,(counts.get(item.rowOrder)||0)+1);
@@ -257,10 +258,9 @@
   return {blob:new Blob([result.bytes],{type:mime}),fileName:name,contentType:mime,
    source:'TSETMC_CODAL_MIRROR',originVerified:false};
  }
-
  async function search(symbol,{fetchImpl=fetch,timeoutMs=30000}={}){
   const clean=String(symbol??'').trim();
-  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\\s\\u0000-\\u001f\\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
   endpoint.searchParams.set('symbol',clean);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -365,15 +365,17 @@
     contentType==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'?'xlsx':'';
    if(!extension)throw new Error('UNSUPPORTED_ATTACHMENT_CONTENT_TYPE');
    const disposition=response.headers.get('Content-Disposition')||'';
-   const match=disposition.match(/filename\\*=UTF-8''([^;]+)/i);
+   const match=disposition.match(/filename\*=UTF-8''([^;]+)/i);
    let resolvedName='codal-'+tracing+'-'+Number(rowOrder)+'.'+extension;
    if(match){try{resolvedName=decodeURIComponent(match[1]);}catch{throw new Error('INVALID_ATTACHMENT_FILENAME');}}
-   if(!resolvedName||resolvedName.length>200||/[\\/\\\\\\u0000-\\u001f\\u007f]/.test(resolvedName))throw new Error('INVALID_ATTACHMENT_FILENAME');
+   if(!resolvedName||resolvedName.length>200||resolvedName.includes('/')||resolvedName.includes('\\')||
+      /[\u0000-\u001f\u007f]/.test(resolvedName))throw new Error('INVALID_ATTACHMENT_FILENAME');
    const blob=await response.blob();
    if(!blob.size||blob.size>15*1024*1024)throw new Error('INVALID_ATTACHMENT_SIZE');
    return {blob,fileName:resolvedName,contentType,source:'TSETMC_CODAL_MIRROR',originVerified:false};
   }finally{clearTimeout(timer);}
  }
+
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalEvidenceV137');if(!root)return;
   const input=doc.getElementById('codalEvidenceSymbolV137'),button=doc.getElementById('codalEvidenceRunV137');
