@@ -129,8 +129,8 @@
  }
  async function getAttachments(symbol,tracingNo,{fetchImpl=fetch,timeoutMs=20000}={}){
   const clean=String(symbol??'').trim(),trace=ascii(tracingNo).trim();
-  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\\s\\u0000-\\u001f\\u007f]/.test(clean)||
-     !/^\\d{1,20}$/.test(trace)||BigInt(trace)<=0n)throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean)||
+     !/^\d{1,20}$/.test(trace)||BigInt(trace)<=0n)throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
   const endpoint=new URL('/api/v1/public/codal-attachments',WORKER_ROOT);
   endpoint.searchParams.set('symbol',clean);endpoint.searchParams.set('tracingNo',trace);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -149,10 +149,10 @@
    const seen=new Set(),attachments=[];
    for(const item of body.attachments){
     const id=String(item?.id??''),rowOrder=Number(item?.rowOrder),fileName=String(item?.fileName??'').trim();
-    const extension=String(item?.fileExtension??'').replace(/^\\./,'').toLowerCase();
-    if(!/^\\d{1,20}$/.test(id)||BigInt(id)<=0n||seen.has(id)||
+    const extension=String(item?.fileExtension??'').replace(/^\./,'').toLowerCase();
+    if(!/^\d{1,20}$/.test(id)||BigInt(id)<=0n||seen.has(id)||
        !Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100||
-       !fileName||fileName.length>240||/[\\u0000-\\u001f\\u007f]/.test(fileName)||
+       !fileName||fileName.length>240||/[\u0000-\u001f\u007f]/.test(fileName)||
        !['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_METADATA');
     seen.add(id);attachments.push({id,rowOrder,fileName,fileExtension:extension});
    }
@@ -162,8 +162,8 @@
  }
  function attachmentUrl(symbol,tracingNo,attachmentId){
   const clean=String(symbol??'').trim(),trace=ascii(tracingNo).trim(),id=String(attachmentId??'');
-  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\\s\\u0000-\\u001f\\u007f]/.test(clean)||
-     !/^\\d{1,20}$/.test(trace)||BigInt(trace)<=0n||!/^\\d{1,20}$/.test(id)||BigInt(id)<=0n)
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean)||
+     !/^\d{1,20}$/.test(trace)||BigInt(trace)<=0n||!/^\d{1,20}$/.test(id)||BigInt(id)<=0n)
    throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
   const endpoint=new URL('/api/v1/public/codal-attachment',WORKER_ROOT);
   endpoint.searchParams.set('symbol',clean);endpoint.searchParams.set('tracingNo',trace);
