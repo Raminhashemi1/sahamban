@@ -1,4 +1,4 @@
-name: Sahamban deployed CODAL Worker read-only probe v149
+name: Sahamban CODAL regressions and manual live probe v149
 on:
   pull_request:
     branches: [main]
@@ -47,16 +47,24 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
-      - run: node tests/codal-connectivity-v136.cjs
-      - run: node tests/codal-official-document-v143.cjs
+      # Live requests target the already-deployed Worker/upstream, not this PR's bundle.
+      # Keep them manual-only so every code push does not repeat known failing external probes.
+      - name: Probe direct CODAL search (manual only)
+        if: github.event_name == 'workflow_dispatch'
+        run: node tests/codal-connectivity-v136.cjs
+      - name: Probe official CODAL Excel host (manual only)
+        if: github.event_name == 'workflow_dispatch'
+        run: node tests/codal-official-document-v143.cjs
       - name: Test CODAL browser Worker integration, XML parsing and safe links
         run: node --test tests/codal-disclosure-v137.test.cjs
       - name: Test CODAL Worker upstream headers, redirects and error handling
         run: node --test tests/worker-api.test.cjs
       - run: node --check tests/codal-worker-live-v149.cjs
-      - run: node tests/codal-worker-live-v149.cjs
+      - name: Probe deployed CODAL Worker (manual only)
+        if: github.event_name == 'workflow_dispatch'
+        run: node tests/codal-worker-live-v149.cjs
       - name: Preserve live CODAL Worker evidence
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-worker-live-v149
