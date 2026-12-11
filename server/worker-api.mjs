@@ -61,6 +61,49 @@ function codalGregorianToJalali(value){
   return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
  }catch(_){return '';}
 }
+function tsetmcDateWithinDays(value,maxAgeDays=7,now=Date.now()){
+ const digits=String(value??'');
+ if(!/^\d{8}$/.test(digits))return false;
+ const year=Number(digits.slice(0,4)),month=Number(digits.slice(4,6)),day=Number(digits.slice(6,8));
+ const timestamp=Date.UTC(year,month-1,day),date=new Date(timestamp);
+ if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return false;
+ const age=now-timestamp;
+ return age>=-86400000&&age<=maxAgeDays*86400000;
+}
+async function resolveTsetmcInstrumentId(candidates,fetchImpl=fetch){
+ const unique=[...new Map(candidates.map(item=>[String(item?.insCode??''),item])).values()]
+  .filter(item=>TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
+ if(unique.length===1)return {instrumentId:String(unique[0].insCode),resolution:'EXACT_SYMBOL_UNIQUE_ID'};
+ if(!unique.length)return null;
+ // Duplicate ticker names are common in the exchange instrument master. Only
+ // consider candidates marked current by TSETMC, then corroborate with a
+ // recent active quote and a matching daily-history row for the same insCode.
+ const currentCandidates=unique.filter(item=>Number(item?.lastDate)===1);
+ if(!currentCandidates.length)return null;
+ const checks=await Promise.all(currentCandidates.map(async item=>{
+  const instrumentId=String(item.insCode);
+  const [price,history]=await Promise.all([
+   proxyTsetmcRequest('closing-price',{instrumentId},fetchImpl),
+   proxyTsetmcRequest('daily-history',{instrumentId},fetchImpl)
+  ]);
+  const info=price.body?.closingPriceInfo||{};
+  const finalDate=String(info.finalLastDate??'');
+  const historyRows=Array.isArray(history.body?.closingPriceDaily)?history.body.closingPriceDaily:[];
+  const matchedRow=historyRows.find(row=>String(row?.insCode??'')===instrumentId&&
+   String(row?.dEven??'')===finalDate);
+  const quoteValid=price.status===200&&info.last===true&&
+   String(info.instrumentState?.cEtavalTitle??'')==='مجاز'&&
+   Number(info.pClosing)>0&&Number(info.zTotTran)>0&&
+   Number(info.qTotTran5J)>0&&Number(info.qTotCap)>0&&
+   tsetmcDateWithinDays(finalDate,7);
+  const historyValid=history.status===200&&!!matchedRow&&
+   Number(matchedRow.pClosing)===Number(info.pClosing)&&
+   Number(matchedRow.zTotTran)>0&&Number(matchedRow.qTotTran5J)>0&&Number(matchedRow.qTotCap)>0;
+  return {instrumentId,valid:quoteValid&&historyValid};
+ }));
+ const valid=checks.filter(item=>item.valid);
+ return valid.length===1?{instrumentId:valid[0].instrumentId,resolution:'UNIQUE_RECENT_ACTIVE_QUOTE_AND_HISTORY'}:null;
+}
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
  if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
  // search.codal.ir is geo-restricted from the global Worker egress. Use the
@@ -71,16 +114,16 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
   .filter(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
    TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
- const instrumentIds=[...new Set(candidates.map(item=>String(item.insCode)))];
- if(!instrumentIds.length){
+ if(!candidates.length){
   return {status:200,body:{
    contentType:'application/json; charset=utf-8',
    raw:JSON.stringify({Total:0,Page:1,Letters:[]}),
    source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false
   }};
  }
- if(instrumentIds.length!==1)return {status:409,body:{error:'AMBIGUOUS_INSTRUMENT_ID'}};
- const instrumentId=instrumentIds[0];
+ const resolved=await resolveTsetmcInstrumentId(candidates,fetchImpl);
+ if(!resolved)return {status:409,body:{error:'AMBIGUOUS_INSTRUMENT_ID'}};
+ const instrumentId=resolved.instrumentId;
  const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl);
  if(prepared.status!==200)return prepared;
  const rows=Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[];
@@ -105,7 +148,7 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   contentType:'application/json; charset=utf-8',
   raw:JSON.stringify({Total:letters.length,Page:1,Letters:letters}),
   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com'+sourcePath,
-  directCodal:false,originVerified:false,instrumentId
+  directCodal:false,originVerified:false,instrumentId,instrumentResolution:resolved.resolution
  }};
 }
 function codalAsciiDigits(value){
@@ -241,9 +284,10 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  const candidates=(Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[])
   .filter(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
     TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
- const instrumentIds=[...new Set(candidates.map(item=>String(item.insCode)))];
- if(instrumentIds.length!==1)return {status:instrumentIds.length?409:404,body:{error:instrumentIds.length?'AMBIGUOUS_INSTRUMENT_ID':'INSTRUMENT_NOT_FOUND'}};
- const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId:instrumentIds[0],top:50},fetchImpl);
+ if(!candidates.length)return {status:404,body:{error:'INSTRUMENT_NOT_FOUND'}};
+ const resolved=await resolveTsetmcInstrumentId(candidates,fetchImpl);
+ if(!resolved)return {status:409,body:{error:'AMBIGUOUS_INSTRUMENT_ID'}};
+ const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId:resolved.instrumentId,top:50},fetchImpl);
  if(prepared.status!==200)return prepared;
  const filingRows=(Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[])
   .filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)&&
@@ -277,6 +321,7 @@ async function proxyCodalAttachments(symbol,tracingNo,fetchImpl=fetch){
  return {status:200,body:{
   source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
   financialEvidence:'INSUFFICIENT_EVIDENCE',symbol,tracingNo,mainTableRowID:mainRows[0],
+  instrumentId:resolved.instrumentId,instrumentResolution:resolved.resolution,
   attachments
  }};
 }
