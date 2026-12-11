@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-attachment-retrieval-v154.cjs'
+      - 'tests/codal-pdfjs-diagnostic-v155.mjs'
       - 'tests/codal-attachments-api-v154.test.cjs'
       - 'tests/codal-attachment-worker-v154.test.cjs'
       - 'tests/codal-attachments-browser-v154.test.cjs'
@@ -66,12 +67,23 @@ jobs:
         run: node --test tests/worker-api.test.cjs
       - run: node --check tests/codal-worker-live-v149.cjs
       - run: node --check tests/codal-attachment-retrieval-v154.cjs
+      - run: node --check tests/codal-pdfjs-diagnostic-v155.mjs
       - name: Probe deployed CODAL Worker (manual only)
         if: github.event_name == 'workflow_dispatch'
         run: node tests/codal-worker-live-v149.cjs
       - name: Probe CODAL attachment metadata and download (PR read-only)
         if: github.event_name == 'pull_request'
         run: node tests/codal-attachment-retrieval-v154.cjs
+      - name: Probe local PDF.js text layer on the downloaded CODAL PDF
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          if [ -f test-artifacts/codal-attachment-v154-sample-2.pdf ]; then
+            npm install --no-save pdfjs-dist@4.10.38
+            node tests/codal-pdfjs-diagnostic-v155.mjs test-artifacts/codal-attachment-v154-sample-2.pdf
+          else
+            echo 'No PDF sample was downloaded; PDF.js probe not run.'
+          fi
       - name: Preserve live CODAL Worker evidence
         if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request')
         uses: actions/upload-artifact@v6
@@ -83,5 +95,6 @@ jobs:
             test-artifacts/codal-official-document-v143.json
             test-artifacts/codal-attachment-retrieval-v154.json
             test-artifacts/codal-attachment-v154-sample-*
+            test-artifacts/codal-pdfjs-diagnostic-v155.json
           if-no-files-found: warn
           retention-days: 14
