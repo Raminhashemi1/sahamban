@@ -149,7 +149,7 @@ async function proxyTsetmcCodalSearch(symbol,fetchImpl=fetch){
  return {status:200,body:{
   contentType:'application/json; charset=utf-8',
   raw:JSON.stringify({Total:letters.length,Page:1,Letters:letters}),
-  source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com'+sourcePath,
+  source:'TSETMC_CODAL_MIRROR',sourceUrl:(prepared.host||'https://cdn.tsetmc.com')+sourcePath,
   directCodal:false,originVerified:false,instrumentId
  }};
 }
@@ -232,7 +232,7 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch,timeoutMs=7000
    if(!raw)return {status:502,body:{error:'UPSTREAM_RESPONSE_INVALID_SIZE'}};
    let body;
    try{body=JSON.parse(raw);}catch(_){return {status:502,body:{error:'UPSTREAM_INVALID_JSON'}};}
-   return {status:200,body};
+   return {status:200,body,host:upstreams[attempt]};
   }catch(error){
    if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
    const networkCategory=codalNetworkCategory(error);
