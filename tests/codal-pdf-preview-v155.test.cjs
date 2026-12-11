@@ -85,15 +85,15 @@ test('page, item and text limits stop extraction without partial financial accep
   assert.equal(tooManyPages.reason, 'PDF_PAGE_COUNT_INVALID');
   const limited = await pdf.extract(fixtureFile(), {
     pdfjs: mockPdfjs({ 1: [{ str: 'x'.repeat(2048) }] }),
-    maxTextChars: 1024
+    maxTextChars: 512
   });
   assert.equal(limited.reason, 'INVALID_EXTRACTION_LIMITS');
   const overflow = await pdf.extract(fixtureFile(), {
-    pdfjs: mockPdfjs({ 1: [{ str: 'x'.repeat(2000) }] }),
+    pdfjs: mockPdfjs({ 1: [{ str: 'x'.repeat(3000) }] }),
     maxTextChars: 1024 * 2
   });
-  assert.equal(overflow.status, 'LOCAL_PDF_TEXT_PREVIEW_UNVERIFIED');
-  assert.equal(overflow.financialEvidence, 'INSUFFICIENT_EVIDENCE');
+  assert.equal(overflow.reason, 'PDF_TEXT_EXTRACTION_LIMIT');
+  assert.equal(overflow.tradingSignalsEnabled, false);
 });
 
 test('PDF page cap rejects a document above configured processing limit', async () => {
