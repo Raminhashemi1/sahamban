@@ -445,8 +445,8 @@ test('CODAL attachment lookup fails closed for ambiguous or mismatched metadata'
   {id:693628,tracingNo:'1646290',rowOrder:2,fileName:'a.pdf',fileExtension:'pdf'}
  ]});
  const duplicate=await proxyCodalAttachments('ونوین','1646290',ambiguous.fetchImpl);
- assert.equal(duplicate.status,200);
- assert.equal(duplicate.body.attachments.length,0);
+ assert.equal(duplicate.status,404);
+ assert.equal(duplicate.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
 });
 test('CODAL attachment download uses verified tracing rowOrder and validates actual PDF signature',async()=>{
  const {proxyCodalAttachment}=await api(),fixture=codalMirrorFixture({rowOrder:1});
