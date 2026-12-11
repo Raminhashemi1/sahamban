@@ -15,6 +15,7 @@ on:
       - 'tests/codal-attachment-retrieval-v154.cjs'
       - 'tests/codal-disclosure-v137.test.cjs'
       - 'tests/codal-browser-fallback-v162.test.cjs'
+      - 'tests/codal-browser-fallback-live-v162.cjs'
       - 'tests/worker-api.test.cjs'
       - 'index.html'
       - 'sw.js'
@@ -39,6 +40,7 @@ jobs:
           node --check tests/codal-pdfjs-diagnostic-v155.mjs
           node --check tests/codal-attachment-retrieval-v154.cjs
           node --check tests/codal-browser-fallback-v162.test.cjs
+          node --check tests/codal-browser-fallback-live-v162.cjs
       - name: Run CODAL attachment and existing regression tests
         run: >
           node --test
@@ -72,6 +74,12 @@ jobs:
           npx playwright install --with-deps chromium webkit
           SAHAMBAN_CODAL_ENGINE=chromium SAHAMBAN_CODAL_PDF_FIXTURE=test-artifacts/codal-attachment-v154-sample-2.pdf node tests/codal-mobile-intake-v153.cjs
           SAHAMBAN_CODAL_ENGINE=webkit SAHAMBAN_CODAL_PDF_FIXTURE=test-artifacts/codal-attachment-v154-sample-2.pdf node tests/codal-mobile-intake-v153.cjs
+      - name: Verify browser-origin CODAL mirror fallback and one real PDF (390x844)
+        if: always()
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/codal-browser-fallback-live-v162.cjs
       - name: Preserve bounded read-only CODAL attachment evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -82,5 +90,6 @@ jobs:
             test-artifacts/codal-attachment-v154-sample-*
             test-artifacts/codal-pdfjs-diagnostic-v155.json
             test-artifacts/codal-real-pdf-mobile-v160-*.json
+            test-artifacts/codal-browser-fallback-live-v162.json
           if-no-files-found: warn
           retention-days: 14
