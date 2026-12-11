@@ -32,7 +32,7 @@ const xlsx=storedZip({
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
 function simplePdf(text='Net income 1234'){
- const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,'\\const root=path.resolve(__dirname,'..');')+') Tj ET';
+ const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,match=>'\\'+match)+') Tj ET';
  const objects=[
   '<< /Type /Catalog /Pages 2 0 R >>',
   '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
