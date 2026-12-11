@@ -10,7 +10,7 @@ const SYMBOL='ونوین';
 const MAX_METADATA_BYTES=1024*1024;
 const endpoint=ROOT+'/api/v1/public/codal-search?symbol='+encodeURIComponent(SYMBOL);
 const report={checkedAt:new Date().toISOString(),source:endpoint,symbol:SYMBOL,
- scope:'Read-only requests to the deployed Worker using the exact PWA Origin: search metadata and attachment metadata only. No filing downloads, user holdings or portfolio data.',
+ scope:'Read-only requests to the deployed Worker using the exact PWA Origin: TSETMC instrument search, CODAL disclosure metadata and CODAL attachment metadata only. No filing downloads, user holdings or portfolio data.',
  status:'RUNNING'};
 function finish(status,extra={}){
  report.status=status;Object.assign(report,extra);
@@ -104,6 +104,19 @@ async function main(){
    finish('SECURITY_CHECK_FAILED',{wrongOriginStatus:denied.status});
    process.exitCode=1;return;
   }
+  const norm=value=>String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+  const instrumentSearch=await requestJson('/api/v1/public/tsetmc?resource=instrument-search&symbol='+encodeURIComponent(SYMBOL),'instrumentSearch');
+  const instrumentRows=Array.isArray(instrumentSearch.body?.instrumentSearch)?instrumentSearch.body.instrumentSearch:[];
+  const exactInstrument=instrumentRows.find(item=>norm(item?.lVal18AFC||item?.lVal18)===norm(SYMBOL)&&
+   /^[0-9]{8,25}$/.test(String(item?.insCode??'')));
+  if(!exactInstrument){
+   finish('UNVERIFIED_TSETMC_INSTRUMENT_SEARCH',{instrumentSearchHttpStatus:instrumentSearch.httpStatus,
+    instrumentSearchCount:instrumentRows.length});
+   process.exitCode=1;return;
+  }
+  report.instrumentSearchHttpStatus=instrumentSearch.httpStatus;
+  report.instrumentSearchCount=instrumentRows.length;
+  report.instrumentId=String(exactInstrument.insCode);
   const search=await requestJson('/api/v1/public/codal-search?symbol='+encodeURIComponent(SYMBOL),'search');
   const payload=search.body;
   if(typeof payload?.raw!=='string'||typeof payload?.contentType!=='string'){
