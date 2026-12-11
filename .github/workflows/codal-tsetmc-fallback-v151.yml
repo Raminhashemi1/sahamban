@@ -35,6 +35,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-tsetmc-fallback-v151
-          path: |\n            test-artifacts/codal-tsetmc-fallback-v151.json\n            test-artifacts/codal-worker-local-live-v154.json
+          path: |
+            test-artifacts/codal-tsetmc-fallback-v151.json
+            test-artifacts/codal-worker-local-live-v154.json
           if-no-files-found: warn
           retention-days: 14
