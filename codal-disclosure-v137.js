@@ -216,11 +216,11 @@
       const a=doc.createElement('a');a.href=item.excelUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
       a.textContent='دریافت فایل Excel از کدال';a.style.display='block';p.append(a);
      }
-     if(response.source==='TSETMC_CODAL_MIRROR'){
+     if(item.hasPdf||item.hasExcel){
       const attachmentPanel=doc.createElement('div'),loadAttachments=doc.createElement('button'),
        attachmentStatus=doc.createElement('p'),attachmentList=doc.createElement('div');
       loadAttachments.type='button';loadAttachments.className='secondary';
-      loadAttachments.textContent='نمایش پیوست‌های PDF و Excel';
+      loadAttachments.textContent='بررسی پیوست‌ها از مسیر پشتیبان TSETMC';
       attachmentStatus.className='muted';attachmentStatus.setAttribute('aria-live','polite');
       loadAttachments.addEventListener('click',async()=>{
        loadAttachments.disabled=true;attachmentList.replaceChildren();
