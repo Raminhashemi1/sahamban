@@ -381,8 +381,8 @@ test('TSETMC public route fails closed without limiter and rejects denied allowa
  assert.equal((await denied.json()).error,'RATE_LIMITED');
 });
 
-test('CODAL rejects oversized streamed UTF-8 responses without trusting content length',async()=>{
+test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting content length',async()=>{
  const {proxyCodalSearch}=await api();
- const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(600000),{headers:{'Content-Type':'application/json'}}));
+ const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
