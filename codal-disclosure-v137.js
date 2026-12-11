@@ -146,15 +146,15 @@
       norm(body.symbol)!==norm(clean)||String(body.tracingNo)!==trace||
       !Array.isArray(body.attachments)||body.attachments.length>20)
     throw new Error('INVALID_CODAL_ATTACHMENT_ENVELOPE');
-   const seen=new Set(),attachments=[];
+   const seen=new Set(),seenRowOrders=new Set(),attachments=[];
    for(const item of body.attachments){
     const id=String(item?.id??''),rowOrder=Number(item?.rowOrder),fileName=String(item?.fileName??'').trim();
     const extension=String(item?.fileExtension??'').replace(/^\./,'').toLowerCase();
-    if(!/^\d{1,20}$/.test(id)||BigInt(id)<=0n||seen.has(id)||
+    if(!/^\d{1,20}$/.test(id)||BigInt(id)<=0n||seen.has(id)||seenRowOrders.has(rowOrder)||
        !Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100||
        !fileName||fileName.length>240||/[\u0000-\u001f\u007f]/.test(fileName)||
        !['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_METADATA');
-    seen.add(id);attachments.push({id,rowOrder,fileName,fileExtension:extension});
+    seen.add(id);seenRowOrders.add(rowOrder);attachments.push({id,rowOrder,fileName,fileExtension:extension});
    }
    return {source:body.source,directCodal:false,originVerified:false,
     financialEvidence:'INSUFFICIENT_EVIDENCE',symbol:clean,tracingNo:trace,attachments};
