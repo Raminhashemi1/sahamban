@@ -11,6 +11,7 @@ function mockPdfjs(pageItems, { numPages = Object.keys(pageItems).length, onDest
     getDocument(options) {
       assert.equal(options.isEvalSupported, false);
       assert.equal(options.useSystemFonts, true);
+      assert.equal(options.disableWorker, false);
       assert.ok(options.data instanceof Uint8Array);
       return {
         promise: Promise.resolve({
