@@ -129,7 +129,7 @@ test('search accepts XML returned by the Worker envelope',async()=>{
  const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><CodalLetterHeaderDto>'+
   '<TracingNo>12345</TracingNo><Symbol>ونوین</Symbol><Title>گزارش</Title><PublishDateTime>۱۴۰۵/۰۸/۱۳</PublishDateTime>'+
   '<Url>/Reports/Decision.aspx?LetterSerial=12345</Url></CodalLetterHeaderDto></SearchReportListDto>';
- const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml')});
+ const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml',200,null,{source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false})});
  assert.equal(r.status,'SEARCH_METADATA_VALIDATED');assert.equal(r.items.length,1);
 });
 test('rate limits do not bypass the Worker; failed browser mirror transport remains unverified',async()=>{
