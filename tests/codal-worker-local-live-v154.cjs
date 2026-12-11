@@ -30,6 +30,32 @@ async function main(){
    String(row?.Symbol||'').replace(/ي/g,'ی').replace(/ك/g,'ک')===SYMBOL);
   if(!filing){finish('UNVERIFIED_NO_MATCHING_FILING',{returnedRows:rows.length},1);return;}
   const tracingNo=String(filing.TracingNo).trim().replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+  // Regression probe for the previously troublesome issuer. A missing recent filing is
+  // recorded as a data-availability result; ambiguous identity or transport errors fail.
+  const secondarySymbol='وملل';
+  const secondarySearch=await proxyCodalSearch(secondarySymbol);
+  if(secondarySearch.status!==200||typeof secondarySearch.body?.raw!=='string'){
+   finish('UNVERIFIED_SECONDARY_ISSUER_SEARCH',{secondarySymbol,httpStatus:secondarySearch.status,error:secondarySearch.body?.error||null},1);return;
+  }
+  const secondaryPayload=JSON.parse(secondarySearch.body.raw);
+  const secondaryRows=Array.isArray(secondaryPayload?.Letters)?secondaryPayload.Letters:[];
+  let secondaryIssuerProbe={symbol:secondarySymbol,status:'NO_MATCHING_FILING_IN_RETURNED_WINDOW',rows:secondaryRows.length};
+  const secondaryFiling=secondaryRows.find(row=>String(row?.TracingNo||'').trim());
+  if(secondaryFiling){
+   const secondaryTracingNo=String(secondaryFiling.TracingNo).trim()
+    .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+   const secondaryMetadata=await proxyCodalAttachments(secondarySymbol,secondaryTracingNo);
+   if(secondaryMetadata.status===200){
+    secondaryIssuerProbe={symbol:secondarySymbol,status:'ATTACHMENT_METADATA_RECEIVED',
+     tracingNo:secondaryTracingNo,attachmentCount:secondaryMetadata.body.attachments.length};
+   }else if(secondaryMetadata.status===404&&secondaryMetadata.body?.error==='CODAL_ATTACHMENT_NOT_FOUND'){
+    secondaryIssuerProbe={symbol:secondarySymbol,status:'FILING_FOUND_NO_VERIFIABLE_ATTACHMENT',
+     tracingNo:secondaryTracingNo,attachmentCount:0};
+   }else{
+    finish('UNVERIFIED_SECONDARY_ISSUER_ATTACHMENTS',{secondarySymbol,tracingNo:secondaryTracingNo,
+     httpStatus:secondaryMetadata.status,error:secondaryMetadata.body?.error||null},1);return;
+   }
+  }
   const metadata=await proxyCodalAttachments(SYMBOL,tracingNo);
   if(metadata.status!==200||!Array.isArray(metadata.body?.attachments)){
    finish('UNVERIFIED_ATTACHMENT_METADATA',{tracingNo,httpStatus:metadata.status,error:metadata.body?.error||null},1);return;
@@ -59,7 +85,7 @@ async function main(){
     sha256:crypto.createHash('sha256').update(downloaded.bytes).digest('hex'),
     signature:magic},
    metadataEndpointsVerified:true,attachmentBytesVerified:true,
-   originalCodalAuthenticated:false,financialFiguresVerified:false
+   originalCodalAuthenticated:false,financialFiguresVerified:false,secondaryIssuerProbe
   });
  }catch(error){
   finish('UNVERIFIED_LOCAL_WORKER_LIVE_ERROR',{
