@@ -4,7 +4,7 @@ const {evaluateFundamentalGate}=require('../fundamental-decision-gate-v150.js');
 const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',
  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
  publication_date:'۱۴۰۵/۰۸/۱۲',period_end:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',
- audit_status:'AUDITED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
+ audit_status:'AUDITED',assurance_conclusion:'UNMODIFIED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
  original_document_read:true,fields:{
   net_income_attributable_to_parent:{amount:2000,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:4},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:5}
@@ -127,4 +127,16 @@ test('fundamental gate forwards explicitly documented point-in-time share basis 
  assert.equal(invalid.financialRatios.valuation.pb,null);
  assert.equal(invalid.financialRatios.valuation.ps,null);
  assert.ok(invalid.financialRatios.flags.includes('PB_PS_REQUIRE_DATED_MARKET_SHARE_BASIS'));
+});
+
+
+test('limited review and non-unmodified assurance conclusions block entry distinctly',()=>{
+ const limited=sample();limited.audit_status='LIMITED_REVIEW';limited.assurance_conclusion='QUALIFIED';
+ const r=evaluateFundamentalGate(limited,'ونوین');assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));assert.equal(r.auditStatus,'LIMITED_REVIEW');assert.equal(r.assuranceConclusion,'QUALIFIED');
+ const qualified=sample();qualified.assurance_conclusion='QUALIFIED';
+ const q=evaluateFundamentalGate(qualified,'ونوین');assert.equal(q.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(q.reasons.includes('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW'));
+ const unknown=sample();delete unknown.assurance_conclusion;assert.ok(evaluateFundamentalGate(unknown,'ونوین').reasons.includes('ASSURANCE_CONCLUSION_NOT_CONFIRMED'));
+ const adverse=sample();adverse.assurance_conclusion='ADVERSE';assert.ok(evaluateFundamentalGate(adverse,'ونوین').reasons.includes('ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW'));
 });
