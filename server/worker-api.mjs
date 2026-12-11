@@ -64,7 +64,7 @@ function codalGregorianToJalali(value){
 }
 function codalDirectPayloadValid(raw,contentType=''){
  const source=String(raw??'').replace(/^\\uFEFF/,'').trim();
- if(!source||source.length>1048576)return false;
+ if(!source||source.length>1048576||(/html/i.test(contentType)&&!/xml/i.test(contentType)))return false;
  if(/json/i.test(contentType)||source.startsWith('{')){
   try{
    const body=JSON.parse(source),total=Number(body?.Total),page=Number(body?.Page??1);
@@ -73,11 +73,11 @@ function codalDirectPayloadValid(raw,contentType=''){
   }catch(_){return false;}
  }
  if(!source.startsWith('<')||!/<(?:[\\w.-]+:)?SearchReportListDto(?:\\s|>)/i.test(source))return false;
- const tag=(name)=>{const m=source.match(new RegExp('<(?:[\\\\w.-]+:)?'+name+'(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w.-]+:)?'+name+'\\\\s*>','i'));return m?m[1].replace(/<[^>]+>/g,'').trim():'';};
- const totalRaw=tag('Total'),pageRaw=tag('Page');
- const total=Number(totalRaw),page=pageRaw===''?1:Number(pageRaw);
+ const totalMatch=source.match(/<(?:[\\w.-]+:)?Total(?:\\s[^>]*)?>([^<]+)<\\/(?:[\\w.-]+:)?Total\\s*>/i);
+ const pageMatch=source.match(/<(?:[\\w.-]+:)?Page(?:\\s[^>]*)?>([^<]+)<\\/(?:[\\w.-]+:)?Page\\s*>/i);
+ const total=Number(totalMatch?.[1]),page=pageMatch?Number(pageMatch[1]):1;
  const letters=[...source.matchAll(/<(?:[\\w.-]+:)?CodalLetterHeaderDto(?:\\s[^>]*)?>/gi)].length;
- return totalRaw!==''&&Number.isSafeInteger(total)&&total>=0&&Number.isSafeInteger(page)&&page>=1&&
+ return !!totalMatch&&Number.isSafeInteger(total)&&total>=0&&Number.isSafeInteger(page)&&page>=1&&
   letters<=100&&letters<=total;
 }
 async function proxyDirectCodalSearch(symbol,fetchImpl=fetch){
