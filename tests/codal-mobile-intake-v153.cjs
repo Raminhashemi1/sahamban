@@ -175,10 +175,14 @@ const server=http.createServer((req,res)=>{
    name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')
   });
   await page.locator('#codalPdfRunV155').click();
-  await page.waitForFunction(()=>document.getElementById('codalPdfStatusV155')?.textContent.includes('متن 1 از 1 صفحه استخراج شد'));
+  await page.waitForFunction(()=>{
+   const text=document.getElementById('codalPdfStatusV155')?.textContent||'';
+   return text.includes('متن 1 از 1 صفحه استخراج شد')||text.includes('پیش‌نمایش متن PDF انجام نشد')||text.includes('استخراج متن PDF در این دستگاه در دسترس نبود');
+  },{timeout:60000});
   const pdfPreview=await page.locator('#codalPdfPagesV155').innerText();
   assert.match(pdfPreview,/Net income 1234/,'local PDF text layer should be previewed');
   const pdfPreviewStatus=await page.locator('#codalPdfStatusV155').innerText();
+  assert.match(pdfPreviewStatus,/متن 1 از 1 صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+pdfPreviewStatus);
   assert.match(pdfPreviewStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
