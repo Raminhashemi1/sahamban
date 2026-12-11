@@ -13,6 +13,14 @@ test('well-formed synthetic evidence is only ready for review',()=>{
  const r=checkFinancialEvidence(sample(),'ونوین');
  assert.equal(r.status,'READY_FOR_REVIEW');assert.equal(r.fields[0].unit,'MILLION_IRR');
 });
+test('limited review is distinct from full audit and modified conclusions remain explicit',()=>{
+ const a=sample();a.audit_status='LIMITED_REVIEW';a.assurance_conclusion='QUALIFIED';
+ const r=checkFinancialEvidence(a,'ونوین');
+ assert.equal(r.status,'READY_FOR_REVIEW');
+ assert.equal(r.assuranceConclusion,'QUALIFIED');
+ a.assurance_conclusion='NOT_A_REAL_CONCLUSION';
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_ASSURANCE_CONCLUSION'));
+});
 test('rejects wrong issuer, spoofed host, missing original',()=>{
  const a=sample();a.symbol='فولاد';a.report_url='https://codal.ir.fake.test/Reports/A.aspx?x=1';a.original_document_read=false;
  const r=checkFinancialEvidence(a,'ونوین');assert.equal(r.status,'INSUFFICIENT_EVIDENCE');

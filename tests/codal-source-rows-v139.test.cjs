@@ -5,7 +5,7 @@ const sample=()=>({fingerprint:{
  status:'LOCAL_FILE_FINGERPRINT_ONLY',sha256:'a'.repeat(64),
  filing:{symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',reportUrl:'https://www.codal.ir/Reports/X.aspx?a=1'},
  format:'PDF',fileSizeBytes:100,originVerified:false,originalDocumentRead:false},
- periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',auditStatus:'UNAUDITED',statementBasis:'STANDALONE',
+ periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',auditStatus:'UNAUDITED',assuranceConclusion:'UNKNOWN',statementBasis:'STANDALONE',
  rows:[{metric:'net_income',amount:'-۱۲۳۴',page:'۴',sourceRow:'سود (زیان) خالص'}]});
 test('local row annotations carry source and hash but never certify financial figures',()=>{
  const r=rows.review(sample());
@@ -17,6 +17,22 @@ test('local row annotations carry source and hash but never certify financial fi
  assert.equal(r.evidence.originVerified,false);
  assert.equal(r.tradingSignalsEnabled,false);
  assert.ok(!('eps' in r.evidence));
+});
+test('limited review and qualified conclusion remain separate and unverified',()=>{
+ const x=sample();x.auditStatus='LIMITED_REVIEW';x.assuranceConclusion='QUALIFIED';
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(reviewed.evidence.auditStatus,'LIMITED_REVIEW');
+ assert.equal(reviewed.evidence.assuranceConclusion,'QUALIFIED');
+ assert.equal(reviewed.tradingSignalsEnabled,false);
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.document.auditStatus,'LIMITED_REVIEW');
+ assert.equal(packet.document.assuranceConclusion,'QUALIFIED');
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+});
+test('unknown assurance conclusion values are rejected',()=>{
+ const x=sample();x.assuranceConclusion='CERTIFIED';
+ assert.ok(rows.review(x).errors.includes('INVALID_ASSURANCE_CONCLUSION'));
 });
 test('rejects missing original hash and forged verification flags',()=>{
  for(const fingerprint of [null,{...sample().fingerprint,sha256:'z'.repeat(64)},
@@ -55,10 +71,10 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  const js=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
- for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
+ for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.5'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.5')<html.indexOf('codal-original-intake-v138.js?v=138.2'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.6'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.6')<html.indexOf('codal-original-intake-v138.js?v=138.2'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -93,8 +109,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.5'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.5'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.6'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.6'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
