@@ -41,7 +41,14 @@ async function main(){
    finish('UNVERIFIED_ATTACHMENT_DOWNLOAD',{tracingNo,attachmentId:attachment.id,httpStatus:downloaded.status,
     error:downloaded.body?.error||null},1);return;
   }
-  const magic=codalAttachmentMagic(downloaded.bytes);
+  const magic=codalAttachmentMagic(downloaded.bytes),headers=downloaded.headers||{};
+  if(headers['X-Sahamban-Source']!=='TSETMC_CODAL_MIRROR'||
+     headers['X-Sahamban-Original-Verified']!=='false'||
+     headers['X-Sahamban-File-Signature']!=='MATCHED'||
+     headers['Content-Type']!=='application/pdf'||
+     Number(headers['Content-Length'])!==downloaded.bytes.length){
+   finish('UNVERIFIED_ATTACHMENT_RESPONSE_HEADERS',{tracingNo,attachmentId:attachment.id,headers},1);return;
+  }
   if(magic!=='pdf'){
    finish('UNVERIFIED_ATTACHMENT_SIGNATURE',{tracingNo,attachmentId:attachment.id,magic,bytes:downloaded.bytes.length},1);return;
   }
