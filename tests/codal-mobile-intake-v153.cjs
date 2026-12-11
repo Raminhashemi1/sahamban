@@ -149,10 +149,36 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
+  // Exercise the new local PDF text preview with an injected PDF.js test double.
+  // The actual PDF.js parser is tested separately in CI against the live public PDF fixture.
+  await page.evaluate(()=>{
+   window.SahambanPdfJsLibraryV155={
+    getDocument:()=>({
+     promise:Promise.resolve({
+      numPages:1,
+      getPage:async()=>({
+       getTextContent:async()=>({items:[{str:'صورت سود و زیان'},{str:'سود خالص'},{str:'1234'}]}),
+       cleanup(){}
+      }),
+      cleanup:async()=>{}
+     }),
+     destroy:async()=>{}
+    })
+   };
+  });
+  await page.locator('#codalOriginalFileV138').setInputFiles({
+   name:'report.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nsynthetic PDF text fixture')
+  });
+  await page.locator('#codalPdfRunV155').click();
+  await page.waitForFunction(()=>document.getElementById('codalPdfStatusV155')?.textContent.includes('متن 1 از 1 صفحه استخراج شد'));
+  const pdfPreview=await page.locator('#codalPdfPagesV155').innerText();
+  assert.match(pdfPreview,/سود خالص/,'local PDF text layer should be previewed');
+  const pdfStatus=await page.locator('#codalPdfStatusV155').innerText();
+  assert.match(pdfStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
   assert.ok(external.every(r=>!r.postData),'no external request may contain file bytes');
-  console.log('PASS '+engine+' 390x844: CODAL mirror selection, local PDF hash, local XLSX preview and exact cell comparison; no file upload; evidence remains unverified.');
+  console.log('PASS '+engine+' 390x844: CODAL mirror selection, local PDF hash and text preview, local XLSX preview and exact cell comparison; no file upload; evidence remains unverified.');
  }finally{
   await context.close();await browser.close();
   await new Promise(resolve=>server.close(resolve));
