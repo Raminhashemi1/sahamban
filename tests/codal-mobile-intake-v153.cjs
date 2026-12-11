@@ -109,7 +109,8 @@ const server=http.createServer((req,res)=>{
  try{
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
-   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare));
+   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&
+   window.SahambanCodalPdfOcrV156?.classifyAuditReport&&document.getElementById('codalPdfOcrRunV156')));
   await page.waitForFunction(()=>Boolean(document.querySelector('#sahambanModulesV87 a[href="#codalEvidenceV137"]')));
   const hubState=await page.locator('#sahambanHubV87').evaluate(el=>({hidden:el.hidden,hash:location.hash,
    links:[...el.querySelectorAll('a')].map(a=>({href:a.getAttribute('href'),label:a.getAttribute('aria-label')}))}));
@@ -185,6 +186,16 @@ const server=http.createServer((req,res)=>{
   assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
   assert.match(pdfPreviewStatus,/متن [1۱] از [1۱] صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+pdfPreviewStatus);
   assert.match(pdfPreviewStatus,/اصالت کدال|تأیید نمی‌کند/,'PDF preview must not imply source authenticity');
+  assert.equal(await page.locator('#codalPdfOcrRunV156').isEnabled(),true,'local Persian OCR control must activate for the selected PDF');
+  await page.locator('#codalPdfOcrRunV156').click();
+  await page.waitForFunction(()=>document.getElementById('codalPdfOcrStatusV156')?.textContent.includes('پردازش محلی تمام شد'));
+  const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
+  const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
+  console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
+  assert.match(ocrStatus,/0 صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
+  assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
+  assert.match(ocrResult,/INSUFFICIENT_EVIDENCE|تأیید نمی‌کند|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
+
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
   assert.ok(external.every(r=>!r.postData),'no external request may contain file bytes');
