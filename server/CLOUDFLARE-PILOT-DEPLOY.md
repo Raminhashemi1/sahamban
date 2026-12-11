@@ -87,3 +87,7 @@ A new read-only probe now checks the already-deployed Worker itself, separately 
 - The PR branch now retains safe upstream error classification/type and retry count when fetch fails. The already-deployed Worker is still running the older main-branch code, so these richer diagnostics are not visible there until an owner-approved deployment.
 
 **Release decision: HOLD.** Do not merge or deploy this change as a completed CODAL integration yet. The currently deployed Worker cannot reach the TSETMC mirror, and official CODAL transport is also unverified. The next valid step is owner-side, read-only Cloudflare/Worker egress diagnosis or a provider-approved data route; no geo/access-control bypass, proxy workaround, deployment, or secret access was attempted.
+
+## Mobile CODAL connection test — 2026-12-11
+
+A live browser run at 390x844 with touch emulation loaded the published diagnostic page at the exact allowed GitHub Pages origin and sent one read-only GET for ونوین. CORS matched `https://raminhashemi1.github.io`, but the deployed Worker returned HTTP 502 `UPSTREAM_NETWORK_ERROR`; no disclosure metadata was established. This confirms that the mobile page can reach the Worker, while the Worker-to-upstream connection remains the blocker. The separate CODAL-only debug APK was built and signature-verified for physical-device testing; it is not a production release. Physical phone acceptance is still pending.
