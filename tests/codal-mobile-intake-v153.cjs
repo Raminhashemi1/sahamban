@@ -136,7 +136,7 @@ const server=http.createServer((req,res)=>{
   });
   const previewStatus=await page.locator('#codalXlsxStatusV141').innerText();
   console.log('CODAL_XLSX_PREVIEW_STATUS '+previewStatus);
-  assert.match(previewStatus,/محتوای 1 کاربرگ/);
+  assert.match(previewStatus,/محتوای\s*[۱1] کاربرگ/);
   assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/سود خالص/);
   assert.match(await page.locator('#codalXlsxCellsV141').innerText(),/1234/);
   await page.locator('#codalXlsxSheetV142').fill('1');
