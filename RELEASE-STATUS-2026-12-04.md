@@ -333,3 +333,45 @@ Workflow فعال `.github/workflows/android-release.yml` فقط `workflow_dispa
 - Workflow مربوط به GitHub Pages روی همان commit `46a5bc0df4b44f1e8ba8cf7829a6b4d51e0805f9` با نتیجه SUCCESS پایان یافت: [run 48555924991](https://github.com/Raminhashemi1/sahamban/actions/runs/48555924991).
 - مراحل build، report-build-status و deploy همگی SUCCESS هستند.
 - این نتیجه موفقیت deployment pipeline را اثبات می‌کند؛ بررسی محتوای زنده URL از ابزار وب این نشست ممکن نشد، پس ادعای مشاهده مستقل صفحه زنده نمی‌شود.
+
+
+---
+
+## اصلاح ایمنی هویت نماد و وضعیت پس از Merge — ۱۱ دسامبر ۲۰۲۶
+
+### کد ادغام‌شده
+- PR #258: Fail closed on partial TSETMC identity verification — **MERGED**.
+- Merge commit روی main: `d256390c74b8bd159301f2669ffe7ae28eda52fd`.
+- Head نهایی PR: `ae7749eb8ea746ab0d4b8fcdaccd8376ea0041da`.
+- اصلاح اصلی: اگر چند شناسه دقیق برای یک نماد برگشت داده شود و بررسی قیمت/تاریخچه هر نامزد ناقص باشد، هیچ نامزدی به‌صورت خودکار برای ارزش‌گذاری یا تحلیل تاریخچه انتخاب نمی‌شود.
+- اصلاح تکمیلی در بازبینی کد: پاسخ HTTP 200 قیمت فقط وقتی پذیرفته می‌شود که `closingPriceInfo.insCode` دقیقاً با شناسه درخواست‌شده برابر باشد؛ پاسخ دارای شناسه متفاوت یا فاقد شناسه رد می‌شود.
+- نگاشت ذخیره‌شده و داده‌های holdings دست‌نخورده می‌مانند؛ هیچ نگاشت تازه‌ای خودکار ذخیره نمی‌شود.
+- Cache/service worker به `sahamban-static-v150-51` و اسکریپت سبد به `portfolio-pilot-v61.js?v=61.18` ارتقا یافت.
+- regression مرورگر `tests/portfolio-v61-candidate-failclosed.cjs` سناریوی یک نامزد معتبر، یک پاسخ HTTP 200 با `insCode` اشتباه و یک خطای upstream را بررسی می‌کند.
+
+### شواهد CI
+- PR head: **۱۴/۱۴ workflow موفق**؛ شامل Chromium regression، browser suite، WebKit، Android debug/test و quote-basis.
+- Merge commit روی main: **۱۶/۱۶ workflow موفق**.
+- GitHub Pages build/deploy: SUCCESS.
+- Published PWA deployment smoke: SUCCESS.
+- Android workflow فقط debug/test APK ساخته است؛ این artifact بسته تولیدی امضاشده نیست.
+- اجرای quote-basis در اولین دور به‌دلیل fixture قدیمی فاقد `insCode` شکست خورد؛ fixtureهای `tests/browser.cjs`، `tests/portfolio-pilot.test.cjs` و `tests/quote-basis-v122.cjs` اصلاح شدند و CI نهایی روی PR و main سبز شد.
+
+### وضعیت Review و Merge
+- PR توسط حساب مالک repository ایجاد شده بود و هیچ review مستقل انسانی ثبت نشده بود.
+- بر اساس دستور مالک برای تکمیل کار، پس از بازبینی کد و CI سبز، PR ادغام شد. این سابقه نباید به‌عنوان approval مستقل maintainer توصیف شود.
+- شاخه main در زمان بررسی protected نبود؛ هیچ branch protection، secret یا environment gate تغییر نکرد.
+
+### وضعیت تولید
+- آخرین بسته امضاشده تولیدی همچنان **1.0.4 / versionCode 5** است.
+- **1.0.5 / versionCode 6 هنوز dispatch یا build نشده است.**
+- Workflow `.github/workflows/android-release.yml` فعال است و فقط با `workflow_dispatch` اجرا می‌شود.
+- ورودی‌های از قبل تأییدشده مالک: `version_code=6`, `version_name=1.0.5`, `output_format=both`.
+- ابزار GitHub متصل در این نشست endpoint اجرای workflow را ارائه نمی‌کند؛ هیچ trigger خودکار یا bypass برای دور زدن این کنترل ایجاد نشده است.
+- هیچ artifact امضاشده 1.0.5، hash یا fingerprint جدیدی ادعا نمی‌شود.
+- مایکت و کافه‌بازار همچنان **NOT_SUBMITTED** هستند.
+
+### تنها اقدام لازم برای رسیدن به آزمون گوشی
+مالک باید workflow تولیدی را در GitHub Actions روی شاخه `main` با ورودی‌های `6 / 1.0.5 / both` به‌صورت دستی اجرا کند. پس از تکمیل آن، APK و AAB باید از نظر applicationId، versionCode/versionName، SHA-256 و fingerprint گواهی مرجع بررسی شوند. فقط APK امضاشده و verifyشده 1.0.5 برای آزمون نسخه‌محور گوشی قابل استفاده است؛ debug artifact جایگزین آن نیست.
+
+آزمون گوشی پس از ساخت بسته تولیدی: نصب/به‌روزرسانی روی گوشی مالک، حفظ داده و ماژول‌ها، عملکرد پشتیبانی و آزمون محدود export/preview با داده ساختگی؛ هیچ Restore روی داده واقعی انجام نشود.
