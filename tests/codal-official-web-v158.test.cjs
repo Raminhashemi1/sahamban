@@ -2,10 +2,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {ReadableStream}=require('node:stream/web');
 const {buildUrl,classify,probe,MAX_BYTES}=require('./codal-official-web-v158.cjs');
-function response(body,{status=200,type='text/html; charset=utf-8',length}={}){
+function response(body,options={}){
+ const {status=200,type='text/html; charset=utf-8'}=options;
  const bytes=Buffer.from(body);
  return {ok:status>=200&&status<300,status,
-  headers:{get:key=>key==='content-type'?type:key==='content-length'?(length??String(bytes.length)):null},
+  headers:{get:key=>key==='content-type'?type:key==='content-length'?(Object.hasOwn(options,'length')?options.length:String(bytes.length)):null},
   body:new ReadableStream({start(controller){controller.enqueue(new Uint8Array(bytes));controller.close();}})};
 }
 test('ReportList URL is fixed to official CODAL and scopes one public issuer',()=>{
