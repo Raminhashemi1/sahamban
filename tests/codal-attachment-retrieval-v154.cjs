@@ -150,11 +150,14 @@ async function main() {
         if (signature !== chosen.fileExtension) return finish('ATTACHMENT_SIGNATURE_MISMATCH', {
           downloadAttempts: attempts, attachmentBytes: bytes.length, detectedExtension: signature
         });
+        fs.mkdirSync('test-artifacts', { recursive: true });
+        fs.writeFileSync('test-artifacts/codal-attachment-v154-sample.pdf', Buffer.from(bytes));
         return finish('ATTACHMENT_BYTES_RECEIVED', {
           downloadAttempts: attempts,
           attachmentBytes: bytes.length,
           attachmentSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
           detectedExtension: signature,
+          sampleArtifact: 'codal-attachment-v154-sample.pdf',
           note: 'TSETMC mirror bytes only; this does not authenticate direct CODAL origin or the financial figures.'
         });
       } catch (error) {
