@@ -183,7 +183,7 @@ const server=http.createServer((req,res)=>{
   const realPdfBytes=realPdfPath?fs.readFileSync(realPdfPath):null;
   if(realPdfBytes){
    assert.ok(realPdfBytes.length>=8&&realPdfBytes.length<=15*1024*1024,'real PDF must stay within the local 15 MiB limit');
-   assert.equal(realPdfBytes.subarray(0,5).toString('%PDF-'),'','');
+   assert.equal(realPdfBytes.subarray(0,5).toString(),'%PDF-','real fixture must have a PDF signature');
   }
   const previewFile=realPdfBytes
    ?{name:path.basename(realPdfPath),mimeType:'application/pdf',buffer:realPdfBytes}
