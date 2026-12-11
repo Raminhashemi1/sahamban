@@ -62,11 +62,63 @@ function codalGregorianToJalali(value){
   return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
  }catch(_){return '';}
 }
-async function proxyCodalSearch(symbol,fetchImpl=fetch){
- if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
- // search.codal.ir is geo-restricted from the global Worker egress. Use the
- // TSETMC Codal mirror for issuer-scoped disclosure metadata; never claim it
- // is a direct CODAL response or authenticated original-document evidence.
+function codalDirectPayloadValid(raw,contentType=''){
+ const source=String(raw??'').replace(/^\\uFEFF/,'').trim();
+ if(!source||source.length>1048576)return false;
+ if(/json/i.test(contentType)||source.startsWith('{')){
+  try{
+   const body=JSON.parse(source),total=Number(body?.Total),page=Number(body?.Page??1);
+   return !!body&&Array.isArray(body.Letters)&&Number.isSafeInteger(total)&&total>=0&&
+    Number.isSafeInteger(page)&&page>=1&&body.Letters.length<=100&&body.Letters.length<=total;
+  }catch(_){return false;}
+ }
+ if(!source.startsWith('<')||!/<(?:[\\w.-]+:)?SearchReportListDto(?:\\s|>)/i.test(source))return false;
+ const tag=(name)=>{const m=source.match(new RegExp('<(?:[\\\\w.-]+:)?'+name+'(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w.-]+:)?'+name+'\\\\s*>','i'));return m?m[1].replace(/<[^>]+>/g,'').trim():'';};
+ const totalRaw=tag('Total'),pageRaw=tag('Page');
+ const total=Number(totalRaw),page=pageRaw===''?1:Number(pageRaw);
+ const letters=[...source.matchAll(/<(?:[\\w.-]+:)?CodalLetterHeaderDto(?:\\s[^>]*)?>/gi)].length;
+ return totalRaw!==''&&Number.isSafeInteger(total)&&total>=0&&Number.isSafeInteger(page)&&page>=1&&
+  letters<=100&&letters<=total;
+}
+async function proxyDirectCodalSearch(symbol,fetchImpl=fetch){
+ const endpoint=new URL('https://search.codal.ir/api/search/v2/q');
+ endpoint.search=new URLSearchParams({
+  Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'
+ }).toString();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ try{
+  const upstream=await fetchImpl(endpoint.toString(),{
+   method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+   headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 (compatible; SahambanReadOnlyCheck/1.0)'}
+  });
+  if(upstream.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED',source:'CODAL_DIRECT'}};
+  if(upstream.status===401||upstream.status===403)
+   return {status:upstream.status,body:{error:'CODAL_ACCESS_DENIED',source:'CODAL_DIRECT'}};
+  if(!upstream.ok){
+   const fallbackEligible=upstream.status===404||upstream.status===408||upstream.status>=500;
+   return {status:502,fallbackEligible,body:{error:'CODAL_HTTP_ERROR',upstreamStatus:upstream.status}};
+  }
+  const contentType=upstream.headers.get('content-type')||'';
+  const length=Number(upstream.headers.get('content-length')||0);
+  if(length>1048576)return {status:502,fallbackEligible:true,body:{error:'CODAL_RESPONSE_TOO_LARGE'}};
+  const raw=await readBoundedUpstreamText(upstream,1048576);
+  if(raw===null)return {status:502,fallbackEligible:true,body:{error:'CODAL_RESPONSE_TOO_LARGE'}};
+  if(!codalDirectPayloadValid(raw,contentType))
+   return {status:502,fallbackEligible:true,body:{error:'CODAL_RESPONSE_UNVERIFIED'}};
+  return {status:200,body:{
+   contentType:contentType||'application/json; charset=utf-8',raw,
+   source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q',
+   directCodal:true,originVerified:true,fallbackUsed:false
+  }};
+ }catch(error){
+  const networkCategory=codalNetworkCategory(error);
+  return {status:502,fallbackEligible:true,body:{
+   error:error?.name==='AbortError'?'CODAL_TIMEOUT':'CODAL_NETWORK_ERROR',
+   ...(networkCategory?{networkCategory}:{})
+  }};
+ }finally{clearTimeout(timer);}
+}
+async function proxyTsetmcCodalSearch(symbol,fetchImpl=fetch){
  const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
  if(instrument.status!==200)return instrument;
  const candidates=Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[];
@@ -86,16 +138,10 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
  const letters=rows.filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)).map(row=>{
   const published=codalGregorianToJalali(row?.publishDateTime_DEven??row?.publishDateTime_Gregorian);
   return {
-   Symbol:String(row?.symbol??''),
-   Title:String(row?.title??''),
-   TracingNo:String(row?.tracingNo??''),
-   PublishDateTime:published,
-   SentDateTime:published,
-   HasExcel:Number(row?.hasExcelReport)===1,
-   HasPdf:Number(row?.hasPDFReport)>0,
-   Url:'',
-   ExcelUrl:'',
-   TsetmcMainTableRowID:row?.mainTableRowID??null,
+   Symbol:String(row?.symbol??''),Title:String(row?.title??''),TracingNo:String(row?.tracingNo??''),
+   PublishDateTime:published,SentDateTime:published,
+   HasExcel:Number(row?.hasExcelReport)===1,HasPdf:Number(row?.hasPDFReport)>0,
+   Url:'',ExcelUrl:'',TsetmcMainTableRowID:row?.mainTableRowID??null,
    TsetmcAttachmentID:row?.attachmentID??null
   };
  });
@@ -105,6 +151,21 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   raw:JSON.stringify({Total:letters.length,Page:1,Letters:letters}),
   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com'+sourcePath,
   directCodal:false,originVerified:false,instrumentId
+ }};
+}
+async function proxyCodalSearch(symbol,fetchImpl=fetch){
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\\s\\u0000-\\u001F\\u007F]/u.test(symbol))
+  return {status:400,body:{error:'INVALID_SYMBOL'}};
+ const primary=await proxyDirectCodalSearch(symbol,fetchImpl);
+ if(primary.status===200||primary.fallbackEligible!==true)return primary;
+ const fallback=await proxyTsetmcCodalSearch(symbol,fetchImpl);
+ const fallbackReason=String(primary.body?.error||'CODAL_UNAVAILABLE');
+ if(fallback.status!==200)return {status:fallback.status,body:{
+  ...(fallback.body||{}),fallbackUsed:true,fallbackReason,primarySource:'CODAL_DIRECT'
+ }};
+ return {...fallback,body:{
+  ...fallback.body,fallbackUsed:true,fallbackReason,primarySource:'CODAL_DIRECT',
+  primaryFailure:primary.body?.error||'CODAL_UNAVAILABLE'
  }};
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
@@ -405,4 +466,4 @@ export default {
   return send({proEnabled:true,reason:'ACTIVE',paidUntil:result.paidUntil,autoRenewCancelled:result.autoRenewCancelled},200,cors);
  }
 };
-export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest,codalNetworkCategory};
+export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyDirectCodalSearch,proxyTsetmcRequest,codalNetworkCategory,codalDirectPayloadValid};
