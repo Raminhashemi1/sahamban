@@ -247,6 +247,16 @@ export default {
    if(request.method!=='GET')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
    if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
    if([...url.searchParams.keys()].some(k=>k!=='symbol')||url.searchParams.getAll('symbol').length!==1)return send({error:'INVALID_QUERY'},400,cors);
+   // Public CODAL search is read-only but still needs an edge quota. Reuse the
+   // provisioned limiter with a separate key namespace; fail closed if absent.
+   const limiter=env.TSETMC_RATE_LIMITER;
+   if(!limiter||typeof limiter.limit!=='function')return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);
+   let allowance;
+   try{
+    const clientKey=request.headers.get('CF-Connecting-IP')||'unknown';
+    allowance=await limiter.limit({key:'codal:'+clientKey});
+   }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
+   if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
    const result=await proxyCodalSearch(url.searchParams.get('symbol'));
    return send(result.body,result.status,cors);
   }
