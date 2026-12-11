@@ -568,3 +568,62 @@ test('CODAL attachment downloads recognize XLSX and legacy XLS signatures',async
   assert.equal(result.headers['X-Sahamban-File-Signature'],'MATCHED');
  }
 });
+
+test('duplicate TSETMC ticker resolves only from one recent active quote corroborated by daily history',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const date=new Date().toISOString().slice(0,10).replaceAll('-','');
+ const calls=[];
+ const fetchImpl=async url=>{
+  const p=new URL(url).pathname;calls.push(p);
+  if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+   instrumentSearch:[
+    {lVal18AFC:'وملل',insCode:activeId,lastDate:1},
+    {lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+   closingPriceInfo:{finalLastDate:Number(date),pClosing:4840,last:true,
+    instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0')return new Response(JSON.stringify({
+   closingPriceDaily:[{insCode:activeId,dEven:Number(date),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetPreparedDataByInsCode/50/'+activeId)return new Response(JSON.stringify({
+   preparedData:[{symbol:'وملل',tracingNo:'1646290',mainTableRowID:782795,
+    title:'اطلاعات و صورت‌های مالی',publishDateTime_DEven:20261209,hasPDFReport:1}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  throw Error('unexpected path '+p);
+ };
+ const result=await proxyCodalSearch('وملل',fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(result.body.instrumentId,activeId);
+ assert.equal(result.body.instrumentResolution,'UNIQUE_RECENT_ACTIVE_QUOTE_AND_HISTORY');
+ assert.equal(JSON.parse(result.body.raw).Letters.length,1);
+ assert.ok(calls.includes('/api/ClosingPrice/GetClosingPriceInfo/'+activeId));
+ assert.ok(!calls.includes('/api/ClosingPrice/GetClosingPriceInfo/'+inactiveId));
+ assert.ok(calls.includes('/api/Codal/GetPreparedDataByInsCode/50/'+activeId));
+});
+test('duplicate TSETMC ticker stays ambiguous when the quote is stale or the history does not corroborate',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const today=new Date().toISOString().slice(0,10).replaceAll('-','');
+ const stale='20190101';
+ const fetchImpl=async url=>{
+  const p=new URL(url).pathname;
+  if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+   instrumentSearch:[{lVal18AFC:'وملل',insCode:activeId,lastDate:1},{lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+   closingPriceInfo:{finalLastDate:Number(stale),pClosing:4840,last:true,
+    instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0')return new Response(JSON.stringify({
+   closingPriceDaily:[{insCode:activeId,dEven:Number(today),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  throw Error('prepared data must not be fetched for an unverified duplicate');
+ };
+ const result=await proxyCodalSearch('وملل',fetchImpl);
+ assert.equal(result.status,409);
+ assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+});
