@@ -6,7 +6,8 @@
  if(root&&root.document){root.SahambanCodalRowsV139=api;api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const UNITS=new Set(['IRR','THOUSAND_IRR','MILLION_IRR']);
- const AUDITS=new Set(['AUDITED','UNAUDITED','UNKNOWN']);
+ const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
+ const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
  const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
@@ -35,7 +36,7 @@
   if(!/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(raw)||raw.length>24)return null;
   const n=Number(raw);return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))?n:null;
  }
- function review({fingerprint,periodStart,periodEnd,unit,auditStatus,statementBasis,rows,dividendEvidence}={}){
+ function review({fingerprint,periodStart,periodEnd,unit,auditStatus,assuranceConclusion='UNKNOWN',statementBasis,rows,dividendEvidence}={}){
   const errors=[];
   if(!fingerprint||fingerprint.status!=='LOCAL_FILE_FINGERPRINT_ONLY'||
      !/^[a-f0-9]{64}$/.test(String(fingerprint.sha256??''))||
@@ -45,6 +46,7 @@
   if(!end||!published||end>published||(periodStart&&(!start||start>end)))errors.push('INVALID_PERIOD');
   if(!UNITS.has(unit))errors.push('INVALID_UNIT');
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
+  if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
   if(!Array.isArray(rows)||rows.length===0||rows.length>20)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
@@ -76,7 +78,7 @@
   const filing=fingerprint.filing;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],tradingSignalsEnabled:false,
    evidence:{symbol:filing.symbol,tracingNo:filing.tracingNo,reportUrl:filing.reportUrl,
-    publicationDate:published,periodStart:start,periodEnd:end,unit,auditStatus,statementBasis,
+    publicationDate:published,periodStart:start,periodEnd:end,unit,auditStatus,assuranceConclusion,statementBasis,
     documentSha256:fingerprint.sha256,format:fingerprint.format,fileSizeBytes:fingerprint.fileSizeBytes,
     ...(dividend?{dividendEvidence:dividend}:{}),source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',originVerified:false,originalDocumentRead:false,fields},
    warning:'Values were manually entered and have not been independently checked against original CODAL content. This packet remains unverified and cannot independently authorize ratios or trade signals.'};
@@ -89,7 +91,7 @@
   const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
    financialEvidence:'INSUFFICIENT_EVIDENCE',verifiedMarketPrice:false,tradingSignalsEnabled:false,
    document:{symbol:e.symbol,tracingNo:e.tracingNo,reportUrl:e.reportUrl,publicationDate:e.publicationDate,
-    periodStart:e.periodStart,periodEnd:e.periodEnd,unit:e.unit,auditStatus:e.auditStatus,statementBasis:e.statementBasis,
+    periodStart:e.periodStart,periodEnd:e.periodEnd,unit:e.unit,auditStatus:e.auditStatus,assuranceConclusion:e.assuranceConclusion,statementBasis:e.statementBasis,
     sha256:e.documentSha256,format:e.format,fileSizeBytes:e.fileSizeBytes,
     originVerified:false,originalDocumentRead:false},
    source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',
@@ -103,7 +105,7 @@
   const doc=win.document,root=doc.getElementById('codalRowsV139');if(!root)return;
   const input=id=>doc.getElementById(id);
   const controls={start:input('codalRowsPeriodStartV139'),end:input('codalRowsPeriodV139'),unit:input('codalRowsUnitV139'),
-   audit:input('codalRowsAuditV139'),basis:input('codalRowsBasisV139'),
+   audit:input('codalRowsAuditV139'),conclusion:input('codalRowsConclusionV139'),basis:input('codalRowsBasisV139'),
    metric:input('codalRowsMetricV139'),amount:input('codalRowsAmountV139'),
    page:input('codalRowsPageV139'),label:input('codalRowsLabelV139'),
    add:input('codalRowsAddV139'),run:input('codalRowsCheckV139'),export:input('codalRowsExportV139'),
@@ -136,7 +138,7 @@
    if(!fingerprint||rows.length>=20){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۰ ردیف رعایت شود.';return;}
    const candidate={metric:controls.metric.value,amount:controls.amount.value,page:controls.page.value,sourceRow:controls.label.value};
    const current=[...rows,candidate];
-   const r=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,auditStatus:controls.audit.value,statementBasis:controls.basis.value,rows:current});
+   const r=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows:current});
    if(r.errors.includes('INVALID_OR_DUPLICATE_ROW')||r.errors.includes('INVALID_ROWS_COUNT')){
     controls.summary.textContent='ردیف تکراری یا نامعتبر است. مقدار عددی بدون جداکننده، شماره صفحه و عنوان دقیق ردیف لازم است.';return;
    }
@@ -144,7 +146,7 @@
   });
   controls.run.addEventListener('click',()=>{
    const result=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
-    auditStatus:controls.audit.value,statementBasis:controls.basis.value,rows,
+    auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows,
     dividendEvidence:controls.dividendStatus.value==='NOT_DECLARED'?{status:'NOT_DECLARED'}:{
      status:controls.dividendStatus.value,recordDate:controls.dividendDate.value,
      approvalSourceRow:controls.dividendApprovalRow.value,approvalSourcePage:controls.dividendApprovalPage.value,
@@ -157,7 +159,7 @@
   });
   controls.export.addEventListener('click',()=>{
    const result=auditPacket({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
-    auditStatus:controls.audit.value,statementBasis:controls.basis.value,rows,
+    auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows,
     dividendEvidence:controls.dividendStatus.value==='NOT_DECLARED'?{status:'NOT_DECLARED'}:{
      status:controls.dividendStatus.value,recordDate:controls.dividendDate.value,
      approvalSourceRow:controls.dividendApprovalRow.value,approvalSourcePage:controls.dividendApprovalPage.value,

@@ -4,7 +4,7 @@ const {evaluateFundamentalGate}=require('../fundamental-decision-gate-v150.js');
 const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',
  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
  publication_date:'۱۴۰۵/۰۸/۱۲',period_end:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',
- audit_status:'AUDITED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
+ audit_status:'AUDITED',assurance_conclusion:'UNMODIFIED',statement_basis:'CONSOLIDATED',document_sha256:'a'.repeat(64),
  original_document_read:true,fields:{
   net_income_attributable_to_parent:{amount:2000,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:4},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:5}
@@ -27,6 +27,20 @@ test('unaudited evidence cannot pass the entry prerequisite',()=>{
  const r=evaluateFundamentalGate(a,'ونوین');
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.ok(r.reasons.includes('AUDITED_STATEMENT_REQUIRED_FOR_ENTRY_REVIEW'));
+});
+test('limited review and qualified audit conclusions block entry review distinctly',()=>{
+ const limited=sample();limited.audit_status='LIMITED_REVIEW';limited.assurance_conclusion='QUALIFIED';
+ const r=evaluateFundamentalGate(limited,'ونوین');
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
+ assert.equal(r.auditStatus,'LIMITED_REVIEW');assert.equal(r.assuranceConclusion,'QUALIFIED');
+ const qualified=sample();qualified.assurance_conclusion='QUALIFIED';
+ const q=evaluateFundamentalGate(qualified,'ونوین');
+ assert.equal(q.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(q.reasons.includes('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW'));
+ assert.equal(q.auditStatus,'AUDITED');assert.equal(q.assuranceConclusion,'QUALIFIED');
+ const unknown=sample();delete unknown.assurance_conclusion;
+ assert.ok(evaluateFundamentalGate(unknown,'ونوین').reasons.includes('ASSURANCE_CONCLUSION_NOT_CONFIRMED'));
 });
 test('wrong issuer, missing attributable earnings or invalid weighted shares fail closed',()=>{
  const wrong=sample();wrong.symbol='فولاد';
