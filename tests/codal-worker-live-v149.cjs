@@ -167,7 +167,8 @@ async function main(){
    ...evidence,failedStep:error?.step||null,httpStatus:error?.httpStatus??null,
    allowOrigin:error?.allowOrigin??null,networkErrorCode:evidence.networkCodes[0]||'UNKNOWN',
    workerError:error?.workerError??null,upstreamStatus:error?.upstreamStatus??null,
-   networkCategory:error?.networkCategory??null,fallbackReason:error?.fallbackReason??null,
+   networkCategory:error?.networkCategory??null,networkErrorType:error?.networkErrorType??null,
+   attempts:error?.attempts??null,fallbackReason:error?.fallbackReason??null,
    primaryFailure:error?.primaryFailure??null,responseKeys:error?.responseKeys??[],
    retryAfter:error?.retryAfter??null,safeError:String(error?.message||error).slice(0,160)
   });
