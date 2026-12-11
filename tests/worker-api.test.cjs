@@ -387,7 +387,7 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
 
-function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'),fileType='application/pdf',rowOrder=1,
+function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'),fileType='application/pdf',fileStatus=200,rowOrder=1,
  traceRowsOverride,rowRowsOverride,contentLength}={}){
  const traceRows=traceRowsOverride||[
   {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
@@ -416,7 +416,7 @@ function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'
   if(p==='/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/'+rowOrder){
    const headers={'Content-Type':fileType};
    if(contentLength!==undefined)headers['Content-Length']=String(contentLength);
-   return new Response(fileBytes,{status:200,headers});
+   return new Response(fileBytes,{status:fileStatus,headers});
   }
   throw Error('unexpected upstream path '+p);
  };
@@ -473,6 +473,12 @@ test('CODAL attachment download rejects HTML, wrong signatures, oversized and un
  const large=codalMirrorFixture({contentLength:25*1024*1024+1});
  const largeResult=await proxyCodalAttachment('ونوین','1646290','693628',large.fetchImpl);
  assert.equal(largeResult.status,502);assert.equal(largeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
+ const lengthMismatch=codalMirrorFixture({contentLength:1});
+ const lengthResult=await proxyCodalAttachment('ونوین','1646290','693628',lengthMismatch.fetchImpl);
+ assert.equal(lengthResult.status,502);assert.equal(lengthResult.body.error,'UPSTREAM_ATTACHMENT_LENGTH_MISMATCH');
+ const partial=codalMirrorFixture({fileStatus:206});
+ const partialResult=await proxyCodalAttachment('ونوین','1646290','693628',partial.fetchImpl);
+ assert.equal(partialResult.status,502);assert.equal(partialResult.body.error,'UPSTREAM_ATTACHMENT_HTTP_ERROR');
  const streamedLarge=codalMirrorFixture({fileBytes:Buffer.alloc(25*1024*1024+1,0x41)});
  const streamedLargeResult=await proxyCodalAttachment('ونوین','1646290','693628',streamedLarge.fetchImpl);
  assert.equal(streamedLargeResult.status,502);assert.equal(streamedLargeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
