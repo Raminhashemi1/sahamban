@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
  const address=server.address(),origin='http://127.0.0.1:'+address.port;
  const workerOrigin='https://sahamban-pro-pilot.rhashemi284.workers.dev';
  const browser=await browserType.launch({headless:true});
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',acceptDownloads:true});
  const page=await context.newPage();
  const external=[];
  const raw={Total:1,Page:1,Letters:[{Symbol:'ونوین',Title:'صورت‌های مالی میان‌دوره‌ای نمونه',
@@ -70,7 +70,7 @@ const server=http.createServer((req,res)=>{
   ]};
  await page.addInitScript(({workerOrigin,envelope,attachmentEnvelope})=>{
   const original=window.fetch.bind(window);
-  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;
+  window.__codalMockFetchCount=0;window.__codalAttachmentMockCount=0;window.__codalBinaryMockCount=0;
   window.fetch=(input,init)=>{
    let url;try{url=new URL(typeof input==='string'?input:input.url,location.href);}catch{return original(input,init);}
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-search'){
@@ -80,6 +80,13 @@ const server=http.createServer((req,res)=>{
    if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-attachments'){
     window.__codalAttachmentMockCount++;
     return Promise.resolve(new Response(JSON.stringify(attachmentEnvelope),{status:200,headers:{'content-type':'application/json'}}));
+   }
+   if(url.origin===workerOrigin&&url.pathname==='/api/v1/public/codal-attachment'){
+    window.__codalBinaryMockCount++;
+    return Promise.resolve(new Response(new Uint8Array([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37]),{status:200,headers:{
+     'content-type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+     'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
+    }}));
    }
    return original(input,init);
   };
@@ -115,13 +122,11 @@ const server=http.createServer((req,res)=>{
   await loadAttachments.click();
   await page.waitForFunction(()=>window.__codalAttachmentMockCount===1&&
    document.querySelector('#codalEvidenceResultsV137 a[href*="/api/v1/public/codal-attachment"]'));
-  const downloadLink=page.locator('#codalEvidenceResultsV137 a[href*="/api/v1/public/codal-attachment"]');
-  assert.equal(await downloadLink.count(),1,'verified attachment metadata should produce one Worker download link');
-  const downloadUrl=new URL(await downloadLink.getAttribute('href'));
-  assert.equal(downloadUrl.pathname,'/api/v1/public/codal-attachment');
-  assert.equal(downloadUrl.searchParams.get('symbol'),'ونوین');
-  assert.equal(downloadUrl.searchParams.get('tracingNo'),'1234567890');
-  assert.equal(downloadUrl.searchParams.get('attachmentId'),'693628');
+  const downloadButton=page.locator('#codalEvidenceResultsV137 button').filter({hasText:'گزارش تفسیری.pdf'});
+  assert.equal(await downloadButton.count(),1,'verified attachment metadata should produce a controlled download button');
+  const [download]=await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
+  assert.equal(download.suggestedFilename(),'گزارش تفسیری.pdf');
+  assert.equal(await page.evaluate(()=>window.__codalBinaryMockCount),1,'binary download must use the fixed Worker endpoint');
   const localChoice=page.getByRole('button',{name:'انتخاب برای بررسی محلی فایل'});
   assert.equal(await localChoice.count(),1,'metadata-only mirror result must expose a local-file selection action');
   await localChoice.click();
