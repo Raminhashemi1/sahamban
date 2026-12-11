@@ -17,7 +17,9 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
  assert.ok(!page.includes('indexedDB'));
  assert.ok(!page.includes('fetch('));
  const workflow=read('.github/workflows/android-pilot-debug.yml');
- assert.ok(workflow.includes('saf-acceptance-test.html'));
+ assert.ok(workflow.includes('run: gradle -p android-pilot --no-daemon :app:assembleDebug'),'primary APK must use the default Sahmino homepage URL');
+ assert.ok(workflow.includes('-PsahminoDebugApplicationIdSuffix=.saf -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/saf-acceptance-test.html'),'SAF page must be built only as a separate isolated test APK');
+ assert.ok(workflow.includes('sahmino-saf-acceptance-debug-TEST-ONLY'));
 });
 
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
