@@ -1,6 +1,7 @@
 import {createPilotPendingOrder,findPilotPendingOrder} from './pilot-orders-api.mjs';
 import {createPrepaidOrder,findPrepaidPendingOrder} from './prepaid-orders-api.mjs';
 import {prepaidAccountOverview} from './prepaid-account-overview.mjs';
+import {proxyCodalAttachments,proxyCodalAttachment} from './codal-attachments-api.mjs';
 /*
  * Sahamban Pro — Cloudflare Workers API prototype, NO production deployment.
  * Read-only public TSETMC/CODAL data proxy, entitlement lookup and optional
@@ -238,7 +239,7 @@ export default {
   const cors=origin&&allowed&&origin===allowed?origin:null;
   if(request.method==='OPTIONS'){
    if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
-   const methods=url.pathname==='/api/v1/public/tsetmc'||url.pathname==='/api/v1/public/codal-search'?'GET, OPTIONS':'GET, POST, OPTIONS';
+   const methods=['/api/v1/public/tsetmc','/api/v1/public/codal-search','/api/v1/public/codal-attachments','/api/v1/public/codal-attachment'].includes(url.pathname)?'GET, OPTIONS':'GET, POST, OPTIONS';
    return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':methods,'Access-Control-Allow-Headers':'Authorization','Access-Control-Max-Age':'300','Cache-Control':'no-store','Vary':'Origin'}});
   }
   if(request.method!=='GET'&&request.method!=='POST')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
@@ -284,6 +285,48 @@ export default {
    if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
    const result=await proxyCodalSearch(url.searchParams.get('symbol'));
    return send(result.body,result.status,cors);
+  }
+  if(url.pathname==='/api/v1/public/codal-attachments'||url.pathname==='/api/v1/public/codal-attachment'){
+   if(request.method!=='GET')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
+   if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
+   const isDownload=url.pathname==='/api/v1/public/codal-attachment';
+   const keys=[...url.searchParams.keys()];
+   const validKeys=isDownload?keys.every(k=>k==='tracingNo'||k==='rowOrder'):
+    keys.every(k=>k==='tracingNo');
+   if(!validKeys||url.searchParams.getAll('tracingNo').length!==1||
+      (isDownload&&url.searchParams.getAll('rowOrder').length!==1)||
+      (!isDownload&&url.searchParams.getAll('rowOrder').length!==0))
+    return send({error:'INVALID_QUERY'},400,cors);
+   const limiter=env.TSETMC_RATE_LIMITER;
+   if(!limiter||typeof limiter.limit!=='function')return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);
+   let allowance;
+   try{
+    const clientKey=request.headers.get('CF-Connecting-IP')||'unknown';
+    allowance=await limiter.limit({key:'codal:'+clientKey});
+   }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
+   if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
+   const tracingNo=url.searchParams.get('tracingNo');
+   if(!isDownload){
+    const result=await proxyCodalAttachments(tracingNo);
+    return send(result.body,result.status,cors);
+   }
+   const result=await proxyCodalAttachment(tracingNo,url.searchParams.get('rowOrder'));
+   if(result.status!==200)return send(result.body,result.status,cors);
+   const encodedName=encodeURIComponent(result.fileName).replace(/['()*]/g,
+    char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
+   const headers={
+    'Content-Type':result.contentType,
+    'Content-Length':String(result.bytes.byteLength),
+    'Content-Disposition':"attachment; filename*=UTF-8''"+encodedName,
+    'Cache-Control':'no-store, max-age=0',
+    'X-Content-Type-Options':'nosniff',
+    'X-Codal-Source':'TSETMC_CODAL_MIRROR',
+    'X-Codal-Origin-Verified':'false',
+    'Access-Control-Expose-Headers':'Content-Disposition, X-Codal-Source, X-Codal-Origin-Verified',
+    'Vary':'Origin'
+   };
+   if(cors)headers['Access-Control-Allow-Origin']=cors;
+   return new Response(result.bytes,{status:200,headers});
   }
   const isEntitlement=url.pathname==='/api/v1/me/entitlement';
   const isOrders=url.pathname==='/api/v1/me/orders';
