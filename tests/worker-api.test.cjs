@@ -156,6 +156,45 @@ test('CODAL proxy route rejects foreign origins, duplicate query and non-GET met
  const duplicate=await worker.fetch(new Request('https://worker.example/api/v1/public/codal-search?symbol=a&symbol=b',{headers:{Origin:origin}}),env());assert.equal(duplicate.status,400);
  const method=await worker.fetch(new Request('https://worker.example/api/v1/public/codal-search?symbol=a',{method:'POST',headers:{Origin:origin}}),env());assert.equal(method.status,405);
 });
+test('CODAL proxy route fails closed without its limiter and applies a per-IP quota',async()=>{
+ const worker=(await api()).default,originalFetch=globalThis.fetch;
+ const keys=[];let upstreamCalls=0;
+ globalThis.fetch=async()=>{
+  upstreamCalls++;
+  return new Response(JSON.stringify({Letters:[],Total:0,Page:1}),{
+   status:200,headers:{'Content-Type':'application/json'}
+  });
+ };
+ const request=()=>new Request('https://worker.example/api/v1/public/codal-search?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86',{
+  headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.7'}
+ });
+ try{
+  const missing=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:undefined});
+  assert.equal(missing.status,503);
+  assert.deepEqual(await missing.json(),{error:'RATE_LIMITER_UNAVAILABLE'});
+  assert.equal(upstreamCalls,0);
+
+  const broken=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(){throw Error('limiter unavailable');}}});
+  assert.equal(broken.status,503);
+  assert.deepEqual(await broken.json(),{error:'RATE_LIMITER_UNAVAILABLE'});
+  assert.equal(upstreamCalls,0);
+
+  const denied=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){keys.push(input.key);return {success:false};}}});
+  assert.equal(denied.status,429);
+  assert.deepEqual(await denied.json(),{error:'RATE_LIMITED'});
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal(upstreamCalls,0);
+
+  const allowed=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){keys.push(input.key);return {success:true};}}});
+  assert.equal(allowed.status,200);
+  assert.deepEqual(keys,['codal:203.0.113.7','codal:203.0.113.7']);
+  assert.equal(upstreamCalls,1);
+  const payload=await allowed.json();
+  assert.equal(payload.contentType,'application/json');
+  assert.match(payload.raw,/Letters/);
+ }finally{globalThis.fetch=originalFetch;}
+});
+
 test('CODAL proxy helper validates symbol and classifies upstream responses',async()=>{
  const {proxyCodalSearch}=await api();let called=0;
  const invalid=await proxyCodalSearch('bad symbol',async()=>{called++;throw Error('must not call');});assert.equal(invalid.status,400);assert.equal(called,0);
