@@ -1,7 +1,7 @@
 name: Sahamban CODAL fallback via TSETMC CDN v151
 on:
   push:
-    branches: [codal-completion-20261210]
+    branches: [codal-completion-20261210, fix/codal-tsetmc-roworder-20261211]
     paths:
       - 'tests/codal-tsetmc-fallback-v151.cjs'
       - 'tests/codal-tsetmc-fallback-v151.test.cjs'
