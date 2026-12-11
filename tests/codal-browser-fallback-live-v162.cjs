@@ -25,6 +25,35 @@ function finish(status,extra={}){
    if(!api||typeof api.search!=='function'||typeof api.listAttachments!=='function'||typeof api.downloadAttachment!=='function')
     throw new Error('CANDIDATE_CODAL_MODULE_NOT_LOADED');
    const nativeFetch=window.fetch.bind(window);
+   let officialProbe={status:'UNVERIFIED',httpStatus:null,contentType:null,letters:null,error:null};
+   try{
+    const officialUrl=new URL('https://search.codal.ir/api/search/v2/q');
+    officialUrl.search=new URLSearchParams({Symbol:'ونوین',PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{
+     const response=await nativeFetch(officialUrl.toString(),{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+      signal:controller.signal,headers:{Accept:'application/json'}});
+     officialProbe.httpStatus=response.status;officialProbe.contentType=response.headers.get('content-type')||'';
+     if(response.status===403)officialProbe.status='DIRECT_CODAL_BROWSER_ACCESS_DENIED';
+     else if(response.status===429)officialProbe.status='DIRECT_CODAL_BROWSER_RATE_LIMITED';
+     else if(!response.ok)officialProbe.status='DIRECT_CODAL_BROWSER_HTTP_ERROR';
+     else{
+      const length=Number(response.headers.get('content-length')||0);
+      if(length>1048576)throw new Error('CODAL_RESPONSE_TOO_LARGE');
+      const raw=await response.text();
+      if(raw.length>1048576)throw new Error('CODAL_RESPONSE_TOO_LARGE');
+      const parsed=api.parsePayload(raw,officialProbe.contentType);
+      const reviewed=api.review(parsed,'ونوین');
+      officialProbe.letters=reviewed.items.length;
+      officialProbe.status=reviewed.status==='SEARCH_METADATA_VALIDATED'?'DIRECT_CODAL_BROWSER_METADATA_VALIDATED':
+       reviewed.status==='UNVERIFIED_EMPTY_SEARCH'?'DIRECT_CODAL_BROWSER_VALID_EMPTY':'DIRECT_CODAL_BROWSER_SCHEMA_UNVERIFIED';
+     }
+    }finally{clearTimeout(timer);}
+   }catch(error){
+    officialProbe.status=error?.name==='AbortError'?'DIRECT_CODAL_BROWSER_TIMEOUT':
+     error?.name==='TypeError'?'DIRECT_CODAL_BROWSER_CORS_OR_NETWORK':'DIRECT_CODAL_BROWSER_UNVERIFIED';
+    officialProbe.error=String(error?.message||error).slice(0,160);
+   }
    const calls=[];
    const fetchImpl=async(url,options)=>{
     calls.push({url,method:options?.method||'GET'});
@@ -58,6 +87,7 @@ function finish(status,extra={}){
     fileSource:file.source,fileOriginVerified:file.originVerified,
     workerRequestCount:calls.filter(x=>x.url.startsWith(workerRoot)).length,
     mirrorHosts:Array.from(new Set(calls.map(x=>{try{return new URL(x.url).origin}catch{return ''}}).filter(x=>x.includes('tsetmc.com'))))
+    ,officialProbe
    };
   },{workerRoot:WORKER});
   finish('BROWSER_ORIGIN_SEARCH_AND_REAL_PDF_OK',result);
