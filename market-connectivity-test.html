@@ -43,7 +43,7 @@ small{opacity:.75}
 <button id="codal-run" type="button">آزمون اتصال کدال</button>
 <p id="codal-status" role="status" aria-live="polite">هنوز آزمایشی اجرا نشده است.</p>
 <div id="codal-results"></div>
-<small>منبع: جست‌وجوی عمومی search.codal.ir. این API مستند رسمی عمومی ندارد؛ خطای شبکه، CORS، محدودیت نرخ درخواست یا تغییر قالب پاسخ ممکن است رخ دهد. خطا به معنی نبود اطلاعیه نیست.</small>
+<small>منبع: آینه داده‌ای اطلاعیه‌های کدال در CDN بورس تهران (TSETMC). این مسیر پاسخ مستقیم search.codal.ir نیست؛ اصالت فایل اصلی و ارقام مالی جداگانه بررسی می‌شوند.</small>
 </section>
 <script>
 (()=>{
@@ -123,7 +123,7 @@ small{opacity:.75}
   results.replaceChildren();
   if(!symbol||symbol.length>20){status.textContent='نماد معتبر وارد کنید.';return;}
   button.disabled=true;
-  status.textContent='در حال بررسی اتصال کدال؛ نتیجه هنوز تأیید نشده است...';
+  status.textContent='در حال دریافت فهرست اطلاعیه‌های کدال از آینه TSETMC؛ نتیجه هنوز تأیید نشده است...';
   const endpoint=new URL('https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/codal-search');
   endpoint.searchParams.set('symbol',symbol);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -139,11 +139,12 @@ small{opacity:.75}
     status.textContent='پاسخ دریافت شد اما اطلاعیه با هویت، تاریخ و شناسه معتبر برای نماد تأیید نشد. وضعیت: '+quality.status+'؛ ردیف‌های ردشده: '+quality.rejected.length+'. این نتیجه به معنی نبود اطلاعیه نیست.';
     return;
    }
-   status.textContent='جست‌وجوی کدال و اطلاعات هویتی '+quality.items.length+' اطلاعیه تأیید شد. تعداد کل نتیجه‌های اعلام‌شده: '+Number(body.Total)+'؛ نمونه‌های نمایش‌داده‌شده: '+items.length+'. توجه: اصل فایل مالی هنوز دریافت یا راستی‌آزمایی نشده و تحلیل بنیادی تأیید نشده است.';
+   const mirrorSource=payload.source==='TSETMC_CODAL_MIRROR';
+    status.textContent='فهرست اطلاعیه‌های کدال '+(mirrorSource?'از آینه داده‌ای TSETMC':'از کدال')+' دریافت شد و اطلاعات هویتی '+quality.items.length+' اطلاعیه تطبیق یافت. تعداد نتیجه‌های دریافت‌شده: '+Number(body.Total)+'؛ نمونه‌های نمایش‌داده‌شده: '+items.length+'. توجه: این پاسخ مستقیم کدال نیست؛ اصل فایل مالی هنوز دریافت یا راستی‌آزمایی نشده و تحلیل بنیادی تأیید نشده است.';
    for(const item of items){
     const row=document.createElement('p');
     const title=document.createElement('strong');title.textContent=String(item.Title||'بدون عنوان');
-    const meta=document.createElement('small');meta.style.display='block';meta.textContent='نماد: '+String(item.Symbol||symbol)+' | انتشار: '+String(item.PublishDateTime||item.SentDateTime||'نامشخص')+' | شناسه رهگیری: '+String(item.TracingNo||'نامشخص');
+    const meta=document.createElement('small');meta.style.display='block';meta.textContent='نماد: '+String(item.Symbol||symbol)+' | انتشار: '+String(item.PublishDateTime||item.SentDateTime||'نامشخص')+' | شناسه رهگیری: '+String(item.TracingNo||'نامشخص')+(mirrorSource?' | منبع فراداده: TSETMC':'');
     row.append(title,meta);
     const reportUrl=codalReportUrl(item.Url);
     if(reportUrl){
@@ -155,7 +156,7 @@ small{opacity:.75}
     results.appendChild(row);
    }
   }catch(error){
-   status.textContent='اتصال کدال تأیید نشد: '+(error.name==='AbortError'?'مهلت پاسخ تمام شد.':error.message)+' خطا را با نبود اطلاعیه اشتباه نگیرید.';
+   status.textContent='دریافت اطلاعیه‌ها از مسیر جایگزین TSETMC تأیید نشد: '+(error.name==='AbortError'?'مهلت پاسخ تمام شد.':error.message)+' خطا را با نبود اطلاعیه اشتباه نگیرید.';
   }finally{clearTimeout(timer);button.disabled=false;}
  });
 })();
