@@ -1,0 +1,31 @@
+name: Sahamban CODAL fallback via TSETMC CDN v151
+on:
+  push:
+    branches: [codal-completion-20261210]
+    paths:
+      - 'tests/codal-tsetmc-fallback-v151.cjs'
+      - '.github/workflows/codal-tsetmc-fallback-v151.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codal-fallback-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validate diagnostic script
+        run: node --check tests/codal-tsetmc-fallback-v151.cjs
+      - name: Probe one issuer through TSETMC Codal CDN endpoints
+        run: node tests/codal-tsetmc-fallback-v151.cjs
+      - name: Preserve bounded read-only evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-tsetmc-fallback-v151
+          path: test-artifacts/codal-tsetmc-fallback-v151.json
+          if-no-files-found: warn
+          retention-days: 14

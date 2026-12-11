@@ -1,54 +1,124 @@
 'use strict';
-/* v137: Read-only CODAL disclosure discovery. Listing metadata is NOT financial evidence. */
+/* v152: CODAL discovery through the fixed Sahamban Worker; JSON/XML metadata only. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root&&root.document){root.SahambanCodalV137=api;api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
+ const WORKER_ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
+ const MAX_SYMBOL=20;
  function norm(v){return String(v??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();}
  function ascii(v){return String(v??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));}
  function dateValid(value){
-  const m=ascii(value).trim().match(/^(13\d\d|14\d\d)[/-](\d\d?)[/-](\d\d?)(?:\s+\d\d?:\d\d(?::\d\d)?)?$/);
+  const m=ascii(value).trim().match(/^(13\d\d|14\d\d)[/-](\d\d?)[/-](\d\d?)(?:\s+(\d\d?):(\d\d)(?::(\d\d))?)?$/);
   if(!m)return false;
-  const mon=Number(m[2]),day=Number(m[3]);
-  return mon>=1&&mon<=12&&day>=1&&day<=(mon<=6?31:30);
+  const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]);
+  if(month<1||month>12||day<1||day>(month<=6?31:30))return false;
+  if(m[4]!==undefined&&(Number(m[4])>23||Number(m[5])>59||(m[6]!==undefined&&Number(m[6])>59)))return false;
+  if(month===12&&day===30){
+   try{
+    const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+    for(let d=18;d<=22;d++){
+     const parts=Object.fromEntries(fmt.formatToParts(new Date(Date.UTC(year+622,2,d))).map(p=>[p.type,p.value]));
+     if(parts.year===String(year)&&parts.month==='12'&&parts.day==='30')return true;
+    }
+   }catch{}
+   return false;
+  }
+  return true;
+ }
+ function decodeXml(value){
+  return String(value??'').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+   .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')
+   .replace(/&#(\d+);/g,(_,n)=>{const x=Number(n);return x>0&&x<=0x10ffff&&!(x>=0xd800&&x<=0xdfff)?String.fromCodePoint(x):'';})
+   .replace(/&#x([0-9a-f]+);/gi,(_,n)=>{const x=parseInt(n,16);return x>0&&x<=0x10ffff&&!(x>=0xd800&&x<=0xdfff)?String.fromCodePoint(x):'';});
+ }
+ function xmlTag(chunk,name){
+  const re=new RegExp('<(?:[\\w.-]+:)?'+name+'(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?'+name+'\\s*>','i');
+  const m=String(chunk??'').match(re);
+  return m?decodeXml(m[1].replace(/<[^>]+>/g,'').trim()):'';
+ }
+ function parsePayload(raw,contentType=''){
+  const source=String(raw??'').replace(/^\uFEFF/,'').trim();
+  if(!source)throw new Error('EMPTY_UPSTREAM_BODY');
+  if(/json/i.test(contentType)||source.startsWith('{')){
+   const body=JSON.parse(source);
+   if(!body||typeof body!=='object'||!Array.isArray(body.Letters))throw new Error('INVALID_JSON_SCHEMA');
+   return {Total:Number(body.Total),Page:Number(body.Page??1),Letters:body.Letters};
+  }
+  if(!source.startsWith('<'))throw new Error('UNSUPPORTED_UPSTREAM_FORMAT');
+  const matches=[...source.matchAll(/<(?:[\w.-]+:)?CodalLetterHeaderDto(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?CodalLetterHeaderDto\s*>/gi)];
+  if(!/<(?:[\w.-]+:)?SearchReportListDto(?:\s|>)/i.test(source)&&!matches.length)throw new Error('UNRECOGNIZED_CODAL_XML');
+  const letters=matches.map(m=>({
+   Symbol:xmlTag(m[1],'Symbol'),Title:xmlTag(m[1],'Title'),TracingNo:xmlTag(m[1],'TracingNo'),
+   PublishDateTime:xmlTag(m[1],'PublishDateTime'),SentDateTime:xmlTag(m[1],'SentDateTime'),
+   HasExcel:/^true$/i.test(xmlTag(m[1],'HasExcel')),HasPdf:/^true$/i.test(xmlTag(m[1],'HasPdf')),
+   Url:xmlTag(m[1],'Url'),ExcelUrl:xmlTag(m[1],'ExcelUrl'),AttachmentUrl:xmlTag(m[1],'AttachmentUrl')
+  }));
+  const total=xmlTag(source,'Total');
+  return {Total:total===''?letters.length:Number(total),Page:Number(xmlTag(source,'Page')||1),Letters:letters};
  }
  function reportUrl(raw){
-  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw)||(!raw.startsWith('/')&&!/^https:\/\//i.test(raw)))return null;
-  try{const u=new URL(raw,'https://www.codal.ir');
-   if(u.protocol!=='https:'||!['codal.ir','www.codal.ir'].includes(u.hostname.toLowerCase())||u.username||u.password||u.port||!u.searchParams.size)return null;
+  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||
+   /[\s\\\u0000-\u001f\u007f]/.test(raw)||(!raw.startsWith('/')&&!/^https:\/\//i.test(raw)))return null;
+  try{
+   const u=new URL(raw,'https://www.codal.ir');
+   if(u.protocol!=='https:'||!['codal.ir','www.codal.ir'].includes(u.hostname.toLowerCase())||
+    u.username||u.password||u.port||!u.searchParams.size)return null;
    if(!/^\/Reports\//i.test(u.pathname)&&!/^\/DownloadFile\.aspx$/i.test(u.pathname))return null;
    return u.href;
   }catch{return null;}
  }
+ function excelUrl(raw){
+  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||
+   /[\s\\\u0000-\u001f\u007f]/.test(raw)||(!raw.startsWith('/')&&!/^https:\/\//i.test(raw)))return null;
+  try{
+   const u=new URL(raw,'https://excel.codal.ir');
+   if(u.protocol!=='https:'||u.hostname.toLowerCase()!=='excel.codal.ir'||
+    u.username||u.password||u.port||u.search||u.hash)return null;
+   if(!/^\/service\/Excel\/GetAll\/[A-Za-z0-9%=_-]{8,256}\/\d{1,3}$/i.test(u.pathname))return null;
+   return u.href;
+  }catch{return null;}
+ }
+ function flag(value){return value===true||String(value??'').trim().toLowerCase()==='true'||String(value??'').trim()==='1';}
  function review(body,target){
-  if(!norm(target)||norm(target).length>20||!body||typeof body!=='object'||!Array.isArray(body.Letters)||body.Letters.length>100
-   ||!Number.isSafeInteger(Number(body.Total))||Number(body.Total)<0||body.Letters.length>Number(body.Total)
-   ||!Number.isSafeInteger(Number(body.Page??1))||Number(body.Page??1)<1)
+  const total=Number(body?.Total),page=Number(body?.Page??1);
+  if(!norm(target)||norm(target).length>MAX_SYMBOL||!Number.isSafeInteger(total)||total<0||
+   !Number.isSafeInteger(page)||page<1||!Array.isArray(body?.Letters)||body.Letters.length>100||
+   body.Letters.length>total)
    return {status:'UNVERIFIED_SEARCH_SCHEMA',items:[],rejected:0,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
   const items=[],seen=new Set();let rejected=0;
   for(const x of body.Letters){
-   const symbol=norm(x?.Symbol),title=String(x?.Title??'').trim(),tracing=ascii(x?.TracingNo).trim(),pub=String(x?.PublishDateTime||x?.SentDateTime||'');
-   if(symbol!==norm(target)||!title||title.length>500||!/^[0-9]{1,20}$/.test(tracing)||BigInt(tracing)<=0n||!dateValid(pub)||seen.has(tracing)){rejected++;continue;}
+   const symbol=norm(x?.Symbol),title=String(x?.Title??'').trim(),tracing=ascii(x?.TracingNo).trim();
+   const published=ascii(x?.PublishDateTime||x?.SentDateTime||'').trim();
+   if(symbol!==norm(target)||!title||title.length>500||!/^\d{1,20}$/.test(tracing)||
+    BigInt(tracing)<=0n||!dateValid(published)||seen.has(tracing)){rejected++;continue;}
    seen.add(tracing);
-   items.push({symbol,title,tracingNo:tracing,published:pub,originalUrl:reportUrl(x?.Url)});
+   items.push({symbol,title,tracingNo:tracing,published,
+    originalUrl:reportUrl(x?.Url||x?.AttachmentUrl),excelUrl:excelUrl(x?.ExcelUrl),
+    hasExcel:flag(x?.HasExcel),hasPdf:flag(x?.HasPdf)});
   }
   return {status:items.length?'SEARCH_METADATA_VALIDATED':body.Letters.length?'UNVERIFIED_NO_VALID_LETTERS':'UNVERIFIED_EMPTY_SEARCH',
    items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
  async function search(symbol,{fetchImpl=fetch,timeoutMs=15000}={}){
-  if(!norm(symbol)||String(symbol).trim().length>20)throw new Error('INVALID_SYMBOL');
-  const endpoint=new URL('https://search.codal.ir/api/search/v2/q');
-  endpoint.search=new URLSearchParams({Symbol:String(symbol).trim(),PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
+  const clean=String(symbol??'').trim();
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
+  const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
+  endpoint.searchParams.set('symbol',clean);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
-   const response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});
-   if(response.status===429)throw new Error('RATE_LIMIT_429');
-   if(!response.ok)throw new Error('HTTP_'+response.status);
-   const type=response.headers?.get?.('content-type')||'';
-   if(!/json/i.test(type))throw new Error('UNVERIFIED_CONTENT_TYPE');
-   const body=await response.json();
-   return review(body,symbol);
+   const response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/json'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   const envelope=await response.json();
+   if(!envelope||typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
+    throw new Error('INVALID_WORKER_ENVELOPE');
+   const body=parsePayload(envelope.raw,envelope.contentType);
+   return {...review(body,clean),source:envelope.source||'CODAL_DIRECT',sourceUrl:envelope.sourceUrl||null};
   }finally{clearTimeout(timer);}
  }
  function mount(win){
@@ -58,20 +128,32 @@
   if(!input||!button||!status||!results)return;
   button.addEventListener('click',async()=>{
    results.replaceChildren();const symbol=input.value.trim();
-   if(!symbol||symbol.length>20){status.textContent='نماد معتبر وارد کنید.';return;}
-   button.disabled=true;status.textContent='در حال جست‌وجوی فقط‌خواندنی؛ نتیجه هنوز تأیید نشده است.';
+   if(!symbol||symbol.length>MAX_SYMBOL){status.textContent='نماد معتبر وارد کنید.';return;}
+   button.disabled=true;status.textContent='در حال دریافت فهرست اطلاعیه‌های کدال از مسیر جایگزین TSETMC؛ نتیجه هنوز تأیید نشده است.';
    try{
     const response=await search(symbol);
-    if(response.status!=='SEARCH_METADATA_VALIDATED'){status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;}
-    status.textContent='مشخصات '+response.items.length+' اطلاعیه با نماد تطبیق یافت؛ اصل اسناد دریافت یا تأیید نشده است. تحلیل بنیادی: اطلاعات ناکافی. هیچ سیگنال مالی صادر نمی‌شود.';
+    if(response.status!=='SEARCH_METADATA_VALIDATED'){
+     status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
+    }
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'اطلاعیه‌های کدال از آینه داده‌ای TSETMC دریافت شدند؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.';
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
-     title.textContent=item.title;meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo;
+     title.textContent=item.title;
+     meta.style.display='block';
+     meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
+      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ اصل فایل دریافت/تأیید نشده':'');
      p.append(title,meta);
-     if(item.originalUrl){const a=doc.createElement('a');a.href=item.originalUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';a.textContent=' مشاهده اصل اطلاعیه در کدال';p.append(a);}
+     if(item.originalUrl){
+      const a=doc.createElement('a');a.href=item.originalUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
+      a.textContent='مشاهده اصل اطلاعیه در کدال (محتوا هنوز راستی‌آزمایی نشده)';a.style.display='block';p.append(a);
+     }
+     if(item.excelUrl){
+      const a=doc.createElement('a');a.href=item.excelUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
+      a.textContent='دریافت فایل Excel از کدال';a.style.display='block';p.append(a);
+     }
      if(item.originalUrl&&win.SahambanCodalIntakeV138?.select){
       const choose=doc.createElement('button');choose.type='button';choose.className='secondary';
-      choose.textContent='انتخاب برای اثرانگشت سند اصلی (بدون تأیید محتوا)';
+      choose.textContent='انتخاب برای بررسی اصل سند';
       choose.addEventListener('click',()=>{if(win.SahambanCodalIntakeV138.select(item))win.location.hash='codalOriginalV138';});
       p.append(choose);
      }
@@ -79,9 +161,14 @@
     }
    }catch(error){
     const code=String(error?.message||error);
-    status.textContent='اتصال یا اعتبار پاسخ کدال تأیید نشد ('+(error?.name==='AbortError'?'TIMEOUT':code)+'). این خطا به معنی نبود اطلاعیه نیست. هیچ عدد مالی تولید نشد.';
+    const message=code==='UPSTREAM_NETWORK_ERROR'?
+     'درگاه سهمینو نتوانست از آینه داده‌ای TSETMC اطلاعات اطلاعیه‌ها را دریافت کند. این خطا به معنی نبود اطلاعیه نیست.':
+     code==='UPSTREAM_TIMEOUT'?'مهلت پاسخ آینه داده‌ای TSETMC تمام شد. این خطا به معنی نبود اطلاعیه نیست.':
+     code==='UPSTREAM_RATE_LIMIT'?'منبع TSETMC محدودیت تعداد درخواست اعمال کرده است؛ فعلاً درخواست را تکرار نکنید.':
+     'جست‌وجوی کدال تأیید نشد ('+code+'). این خطا به معنی نبود اطلاعیه نیست.';
+    status.textContent=message+' تحلیل بنیادی: اطلاعات ناکافی؛ هیچ عدد مالی یا سیگنالی تولید نشد.';
    }finally{button.disabled=false;}
   });
  }
- return Object.freeze({norm,ascii,dateValid,reportUrl,review,search,mount});
+ return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,mount});
 });

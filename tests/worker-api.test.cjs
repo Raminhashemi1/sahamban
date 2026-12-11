@@ -156,15 +156,85 @@ test('CODAL proxy route rejects foreign origins, duplicate query and non-GET met
  const duplicate=await worker.fetch(new Request('https://worker.example/api/v1/public/codal-search?symbol=a&symbol=b',{headers:{Origin:origin}}),env());assert.equal(duplicate.status,400);
  const method=await worker.fetch(new Request('https://worker.example/api/v1/public/codal-search?symbol=a',{method:'POST',headers:{Origin:origin}}),env());assert.equal(method.status,405);
 });
-test('CODAL proxy helper validates symbol and classifies upstream responses',async()=>{
- const {proxyCodalSearch}=await api();let called=0;
- const invalid=await proxyCodalSearch('bad symbol',async()=>{called++;throw Error('must not call');});assert.equal(invalid.status,400);assert.equal(called,0);
- const good=await proxyCodalSearch('ونوین',async(url,options)=>{called++;assert.ok(url.includes('search.codal.ir/api/search/v2/q'));assert.equal(options.method,'GET');return new Response(JSON.stringify({Letters:[],Total:0,Page:1}),{status:200,headers:{'Content-Type':'application/json'}});});
- assert.equal(good.status,200);assert.match(good.body.raw,/Letters/);
- const limited=await proxyCodalSearch('ونوین',async()=>new Response('',{status:429}));assert.equal(limited.status,429);
- const failed=await proxyCodalSearch('ونوین',async()=>{throw Error('offline');});assert.equal(failed.status,502);assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');
+test('CODAL proxy route fails closed without its limiter and applies a per-IP quota',async()=>{
+ const worker=(await api()).default,originalFetch=globalThis.fetch;
+ const keys=[];let upstreamCalls=0;
+ globalThis.fetch=async(url)=>{
+  upstreamCalls++;
+  const parsed=new URL(url);
+  if(parsed.pathname.includes('/Instrument/GetInstrumentSearch/')){
+   return new Response(JSON.stringify({instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]}),{
+    status:200,headers:{'Content-Type':'application/json'}
+   });
+  }
+  return new Response(JSON.stringify({preparedData:[{
+   symbol:'ونوین',title:'صورت‌های مالی',tracingNo:'123456',publishDateTime_DEven:20261206,
+   hasExcelReport:1,hasPDFReport:2,mainTableRowID:789,attachmentID:456
+  }]}),{status:200,headers:{'Content-Type':'application/json'}});
+ };
+ const request=()=>new Request('https://worker.example/api/v1/public/codal-search?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86',{
+  headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.7'}
+ });
+ try{
+  const missing=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:undefined});
+  assert.equal(missing.status,503);
+  assert.deepEqual(await missing.json(),{error:'RATE_LIMITER_UNAVAILABLE'});
+  assert.equal(upstreamCalls,0);
+
+  const broken=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(){throw Error('limiter unavailable');}}});
+  assert.equal(broken.status,503);
+  assert.deepEqual(await broken.json(),{error:'RATE_LIMITER_UNAVAILABLE'});
+  assert.equal(upstreamCalls,0);
+
+  const denied=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){keys.push(input.key);return {success:false};}}});
+  assert.equal(denied.status,429);
+  assert.deepEqual(await denied.json(),{error:'RATE_LIMITED'});
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal(upstreamCalls,0);
+
+  const allowed=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){keys.push(input.key);return {success:true};}}});
+  assert.equal(allowed.status,200);
+  assert.deepEqual(keys,['codal:203.0.113.7','codal:203.0.113.7']);
+  assert.equal(upstreamCalls,2);
+  const payload=await allowed.json();
+  assert.equal(payload.contentType,'application/json; charset=utf-8');
+  assert.equal(payload.source,'TSETMC_CODAL_MIRROR');
+  assert.equal(payload.directCodal,false);
+  assert.match(payload.raw,/Letters/);
+ }finally{globalThis.fetch=originalFetch;}
 });
 
+test('CODAL proxy uses exact TSETMC issuer metadata and labels its mirror provenance',async()=>{
+ const {proxyCodalSearch}=await api();let called=0;
+ const invalid=await proxyCodalSearch('bad symbol',async()=>{called++;throw Error('must not call');});assert.equal(invalid.status,400);assert.equal(called,0);
+ const good=await proxyCodalSearch('ونوین',async(url,options)=>{
+  called++;
+  const parsed=new URL(url);
+  assert.equal(parsed.hostname,'cdn.tsetmc.com');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Accept,'application/json');
+  assert.match(options.headers['User-Agent'],/^Mozilla/);
+  assert.equal(options.headers.Referer,'https://www.tsetmc.com/');
+  if(parsed.pathname.includes('/Instrument/GetInstrumentSearch/')){
+   assert.ok(decodeURIComponent(parsed.pathname).endsWith('/ونوین'));
+   return new Response(JSON.stringify({instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]}),{status:200,headers:{'Content-Type':'application/json'}});
+  }
+  assert.equal(parsed.pathname,'/api/Codal/GetPreparedDataByInsCode/50/12345678901234567');
+  return new Response(JSON.stringify({preparedData:[{
+   symbol:'ونوین',title:'صورت‌های مالی',tracingNo:'123456',publishDateTime_DEven:20261206,
+   hasExcelReport:1,hasPDFReport:2,mainTableRowID:789,attachmentID:456
+  }]}),{status:200,headers:{'Content-Type':'application/json'}});
+ });
+ assert.equal(good.status,200);assert.equal(called,2);
+ assert.equal(good.body.source,'TSETMC_CODAL_MIRROR');assert.equal(good.body.directCodal,false);
+ const payload=JSON.parse(good.body.raw);
+ assert.equal(payload.Letters.length,1);assert.equal(payload.Letters[0].TracingNo,'123456');
+ assert.equal(payload.Letters[0].PublishDateTime,'1405/09/15');
+ assert.equal(payload.Letters[0].HasExcel,true);assert.equal(payload.Letters[0].HasPdf,true);
+ const limited=await proxyCodalSearch('ونوین',async()=>new Response('',{status:429}));assert.equal(limited.status,429);
+ const failed=await proxyCodalSearch('ونوین',async()=>{throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});});
+ assert.equal(failed.status,502);assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');assert.equal(failed.body.networkCategory,'DNS');
+});
 
 test('TSETMC proxy allows only fixed public resources and validates symbols/IDs before network access',async()=>{
  const {proxyTsetmcRequest}=await api();let calls=0;
@@ -173,6 +243,8 @@ test('TSETMC proxy allows only fixed public resources and validates symbols/IDs 
   ['instrument-search',{symbol:'فولاد/../../secret'}],
   ['closing-price',{instrumentId:'123'}],
   ['daily-history',{instrumentId:'12345678?x=1'}],
+  ['codal-prepared-data',{instrumentId:'123',top:50}],
+  ['codal-prepared-data',{instrumentId:'12345678901234567',top:51}],
   ['arbitrary-path',{symbol:'فولاد'}]
  ]){
   const result=await proxyTsetmcRequest(resource,params,async()=>{calls++;throw Error('must not fetch');});
@@ -187,7 +259,8 @@ test('TSETMC proxy maps each allowed resource to its fixed upstream URL and retu
  const cases=[
   ['instrument-search',{symbol:'فولاد'},'/Instrument/GetInstrumentSearch/فولاد',{instrumentSearch:[]}],
   ['closing-price',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceInfo/12345678901234567',{closingPriceInfo:{pClosing:123}}],
-  ['daily-history',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceDailyList/12345678901234567/0',{closingPriceDaily:[]}]
+  ['daily-history',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceDailyList/12345678901234567/0',{closingPriceDaily:[]}],
+  ['codal-prepared-data',{instrumentId:'12345678901234567',top:50},'/Codal/GetPreparedDataByInsCode/50/12345678901234567',{preparedData:[]}]
  ];
  for(const [resource,params,path,body] of cases){
   const result=await proxyTsetmcRequest(resource,params,async(url,options)=>{
@@ -308,8 +381,8 @@ test('TSETMC public route fails closed without limiter and rejects denied allowa
  assert.equal((await denied.json()).error,'RATE_LIMITED');
 });
 
-test('CODAL rejects oversized streamed UTF-8 responses without trusting content length',async()=>{
+test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting content length',async()=>{
  const {proxyCodalSearch}=await api();
- const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(600000),{headers:{'Content-Type':'application/json'}}));
+ const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
