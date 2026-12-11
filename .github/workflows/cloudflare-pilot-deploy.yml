@@ -149,7 +149,7 @@ jobs:
           set -euo pipefail
           node <<'NODE'
           (async()=>{
-            const root='https://sahamban-pro-pilot.rhashe284.workers.dev';
+            const root='https://sahamban-pro-pilot.rhashemi284.workers.dev';
             const origin='https://raminhashemi1.github.io';
             const endpoint=root+'/api/v1/public/codal-search?symbol='+encodeURIComponent('ونوین');
             const response=await fetch(endpoint,{
