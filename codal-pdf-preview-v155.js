@@ -30,7 +30,7 @@
   }
   return win.__sahambanPdfJsPromiseV155;
  }
- async function extract(file,{pdfjs,maxPages=MAX_PAGES,maxItems=MAX_ITEMS,maxTextChars=MAX_TEXT,onProgress}={}){
+ async function extract(file,{pdfjs,maxPages=MAX_PAGES,maxItems=MAX_ITEMS,maxTextChars=MAX_TEXT,onProgress,disableWorker=false}={}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<8||file.size>MAX_FILE||
      !/\.pdf$/i.test(file.name||'')||typeof file.arrayBuffer!=='function')
    return fail('PDF_FILE_REQUIRED_OR_SIZE_INVALID');
@@ -45,7 +45,7 @@
    if(bytes.byteLength!==file.size||bytes.byteLength<8||
       bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d)
     return fail('PDF_SIGNATURE_INVALID');
-   loadingTask=pdfjs.getDocument({data:bytes,useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
+   loadingTask=pdfjs.getDocument({data:bytes,disableWorker,useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
    pdf=await loadingTask.promise;
    if(!Number.isSafeInteger(pdf.numPages)||pdf.numPages<1||pdf.numPages>MAX_PAGES)
     return fail('PDF_PAGE_COUNT_INVALID');
