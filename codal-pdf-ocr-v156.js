@@ -9,7 +9,7 @@
  const TESSERACT_SCRIPT='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/tesseract.min.js';
  const TESSERACT_WORKER='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/worker.min.js';
  const TESSERACT_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TESSERACT_VERSION;
- const TESSERACT_LANG='https://tessdata.projectnaptha.com/4.0.0';
+ const TESSERACT_LANG='https://cdn.jsdelivr.net/npm/@tesseract.js-data/fas@1.0.0/4.0.0_best_int';
  const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000;
  function normalize(value){
   return String(value??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
