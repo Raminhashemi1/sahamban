@@ -161,7 +161,7 @@
   if(!input||!button||!status||!list)return;
   let generation=0;
   const selectedFile=()=>win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]||null;
-  const invalidate=()=>{generation++;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';};
+  const invalidate=()=>{generation++;button.disabled=false;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';};
   input.addEventListener('change',invalidate);
   doc.getElementById('codalOriginalFileV138')?.addEventListener('change',invalidate);
   button.addEventListener('click',async()=>{
