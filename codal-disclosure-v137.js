@@ -259,9 +259,67 @@
   return {blob:new Blob([result.bytes],{type:mime}),fileName:name,contentType:mime,
    source:'TSETMC_CODAL_MIRROR',originVerified:false};
  }
- async function search(symbol,{fetchImpl=fetch,timeoutMs=30000}={}){
+ let nativeCodalRequestSequence=0;
+ function nativeCodalRequest(bridge,symbol,timeoutMs=20000){
+  if(!bridge||typeof bridge.postMessage!=='function'||
+   typeof bridge.addEventListener!=='function'||typeof bridge.removeEventListener!=='function')
+   return Promise.resolve(null);
+  const requestId='codal-'+Date.now()+'-'+(++nativeCodalRequestSequence);
+  return new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(error,value)=>{
+    if(settled)return;settled=true;clearTimeout(timer);
+    try{bridge.removeEventListener('message',onMessage);}catch{}
+    if(error)reject(error);else resolve(value);
+   };
+   const onMessage=event=>{
+    let message;try{message=JSON.parse(String(event?.data??''));}catch{return;}
+    if(message?.type!=='codal-search-result'||message.requestId!==requestId)return;
+    finish(null,message);
+   };
+   const timer=setTimeout(()=>{
+    const error=new Error('CODAL_NATIVE_TIMEOUT');error.code='CODAL_NATIVE_TIMEOUT';finish(error);
+   },timeoutMs);
+   try{
+    bridge.addEventListener('message',onMessage);
+    bridge.postMessage(JSON.stringify({type:'codal-search',requestId,symbol}));
+   }catch(error){
+    const wrapped=new Error('CODAL_NATIVE_BRIDGE_ERROR');wrapped.code='CODAL_NATIVE_BRIDGE_ERROR';finish(wrapped);
+   }
+  });
+ }
+ async function searchNativeCodal(symbol,bridge,timeoutMs){
+  const envelope=await nativeCodalRequest(bridge,symbol,Math.min(Math.max(timeoutMs,8000),25000));
+  if(!envelope)return null;
+  const status=Number(envelope.status||0),code=String(envelope.error||'');
+  if(status!==200){
+   const error=new Error(code||'CODAL_NATIVE_HTTP_ERROR');
+   error.status=status;error.code=code;
+   if([401,403,429].includes(status))throw error;
+   if(['DNS_FAILED','TIMEOUT','TLS_FAILED','CODAL_HTTP_ERROR','CODAL_NATIVE_TIMEOUT','CODAL_NATIVE_BRIDGE_ERROR'].includes(code))
+    return null;
+   throw error;
+  }
+  if(envelope.source!=='CODAL_DIRECT'||envelope.directCodal!==true||
+   envelope.originVerified!==true||envelope.fallbackUsed!==false||
+   typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
+   throw new Error('INVALID_NATIVE_CODAL_PROVENANCE');
+  const body=parsePayload(envelope.raw,envelope.contentType);
+  const reviewed=review(body,symbol);
+  const sourceUrl='https://search.codal.ir/api/search/v2/q';
+  const items=reviewed.items.map(item=>({...item,metadataSource:'CODAL_DIRECT',metadataSourceUrl:sourceUrl,instrumentId:null}));
+  return {...reviewed,items,source:'CODAL_DIRECT',sourceUrl,instrumentId:null,
+   directCodal:true,originVerified:true,fallbackUsed:false,fallbackReason:null,
+   primaryFailure:null,transport:'ANDROID_NATIVE'};
+ }
+
+ async function search(symbol,{fetchImpl=fetch,timeoutMs=30000,nativeBridge=null}={}){
   const clean=String(symbol??'').trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
+  if(nativeBridge){
+   const nativeResult=await searchNativeCodal(clean,nativeBridge,timeoutMs);
+   if(nativeResult)return nativeResult;
+  }
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
   endpoint.searchParams.set('symbol',clean);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -389,7 +447,7 @@
    if(!symbol||symbol.length>MAX_SYMBOL){status.textContent='نماد معتبر وارد کنید.';return;}
    button.disabled=true;status.textContent='در حال دریافت مستقیم اطلاعیه‌ها از کدال؛ در صورت عدم دسترسی، مسیر پشتیبان TSETMC فعال می‌شود.';
    try{
-    const response=await search(symbol);
+    const response=await search(symbol,{nativeBridge:win.sahambanNativeCodal});
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
