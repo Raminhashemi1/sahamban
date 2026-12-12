@@ -25,17 +25,23 @@
   const financialDocumentHash=String(data?.document_sha256??'').toLowerCase();
   const auditHashValid=/^[a-f0-9]{64}$/.test(auditReportHash);
   const financialHashValid=/^[a-f0-9]{64}$/.test(financialDocumentHash);
+  const financialIdentity=auditFindings?.financialDocumentIdentity;
+  const financialDocumentMatches=Boolean(financialIdentity&&
+   evidence.normalizeSymbol(financialIdentity.symbol)===evidence.normalizeSymbol(expectedSymbol)&&
+   digits(financialIdentity.tracingNo)===digits(data?.tracing_no)&&
+   date(financialIdentity.published)===date(data?.publication_date)&&
+   String(financialIdentity.sha256||'').toLowerCase()===financialDocumentHash);
   const schemaValid=auditFindings?.schema==='sahamban.codal.audit-findings.v157'&&
    ['STRUCTURED_FINDINGS_UNVERIFIED','NO_STRUCTURED_FINDINGS'].includes(auditFindings.status)&&
    Array.isArray(auditFindings.findings)&&Number.isInteger(auditFindings.findingCount)&&
    auditFindings.findingCount===auditFindings.findings.length&&
    auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
    auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false;
-  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid;
+  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches;
   if(!linked)return {
    linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'],
    linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
-   auditHashValid,financialHashValid,schemaValid,
+   auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,
    findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],
    findingCount:Array.isArray(auditFindings?.findings)?auditFindings.findings.length:null
   };
@@ -46,7 +52,7 @@
   return {
    linked:true,reasons:reviewComplete?[]:['AUDITOR_FINDINGS_REVIEW_INCOMPLETE'],
    linkStatus:reviewComplete?'LINKED_AND_HUMAN_REVIEW_COMPLETE':'LINKED_BUT_REVIEW_INCOMPLETE',
-   symbolMatches,tracingMatches,publicationDateMatches,auditHashValid,financialHashValid,
+   symbolMatches,tracingMatches,publicationDateMatches,auditHashValid,financialHashValid,financialDocumentMatches,
    documentHashRelation:'SEPARATE_ATTACHMENTS_EXPECTED',
    auditReportSha256:auditReportHash,financialDocumentSha256:financialDocumentHash,
    schemaValid,findingIds:auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)),
@@ -66,7 +72,7 @@
     reportType:linked.reportType??null,assuranceConclusion:linked.assuranceConclusion??null,
     documentHashRelation:linked.documentHashRelation??null,
     auditReportSha256:linked.auditReportSha256??null,
-    financialDocumentSha256:linked.financialDocumentSha256??null
+    financialDocumentSha256:linked.financialDocumentSha256??null,financialDocumentMatches:Boolean(linked.financialDocumentMatches)
    },
    entryEligible:false,tradingSignalsEnabled:false,
    note:'گزارش حسابرس و فایل صورت مالی به‌عنوان دو پیوست مستقل با نماد، شماره رهگیری و تاریخ انتشار یک اطلاعیه مرتبط شده‌اند. هش‌ها جداگانه‌اند و اصالت هیچ‌کدام را اثبات نمی‌کنند. ثبت بررسی انسانی نتیجه حسابرس را تغییر نمی‌دهد و مجوز معامله ایجاد نمی‌کند.'
