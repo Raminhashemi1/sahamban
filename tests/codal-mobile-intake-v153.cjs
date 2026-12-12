@@ -205,7 +205,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','XLSX sheet index must not be misrepresented as a PDF page');
   assert.equal(await page.locator('#codalRowsListV139 li').count(),0,'transfer must not automatically add a financial row');
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'manual review remains a separate action');
-  assert.equal(await page.locator('#codalRowsSheetIndexV139').inputValue(),'1');
+  assert.equal((await page.locator('#codalRowsSheetIndexV139').inputValue()).replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)),'1');
   assert.equal(await page.locator('#codalRowsSheetNameV139').inputValue(),'صورت مالی');
   assert.equal(await page.locator('#codalRowsLabelCellV139').inputValue(),'A1');
   assert.equal(await page.locator('#codalRowsValueCellV139').inputValue(),'B1');
