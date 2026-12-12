@@ -3,10 +3,10 @@
 (function(root,factory){
  const gate=typeof module==='object'&&module.exports?require('./fundamental-decision-gate-v150.js'):root?.SahambanFundamentalGateV150;
  const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
- const api=factory(gate,evidence);
+ const api=factory(gate,evidence,root);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root){root.SahambanFundamentalGateV150=api.gate;root.SahambanAuditFindingsGateV158=api;}
-})(typeof globalThis!=='undefined'?globalThis:null,function(gate,evidence){
+})(typeof globalThis!=='undefined'?globalThis:null,function(gate,evidence,root){
  if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits)
   throw new Error('FUNDAMENTAL_AUDIT_FINDINGS_DEPENDENCY_MISSING');
  const original=gate.evaluateFundamentalGate.bind(gate);
@@ -44,7 +44,8 @@
   };
  }
  function evaluateFundamentalGate(data,expectedSymbol,options={}){
-  const linked=checkAuditFindingsLink(data,expectedSymbol,options?.auditFindings);
+  const auditFindings=options?.auditFindings??root?.SahambanCurrentAuditFindingsV157;
+  const linked=checkAuditFindingsLink(data,expectedSymbol,auditFindings);
   if(linked){
    return {
     status:'FUNDAMENTAL_REVIEW_BLOCKED',
@@ -53,7 +54,7 @@
     financialEvidence:'AUDIT_FINDINGS_REVIEW_REQUIRED',
     auditFindingsSummary:{
      linkStatus:linked.linkStatus,findingCount:linked.findingCount,
-     findingIds:linked.findingIds,documentSha256:options.auditFindings?.documentSha256??null
+     findingIds:linked.findingIds,documentSha256:auditFindings?.documentSha256??null
     },
     entryEligible:false,tradingSignalsEnabled:false,
     note:'Auditor findings are bound to the selected local document but remain unverified and not manually resolved. No financial ratios or entry review are produced until a separate documented human review is completed.'
