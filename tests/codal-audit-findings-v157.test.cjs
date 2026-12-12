@@ -39,6 +39,17 @@ test('actual Vonoovin OCR excerpt yields five separately structured findings wit
  assert.equal(result.figuresVerified,false);
  assert.equal(result.tradingSignalsEnabled,false);
 });
+
+test('metadata title claiming audited cannot override limited-review wording in the report body',()=>{
+ const result=findings.analyze({text:'گزارش بررسی اجمالی حسابرس مستقل؛ نتیجه‌گیری مشروط',
+  auditReport:{reportType:'LIMITED_REVIEW',conclusion:'QUALIFIED',metadataConflict:true,
+   auditOpinionExpressed:false,confidenceGate:'PASS',ocrCoverageComplete:true}});
+ assert.equal(result.metadataConflict,true);
+ assert.equal(result.reportType,'LIMITED_REVIEW');
+ assert.equal(result.assuranceConclusion,'QUALIFIED');
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+
 test('source page and explicit paragraph references are preserved, never inferred',()=>{
  const result=findings.analyze({pageTexts:[
   {page:4,source:'PDF_TEXT_LAYER',text:'بند ۳ - بدهی مالیاتی مورد اعتراض، مبلغ ۱۲ میلیون ریال.'}
