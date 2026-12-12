@@ -78,13 +78,17 @@
   return found;
  }
  function conclusionReferences(segments){
-  const line=segments.find(x=>/نتیجه گیری مشروط/.test(normalize(x.text)));
-  if(!line)return {detected:false,sourcePage:null,explicitParagraphs:[],possibleAdjustmentRange:null,mappingToFindings:'NOT_ESTABLISHED'};
-  const n=normalize(line.text);
+  const start=segments.findIndex(x=>/نتیجه گیری مشروط/.test(normalize(x.text)));
+  if(start<0)return {detected:false,sourcePage:null,explicitParagraphs:[],possibleAdjustmentRange:null,mappingToFindings:'NOT_ESTABLISHED'};
+  // PDF extraction often separates the heading from the conclusion paragraph.
+  // Read the following extracted segments as part of the same conclusion block.
+  const block=segments.slice(start,Math.min(start+7,segments.length));
+  const n=normalize(block.map(x=>x.text).join(' '));
+  const sourcePage=block.slice(1).find(x=>Number.isInteger(x.page))?.page??segments[start].page??null;
   const m=n.match(/بندهای?\s*(\d{1,3})\s*(?:و|،)\s*(\d{1,3}).*?بندهای?\s*(\d{1,3})\s*(?:الی|تا|-)\s*(\d{1,3})/);
-  if(!m)return {detected:true,sourcePage:line.page,explicitParagraphs:[],possibleAdjustmentRange:null,mappingToFindings:'NOT_ESTABLISHED'};
+  if(!m)return {detected:true,sourcePage,explicitParagraphs:[],possibleAdjustmentRange:null,mappingToFindings:'NOT_ESTABLISHED'};
   return {
-   detected:true,sourcePage:line.page,
+   detected:true,sourcePage,
    explicitParagraphs:[Number(m[1]),Number(m[2])],
    possibleAdjustmentRange:[Number(m[3]),Number(m[4])],
    mappingToFindings:'NOT_ESTABLISHED'
