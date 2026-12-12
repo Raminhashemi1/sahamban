@@ -78,7 +78,7 @@
   return found;
  }
  function conclusionReferences(segments){
-  const start=segments.findIndex(x=>/نتیجه گیری مشروط/.test(normalize(x.text)));
+  const start=segments.findIndex(x=>normalize(x.text).startsWith('نتیجه گیری مشروط'));
   if(start<0)return {detected:false,sourcePage:null,explicitParagraphs:[],possibleAdjustmentRange:null,mappingToFindings:'NOT_ESTABLISHED'};
   // PDF extraction often separates the heading from the conclusion paragraph.
   // Read the following extracted segments as part of the same conclusion block.
