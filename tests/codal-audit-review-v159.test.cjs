@@ -46,7 +46,7 @@ test('resolved and not-applicable dispositions require a specific evidence refer
 });
 test('amounts without an explicit unit and currency are rejected',()=>{
  const f=current(),bad=entry('TAX_CONTINGENCY');bad.amountUnitCurrency='';
- const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,false);
 });
 test('no detected findings still requires explicit human review of the complete report',()=>{
