@@ -343,7 +343,7 @@ const server=http.createServer((req,res)=>{
     filingIdentity:window.SahambanCurrentAuditFindingsV157?.filingIdentity,
     financialDocumentIdentity:window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity
    }
-  })));
+  }));
   assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
   assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
   assert.equal(findingReviewValidation.valid,true);
