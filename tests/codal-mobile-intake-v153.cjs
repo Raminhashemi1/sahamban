@@ -32,6 +32,7 @@ const xlsx=storedZip({
  'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
+const htmlXls=Buffer.from('\\n<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name="Excel Workbook Frameset"></head><body><x:ExcelWorkbook></x:ExcelWorkbook><form onsubmit="return false"><table><tr><td>سود خالص</td><td>۱۲۳۴</td></tr></table></form></body></html>');
 function simplePdf(text='Net income 1234'){
  const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,match=>'\\'+match)+') Tj ET';
  const objects=[
@@ -130,7 +131,7 @@ export function getDocument({data}={}){
  try{
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
-   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&
+   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&window.SahambanCodalRowsV139?.auditPacket&&
    window.SahambanCodalPdfOcrV156?.classifyAuditReport&&window.SahambanCodalAuditReviewV159?.validatePackage&&document.getElementById('codalPdfOcrRunV156')));
   await page.waitForFunction(()=>Boolean(document.querySelector('#sahambanModulesV87 a[href="#codalEvidenceV137"]')));
   const hubState=await page.locator('#sahambanHubV87').evaluate(el=>({hidden:el.hidden,hash:location.hash,
@@ -253,10 +254,20 @@ export function getDocument({data}={}){
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
-   const financialPacket={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
-    document:{symbol:'ونوین',tracingNo:'1234567890',publicationDate:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',
-     sha256:crypto.createHash('sha256').update(xlsx).digest('hex'),format:'XLSX_ZIP_CONTAINER_UNINSPECTED',unit:'MILLION_IRR',auditStatus:'AUDITED'},
-    fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:1,sourceRow:'سود خالص'}]};
+   const financialPacket=await page.evaluate(({sha256,fileSizeBytes})=>{
+    const filing=window.SahambanCodalIntakeV138.getSelectedFiling();
+    const result=window.SahambanCodalRowsV139.auditPacket({
+     fingerprint:{status:'LOCAL_FILE_FINGERPRINT_ONLY',sha256,format:'HTML_XLS_COMPAT_UNINSPECTED',
+      fileSizeBytes,filing,originVerified:false,originalDocumentRead:false},
+     periodStart:'1405/01/01',periodEnd:'1405/06/31',unit:'MILLION_IRR',
+     auditStatus:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',statementBasis:'CONSOLIDATED',
+     rows:[{metric:'net_income',amount:'1234',page:'1',sourceRow:'سود خالص'}]
+    });
+    return result.packet;
+   },{sha256:crypto.createHash('sha256').update(htmlXls).digest('hex'),fileSizeBytes:htmlXls.length});
+   assert.equal(financialPacket.document.format,'HTML_XLS_COMPAT_UNINSPECTED');
+   assert.equal(financialPacket.financialEvidence,'INSUFFICIENT_EVIDENCE');
+   assert.equal(financialPacket.tradingSignalsEnabled,false);
    await page.locator('#codalAuditFinancialRowsJsonV159').setInputFiles({
     name:'sahamban-codal-unverified-1234567890.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify(financialPacket))
