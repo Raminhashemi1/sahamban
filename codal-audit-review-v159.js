@@ -151,6 +151,7 @@
     fields[key]=control;wrap.append(lab,control);card.append(wrap);return control;
    }
    const disposition=el('select',{});
+   disposition.setAttribute('aria-label','نتیجه بررسی انسانی');
    for(const [value,label] of [
     ['UNRESOLVED','ایراد همچنان حل‌نشده است'],
     ['UNABLE_TO_ASSESS','به دلیل کمبود شواهد قابل ارزیابی نیست'],
