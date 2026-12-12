@@ -245,6 +245,7 @@
    if(!list)return;list.replaceChildren();
    if(!current){list.append(el('p',{className:'muted'},'ابتدا گزارش PDF را در بخش OCR پردازش کنید.'));return;}
    list.append(el('p',{className:'notice'},'نوع گزارش: '+current.reportType+' | نتیجه: '+current.assuranceConclusion+' | تعداد یافته‌های متنی: '+current.findingCount+' | تعداد صفحات: '+(current.pageCount||'نامشخص')+' | هش PDF حسابرس: '+(current.documentSha256||'ناموجود')));
+   if(current.metadataConflict)list.append(el('p',{className:'notice'},'هشدار مهم: عنوان اطلاعیه/فراداده با متن PDF گزارش حسابرس مغایرت دارد. نوع گزارش و نتیجه‌گیری بر اساس متن سند ارزیابی می‌شود، نه صرفاً عنوان اطلاعیه.'));
    list.append(el('p',{className:current.financialDocumentIdentity?'notice':'muted'},current.financialDocumentIdentity?
     'بسته ردیف‌های مالی پیوند داده شد؛ هش مستقل Excel: '+current.financialDocumentIdentity.sha256+' | '+(current.financialRows||[]).length+' ردیفِ ورودیِ کاربر (تأییدنشده).':
     'برای فعال شدن ثبت انسانی، بسته JSON ردیف‌های مالی صادرشده از بخش Excel را انتخاب کنید. این بسته باید متعلق به همان نماد، شماره رهگیری و تاریخ انتشار باشد.'));
