@@ -69,7 +69,7 @@ test('a completed human review of a full unmodified audit permits review-only ar
  assert.equal(r.auditFindingsSummary.manualReviewComplete,true);
  assert.ok(r.entryBlockReasons.includes('CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'));
 });
-test('different PDF and XLSX files are not required to share the same hash',()=>{
+test('a different Excel hash from the imported financial packet is rejected',()=>{
  const f=findings(),data=sample();data.document_sha256='c'.repeat(64);
  const link=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
  assert.equal(link.status,'FUNDAMENTAL_REVIEW_BLOCKED');
