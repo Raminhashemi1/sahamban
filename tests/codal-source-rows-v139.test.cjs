@@ -29,6 +29,7 @@ test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
   {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1'},
   {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'A1'},
   {sourceSheetIndex:'21',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet\\u0001',sourceLabelCell:'A1',sourceValueCell:'B1'},
   {page:'4',sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'}
  ]){
   const x=sample();x.rows[0]={...x.rows[0],...patch};
