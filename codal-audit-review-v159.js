@@ -26,7 +26,8 @@
    normalize(doc.symbol)!==normalize(filing.symbol)||
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
-   !validHash(doc.sha256)||!Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
+   !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
   const rows=[];
   for(const row of payload.fields){
