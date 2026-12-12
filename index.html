@@ -141,7 +141,7 @@
 </section>
 <section class="card" id="codalRowsV139" aria-labelledby="codalRowsTitleV139">
 <h2 id="codalRowsTitleV139">ثبت دستی ردیف‌های قابل ردیابی گزارش کدال</h2>
-<p class="notice">این مرحله متن PDF یا Excel را به‌صورت خودکار استخراج نمی‌کند. پس از اثرانگشت‌گذاری محلی، ارقام را با مشاهده شخصی اصل گزارش به همراه شماره صفحه و عنوان دقیق ردیف وارد کنید. تمام ارقام تا زمان تطبیق مستقل «تأییدنشده» باقی می‌مانند و به موتور تصمیم‌گیری سبد انتقال داده نمی‌شوند.</p>
+<p class="notice">این مرحله متن PDF یا Excel را به‌صورت خودکار استخراج نمی‌کند. پس از اثرانگشت‌گذاری محلی، ارقام را با مشاهده اصل گزارش وارد کنید. برای PDF شماره صفحه؛ برای XLSX شماره و نام کاربرگ به‌همراه سلول عنوان و مبلغ را ثبت کنید. تمام ارقام تا زمان تطبیق مستقل «تأییدنشده» باقی می‌مانند و به موتور تصمیم‌گیری سبد انتقال داده نمی‌شوند.</p>
 <div class="grid">
 <div><label for="codalRowsPeriodStartV139">شروع دوره مالی (برای تعدیلات متوالی؛ اختیاری)</label><input id="codalRowsPeriodStartV139" type="text" autocomplete="off" placeholder="۱۴۰۵/۰۱/۰۱"></div>
 <div><label for="codalRowsPeriodV139">پایان دوره مالی (شمسی؛ مثل ۱۴۰۵/۰۶/۳۱)</label><input id="codalRowsPeriodV139" type="text" autocomplete="off" placeholder="۱۴۰۵/۰۶/۳۱"></div>
@@ -150,8 +150,12 @@
 <div><label for="codalRowsBasisV139">مبنای صورت مالی</label><select id="codalRowsBasisV139"><option value="UNKNOWN">نامشخص</option><option value="STANDALONE">جداگانه</option><option value="CONSOLIDATED">تلفیقی</option></select></div>
 <div><label for="codalRowsMetricV139">عنوان قلم مالی</label><select id="codalRowsMetricV139"><option value="revenue">درآمد</option><option value="operating_profit">سود عملیاتی</option><option value="net_income">سود خالص</option><option value="net_income_attributable_to_parent">سود قابل انتساب به مالکان شرکت اصلی</option><option value="total_assets">جمع دارایی‌ها</option><option value="total_liabilities">جمع بدهی‌ها</option><option value="equity">حقوق صاحبان سهام</option><option value="equity_attributable_to_parent">حقوق مالکانه قابل انتساب به مالکان شرکت اصلی</option><option value="operating_cash_flow">جریان نقد عملیاتی</option><option value="shares_outstanding">تعداد سهام پایان دوره (سهم)</option><option value="weighted_average_shares">میانگین موزون سهام (سهم)</option><option value="cash_dividend_approved_total">کل سود نقدی مصوب (با واحد گزارش)</option><option value="dividend_eligible_shares">سهام مشمول سود در تاریخ ثبت (سهم)</option></select></div>
 <div><label for="codalRowsAmountV139">عدد عیناً مطابق گزارش (بدون جداکننده هزارگان)</label><input id="codalRowsAmountV139" data-money-format="grouped" inputmode="decimal" type="text" autocomplete="off" placeholder="123456"></div>
-<div><label for="codalRowsPageV139">شماره صفحه فایل</label><input id="codalRowsPageV139" type="number" min="1" step="1"></div>
+<div><label for="codalRowsPageV139">شماره صفحه PDF (برای Excel خالی بگذارید)</label><input id="codalRowsPageV139" type="number" min="1" step="1"></div>
 <div><label for="codalRowsLabelV139">عنوان دقیق ردیف در سند</label><input id="codalRowsLabelV139" type="text" autocomplete="off" maxlength="160" placeholder="مثلاً سود (زیان) خالص"></div>
+<div><label for="codalRowsSheetIndexV139">شماره کاربرگ Excel (برای XLSX)</label><input id="codalRowsSheetIndexV139" type="number" min="1" max="20" step="1"></div>
+<div><label for="codalRowsSheetNameV139">نام کاربرگ Excel</label><input id="codalRowsSheetNameV139" type="text" maxlength="80" autocomplete="off"></div>
+<div><label for="codalRowsLabelCellV139">سلول عنوان در Excel</label><input id="codalRowsLabelCellV139" type="text" maxlength="10" placeholder="A1"></div>
+<div><label for="codalRowsValueCellV139">سلول مبلغ در Excel</label><input id="codalRowsValueCellV139" type="text" maxlength="10" placeholder="B1"></div>
 </div>
 <div class="grid">
 <div><label for="codalRowsDividendStatusV139">وضعیت سود نقدی</label><select id="codalRowsDividendStatusV139"><option value="NOT_DECLARED">اعلام نشده</option><option value="PROPOSED_BY_BOARD">پیشنهاد هیئت‌مدیره</option><option value="APPROVED_BY_AGM">تصویب مجمع</option></select></div>
