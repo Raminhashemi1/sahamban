@@ -73,6 +73,9 @@ test('wrapper is available as a browser global and is not network or storage ena
   new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'..',path),'utf8'),{filename:path}).runInContext(context);
  assert.equal(typeof context.SahambanAuditFindingsGateV158.checkAuditFindingsLink,'function');
  assert.equal(typeof context.SahambanFundamentalGateV150.evaluateFundamentalGate,'function');
+ context.SahambanCurrentAuditFindingsV157=findings();
+ const currentReview=context.SahambanFundamentalGateV150.evaluateFundamentalGate(sample(),'ونوین');
+ assert.ok(currentReview.reasons.includes('UNRESOLVED_AUDITOR_FINDINGS_REQUIRE_MANUAL_REVIEW'));
  const source=fs.readFileSync(require('node:path').join(__dirname,'..','fundamental-audit-findings-gate-v158.js'),'utf8');
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
