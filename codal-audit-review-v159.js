@@ -29,15 +29,23 @@
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
-  const rows=[];
+  const rows=[],seen=new Set();
+  const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
+   'total_assets','total_liabilities','equity','equity_attributable_to_parent','operating_cash_flow',
+   'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
+  const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
-   if(!row||typeof row.metric!=='string'||row.metric.length>80||
-    typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>200||
-    !Number.isSafeInteger(Number(row.sourcePage))||Number(row.sourcePage)<1||
-    typeof row.unit!=='string'||row.unit.length>40||
-    (typeof row.amount!=='number'&&typeof row.amount!=='string')||String(row.amount).length>80)
+   const amount=normalize(row?.amount);
+   const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
+    Number.isFinite(Number(amount))&&Number.isSafeInteger(Math.trunc(Number(amount)));
+   if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
+    typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
+    !Number.isSafeInteger(Number(row.sourcePage))||Number(row.sourcePage)<1||Number(row.sourcePage)>99999||
+    typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
-   rows.push({metric:row.metric,amount:String(row.amount),unit:row.unit,
+   seen.add(row.metric);
+   rows.push({metric:row.metric,amount,unit:row.unit,
     sourcePage:Number(row.sourcePage),sourceRow:row.sourceRow.trim()});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
