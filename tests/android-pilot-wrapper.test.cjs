@@ -55,7 +55,7 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
   'BACKUP_FILENAME_REGEX','validateBackupSnapshot(content)'
  ])assert.ok(java.includes(guard),guard);
  assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
- assert.match(java,/sourceOrigin\\.getHost\\(\\)/);
+ assert.match(java,/sourceOrigin\.getHost\(\)/);
  for(const guard of [
   'installCodalMessageListener()','WebViewCompat.addWebMessageListener',
   '"sahambanNativeCodal"','https://search.codal.ir/api/search/v2/q',
@@ -78,6 +78,7 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.ok(build.includes("applicationIdSuffix debugApplicationIdSuffix"));
  const debugWorkflow=read('.github/workflows/android-pilot-debug.yml');
  assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.saf"));
+ assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.codal"));
  for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
   'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
   assert.ok(build.includes(envName),envName);
