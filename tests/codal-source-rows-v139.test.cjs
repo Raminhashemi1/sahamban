@@ -32,6 +32,15 @@ test('local row packet preserves TSETMC mirror provenance without authenticating
  assert.equal(r.packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(r.packet.tradingSignalsEnabled,false);
 });
+test('HTML-based CODAL .xls fingerprint can produce only an unverified manual row packet',()=>{
+ const x=sample();x.fingerprint.format='HTML_XLS_COMPAT_UNINSPECTED';
+ const packet=rows.auditPacket(x);
+ assert.equal(packet.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(packet.packet.document.format,'HTML_XLS_COMPAT_UNINSPECTED');
+ assert.equal(packet.packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(packet.packet.document.originVerified,false);
+ assert.equal(packet.packet.tradingSignalsEnabled,false);
+});
 test('rejects missing original hash and forged verification flags',()=>{
  for(const fingerprint of [null,{...sample().fingerprint,sha256:'z'.repeat(64)},
  {...sample().fingerprint,originVerified:true},{...sample().fingerprint,originalDocumentRead:true}]){
