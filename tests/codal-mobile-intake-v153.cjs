@@ -319,6 +319,7 @@ const server=http.createServer((req,res)=>{
   const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
    window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
+   console.log('CODAL_FINAL_REVIEW_VALIDATION '+JSON.stringify({validation:findingReviewValidation,pageCount:findingReview.pageCount,overallReview:findingReview.overallReview}));
   assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
   assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
   assert.equal(findingReviewValidation.valid,true);
