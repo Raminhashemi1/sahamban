@@ -316,6 +316,8 @@ const server=http.createServer((req,res)=>{
   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
   await page.getByLabel('مرجع سند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('تمام صفحه PDF آزمایشی مطالعه شد؛ این ثبت به معنی تأیید حسابداری یا اصالت کدال نیست.');
+  await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
+  await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_WITH_FINDINGS');
   const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
    window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
