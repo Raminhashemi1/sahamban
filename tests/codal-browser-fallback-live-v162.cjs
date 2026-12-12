@@ -92,11 +92,12 @@ function finish(status,extra={}){
     if(!pdfjs||!window.SahambanCodalPdfOcrV156?.extractAndOcr)throw new Error('LOCAL_PDF_OCR_MODULE_UNAVAILABLE');
     const pdfFile={name:file.fileName,size:bytes.byteLength,
      arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
-    const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window,selectedOcrPages:[3,4,5,6,7,8]});
+    const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window,selectedOcrPages:[3,4,5,6,7,8],ocrQuality:'high'});
     localOcr={
      status:ocr.status,reason:ocr.reason||null,pageCount:ocr.pageCount??null,
      pagesWithText:ocr.pagesWithText??null,pagesOcr:ocr.pagesOcr??null,
      ocrRequiredCount:ocr.ocrRequiredCount??null,ocrOmittedPages:ocr.ocrOmittedPages??[],ocrCoverageComplete:ocr.ocrCoverageComplete??null,
+     ocrPageConfidence:ocr.ocrPageConfidence??[],ocrQuality:ocr.ocrQuality||'unknown',
      ocrConfidence:ocr.ocrConfidence??ocr.auditReport?.ocrConfidence??null,
      reportType:ocr.auditReport?.reportType||'UNDETERMINED',
      conclusion:ocr.auditReport?.conclusion||'UNDETERMINED',
