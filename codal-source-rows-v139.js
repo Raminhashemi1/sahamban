@@ -138,7 +138,15 @@
    controls.export.disabled=!fingerprint||!rows.length;
   }
   function reset(){
-   fingerprint=null;rows=[];controls.summary.textContent='برای ثبت ردیف، ابتدا فایل اطلاعیه را در بخش قبل اثرانگشت‌گذاری کنید.';
+   fingerprint=null;rows=[];
+   controls.start.value='';controls.end.value='';controls.unit.value='IRR';
+   controls.audit.value='UNKNOWN';controls.conclusion.value='UNKNOWN';controls.basis.value='UNKNOWN';
+   controls.metric.selectedIndex=0;controls.amount.value='';controls.page.value='';controls.label.value='';
+   controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';
+   controls.dividendStatus.value='NOT_DECLARED';controls.dividendDate.value='';
+   controls.dividendApprovalRow.value='';controls.dividendApprovalPage.value='';
+   controls.dividendRecordRow.value='';controls.dividendRecordPage.value='';
+   controls.summary.textContent='برای ثبت ردیف، ابتدا فایل اطلاعیه را در بخش قبل اثرانگشت‌گذاری کنید.';
    render();
   }
   function accept(result){
