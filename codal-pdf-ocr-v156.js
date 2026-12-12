@@ -17,10 +17,11 @@
    .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
    .replace(/[ \t\r\n]+/g,' ').trim();
  }
- function classifyAuditReport({text='',metadataTitle='',ocrConfidence=null}={}){
+ function classifyAuditReport({text='',metadataTitle='',ocrConfidence=null,ocrUsed=false}={}){
   const t=normalize(text),m=normalize(metadataTitle);
   const limitedReview=/گزارش بررسی اجمالی حسابرس مستقل/.test(t)||/دامنه بررسی اجمالی/.test(t);
-  const qualified=/نتیجه گیری مشروط/.test(t)||/مبانی نتیجه گیری مشروط/.test(t);
+  const qualifiedBasis=/مبانی نتیجه گیری مشروط/.test(t);
+  const qualified=/نتیجه گیری مشروط/.test(t);
   const noOpinion=/از این رو اظهارنظر ارائه نمی کند/.test(t)||/اظهارنظر ارائه نمی کند/.test(t);
   const auditHeader=!limitedReview&&/گزارش حسابرس مستقل/.test(t);
   const titleClaimsAudited=/حسابرسی شده/.test(m);
@@ -31,7 +32,9 @@
   if(/بانک تعاون اسلامی عراق|صورتهای مالی حسابرسی شده شرکتهای/.test(t))issues.push('SUBSIDIARY_OR_INVESTMENT_EVIDENCE');
   if(/صندوق توسعه ملی|صورت تطبیق حسابهای فی مابین|تاییدیه واحد حقوقی/.test(t))issues.push('MISSING_CONFIRMATIONS_OR_RECONCILIATIONS');
   if(/کارگزاران خارجی/.test(t))issues.push('FOREIGN_CORRESPONDENT_BALANCES');
-  const confidenceValid=ocrConfidence===null||!Number.isFinite(ocrConfidence)||ocrConfidence>=60;
+  const confidenceValid=ocrUsed
+   ? Number.isFinite(ocrConfidence)&&ocrConfidence>=60
+   : (ocrConfidence===null||!Number.isFinite(ocrConfidence)||ocrConfidence>=60);
   let reportType='UNDETERMINED',conclusion='UNDETERMINED',status='AUDIT_TYPE_UNDETERMINED';
   if(limitedReview){
    reportType='LIMITED_REVIEW';
@@ -48,7 +51,7 @@
    auditOpinionExpressed:limitedReview?false:null,
    noAuditOpinionExpressed:limitedReview&&noOpinion,
    qualifiedConclusion:limitedReview&&qualified,
-   metadataConflict,metadataTitleClaimsAudited:titleClaimsAudited,
+   metadataConflict,metadataTitleClaimsAudited:titleClaimsAudited,qualifiedBasisDetected:qualifiedBasis,ocrUsed:Boolean(ocrUsed),
    issues,ocrConfidence:Number.isFinite(ocrConfidence)?Math.round(ocrConfidence*10)/10:null,
    confidenceGate:confidenceValid?'PASS':'LOW_CONFIDENCE',
    financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,
@@ -140,7 +143,7 @@
     }
     const averageConfidence=confidencePages?totalConfidence/confidencePages:null;
     const combined=pageTexts.sort((a,b)=>a.page-b.page).map(p=>p.text).join('\n');
-    const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:averageConfidence});
+    const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:averageConfidence,ocrUsed:ocrTargets.length>0});
     return {
      status:'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
      fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:ocrTargets.length,
