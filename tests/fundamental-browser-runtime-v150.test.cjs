@@ -66,6 +66,10 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.0'));
  assert.ok(html.includes('codalAuditManualReviewV159'));
  assert.ok(html.includes('codalAuditCrossDocumentNoteV159'));
+ assert.ok(html.includes('codalAuditFinancialRowsJsonV159'));
+ assert.ok(fs.readFileSync('codal-audit-review-v159.js','utf8').includes('validateFinancialPacket'));
+ assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v159.js','utf8').includes('financialDocumentMatches'));
+
  assert.ok(fs.readFileSync('codal-original-intake-v138.js','utf8').includes('getSelectedFiling'));
  assert.ok(fs.readFileSync('codal-pdf-ocr-v156.js','utf8').includes('SahambanCurrentAuditFindingsV157=auditFindingsRecord'));
  assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v159.js','utf8').includes('root?.SahambanCurrentAuditFindingsV157'));
