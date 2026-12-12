@@ -236,7 +236,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
    const financialPacket={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
     document:{symbol:'ونوین',tracingNo:'1234567890',publicationDate:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',
-     sha256:crypto.createHash('sha256').update(xlsx).digest('hex'),unit:'MILLION_IRR',auditStatus:'AUDITED'},
+     sha256:crypto.createHash('sha256').update(xlsx).digest('hex'),format:'XLSX_ZIP_CONTAINER_UNINSPECTED',unit:'MILLION_IRR',auditStatus:'AUDITED'},
     fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:1,sourceRow:'سود خالص'}]};
    await page.locator('#codalAuditFinancialRowsJsonV159').setInputFiles({
     name:'sahamban-codal-unverified-1234567890.json',mimeType:'application/json',
