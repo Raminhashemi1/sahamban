@@ -51,7 +51,6 @@ jobs:
       - run: node --test tests/audit-gheshdab-price-csv.test.cjs
       - run: node --check tools/audit-gheshdab-price-csv.cjs
       - run: node --test tests/fundamental-decision-gate-v150.test.cjs
-      - run: node --test tests/fundamental-audit-findings-gate-v158.test.cjs
       - run: node --test tests/codal-audit-review-v159.test.cjs tests/fundamental-audit-findings-gate-v159.test.cjs
       - run: node --check codal-audit-review-v159.js
       - run: node --check fundamental-audit-findings-gate-v159.js
