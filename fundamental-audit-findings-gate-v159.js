@@ -42,7 +42,7 @@
   const validation=auditReview?reviewApi.validatePackage(auditReview,auditFindings):{valid:false,reason:'HUMAN_REVIEW_NOT_RECORDED'};
   const unresolvedCount=validation.valid?validation.unresolvedCount:
    (auditFindings.findings?.length||0);
-  const reviewComplete=Boolean(validation.valid&&unresolvedCount===0);
+  const reviewComplete=Boolean(validation.valid&&validation.complete&&unresolvedCount===0);
   return {
    linked:true,reasons:reviewComplete?[]:['AUDITOR_FINDINGS_REVIEW_INCOMPLETE'],
    linkStatus:reviewComplete?'LINKED_AND_HUMAN_REVIEW_COMPLETE':'LINKED_BUT_REVIEW_INCOMPLETE',
