@@ -59,7 +59,14 @@ public final class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         webView = new WebView(this);
-        setContentView(webView);
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.Button probe = new android.widget.Button(this);
+        probe.setText("آزمون مستقیم کدال رسمی");
+        probe.setOnClickListener(v -> runCodalProbe(probe));
+        layout.addView(probe);
+        layout.addView(webView, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(layout);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true); // Required by the existing PWA.
         settings.setDomStorageEnabled(true); // Separate from Chrome's local storage.
@@ -115,6 +122,65 @@ public final class MainActivity extends Activity {
             }
         });
         webView.loadUrl(START_URL);
+    }
+
+    private void runCodalProbe(android.widget.Button button) {
+        button.setEnabled(false);
+        new Thread(() -> {
+            String result = "UNVERIFIED";
+            javax.net.ssl.HttpsURLConnection connection = null;
+            try {
+                String symbol = java.net.URLEncoder.encode("ونوین", "UTF-8");
+                java.net.URL url = new java.net.URL("https://search.codal.ir/api/search/v2/q?Symbol=" + symbol + "&PageNumber=1");
+                connection = (javax.net.ssl.HttpsURLConnection) url.openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("Accept-Encoding", "identity");
+                int status = connection.getResponseCode();
+                result = "HTTP " + status + " — داده تأیید نشده";
+                if (status == 200) {
+                    String mime = connection.getContentType();
+                    if (mime != null && mime.toLowerCase(java.util.Locale.ROOT).split(";")[0].trim().equals("application/json")) {
+                        try (InputStream input = connection.getInputStream();
+                             java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                            byte[] buf = new byte[4096];
+                            int n;
+                            while ((n = input.read(buf)) != -1) {
+                                if (output.size() + n > 2 * 1024 * 1024) throw new java.io.IOException("RESPONSE_LIMIT");
+                                output.write(buf, 0, n);
+                            }
+                            JSONObject json = new JSONObject(output.toString("UTF-8"));
+                            org.json.JSONArray letters = json.optJSONArray("Letters");
+                            if (letters != null) {
+                                int matches = 0;
+                                for (int i = 0; i < letters.length(); i++) {
+                                    JSONObject row = letters.optJSONObject(i);
+                                    if (row != null && "ونوین".equals(row.optString("Symbol").trim().replace('ي','ی').replace('ك','ک')) &&
+                                        row.optLong("TracingNo", 0) > 0) matches++;
+                                }
+                                result = matches > 0 ? "CODAL_DIRECT — HTTP 200 — اطلاعیه‌های منطبق: " + matches
+                                    : "HTTP 200 — هیچ اطلاعیه منطبق تأیید نشد";
+                            }
+                        }
+                    }
+                }
+            } catch (java.net.UnknownHostException e) { result = "DNS_FAILED"; }
+              catch (java.net.SocketTimeoutException e) { result = "TIMEOUT"; }
+              catch (javax.net.ssl.SSLException e) { result = "TLS_FAILED"; }
+              catch (Exception e) { result = "UNVERIFIED — " + e.getClass().getSimpleName(); }
+            finally { if (connection != null) connection.disconnect(); }
+            final String report = result;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                button.setEnabled(true);
+                new android.app.AlertDialog.Builder(this).setTitle("نتیجه اتصال رسمی کدال")
+                    .setMessage(report + "\\nبدون TSETMC؛ فقط آزمون فهرست اطلاعیه‌ها")
+                    .setPositiveButton("باشه", null).show();
+            });
+        }).start();
     }
 
     private void installBackupMessageListener() {
