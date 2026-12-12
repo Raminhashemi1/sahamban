@@ -12,6 +12,13 @@
   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/[ \t\r\n]+/g,' ').trim();}
  function validHash(value){return /^[a-f0-9]{64}$/i.test(String(value??''));}
  function normalizeDate(value){return normalize(value).replace(/[.\/-]/g,'').slice(0,8);}
+ function pagesCoverAll(value,total){
+  if(!Number.isSafeInteger(total)||total<1||total>99999)return false;
+  const text=normalize(value).replace(/^صفحات?\\s*/,'').trim();
+  if(/^\\d+$/.test(text))return total===1&&Number(text)===1;
+  const match=text.match(/^(\\d{1,5})\\s*(?:تا|الی|-)\\s*(\\d{1,5})$/);
+  return Boolean(match&&Number(match[1])===1&&Number(match[2])===total);
+ }
  function identityOf(findings){
   const filing=findings?.filingIdentity;
   return filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
@@ -78,6 +85,7 @@
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
+   pkg.pageCount!==currentFindings.pageCount||
    currentFindings.financialDocumentStatus!=='LOCAL_ROW_REFERENCES_UNVERIFIED'||!Array.isArray(currentFindings.financialRows)||currentFindings.financialRows.length<1||
    !pkg.financialDocumentIdentity||!currentFindings.financialDocumentIdentity||
    String(pkg.financialDocumentIdentity.sha256||'').toLowerCase()!==String(currentFindings.financialDocumentIdentity.sha256||'').toLowerCase()||
@@ -91,17 +99,23 @@
   for(const entry of pkg.findingReviews){
    if(!validateEntry(entry,entry.findingId))return {valid:false,reason:'INVALID_OR_INCOMPLETE_FINDING_REVIEW'};
   }
-  if(!expected.length){
+  const expectedDisposition=expected.length?'FULL_REPORT_READ_WITH_FINDINGS':'FULL_REPORT_READ_NO_MATCHED_FINDINGS';
+  let overallReviewComplete=false;
+  if(pkg.overallReview!==null&&pkg.overallReview!==undefined){
    const overall=pkg.overallReview;
-   if(!overall||overall.disposition!=='FULL_REPORT_READ_NO_MATCHED_FINDINGS'||
-    typeof overall.pagesReviewed!=='string'||!overall.pagesReviewed.trim()||
-    typeof overall.evidenceReference!=='string'||!overall.evidenceReference.trim()||
-    typeof overall.reviewerNote!=='string'||!overall.reviewerNote.trim())
-    return {valid:false,reason:'NO_FINDINGS_REQUIRES_DOCUMENTED_FULL_REPORT_REVIEW'};
+   if(!overall||typeof overall!=='object'||overall.disposition!==expectedDisposition||
+    typeof overall.pagesReviewed!=='string'||typeof overall.evidenceReference!=='string'||
+    typeof overall.reviewerNote!=='string'||typeof overall.reviewedAt!=='string'||
+    !Number.isFinite(Date.parse(overall.reviewedAt)))
+    return {valid:false,reason:'INVALID_OVERALL_REPORT_REVIEW'};
+   overallReviewComplete=pagesCoverAll(overall.pagesReviewed,currentFindings.pageCount)&&
+    Boolean(overall.evidenceReference.trim())&&Boolean(overall.reviewerNote.trim());
   }
   const unresolvedCount=(expected.length-pkg.findingReviews.length)+pkg.findingReviews.filter(x=>!['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(x.disposition)).length;
-  return {valid:true,complete:pkg.findingReviews.length===expected.length,identity,findingCount:expected.length,
-   reviewedCount:pkg.findingReviews.length,unresolvedCount};
+  const findingsComplete=pkg.findingReviews.length===expected.length&&unresolvedCount===0;
+  return {valid:true,complete:findingsComplete&&overallReviewComplete,identity,findingCount:expected.length,
+   reviewedCount:pkg.findingReviews.length,unresolvedCount,overallReviewComplete,
+   pageCoverageComplete:overallReviewComplete};
  }
  function createPackage(findings,entries=[],overallReview=null,crossDocumentNote=''){
   const identity=identityOf(findings);
@@ -109,6 +123,7 @@
   return {schema:SCHEMA,sourceSchema:findings.schema,identity,
    financialDocumentIdentity:findings.financialDocumentIdentity?{...findings.financialDocumentIdentity}:null,
    reportType:findings.reportType,assuranceConclusion:findings.assuranceConclusion,
+   pageCount:findings.pageCount??null,
    findingReviews:entries,overallReview,crossDocumentNote,
    exportedAt:new Date().toISOString(),
    limitations:['این بسته ثبت بررسی انسانی است و اصالت کدال یا صحت ارقام را تأیید نمی‌کند.',
@@ -194,32 +209,51 @@
    });
    card.append(save);return card;
   }
+  function overallReviewForm(){
+   const box=el('div',{className:'card'});
+   const pages=el('input',{}),evidence=el('input',{}),note=el('textarea',{});
+   pages.setAttribute('aria-label','صفحات کامل گزارش که بازبین مطالعه کرده است');
+   pages.placeholder=current.pageCount?'بازه کامل صفحات ۱ تا '+current.pageCount:'تعداد صفحات گزارش در دسترس نیست؛ بررسی کامل قابل ثبت نیست.';
+   evidence.setAttribute('aria-label','مرجع سند');evidence.placeholder='اصل PDF، نسخه اطلاعیه و مرجع صفحات';
+   note.setAttribute('aria-label','یادداشت بازبین');note.placeholder='تأیید کنید تمام صفحات را با اصل سند مطالعه کرده‌اید و محدودیت‌های باقی‌مانده را توضیح دهید.';
+   if(overallReview){pages.value=overallReview.pagesReviewed||'';evidence.value=overallReview.evidenceReference||'';note.value=overallReview.reviewerNote||'';}
+   box.append(el('h4',{},'ثبت مطالعه کامل گزارش حسابرس'),el('p',{className:'muted'},
+    'این مرحله برای همه گزارش‌ها الزامی است؛ بررسی یافته‌های OCR جایگزین مطالعه تمام صفحات نیست. تعداد صفحات استخراج‌شده: '+(current.pageCount||'نامشخص')+'.'));
+   box.append(el('label',{},'صفحات مطالعه‌شده'),pages,el('label',{},'مرجع مستند'),evidence,el('label',{},'یادداشت بازبین'),note);
+   const save=el('button',{type:'button'},'ثبت مطالعه کامل گزارش');
+   save.disabled=!Number.isSafeInteger(current.pageCount)||current.pageCount<1;
+   save.addEventListener('click',()=>{
+    if(!pagesCoverAll(pages.value,current.pageCount)){
+     status.textContent='ثبت نشد: بازه صفحات باید تمام صفحات گزارش، از ۱ تا '+current.pageCount+' را پوشش دهد.';return;
+    }
+    if(!evidence.value.trim()||!note.value.trim()){
+     status.textContent='برای ثبت مطالعه کامل، مرجع سند و یادداشت بازبین الزامی است.';return;
+    }
+    overallReview={
+     disposition:current.findingCount?'FULL_REPORT_READ_WITH_FINDINGS':'FULL_REPORT_READ_NO_MATCHED_FINDINGS',
+     pagesReviewed:pages.value.trim(),evidenceReference:evidence.value.trim(),
+     reviewerNote:note.value.trim(),reviewedAt:new Date().toISOString()
+    };
+    sync();
+    status.textContent=current.findingCount
+     ?'مطالعه همه صفحات و ثبت یافته‌ها انجام شد؛ وضعیت هر ایراد همچنان مستقل ارزیابی می‌شود.'
+     :'مطالعه همه صفحات ثبت شد؛ نبود یافته شناسایی‌شده به معنی تأیید پاک بودن گزارش نیست.';
+   });
+   box.append(save);return box;
+  }
   function render(){
    if(!list)return;list.replaceChildren();
    if(!current){list.append(el('p',{className:'muted'},'ابتدا گزارش PDF را در بخش OCR پردازش کنید.'));return;}
-   list.append(el('p',{className:'notice'},'نوع گزارش: '+current.reportType+' | نتیجه: '+current.assuranceConclusion+' | تعداد یافته‌های متنی: '+current.findingCount+' | هش PDF حسابرس: '+(current.documentSha256||'ناموجود')));
+   list.append(el('p',{className:'notice'},'نوع گزارش: '+current.reportType+' | نتیجه: '+current.assuranceConclusion+' | تعداد یافته‌های متنی: '+current.findingCount+' | تعداد صفحات: '+(current.pageCount||'نامشخص')+' | هش PDF حسابرس: '+(current.documentSha256||'ناموجود')));
    list.append(el('p',{className:current.financialDocumentIdentity?'notice':'muted'},current.financialDocumentIdentity?
-    'بسته ردیف‌های Excel پیوند داده شد؛ هش مستقل Excel: '+current.financialDocumentIdentity.sha256+' | '+(current.financialRows||[]).length+' ردیفِ ورودیِ کاربر (تأییدنشده).':
+    'بسته ردیف‌های مالی پیوند داده شد؛ هش مستقل Excel: '+current.financialDocumentIdentity.sha256+' | '+(current.financialRows||[]).length+' ردیفِ ورودیِ کاربر (تأییدنشده).':
     'برای فعال شدن ثبت انسانی، بسته JSON ردیف‌های مالی صادرشده از بخش Excel را انتخاب کنید. این بسته باید متعلق به همان نماد، شماره رهگیری و تاریخ انتشار باشد.'));
-
    if(current.findingCount){
     for(const finding of current.findings)list.append(entryForm(finding));
    }else{
     list.append(el('p',{className:'notice'},'هیچ موردی از الگوهای فعلی در متن استخراج‌شده پیدا نشد؛ این نتیجه به معنی نبود ایراد در گزارش کامل نیست.'));
-    const box=el('div',{className:'card'}),pages=el('input',{}),evidence=el('input',{}),note=el('textarea',{});
-    pages.setAttribute('aria-label','صفحات کامل گزارش که بازبین مطالعه کرده است');pages.placeholder='مثلاً صفحات ۱ تا ۲۷۲';
-    evidence.setAttribute('aria-label','مرجع سند');evidence.placeholder='فهرست صفحات/نسخه اصل گزارش';
-    note.setAttribute('aria-label','یادداشت بازبین');note.placeholder='شرح اینکه گزارش کامل را مطالعه کرده‌اید و چه محدودیت‌هایی باقی است.';
-    if(overallReview){pages.value=overallReview.pagesReviewed||'';evidence.value=overallReview.evidenceReference||'';note.value=overallReview.reviewerNote||'';}
-    box.append(el('label',{},'صفحات مطالعه‌شده'),pages,el('label',{},'مرجع مستند'),evidence,el('label',{},'یادداشت بازبین'),note);
-    const save=el('button',{type:'button'},'ثبت مطالعه کامل گزارش');
-    save.addEventListener('click',()=>{
-     if(!pages.value.trim()||!evidence.value.trim()||!note.value.trim()){status.textContent='برای ثبت، صفحات مطالعه‌شده، مرجع سند و یادداشت بازبین لازم است.';return;}
-     overallReview={disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:pages.value.trim(),evidenceReference:evidence.value.trim(),reviewerNote:note.value.trim(),reviewedAt:new Date().toISOString()};
-     sync();status.textContent='مطالعه انسانی ثبت شد؛ «بدون یافته شناسایی‌شده» به معنی تأیید پاک بودن گزارش نیست.';
-    });
-    box.append(save);list.append(box);
    }
+   list.append(overallReviewForm());
   }
   function sync(){
    if(!current)return;
@@ -229,7 +263,7 @@
    if(exportButton)exportButton.disabled=(entries.size===0&&!overallReview)||!String(linkNote?.value||'').trim();
    const total=current.findingCount||0,done=entries.size;
    const unresolved=[...entries.values()].filter(x=>!['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(x.disposition)).length;
-   status.textContent='ثبت بررسی: '+done+' از '+total+' بند؛ '+unresolved+' بند حل‌نشده/نیازمند شواهد. این ثبت، نتیجه حسابرس را تغییر نمی‌دهد.';
+   status.textContent='ثبت بررسی: '+done+' از '+total+' بند؛ '+unresolved+' بند حل‌نشده/نیازمند شواهد؛ مطالعه کامل صفحات: '+(overallReview&&pagesCoverAll(overallReview.pagesReviewed,current.pageCount)?'ثبت شده':'ثبت نشده')+'. این ثبت، نتیجه حسابرس را تغییر نمی‌دهد.';
   }
   exportButton?.addEventListener('click',()=>{
    if(!current||!win.SahambanCurrentAuditReviewV159)return;
