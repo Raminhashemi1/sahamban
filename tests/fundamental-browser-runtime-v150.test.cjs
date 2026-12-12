@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 test('fundamental evidence and decision gate load as browser globals without CommonJS or network',()=>{
  const context=vm.createContext({URL});
- for(const path of ['fundamental-evidence.js','capital-adjustments.js','fundamental-decision-gate-v150.js','fundamental-audit-findings-gate-v158.js']){
+ for(const path of ['fundamental-evidence.js','capital-adjustments.js','fundamental-decision-gate-v150.js','codal-audit-review-v159.js','fundamental-audit-findings-gate-v159.js']){
   new vm.Script(fs.readFileSync(path,'utf8'),{filename:path}).runInContext(context);
  }
  const gate=context.SahambanFundamentalGateV150;
@@ -51,8 +51,9 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.6')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v158.js?v=158.0'));
- assert.ok(html.indexOf('fundamental-audit-findings-gate-v158.js?v=158.0')<html.indexOf('decision-support-ui-v129.js?v=129.23'));
+ assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.0')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.23'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.23'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
@@ -61,10 +62,15 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes("review.assuranceConclusion||'نامشخص'"));
  assert.ok(ui.includes("actionInput.value='';"));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(sw.includes('fundamental-audit-findings-gate-v158.js?v=158.0'));
+ assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(sw.includes('codal-audit-review-v159.js?v=159.0'));
+ assert.ok(html.includes('codalAuditManualReviewV159'));
+ assert.ok(html.includes('codalAuditCrossDocumentNoteV159'));
  assert.ok(fs.readFileSync('codal-original-intake-v138.js','utf8').includes('getSelectedFiling'));
  assert.ok(fs.readFileSync('codal-pdf-ocr-v156.js','utf8').includes('SahambanCurrentAuditFindingsV157=auditFindingsRecord'));
- assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v158.js','utf8').includes('root?.SahambanCurrentAuditFindingsV157'));
+ assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v159.js','utf8').includes('root?.SahambanCurrentAuditFindingsV157'));
+ assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v159.js','utf8').includes('SEPARATE_ATTACHMENTS_EXPECTED'));
+ assert.ok(fs.readFileSync('codal-audit-review-v159.js','utf8').includes('sahamban.codal.audit-review.v159'));
  assert.match(ui,/decisionPlan\(r,\{fundamentalReview:fundamental\}\)/);
  assert.match(ui,/VERIFIED_HISTORICAL_QUOTE_EVENT/);
  assert.ok(ui.includes('fundamental.entryEligible===true'));
