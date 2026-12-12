@@ -284,6 +284,41 @@ export function getDocument({data}={}){
    assert.equal(reviewPackage.limitations.some(x=>x.includes('اصالت کدال')),true);
   }
 
+  // Exercise the non-empty finding path: render a finding, record a human
+  // disposition, and verify that the exportable package remains source-bound.
+  await page.evaluate(()=>{
+   const current=window.SahambanCurrentAuditFindingsV157;
+   const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',findingCount:1,findings:[{
+    id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
+    evidence:[{sourcePage:1,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
+    potentialFinancialChannels:['tax_liabilities','net_income'],
+    candidateMetrics:['net_income'],
+    evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
+   }]};
+   window.dispatchEvent(new CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:next}));
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('#codalAuditManualReviewListV159 details').length===1);
+  await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
+  await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
+  await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByLabel('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )').fill('سود و بدهی مالیاتی');
+  await page.getByLabel('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص').fill('برای آزمون رابط، ردیف معرفی‌شده صرفاً به‌عنوان مرجع پیشنهادی ثبت شد؛ اثر مالی واقعی تأیید نشده است.');
+  await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
+  await page.getByLabel('واحد و ارز مبلغ (در صورت درج مبلغ الزامی)').fill('میلیون ریال؛ آزمایشی و تأییدنشده');
+  await page.getByLabel('مرجع مستندات بررسی/رفع ایراد (نام سند، صفحه، بند یا شناسه)').fill('سند آزمایشی، صفحه ۱، ردیف سود خالص');
+  await page.getByLabel('یادداشت بازبین').fill('این ورودی صرفاً آزمون رابط است و تأیید حسابداری یا رفع واقعی ایراد محسوب نمی‌شود.');
+  await page.getByRole('button',{name:'ثبت بررسی این بند'}).click();
+  await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.findingReviews?.length===1);
+  const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
+  const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
+   window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
+  assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
+  assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
+  assert.equal(findingReviewValidation.valid,true);
+  assert.equal(findingReviewValidation.complete,true);
+  assert.equal(findingReviewValidation.unresolvedCount,0);
+  assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true);
+
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
   assert.ok(external.every(r=>!r.postData),'no external request may contain file bytes');
