@@ -269,7 +269,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#codalAuditCrossDocumentNoteV159').fill('نماد ونوین، شماره رهگیری و تاریخ انتشار هر دو پیوست PDF و Excel با همان اطلاعیه تطبیق داده شد؛ هش دو فایل مستقل است.');
    await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
    await page.getByLabel('مرجع سند').fill('اصل PDF انتخاب‌شده از اطلاعیه منتخب');
-   await page.getByLabel('یادداشت بازبین').fill('در این PDF آزمایشی فقط یک صفحه قابل مطالعه بود؛ نبود یافته به معنی نبود ایراد در گزارش واقعی نیست.');
+   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('در این PDF آزمایشی فقط یک صفحه قابل مطالعه بود؛ نبود یافته به معنی نبود ایراد در گزارش واقعی نیست.');
    await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
    await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_NO_MATCHED_FINDINGS');
    assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true,'a complete human review package should be exportable only after the cross-document link note is supplied');
