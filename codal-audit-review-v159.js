@@ -70,6 +70,7 @@
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
+   currentFindings.financialDocumentStatus!=='LOCAL_ROW_REFERENCES_UNVERIFIED'||!Array.isArray(currentFindings.financialRows)||currentFindings.financialRows.length<1||
    !pkg.financialDocumentIdentity||!currentFindings.financialDocumentIdentity||
    String(pkg.financialDocumentIdentity.sha256||'').toLowerCase()!==String(currentFindings.financialDocumentIdentity.sha256||'').toLowerCase()||
    normalize(pkg.financialDocumentIdentity.symbol)!==normalize(currentFindings.financialDocumentIdentity.symbol)||
