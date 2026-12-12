@@ -234,6 +234,19 @@ const server=http.createServer((req,res)=>{
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
+   await page.locator('#codalAuditCrossDocumentNoteV159').fill('نماد ونوین، شماره رهگیری و تاریخ انتشار هر دو پیوست PDF و Excel با همان اطلاعیه تطبیق داده شد؛ هش دو فایل مستقل است.');
+   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
+   await page.getByLabel('مرجع سند').fill('اصل PDF انتخاب‌شده از اطلاعیه منتخب');
+   await page.getByLabel('یادداشت بازبین').fill('در این PDF آزمایشی فقط یک صفحه قابل مطالعه بود؛ نبود یافته به معنی نبود ایراد در گزارش واقعی نیست.');
+   await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
+   await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_NO_MATCHED_FINDINGS');
+   assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true,'a complete human review package should be exportable only after the cross-document link note is supplied');
+   const reviewPackage=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
+   assert.equal(reviewPackage.schema,'sahamban.codal.audit-review.v159');
+   assert.equal(reviewPackage.identity.tracingNo,'1234567890');
+   assert.equal(reviewPackage.findingReviews.length,0);
+   assert.equal(reviewPackage.overallReview.disposition,'FULL_REPORT_READ_NO_MATCHED_FINDINGS');
+   assert.equal(reviewPackage.limitations.some(x=>x.includes('اصالت کدال')),true);
   }
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
