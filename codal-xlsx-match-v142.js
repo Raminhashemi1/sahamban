@@ -70,13 +70,13 @@
   });
   transfer.addEventListener('click',()=>{
    const add=doc.getElementById('codalRowsAddV139'),amount=doc.getElementById('codalRowsAmountV139'),
-    label=doc.getElementById('codalRowsLabelV139'),sheetIndex=doc.getElementById('codalRowsSheetIndexV139'),
+    label=doc.getElementById('codalRowsLabelV139'),page=doc.getElementById('codalRowsPageV139'),sheetIndex=doc.getElementById('codalRowsSheetIndexV139'),
     sheetName=doc.getElementById('codalRowsSheetNameV139'),sourceLabelCell=doc.getElementById('codalRowsLabelCellV139'),
     sourceValueCell=doc.getElementById('codalRowsValueCellV139');
-   if(!pending||!add||add.disabled||!amount||!label||!sheetIndex||!sheetName||!sourceLabelCell||!sourceValueCell){
+   if(!pending||!add||add.disabled||!amount||!label||!page||!sheetIndex||!sheetName||!sourceLabelCell||!sourceValueCell){
     transfer.disabled=true;status.textContent='انتقال ممکن نیست: ابتدا همان فایل را اثرانگشت‌گذاری کنید و تطبیق را دوباره اجرا کنید.';return;
    }
-   amount.value=pending.rawAmount;label.value=pending.labelText;sheetIndex.value=String(pending.sheetIndex);sheetName.value=pending.sheet;
+   amount.value=pending.rawAmount;label.value=pending.labelText;page.value='';sheetIndex.value=String(pending.sheetIndex);sheetName.value=pending.sheet;
    sourceLabelCell.value=pending.labelCell;sourceValueCell.value=pending.valueCell;
    status.textContent='عنوان، مبلغ خام و محل دقیق کاربرگ/سلول به فرم پیش‌نویس منتقل شدند. قلم مالی، دوره، واحد، مبنای صورت مالی و نوع گزارش را جداگانه کنترل و تکمیل کنید؛ سپس خودتان «افزودن ردیف» را بزنید. هیچ ردیفی خودکار ثبت و هیچ عددی تأیید نشد.';
    pending=null;transfer.disabled=true;
