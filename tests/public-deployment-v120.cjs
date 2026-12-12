@@ -23,9 +23,21 @@ async function fetchAsset(relative) {
   assert.equal(new URL(response.url).origin, base.origin, 'unexpected cross-origin redirect');
   return { response, bytes: Buffer.from(await response.arrayBuffer()) };
 }
+async function fetchAssetUntil(relative, predicate, attempts = 18, delayMs = 5000) {
+  let latest;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    latest = await fetchAsset(relative);
+    if (predicate(latest.bytes)) return latest;
+    if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+  throw new Error('Published asset did not reach the expected deployment version: ' + relative);
+}
 function check(condition, label) { assert.ok(condition, label); report.checks.push(label); }
 async function main() {
-  const { bytes: index } = await fetchAsset('index.html');
+  const { bytes: index } = await fetchAssetUntil(
+    'index.html',
+    bytes => bytes.toString('utf8').includes('codal-disclosure-v137.js?v=163.1')
+  );
   check(index.toString('utf8').includes('install.html'), 'public app links to installation entry');
   const publicIndex = index.toString('utf8');
   check(publicIndex.includes('ارتباط با تیم پشتیبانی سهمینو'), 'public homepage contains visible support section');
