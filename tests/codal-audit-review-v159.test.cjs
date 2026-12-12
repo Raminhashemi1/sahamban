@@ -5,7 +5,7 @@ const current=()=>({
  schema:'sahamban.codal.audit-findings.v157',status:'STRUCTURED_FINDINGS_UNVERIFIED',
  reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',
  filingIdentity:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',published:'۱۴۰۵/۰۸/۱۲'},
- documentSha256:'a'.repeat(64),financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},findingCount:2,
+ documentSha256:'a'.repeat(64),pageCount:272,financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},findingCount:2,
  findings:[{id:'TAX_CONTINGENCY'},{id:'FOREIGN_BROKER_RECEIVABLES'}]
 });
 const entry=(findingId,disposition='RESOLVED_WITH_EVIDENCE')=>({
@@ -58,12 +58,22 @@ test('amounts without an explicit unit and currency are rejected',()=>{
 test('no detected findings still requires explicit human review of the complete report',()=>{
  const f={...current(),status:'NO_STRUCTURED_FINDINGS',findingCount:0,findings:[]};
  const incomplete=review.createPackage(f,[],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
- assert.equal(review.validatePackage(incomplete,f).reason,'NO_FINDINGS_REQUIRES_DOCUMENTED_FULL_REPORT_REVIEW');
+ const incompleteValidation=review.validatePackage(incomplete,f);
+ assert.equal(incompleteValidation.valid,true);
+ assert.equal(incompleteValidation.complete,false);
+ const partial=review.createPackage(f,[],{
+  disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'۱ تا ۲۷۱',
+  evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'بخش عمده گزارش مطالعه شد.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
+ },'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(partial,f).complete,false);
  const complete=review.createPackage(f,[],{
-  disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'۱ تا ۲۷۲',
-  evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'تمام صفحات مطالعه شد.'
+  disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'صفحات ۱ تا ۲۷۲',
+  evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'تمام ۲۷۲ صفحه مطالعه شد.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
  },'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(complete,f).valid,true);
+ assert.equal(review.validatePackage(complete,f).complete,true);
 });
 
 test('financial XLSX row packet must match the audit PDF notice identity and carry a separate valid hash',()=>{
