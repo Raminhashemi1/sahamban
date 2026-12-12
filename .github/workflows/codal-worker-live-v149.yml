@@ -11,6 +11,9 @@ on:
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
       - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/codal-browser-fallback-v162.test.cjs'
+      - 'tests/codal-browser-fallback-live-v162.cjs'
+      - 'tests/codal-official-browser-live-v163.cjs'
       - 'tests/codal-original-intake-v138.test.cjs'
       - 'server/worker-api.mjs'
       - 'tests/worker-api.test.cjs'
@@ -18,6 +21,7 @@ on:
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
   push:
+    branches: [main]
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-search-quality.cjs'
@@ -27,8 +31,10 @@ on:
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
       - 'tests/codal-disclosure-v137.test.cjs'
+      - 'tests/codal-browser-fallback-v162.test.cjs'
+      - 'tests/codal-browser-fallback-live-v162.cjs'
+      - 'tests/codal-official-browser-live-v163.cjs'
       - 'tests/codal-original-intake-v138.test.cjs'
-      - 'tests/codal-disclosure-v137.test.cjs'
       - 'server/worker-api.mjs'
       - 'tests/worker-api.test.cjs'
       - 'index.html'
@@ -40,29 +46,50 @@ permissions:
 jobs:
   live-codal-worker-probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
-      # Live requests target the already-deployed Worker/upstream, not this PR's bundle.
-      # Keep them manual-only so every code push does not repeat known failing external probes.
-      - name: Probe direct CODAL search (manual only)
-        if: github.event_name == 'workflow_dispatch'
+      # One low-frequency read-only direct probe, deliberately best-effort:
+      # it records the actual GitHub runner egress result without hiding deterministic tests.
+      - name: Probe official CODAL search from GitHub runner
+        continue-on-error: true
         run: node tests/codal-connectivity-v136.cjs
-      - name: Probe official CODAL Excel host (manual only)
-        if: github.event_name == 'workflow_dispatch'
-        run: node tests/codal-official-document-v143.cjs
       - name: Test CODAL browser Worker integration, XML parsing and safe links
-        run: node --test tests/codal-disclosure-v137.test.cjs
+        run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-browser-fallback-v162.test.cjs
+      - name: Install Chromium for published-origin probes
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Probe official CODAL directly from published mobile origin
+        continue-on-error: true
+        run: node tests/codal-official-browser-live-v163.cjs
+      # Public TSETMC CDN availability is intermittent; preserve the live evidence without masking deterministic test results.
+      - name: Verify live browser-origin TSETMC fallback and real PDF (390x844)
+        continue-on-error: true
+        run: node tests/codal-browser-fallback-live-v162.cjs
       - name: Test CODAL Worker upstream headers, redirects and error handling
         run: node --test tests/worker-api.test.cjs
       - run: node --check tests/codal-worker-live-v149.cjs
+      - run: node --check tests/codal-browser-fallback-v162.test.cjs && node --check tests/codal-browser-fallback-live-v162.cjs
+      - run: node --check tests/codal-official-browser-live-v163.cjs
       - name: Probe deployed CODAL Worker (manual only)
         if: github.event_name == 'workflow_dispatch'
         run: node tests/codal-worker-live-v149.cjs
+      - name: Preserve browser-origin fallback evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-browser-origin-fallback-v162
+          path: |
+            test-artifacts/codal-browser-fallback-live-v162.json
+            test-artifacts/codal-official-browser-v163.json
+            test-artifacts/codal-v136.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Preserve live CODAL Worker evidence
         if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v6

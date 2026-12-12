@@ -32,6 +32,14 @@ async function main() {
   check(publicIndex.includes('https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform'), 'public support section links to the feedback form');
   check(publicIndex.includes('./privacy.html') && publicIndex.includes('سیاست حریم خصوصی سهمینو'),
     'public homepage links to the privacy policy');
+  const codalScriptMatch = publicIndex.match(/codal-disclosure-v137\\.js\\?v=([0-9.]+)/);
+  check(Boolean(codalScriptMatch && codalScriptMatch[1] === '163.1'),
+    'public homepage loads the Android-native CODAL bridge module version 163.1');
+  const { bytes: codalModuleBytes } = await fetchAsset('codal-disclosure-v137.js?v=163.1');
+  const codalModule = codalModuleBytes.toString('utf8');
+  check(codalModule.includes('nativeBridge:win.sahambanNativeCodal') &&
+    codalModule.includes("response.transport==='ANDROID_NATIVE'"),
+    'published CODAL module invokes the origin-scoped Android native bridge');
   const { bytes: codalProbeBytes } = await fetchAsset('codal-mobile-origin-test.html');
   const codalProbe = codalProbeBytes.toString('utf8');
   check(codalProbe.includes('آزمون اتصال مستقیم کدال') && codalProbe.includes('https://cdn.tsetmc.com') &&

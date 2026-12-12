@@ -144,3 +144,19 @@ Physical device acceptance update (2026-12-03): The owner completed the isolated
 ## ثبت تصاویر واقعی بسته امضاشده 1.0.4
 
 برای تولید سه تصویر از همان APK امضاشده Release، در حال حاضر workflow خودکار capture فعال نیست. تلاش قبلی در ۴ دسامبر بدون job/تصویر معتبر خاتمه یافت و تغییر آزمایشی آن revert شد. تا زمان افزودن و تأیید یک مسیر خودکار معتبر، سه تصویر باید از اجرای واقعی همان APK تهیه و از نظر نسخه، محتوای نمایشی، ابعاد و نبود اطلاعات خصوصی بازبینی شوند. تصویر مرورگر/PWA یا emulator بدون اتصال اثباتی به APK جایگزین این مدرک نیست. capture به‌تنهایی پذیرش فیزیکی روی گوشی مالک را جایگزین نمی‌کند.
+
+
+## Official CODAL native Android search bridge — v163
+
+The Android wrapper exposes a separate sahambanNativeCodal WebMessageListener only when the installed WebView supports the feature. It is restricted to the exact GitHub Pages origin, the trusted /sahamban/ main frame, and a single codal-search message schema. Native code issues a fixed, read-only HTTPS GET to search.codal.ir; the page cannot choose a URL, headers, cookies, redirect, or request body. Redirects are disabled, TLS verification is never bypassed, connect/read timeouts are bounded, and responses are capped at 2 MiB. JSON/XML content type and expected CODAL schema are checked before the raw metadata is returned to the existing JavaScript parser/reviewer.
+
+The PWA prefers this native transport inside the Android wrapper. If the native request has a transient DNS/TLS/timeout/5xx failure, the existing Worker policy may be attempted; HTTP 401/403/429 and unverified/malformed responses are not bypassed. A successful native response is labelled CODAL_DIRECT / ANDROID_NATIVE; the existing reviewer still requires exact symbol, non-empty title, positive tracing number, valid Jalali date and unique tracing number. Financial evidence remains INSUFFICIENT_EVIDENCE until the original report and attachments are independently inspected. No trading signal is enabled by metadata search alone.
+
+The revised debug APK is built with application ID suffix .codal2 so it installs side-by-side with both the earlier .pilot and .codal test builds rather than requiring their removal. It remains a debug-only test artifact, not a store release. Physical-device tests are still required for PWA-to-native message delivery and end-to-end search after this bridge is built.
+
+
+## Deployment prerequisite for native CODAL bridge testing
+
+The APK loads the hosted PWA from the fixed Sahmino GitHub Pages URL; it does not bundle the PR branch's HTML/JavaScript. Therefore the native WebMessageListener can only be exercised by the main CODAL module after the matching PWA JavaScript update is deployed to that URL. The standalone Android toolbar probe is a separate native HTTP test and does not prove that the hosted PWA is invoking the bridge. Install the new .codal2 APK once. After the PWA changes are merged and GitHub Pages serves the cache-busted module, that installed APK can exercise the bridge without another reinstall. The bridge's request now uses the same minimal Symbol + PageNumber=1 query as the known-good direct probe, and validates the Letters collection without requiring a nonessential Total field.
+
+The revised bridge APK uses the distinct application ID suffix `.codal2`, so it can be installed alongside the earlier `.codal` diagnostic APK even if their debug signing keys differ. No existing app needs to be removed.

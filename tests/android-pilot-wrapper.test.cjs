@@ -56,6 +56,14 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
  ])assert.ok(java.includes(guard),guard);
  assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
  assert.match(java,/sourceOrigin\.getHost\(\)/);
+ for(const guard of [
+  'installCodalMessageListener()','WebViewCompat.addWebMessageListener',
+  '"sahambanNativeCodal"','https://search.codal.ir/api/search/v2/q',
+  'connection.setInstanceFollowRedirects(false)','connection.setConnectTimeout(10000)',
+  'connection.setReadTimeout(15000)','2 * 1024 * 1024',
+  'CODAL_DIRECT','originVerified','fallbackUsed'
+ ])assert.ok(java.includes(guard),guard);
+ assert.doesNotMatch(java,/addJavascriptInterface/);
  assert.ok(java.indexOf('reportBackupResult("saved")')>java.indexOf('catch (Exception error)'));
  const readme=read('android-pilot/README.md');
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
@@ -70,6 +78,7 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.ok(build.includes("applicationIdSuffix debugApplicationIdSuffix"));
  const debugWorkflow=read('.github/workflows/android-pilot-debug.yml');
  assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.saf"));
+ assert.ok(debugWorkflow.includes("-PsahminoDebugApplicationIdSuffix=.codal2"));
  for(const envName of ['SAHMINO_RELEASE_STORE_FILE','SAHMINO_RELEASE_STORE_PASSWORD',
   'SAHMINO_RELEASE_KEY_ALIAS','SAHMINO_RELEASE_KEY_PASSWORD'])
   assert.ok(build.includes(envName),envName);
@@ -96,6 +105,18 @@ test('Android release uses the permanent ID and owner-injected signing credentia
  assert.match(release,/production-release/);
 });
 
+test('Android CODAL bridge is wired to the PWA page loaded by the APK',()=>{
+ const gradle=read('android-pilot/app/build.gradle');
+ assert.ok(gradle.includes("pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')"));
+ const html=read('index.html');
+ const js=read('codal-disclosure-v137.js');
+ assert.ok(html.includes('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(js.includes('nativeBridge:win.sahambanNativeCodal'));
+ assert.ok(js.includes("response.transport==='ANDROID_NATIVE'"));
+ const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ assert.ok(java.includes('String query = "Symbol=" + encoded + "&PageNumber=1";'));
+ assert.ok(java.includes('letters == null || letters.length() > 100'));
+});
 test('support form uses main-frame navigation and external HTTPS browser policy',()=>{
  const html=read('index.html');
  const section=html.match(/<div[^>]*id="supportContactV1"[\s\S]*?<\/div>/);
