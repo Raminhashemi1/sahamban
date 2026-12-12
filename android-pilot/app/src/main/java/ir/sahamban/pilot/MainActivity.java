@@ -178,7 +178,7 @@ public final class MainActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 button.setEnabled(true);
                 new android.app.AlertDialog.Builder(this).setTitle("نتیجه اتصال رسمی کدال")
-                    .setMessage(report + "\\nبدون TSETMC؛ فقط آزمون فهرست اطلاعیه‌ها")
+                    .setMessage(report + "\nبدون TSETMC؛ فقط آزمون فهرست اطلاعیه‌ها")
                     .setPositiveButton("باشه", null).show();
             });
         }).start();
