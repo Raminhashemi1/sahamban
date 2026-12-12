@@ -76,6 +76,10 @@ test('financial XLSX row packet must match the audit PDF notice identity and car
  assert.equal(valid.rows[0].sourceRow,'سود خالص');
  const mismatch={...packet,document:{...packet.document,tracingNo:'99999'}};
  assert.equal(review.validateFinancialPacket(mismatch,f).valid,false);
+ const htmlXls={...packet,document:{...packet.document,format:'HTML_XLS_COMPAT_UNINSPECTED'}};
+ const htmlValid=review.validateFinancialPacket(htmlXls,f);
+ assert.equal(htmlValid.valid,true);
+ assert.equal(htmlValid.identity.sha256,'b'.repeat(64));
 });
 
 
