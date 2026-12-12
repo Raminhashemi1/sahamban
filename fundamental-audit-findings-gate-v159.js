@@ -1,0 +1,96 @@
+'use strict';
+/* v159: bind distinct CODAL auditor-PDF and financial-XLSX attachments to one notice identity; require a source-bound human review. */
+(function(root,factory){
+ const gate=typeof module==='object'&&module.exports?require('./fundamental-decision-gate-v150.js'):root?.SahambanFundamentalGateV150;
+ const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
+ const reviewApi=typeof module==='object'&&module.exports?require('./codal-audit-review-v159.js'):root?.SahambanCodalAuditReviewV159;
+ const api=factory(gate,evidence,reviewApi,root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root){root.SahambanFundamentalGateV150=api.gate;root.SahambanAuditFindingsGateV159=api;}
+})(typeof globalThis!=='undefined'?globalThis:null,function(gate,evidence,reviewApi,root){
+ if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits||!reviewApi?.validatePackage)
+  throw new Error('FUNDAMENTAL_AUDIT_REVIEW_DEPENDENCY_MISSING');
+ const original=gate.evaluateFundamentalGate.bind(gate);
+ const digits=value=>evidence.toAsciiDigits(String(value??'')).replace(/\s/g,'');
+ const date=value=>digits(value).replace(/[.\/-]/g,'');
+ function checkAuditFindingsLink(data,expectedSymbol,auditFindings,auditReview){
+  if(auditFindings===undefined||auditFindings===null)return null;
+  const filing=auditFindings?.filingIdentity;
+  const symbolMatches=Boolean(filing&&evidence.normalizeSymbol(filing.symbol)===evidence.normalizeSymbol(expectedSymbol)&&
+   evidence.normalizeSymbol(data?.symbol)===evidence.normalizeSymbol(expectedSymbol));
+  const tracingMatches=Boolean(filing&&digits(filing.tracingNo)&&digits(filing.tracingNo)===digits(data?.tracing_no));
+  const publicationDateMatches=Boolean(filing&&date(filing.published)&&date(data?.publication_date)&&
+   date(filing.published)===date(data?.publication_date));
+  const auditReportHash=String(auditFindings?.documentSha256??'').toLowerCase();
+  const financialDocumentHash=String(data?.document_sha256??'').toLowerCase();
+  const auditHashValid=/^[a-f0-9]{64}$/.test(auditReportHash);
+  const financialHashValid=/^[a-f0-9]{64}$/.test(financialDocumentHash);
+  const schemaValid=auditFindings?.schema==='sahamban.codal.audit-findings.v157'&&
+   ['STRUCTURED_FINDINGS_UNVERIFIED','NO_STRUCTURED_FINDINGS'].includes(auditFindings.status)&&
+   Array.isArray(auditFindings.findings)&&Number.isInteger(auditFindings.findingCount)&&
+   auditFindings.findingCount===auditFindings.findings.length&&
+   auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
+   auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false;
+  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid;
+  if(!linked)return {
+   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'],
+   linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
+   auditHashValid,financialHashValid,schemaValid,
+   findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],
+   findingCount:Array.isArray(auditFindings?.findings)?auditFindings.findings.length:null
+  };
+  const validation=auditReview?reviewApi.validatePackage(auditReview,auditFindings):{valid:false,reason:'HUMAN_REVIEW_NOT_RECORDED'};
+  const unresolvedCount=validation.valid?validation.unresolvedCount:
+   (auditFindings.findings?.length||0);
+  const reviewComplete=Boolean(validation.valid&&unresolvedCount===0);
+  return {
+   linked:true,reasons:reviewComplete?[]:['AUDITOR_FINDINGS_REVIEW_INCOMPLETE'],
+   linkStatus:reviewComplete?'LINKED_AND_HUMAN_REVIEW_COMPLETE':'LINKED_BUT_REVIEW_INCOMPLETE',
+   symbolMatches,tracingMatches,publicationDateMatches,auditHashValid,financialHashValid,
+   documentHashRelation:'SEPARATE_ATTACHMENTS_EXPECTED',
+   auditReportSha256:auditReportHash,financialDocumentSha256:financialDocumentHash,
+   schemaValid,findingIds:auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)),
+   findingCount:auditFindings.findingCount,reviewComplete,unresolvedCount,
+   reviewValidation:validation,
+   reportType:auditFindings.reportType,assuranceConclusion:auditFindings.assuranceConclusion,
+   fullAuditOpinionExpressed:auditFindings.fullAuditOpinionExpressed
+  };
+ }
+ function blocked(data,expectedSymbol,linked,reasons){
+  return {
+   status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:evidence.normalizeSymbol(expectedSymbol),
+   reasons,financialEvidence:'AUDIT_FINDINGS_REVIEW_REQUIRED',
+   auditFindingsSummary:{
+    linkStatus:linked.linkStatus,findingCount:linked.findingCount,findingIds:linked.findingIds,
+    manualReviewComplete:Boolean(linked.reviewComplete),unresolvedCount:linked.unresolvedCount??linked.findingCount,
+    reportType:linked.reportType??null,assuranceConclusion:linked.assuranceConclusion??null,
+    documentHashRelation:linked.documentHashRelation??null,
+    auditReportSha256:linked.auditReportSha256??null,
+    financialDocumentSha256:linked.financialDocumentSha256??null
+   },
+   entryEligible:false,tradingSignalsEnabled:false,
+   note:'گزارش حسابرس و فایل صورت مالی به‌عنوان دو پیوست مستقل با نماد، شماره رهگیری و تاریخ انتشار یک اطلاعیه مرتبط شده‌اند. هش‌ها جداگانه‌اند و اصالت هیچ‌کدام را اثبات نمی‌کنند. ثبت بررسی انسانی نتیجه حسابرس را تغییر نمی‌دهد و مجوز معامله ایجاد نمی‌کند.'
+  };
+ }
+ function evaluateFundamentalGate(data,expectedSymbol,options={}){
+  const auditFindings=options?.auditFindings??root?.SahambanCurrentAuditFindingsV157;
+  const auditReview=options?.auditReview??root?.SahambanCurrentAuditReviewV159;
+  const linked=checkAuditFindingsLink(data,expectedSymbol,auditFindings,auditReview);
+  if(!linked)return original(data,expectedSymbol,options);
+  if(!linked.linked)return blocked(data,expectedSymbol,linked,linked.reasons);
+  if(!linked.reviewComplete)return blocked(data,expectedSymbol,linked,linked.reasons);
+  const assuranceReasons=[];
+  if(linked.reportType==='LIMITED_REVIEW')assuranceReasons.push('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT');
+  if(linked.assuranceConclusion==='QUALIFIED')assuranceReasons.push('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW');
+  if(linked.fullAuditOpinionExpressed!==true)assuranceReasons.push('FULL_AUDIT_OPINION_NOT_CONFIRMED');
+  if(assuranceReasons.length)return blocked(data,expectedSymbol,linked,assuranceReasons);
+  const result=original(data,expectedSymbol,options);
+  return {...result,auditFindingsSummary:{
+   linkStatus:linked.linkStatus,findingCount:linked.findingCount,findingIds:linked.findingIds,
+   manualReviewComplete:true,unresolvedCount:0,documentHashRelation:linked.documentHashRelation,
+   auditReportSha256:linked.auditReportSha256,financialDocumentSha256:linked.financialDocumentSha256
+  }};
+ }
+ gate.evaluateFundamentalGate=evaluateFundamentalGate;
+ return Object.freeze({gate,evaluateFundamentalGate,checkAuditFindingsLink});
+});
