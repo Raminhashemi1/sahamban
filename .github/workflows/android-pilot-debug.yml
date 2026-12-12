@@ -13,7 +13,11 @@ on:
       - 'sw.js'
       - 'tests/local-backup-v148.test.cjs'
       - 'tests/android-pilot-wrapper.test.cjs'
+      - 'codal-disclosure-v137.js'
+      - 'tests/codal-disclosure-v137.test.cjs'
       - 'saf-acceptance-test.html'
+      - 'codal-disclosure-v137.js'
+      - 'tests/codal-disclosure-v137.test.cjs'
       - 'android-pilot/README.md'
       - '.github/workflows/android-pilot-debug.yml'
   push:
@@ -44,6 +48,8 @@ jobs:
         run: node --test tests/watchlist-partial-sync.test.cjs
       - name: Run Android package identity and host-security regression tests
         run: node --test tests/android-pilot-wrapper.test.cjs
+      - name: Run CODAL provenance and native Android bridge regression tests
+        run: node --test tests/codal-disclosure-v137.test.cjs
       - name: Run local backup validation and Android export bridge tests
         run: node --test tests/local-backup-v148.test.cjs
       - uses: actions/setup-java@v4
@@ -73,14 +79,14 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Build TEST-ONLY debug APK without owner signing credentials
-        run: gradle -p android-pilot --no-daemon :app:assembleDebug
+        run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.codal :app:assembleDebug
       - name: Verify primary Sahmino homepage APK and print digest
         run: |
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android-pilot/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: sahmino-android-pilot-debug-UNSIGNED-FOR-STORE
+          name: sahmino-android-codal-native-debug-TEST-ONLY
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
