@@ -209,10 +209,10 @@
   let generation=0,pendingClassification=null;
   const selectedFile=()=>original?.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   const update=()=>{button.disabled=!selectedFile()||!/\.pdf$/i.test(selectedFile()?.name||'');};
-  original?.addEventListener('change',()=>{generation++;win.SahambanCurrentAuditFindingsV157=null;pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
+  original?.addEventListener('change',()=>{generation++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
   update();
   button.addEventListener('click',async()=>{
-   const file=selectedFile(),stamp=++generation;win.SahambanCurrentAuditFindingsV157=null;pendingClassification=null;if(apply)apply.disabled=true;
+   const file=selectedFile(),stamp=++generation;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;
    if(!file){status.textContent='ابتدا فایل PDF را انتخاب کنید.';return;}
    button.disabled=true;output.replaceChildren();
    status.textContent='در حال آماده‌سازی PDF.js و موتور OCR فارسی؛ فایل روی همین دستگاه می‌ماند.';
@@ -256,12 +256,13 @@
      if(stamp!==generation)return;
      const auditFindingsRecord={
       ...auditFindings,
-      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo}:null,
+      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published}:null,
       documentSha256:localFingerprint?.status==='LOCAL_FILE_FINGERPRINT_ONLY'?localFingerprint.sha256:null,
       localFingerprintStatus:localFingerprint?.status||'UNAVAILABLE',
       fileName:result.fileName,fileSizeBytes:result.fileSizeBytes
      };
      win.SahambanCurrentAuditFindingsV157=auditFindingsRecord;
+     win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:auditFindingsRecord}));
      add('پیوند گزارش به پرونده مالی',auditFindingsRecord.filingIdentity&&auditFindingsRecord.documentSha256
       ?'شناسه اطلاعیه و اثرانگشت محلی ثبت شد؛ اصالت کدال همچنان تأییدنشده است.'
       :'پیوند معتبر با پرونده مالی برقرار نشد؛ دروازه بنیادی در صورت وجود این تحلیل مسدود می‌شود.');
