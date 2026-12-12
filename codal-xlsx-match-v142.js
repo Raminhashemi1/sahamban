@@ -1,5 +1,5 @@
 'use strict';
-/* v142.1: compare manually claimed label/amount to exact XLSX cells, reusing local CODAL intake when available. */
+/* v142.2: require explicit user transfer from the fingerprinted XLSX cells into the manual evidence draft. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -27,36 +27,56 @@
   if(!numeric.test(amount)||!numeric.test(source)||
      !Number.isSafeInteger(Math.trunc(Number(amount)))||!Number.isSafeInteger(Math.trunc(Number(source)))||
      Number(amount)!==Number(source))return fail('AMOUNT_MISMATCH_OR_UNSUPPORTED_NUMBER_FORMAT');
-  return {status:'LOCAL_XLSX_CELL_MATCH_UNVERIFIED',sheet:preview.sheets[sheet-1].name,
-   labelCell:labelRef,valueCell:valueRef,rawAmount:source,
+  return {status:'LOCAL_XLSX_CELL_MATCH_UNVERIFIED',sheet:preview.sheets[sheet-1].name,sheetIndex:sheet,
+   labelText:label.text,labelCell:labelRef,valueCell:valueRef,rawAmount:source,
    originVerified:false,figuresVerified:false,tradingSignalsEnabled:false,financialEvidence:'INSUFFICIENT_EVIDENCE'};
  }
  function mount(win){
   const doc=win.document;
   const source=doc.getElementById('codalXlsxFileV141'),button=doc.getElementById('codalXlsxCompareV142'),
-   status=doc.getElementById('codalXlsxCompareStatusV142');
+   transfer=doc.getElementById('codalXlsxTransferV142'),status=doc.getElementById('codalXlsxCompareStatusV142');
   const inp=name=>doc.getElementById('codalXlsx'+name+'V142');
   const sheet=inp('Sheet'),labelCell=inp('LabelCell'),valueCell=inp('ValueCell'),
    expectedLabel=inp('ExpectedLabel'),expectedAmount=inp('ExpectedAmount');
-  if(!source||!button||!status||!sheet||!labelCell||!valueCell||!expectedLabel||!expectedAmount)return;
-  let seq=0;
-  const selectedFile=()=>source.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
-  const invalidate=()=>{seq++;status.textContent='فایل تغییر کرد؛ هر مقایسه قبلی باطل است.';};
-  source.addEventListener('change',invalidate);
-  doc.getElementById('codalOriginalFileV138')?.addEventListener('change',invalidate);
+  if(!source||!button||!transfer||!status||!sheet||!labelCell||!valueCell||!expectedLabel||!expectedAmount)return;
+  let seq=0,pending=null;
+  const selectedFile=()=>win.SahambanCodalIntakeV138?.getSelectedFile?.()||source.files?.[0]||null;
+  const invalidate=message=>{seq++;pending=null;transfer.disabled=true;status.textContent=message||'فایل یا اطلاعات تطبیق تغییر کرد؛ نتیجه قبلی باطل است.';};
+  source.addEventListener('change',()=>invalidate('فایل تغییر کرد؛ هر مقایسه قبلی باطل است.'));
+  doc.getElementById('codalOriginalFileV138')?.addEventListener('change',()=>invalidate('فایل اصلی تغییر کرد؛ اثرانگشت و هر تطبیق قبلی باطل است.'));
+  for(const field of [sheet,labelCell,valueCell,expectedLabel,expectedAmount])
+   field.addEventListener('input',()=>invalidate('اطلاعات تطبیق تغییر کرد؛ برای انتقال باید دوباره مقایسه کنید.'));
+  transfer.disabled=true;
   button.addEventListener('click',async()=>{
-   const stamp=++seq;
+   const stamp=++seq;pending=null;transfer.disabled=true;
    button.disabled=true;status.textContent='در حال استخراج و مقایسه دقیق سلول‌های فایل روی همین دستگاه.';
    try{
     const preview=await parser.extract(selectedFile());
     if(stamp!==seq)return;
     const r=compare(preview,{sheetIndex:sheet.value,labelCell:labelCell.value,valueCell:valueCell.value,
       expectedLabel:expectedLabel.value,expectedAmount:expectedAmount.value});
-    status.textContent=r.status==='LOCAL_XLSX_CELL_MATCH_UNVERIFIED'?
-     'عنوان و مقدار خام سلول‌های انتخاب‌شده با ارقام واردشده تطبیق دارند؛ اما اصالت کدال، دوره، واحدهای مالی و درستی گزارش تأیید نشده‌اند.':
-     'تطبیق ناموفق: '+r.reason+'. هیچ عددی برای سیگنال یا محاسبه بنیادی پذیرفته نشد.';
+    if(r.status==='LOCAL_XLSX_CELL_MATCH_UNVERIFIED'){
+     pending={sheet:r.sheet,sheetIndex:r.sheetIndex,labelText:r.labelText,labelCell:r.labelCell,valueCell:r.valueCell,rawAmount:r.rawAmount};
+     const add=doc.getElementById('codalRowsAddV139');
+     transfer.disabled=!add||add.disabled;
+     status.textContent='عنوان و مقدار خام سلول‌ها تطبیق دارند؛ اما اصالت کدال، دوره، واحد و درستی گزارش تأیید نشده‌اند.'+
+      (transfer.disabled?' برای انتقال، ابتدا همین فایل را در بخش اصل فایل اثرانگشت‌گذاری کنید.':' اکنون می‌توانید با اقدام جداگانه، فقط عنوان و مبلغ خام را به پیش‌نویس دستی منتقل کنید.');
+    }else{
+     pending=null;transfer.disabled=true;
+     status.textContent='تطبیق ناموفق: '+r.reason+'. هیچ عددی برای سیگنال یا محاسبه بنیادی پذیرفته نشد.';
+    }
    }catch(e){if(stamp===seq)status.textContent='فایل XLSX قابل بررسی نبود: '+String(e?.message||'UNKNOWN')+'. هیچ داده‌ای تأیید نشد.';}
    finally{if(stamp===seq)button.disabled=false;}
+  });
+  transfer.addEventListener('click',()=>{
+   const add=doc.getElementById('codalRowsAddV139'),amount=doc.getElementById('codalRowsAmountV139'),
+    label=doc.getElementById('codalRowsLabelV139');
+   if(!pending||!add||add.disabled||!amount||!label){
+    transfer.disabled=true;status.textContent='انتقال ممکن نیست: ابتدا همان فایل را اثرانگشت‌گذاری کنید و تطبیق را دوباره اجرا کنید.';return;
+   }
+   amount.value=pending.rawAmount;label.value=pending.labelText;
+   status.textContent='عنوان و مبلغ خام به فرم پیش‌نویس منتقل شدند از کاربرگ '+pending.sheetIndex+' («'+pending.sheet+'»)، سلول عنوان '+pending.labelCell+' و سلول مبلغ '+pending.valueCell+'. شماره صفحه/محل سند، قلم مالی، دوره، واحد و نوع گزارش را جداگانه کنترل و تکمیل کنید؛ سپس خودتان «افزودن ردیف» را بزنید. هیچ ردیفی خودکار ثبت و هیچ عددی تأیید نشد.';
+   pending=null;transfer.disabled=true;
   });
  }
  return {compare,mount};
