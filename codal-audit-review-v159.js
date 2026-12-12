@@ -116,10 +116,10 @@
   const importInput=doc.getElementById('codalAuditReviewImportV159');
   const financialInput=doc.getElementById('codalAuditFinancialRowsJsonV159');
   const linkNote=doc.getElementById('codalAuditCrossDocumentNoteV159');
-  let current=null,entries=new Map(),overallReview=null;
+  let current=null,entries=new Map(),overallReview=null,generation=0;
   const el=(tag,attrs={},text='')=>{const node=doc.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='className')node.className=v;else if(k==='style')node.setAttribute('style',v);else node.setAttribute(k,v);}if(text)node.textContent=text;return node;};
   function setCurrent(findings){
-   current=findings||null;entries=new Map();overallReview=null;if(linkNote)linkNote.value='';
+   generation++;current=findings||null;entries=new Map();overallReview=null;if(linkNote)linkNote.value='';if(financialInput)financialInput.value='';if(importInput)importInput.value='';
    render();
    if(status)status.textContent=current?'گزارش دریافت شد؛ بررسی انسانی هر یافته را ثبت کنید.':'گزارش انتخاب نشده یا تغییر کرده است؛ بررسی قبلی از حافظه این نشست پاک شد.';
    if(exportButton)exportButton.disabled=true;
@@ -230,10 +230,14 @@
   });
   linkNote?.addEventListener('input',()=>{if(current)sync();});
   financialInput?.addEventListener('change',async()=>{
-   const file=financialInput.files?.[0];if(!file||!current)return;
+   const stamp=++generation,file=financialInput.files?.[0];if(!file||!current)return;
+   current={...current};delete current.financialDocumentIdentity;delete current.financialRows;delete current.financialDocumentStatus;
+   win.SahambanCurrentAuditFindingsV157=current;entries=new Map();overallReview=null;win.SahambanCurrentAuditReviewV159=null;render();
+   if(exportButton)exportButton.disabled=true;
    if(file.size<=0||file.size>128*1024){status.textContent='حجم بسته ردیف‌های Excel باید بین ۱ بایت تا ۱۲۸ کیلوبایت باشد.';financialInput.value='';return;}
    try{
-    const payload=JSON.parse(await file.text()),result=validateFinancialPacket(payload,current);
+    const payload=JSON.parse(await file.text());if(stamp!==generation)return;
+    const result=validateFinancialPacket(payload,current);
     if(!result.valid){status.textContent='بسته Excel پذیرفته نشد: '+result.reason+'. نماد، شماره رهگیری، تاریخ انتشار و هش باید معتبر باشند.';return;}
     current={...current,financialDocumentIdentity:result.identity,financialRows:result.rows,
      financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED'};
@@ -245,10 +249,12 @@
    finally{financialInput.value='';}
   });
   importInput?.addEventListener('change',async()=>{
-   const file=importInput.files?.[0];if(!file||!current)return;
+   const stamp=++generation,file=importInput.files?.[0];if(!file||!current)return;
+   entries=new Map();overallReview=null;win.SahambanCurrentAuditReviewV159=null;render();sync();
    if(file.size<=0||file.size>128*1024){status.textContent='حجم بسته بررسی باید کمتر از ۱۲۸ کیلوبایت باشد.';return;}
    try{
-    const pkg=JSON.parse(await file.text()),validation=validatePackage(pkg,current);
+    const pkg=JSON.parse(await file.text());if(stamp!==generation)return;
+    const validation=validatePackage(pkg,current);
     if(!validation.valid){status.textContent='بسته وارد نشد: '+validation.reason+'. فایل و گزارش باید دقیقاً با همین نماد، شماره رهگیری و هش PDF منطبق باشند.';return;}
     entries=new Map(pkg.findingReviews.map(x=>[x.findingId,x]));overallReview=pkg.overallReview||null;
     if(linkNote)linkNote.value=pkg.crossDocumentNote;
