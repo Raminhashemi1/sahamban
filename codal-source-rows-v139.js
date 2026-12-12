@@ -57,7 +57,7 @@
     sheetName=String(r?.sourceSheetName||'').trim(),labelCell=String(r?.sourceLabelCell||'').trim().toUpperCase(),
     valueCell=String(r?.sourceValueCell||'').trim().toUpperCase(),hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
     validPage=Number.isSafeInteger(page)&&page>=1&&page<=99999,
-    validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&sheetName.length>0&&sheetName.length<=80&&
+    validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
      /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
    if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||
