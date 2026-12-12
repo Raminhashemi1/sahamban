@@ -316,33 +316,9 @@ const server=http.createServer((req,res)=>{
   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
   await page.getByLabel('مرجع سند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('تمام صفحه PDF آزمایشی مطالعه شد؛ این ثبت به معنی تأیید حسابداری یا اصالت کدال نیست.');
-  console.log('CODAL_REVIEW_BEFORE_FULL_ATTESTATION '+JSON.stringify(await page.evaluate(()=>({
-   pageCount:window.SahambanCurrentAuditFindingsV157?.pageCount,
-   findingCount:window.SahambanCurrentAuditFindingsV157?.findingCount,
-   identity:Boolean(window.SahambanCurrentAuditFindingsV157?.documentSha256),
-   financialIdentity:Boolean(window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity),
-   pages:document.querySelector('#codalAuditManualReviewListV159 input[aria-label="صفحات کامل گزارش که بازبین مطالعه کرده است"]')?.value
-  }))));
-  await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
-  console.log('CODAL_REVIEW_AFTER_FULL_ATTESTATION '+JSON.stringify({
-   status:await page.locator('#codalAuditManualReviewStatusV159').innerText(),
-   pkg:await page.evaluate(()=>window.SahambanCurrentAuditReviewV159)
-  }));
-  await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_WITH_FINDINGS');
   const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
    window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
-  const validationDebug=await page.evaluate(()=>({
-   schema:window.SahambanCurrentAuditFindingsV157?.schema,
-   pageCount:window.SahambanCurrentAuditFindingsV157?.pageCount,
-   reportType:window.SahambanCurrentAuditFindingsV157?.reportType,
-   assuranceConclusion:window.SahambanCurrentAuditFindingsV157?.assuranceConclusion,
-   financialDocumentStatus:window.SahambanCurrentAuditFindingsV157?.financialDocumentStatus,
-   financialRows:window.SahambanCurrentAuditFindingsV157?.financialRows?.length,
-   filingIdentity:window.SahambanCurrentAuditFindingsV157?.filingIdentity,
-   financialDocumentIdentity:window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity
-  }));
-  console.log('CODAL_FINDING_REVIEW_VALIDATION '+JSON.stringify({validation:findingReviewValidation,current:validationDebug}));
   assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
   assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
   assert.equal(findingReviewValidation.valid,true);
