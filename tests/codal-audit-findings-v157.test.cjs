@@ -40,7 +40,7 @@ test('actual Vonoovin OCR excerpt yields five separately structured findings wit
 });
 test('source page and explicit paragraph references are preserved, never inferred',()=>{
  const result=findings.analyze({pageTexts:[
-  {page:4,source:'PDF_TEXT_LAYER',text:'بند ۳ - بدهی مالیاتی مورد اعتراض؛ مبلغ ۱۲ میلیون ریال.'}
+  {page:4,source:'PDF_TEXT_LAYER',text:'بند ۳ - بدهی مالیاتی مورد اعتراض، مبلغ ۱۲ میلیون ریال.'}
  ],auditReport});
  const item=result.findings.find(x=>x.id==='TAX_CONTINGENCY');
  assert.equal(item.evidence[0].sourcePage,4);
