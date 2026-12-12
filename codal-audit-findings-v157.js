@@ -11,6 +11,7 @@
    match:/سازمان امور مالیاتی|بدهی مالیاتی|مازاد مورد مطالبه/,
    channels:['tax_expense','tax_liabilities','cash_flow','equity'],
    gap:'مبلغ مطالبه، دوره مالیاتی، ذخیره شناسایی‌شده، وضعیت اعتراض و احتمال پرداخت',
+   candidateMetrics:['net_income','total_liabilities','equity','operating_cash_flow'],
    priority:'HIGH'
   },
   {
@@ -18,6 +19,7 @@
    match:/ارائه و افشا|صورت های مالی تلفیقی|صورت های مالی جداگانه/,
    channels:['financial_statement_presentation','consolidation_scope','comparability'],
    gap:'ماهیت مغایرت، صورت‌های مالی متأثر، آثار عددی و اصلاحات لازم',
+   candidateMetrics:['revenue','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity'],
    priority:'MEDIUM'
   },
   {
@@ -25,6 +27,7 @@
    match:/بانک تعاون اسلامی عراق|شرکت های وابسته|شواهد حسابرسی کافی و مناسب/,
    channels:['investments','impairment','equity_method','consolidation_scope'],
    gap:'ارزش دفتری سرمایه‌گذاری، سهم شرکت، اطلاعات مالی وابسته، مبنای ارزش‌گذاری و شواهد کاهش ارزش',
+   candidateMetrics:['total_assets','equity','net_income','net_income_attributable_to_parent'],
    priority:'HIGH'
   },
   {
@@ -32,6 +35,7 @@
    match:/صندوق توسعه ملی|تاییدیه واحد حقوقی|صورت تطبیق حساب های فی مابین/,
    channels:['receivables_payables','related_party_balances','assets','liabilities','working_capital'],
    gap:'مانده هر طرف حساب، اختلاف تطبیق، ماهیت اقلام، تأییدیه طرف مقابل و آثار تعدیلات',
+   candidateMetrics:['total_assets','total_liabilities','equity','operating_cash_flow'],
    priority:'HIGH'
   },
   {
@@ -39,6 +43,7 @@
    match:/کارگزاران خارجی|دریافتنی ها از کارگزاران خارجی/,
    channels:['other_receivables','recoverability','impairment'],
    gap:'ریز دریافتنی هر کارگزار، مبلغ و ارز، قدمت مانده، تأییدیه و شواهد قابلیت وصول',
+   candidateMetrics:['total_assets','operating_cash_flow'],
    priority:'HIGH'
   }
  ];
@@ -124,6 +129,7 @@
     triagePriority:rule.priority,
     priorityMeaning:'برای اولویت بازبینی است و به معنی بااهمیت بودن حسابداری یا مبلغ اثر نیست.',
     evidenceGap:rule.gap,
+    candidateMetrics:rule.candidateMetrics.slice(),
     resolvedStatus:'NOT_ESTABLISHED_FROM_EXTRACT'
    });
   }
