@@ -296,6 +296,7 @@ const server=http.createServer((req,res)=>{
     candidateMetrics:['net_income'],
     evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
    }]};
+   window.SahambanCurrentAuditFindingsV157=next;
    window.dispatchEvent(new CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:next}));
   });
   await page.waitForFunction(()=>document.querySelectorAll('#codalAuditManualReviewListV159 details').length===1);
