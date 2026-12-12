@@ -229,8 +229,7 @@ public final class MainActivity extends Activity {
         javax.net.ssl.HttpsURLConnection connection = null;
         try {
             String encoded = java.net.URLEncoder.encode(symbol, "UTF-8");
-            String query = "Symbol=" + encoded +
-                "&PageNumber=1&LetterType=-1&Category=-1&TracingNo=-1&search=true";
+            String query = "Symbol=" + encoded + "&PageNumber=1";
             java.net.URL endpoint = new java.net.URL(
                 "https://search.codal.ir/api/search/v2/q?" + query);
             connection = (javax.net.ssl.HttpsURLConnection) endpoint.openConnection();
@@ -291,8 +290,7 @@ public final class MainActivity extends Activity {
             if (json) {
                 JSONObject payload = new JSONObject(raw);
                 org.json.JSONArray letters = payload.optJSONArray("Letters");
-                long total = payload.optLong("Total", -1);
-                if (letters == null || total < 0 || letters.length() > 100) {
+                if (letters == null || letters.length() > 100) {
                     postCodalResult(replyProxy, requestId, 502,
                         "CODAL_INVALID_SCHEMA", contentType, "");
                     return;
