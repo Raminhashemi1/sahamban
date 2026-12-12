@@ -56,6 +56,10 @@
    note:'OCR and report classification are decision-support evidence only. They do not authenticate CODAL origin, verify statement figures, units, tables, or audit status beyond the detected report wording.'
   };
  }
+ function formClassification(report){
+  if(!report||report.confidenceGate!=='PASS'||report.reportType!=='LIMITED_REVIEW')return null;
+  return {auditStatus:'LIMITED_REVIEW',assuranceConclusion:report.conclusion==='QUALIFIED'?'QUALIFIED':'UNKNOWN'};
+ }
  function failure(reason,extra={}){
   return {status:'LOCAL_PDF_OCR_FAILED',reason,financialEvidence:'INSUFFICIENT_EVIDENCE',
    figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,...extra};
@@ -165,15 +169,18 @@
  function mount(win){
   const doc=win.document,button=doc.getElementById('codalPdfOcrRunV156'),
    status=doc.getElementById('codalPdfOcrStatusV156'),output=doc.getElementById('codalPdfOcrResultV156'),
-   original=doc.getElementById('codalOriginalFileV138'),title=doc.getElementById('codalPdfMetadataTitleV156');
+   original=doc.getElementById('codalOriginalFileV138'),title=doc.getElementById('codalPdfMetadataTitleV156'),
+   apply=doc.getElementById('codalPdfOcrApplyV156'),audit=doc.getElementById('codalRowsAuditV139'),
+   conclusion=doc.getElementById('codalRowsConclusionV139');
+
   if(!button||!status||!output)return;
-  let generation=0;
+  let generation=0,pendingClassification=null;
   const selectedFile=()=>original?.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   const update=()=>{button.disabled=!selectedFile()||!/\.pdf$/i.test(selectedFile()?.name||'');};
-  original?.addEventListener('change',()=>{generation++;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
+  original?.addEventListener('change',()=>{generation++;pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
   update();
   button.addEventListener('click',async()=>{
-   const file=selectedFile(),stamp=++generation;
+   const file=selectedFile(),stamp=++generation;pendingClassification=null;if(apply)apply.disabled=true;
    if(!file){status.textContent='ابتدا فایل PDF را انتخاب کنید.';return;}
    button.disabled=true;output.replaceChildren();
    status.textContent='در حال آماده‌سازی PDF.js و موتور OCR فارسی؛ فایل روی همین دستگاه می‌ماند.';
@@ -190,7 +197,7 @@
      status.textContent='OCR انجام نشد: '+result.reason+'. هیچ داده‌ای تأیید یا به سرور ارسال نشد.';
      return;
     }
-    const a=result.auditReport;
+    const a=result.auditReport;pendingClassification=formClassification(a);if(apply)apply.disabled=!pendingClassification||!audit||!conclusion;
     status.textContent='پردازش محلی تمام شد: '+result.pageCount+' صفحه؛ '+result.pagesWithText+' صفحه دارای لایه متن؛ '+result.pagesOcr+' صفحه OCR شد. این نتیجه تأیید مالی نیست.';
     const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;output.append(p);};
     const labels={LIMITED_REVIEW:'بررسی اجمالی (اطمینان محدود)',AUDIT_REPORT_CANDIDATE:'گزارش حسابرسی؛ نیازمند بازبینی',UNDETERMINED:'نوع گزارش نامشخص'};
@@ -213,7 +220,14 @@
     if(stamp===generation)status.textContent='پردازش OCR در این دستگاه در دسترس نبود ('+String(error?.message||error)+'). فایل ارسال نشده است.';
    }finally{if(stamp===generation)update();}
   });
+  apply?.addEventListener('click',()=>{
+   if(!pendingClassification||!audit||!conclusion){status.textContent='تشخیص قابل انتقال نیست؛ بازبینی دستی لازم است.';return;}
+   audit.value=pendingClassification.auditStatus;
+   conclusion.value=pendingClassification.assuranceConclusion;
+   status.textContent+=' تشخیص OCR پس از اقدام شما به فرم بنیادی منتقل شد؛ لطفاً آن را با اصل گزارش تطبیق دهید. ارقام مالی همچنان تأییدنشده و سیگنال معاملاتی غیرفعال است.';
+   apply.disabled=true;pendingClassification=null;
+  });
  }
  return Object.freeze({TESSERACT_VERSION,TESSERACT_SCRIPT,TESSERACT_WORKER,TESSERACT_CORE,TESSERACT_LANG,
-  MAX_FILE,MAX_PAGES,MAX_OCR_PAGES,MAX_TEXT,normalize,classifyAuditReport,loadTesseract,extractAndOcr,mount});
+  MAX_FILE,MAX_PAGES,MAX_OCR_PAGES,MAX_TEXT,normalize,classifyAuditReport,formClassification,loadTesseract,extractAndOcr,mount});
 });
