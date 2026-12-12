@@ -215,7 +215,7 @@
    pages.setAttribute('aria-label','صفحات کامل گزارش که بازبین مطالعه کرده است');
    pages.placeholder=current.pageCount?'بازه کامل صفحات ۱ تا '+current.pageCount:'تعداد صفحات گزارش در دسترس نیست؛ بررسی کامل قابل ثبت نیست.';
    evidence.setAttribute('aria-label','مرجع سند');evidence.placeholder='اصل PDF، نسخه اطلاعیه و مرجع صفحات';
-   note.setAttribute('aria-label','یادداشت بازبین');note.placeholder='تأیید کنید تمام صفحات را با اصل سند مطالعه کرده‌اید و محدودیت‌های باقی‌مانده را توضیح دهید.';
+   note.setAttribute('aria-label','یادداشت مطالعه کامل گزارش');note.placeholder='تأیید کنید تمام صفحات را با اصل سند مطالعه کرده‌اید و محدودیت‌های باقی‌مانده را توضیح دهید.';
    if(overallReview){pages.value=overallReview.pagesReviewed||'';evidence.value=overallReview.evidenceReference||'';note.value=overallReview.reviewerNote||'';}
    box.append(el('h4',{},'ثبت مطالعه کامل گزارش حسابرس'),el('p',{className:'muted'},
     'این مرحله برای همه گزارش‌ها الزامی است؛ بررسی یافته‌های OCR جایگزین مطالعه تمام صفحات نیست. تعداد صفحات استخراج‌شده: '+(current.pageCount||'نامشخص')+'.'));
