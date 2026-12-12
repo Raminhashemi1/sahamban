@@ -21,7 +21,7 @@
   const t=normalize(text),m=normalize(metadataTitle);
   const limitedReview=/گزارش بررسی اجمالی حسابرس مستقل/.test(t)||/دامنه بررسی اجمالی/.test(t);
   const qualifiedBasis=/مبانی نتیجه گیری مشروط/.test(t);
-  const qualified=/نتیجه گیری مشروط/.test(t);
+  const qualified=/نتیجه گیری مشروط/.test(t.replace(/مبانی نتیجه گیری مشروط/g,''));
   const noOpinion=/از این رو اظهارنظر ارائه نمی کند/.test(t)||/اظهارنظر ارائه نمی کند/.test(t);
   const auditHeader=!limitedReview&&/گزارش حسابرس مستقل/.test(t);
   const titleClaimsAudited=/حسابرسی شده/.test(m);
