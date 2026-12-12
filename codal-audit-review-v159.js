@@ -11,12 +11,38 @@
   .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/[ \t\r\n]+/g,' ').trim();}
  function validHash(value){return /^[a-f0-9]{64}$/i.test(String(value??''));}
+ function normalizeDate(value){return normalize(value).replace(/[.\/-]/g,'').slice(0,8);}
  function identityOf(findings){
   const filing=findings?.filingIdentity;
   return filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
    /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)
    ?{symbol:normalize(filing.symbol),tracingNo:normalize(filing.tracingNo),published:normalize(filing.published||''),
      auditReportSha256:String(findings.documentSha256).toLowerCase()}:null;
+ }
+ function validateFinancialPacket(payload,currentFindings){
+  const doc=payload?.schema==='sahamban.codal.row-audit.v1'?payload.document:null;
+  const filing=currentFindings?.filingIdentity;
+  if(!doc||payload.status!=='LOCAL_ROW_REFERENCES_UNVERIFIED'||!filing||
+   normalize(doc.symbol)!==normalize(filing.symbol)||
+   normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
+   !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
+   !validHash(doc.sha256)||!Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
+   return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
+  const rows=[];
+  for(const row of payload.fields){
+   if(!row||typeof row.metric!=='string'||row.metric.length>80||
+    typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>200||
+    !Number.isSafeInteger(Number(row.sourcePage))||Number(row.sourcePage)<1||
+    typeof row.unit!=='string'||row.unit.length>40||
+    (typeof row.amount!=='number'&&typeof row.amount!=='string')||String(row.amount).length>80)
+    return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
+   rows.push({metric:row.metric,amount:String(row.amount),unit:row.unit,
+    sourcePage:Number(row.sourcePage),sourceRow:row.sourceRow.trim()});
+  }
+  return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
+   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
+   rows,unit:doc.unit||null,auditStatus:doc.auditStatus||'UNKNOWN',
+   assuranceConclusion:doc.assuranceConclusion||'UNKNOWN',statementBasis:doc.statementBasis||'UNKNOWN'};
  }
  function validateEntry(entry,findingId){
   if(!entry||typeof entry!=='object'||entry.findingId!==findingId||!DISPOSITIONS.includes(entry.disposition)||
@@ -42,7 +68,12 @@
    normalize(pkg.identity.published||'')!==identity.published||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
-   pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion)return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+   pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
+   !pkg.financialDocumentIdentity||!currentFindings.financialDocumentIdentity||
+   String(pkg.financialDocumentIdentity.sha256||'').toLowerCase()!==String(currentFindings.financialDocumentIdentity.sha256||'').toLowerCase()||
+   normalize(pkg.financialDocumentIdentity.symbol)!==normalize(currentFindings.financialDocumentIdentity.symbol)||
+   normalize(pkg.financialDocumentIdentity.tracingNo)!==normalize(currentFindings.financialDocumentIdentity.tracingNo)||
+   normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
   if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
@@ -66,6 +97,7 @@
   const identity=identityOf(findings);
   if(!identity)throw new Error('AUDIT_REPORT_IDENTITY_OR_SHA256_MISSING');
   return {schema:SCHEMA,sourceSchema:findings.schema,identity,
+   financialDocumentIdentity:findings.financialDocumentIdentity?{...findings.financialDocumentIdentity}:null,
    reportType:findings.reportType,assuranceConclusion:findings.assuranceConclusion,
    findingReviews:entries,overallReview,crossDocumentNote,
    exportedAt:new Date().toISOString(),
@@ -81,6 +113,7 @@
   const status=doc.getElementById('codalAuditManualReviewStatusV159');
   const exportButton=doc.getElementById('codalAuditReviewExportV159');
   const importInput=doc.getElementById('codalAuditReviewImportV159');
+  const financialInput=doc.getElementById('codalAuditFinancialRowsJsonV159');
   const linkNote=doc.getElementById('codalAuditCrossDocumentNoteV159');
   let current=null,entries=new Map(),overallReview=null;
   const el=(tag,attrs={},text='')=>{const node=doc.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='className')node.className=v;else if(k==='style')node.setAttribute('style',v);else node.setAttribute(k,v);}if(text)node.textContent=text;return node;};
@@ -97,6 +130,7 @@
     card.append(el('blockquote',{},(evidence.sourcePage?'صفحه '+evidence.sourcePage+' | ':'')+evidence.excerpt));
    }
    card.append(el('p',{className:'muted'},'حوزه‌های اثر احتمالی: '+(finding.potentialFinancialChannels||[]).join('، ')));
+   card.append(el('p',{className:'muted'},'سرفصل‌های کلان پیشنهادی برای جست‌وجو (نه تطبیق قطعی): '+(finding.candidateMetrics||[]).join('، ')));
    card.append(el('p',{className:'muted'},'شواهد موردنیاز: '+finding.evidenceGap));
    const fields={};
    function input(label,key,tag='input',placeholder=''){
@@ -115,7 +149,18 @@
    ])disposition.append(el('option',{value},label));
    fields.disposition=disposition;
    const dispWrap=el('div');dispWrap.append(el('label',{},'نتیجه بررسی انسانی'),disposition);card.append(dispWrap);
-   input('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)','financialRows','textarea','مثلاً دریافتنی‌های تجاری، صفحه ۱۸، ردیف ...');
+   const financialRowsInput=input('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)','financialRows','textarea','ردیف‌های پیشنهادی را بررسی و فقط موارد مرتبط را ثبت کنید.');
+   const suggestions=(current.financialRows||[]).filter(row=>(finding.candidateMetrics||[]).includes(row.metric));
+   if(suggestions.length){
+    const suggestionBox=el('div',{className:'notice'});suggestionBox.append(el('p',{},'ردیف‌های موجود در بسته Excel که فقط از نظر سرفصل ارزش بررسی دارند:'));
+    for(const row of suggestions){
+     const line=el('div',{}),label=el('span',{},row.metric+' | '+row.sourceRow+' | صفحه '+row.sourcePage+' | '+row.amount+' '+row.unit+' ');
+     const add=el('button',{type:'button',className:'secondary'},'افزودن مرجع ردیف');
+     add.addEventListener('click',()=>{const ref=row.metric+' — '+row.sourceRow+' — صفحه '+row.sourcePage+' — '+row.amount+' '+row.unit;financialRowsInput.value=financialRowsInput.value.trim()?financialRowsInput.value.trim()+'\n'+ref:ref;});
+     line.append(label,add);suggestionBox.append(line);
+    }
+    card.append(suggestionBox);
+   }
    input('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )','impactChannels','input','فقط حوزه‌ای که با سند تطبیق داده‌اید');
    input('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص','impactAssessment','textarea','هیچ اثر عددی را حدس نزنید.');
    input('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)','amountText','input','مبلغ بدون تبدیل واحد');
@@ -126,7 +171,7 @@
    if(saved){for(const key of ['disposition','financialRows','impactChannels','impactAssessment','amountText','amountUnitCurrency','evidenceReference','reviewerNote'])if(fields[key])fields[key].value=saved[key]??'';}
    const save=el('button',{type:'button'},'ثبت بررسی این بند');
    save.addEventListener('click',()=>{
-    if(!identityOf(current)){status.textContent='ثبت و خروجی گرفتن نیازمند نماد، شماره رهگیری و هش معتبر PDF است؛ ابتدا فایل اصلی را از مسیر اطلاعیه منتخب انتخاب و اثرانگشت بگیرید.';return;}
+    if(!identityOf(current)||!current.financialDocumentIdentity){status.textContent='ثبت نهایی نیازمند هویت و هش PDF حسابرس و همچنین بسته ردیف‌های مالی Excel منطبق با همان نماد، شماره رهگیری و تاریخ انتشار است.';return;}
     const entry={findingId:finding.id,disposition:fields.disposition.value,
      financialRows:fields.financialRows.value.trim(),impactChannels:fields.impactChannels.value.trim(),
      impactAssessment:fields.impactAssessment.value.trim(),amountText:fields.amountText.value.trim(),
@@ -141,7 +186,11 @@
   function render(){
    if(!list)return;list.replaceChildren();
    if(!current){list.append(el('p',{className:'muted'},'ابتدا گزارش PDF را در بخش OCR پردازش کنید.'));return;}
-   list.append(el('p',{className:'notice'},'نوع گزارش: '+current.reportType+' | نتیجه: '+current.assuranceConclusion+' | تعداد یافته‌های متنی: '+current.findingCount+' | هش گزارش PDF: '+(current.documentSha256||'ناموجود')));
+   list.append(el('p',{className:'notice'},'نوع گزارش: '+current.reportType+' | نتیجه: '+current.assuranceConclusion+' | تعداد یافته‌های متنی: '+current.findingCount+' | هش PDF حسابرس: '+(current.documentSha256||'ناموجود')));
+   list.append(el('p',{className:current.financialDocumentIdentity?'notice':'muted'},current.financialDocumentIdentity?
+    'بسته ردیف‌های Excel پیوند داده شد؛ هش مستقل Excel: '+current.financialDocumentIdentity.sha256+' | '+(current.financialRows||[]).length+' ردیفِ ورودیِ کاربر (تأییدنشده).':
+    'برای فعال شدن ثبت انسانی، بسته JSON ردیف‌های مالی صادرشده از بخش Excel را انتخاب کنید. این بسته باید متعلق به همان نماد، شماره رهگیری و تاریخ انتشار باشد.'));
+
    if(current.findingCount){
     for(const finding of current.findings)list.append(entryForm(finding));
    }else{
@@ -163,7 +212,7 @@
   }
   function sync(){
    if(!current)return;
-   if(!identityOf(current)){win.SahambanCurrentAuditReviewV159=null;if(exportButton)exportButton.disabled=true;return;}
+   if(!identityOf(current)||!current.financialDocumentIdentity){win.SahambanCurrentAuditReviewV159=null;if(exportButton)exportButton.disabled=true;return;}
    const pkg=createPackage(current,[...entries.values()],overallReview,linkNote?.value||'');
    win.SahambanCurrentAuditReviewV159=pkg;
    if(exportButton)exportButton.disabled=(entries.size===0&&!overallReview)||!String(linkNote?.value||'').trim();
@@ -179,6 +228,21 @@
    status.textContent='بسته بررسی انسانی به‌صورت محلی صادر شد؛ آن را در محل امن نگهداری کنید.';
   });
   linkNote?.addEventListener('input',()=>{if(current)sync();});
+  financialInput?.addEventListener('change',async()=>{
+   const file=financialInput.files?.[0];if(!file||!current)return;
+   if(file.size<=0||file.size>128*1024){status.textContent='حجم بسته ردیف‌های Excel باید بین ۱ بایت تا ۱۲۸ کیلوبایت باشد.';financialInput.value='';return;}
+   try{
+    const payload=JSON.parse(await file.text()),result=validateFinancialPacket(payload,current);
+    if(!result.valid){status.textContent='بسته Excel پذیرفته نشد: '+result.reason+'. نماد، شماره رهگیری، تاریخ انتشار و هش باید معتبر باشند.';return;}
+    current={...current,financialDocumentIdentity:result.identity,financialRows:result.rows,
+     financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED'};
+    win.SahambanCurrentAuditFindingsV157=current;
+    entries=new Map();overallReview=null;win.SahambanCurrentAuditReviewV159=null;
+    render();sync();
+    status.textContent='بسته Excel با هویت همان اطلاعیه تطبیق داده شد؛ '+result.rows.length+' ردیف موجود است. مبالغ و ردیف‌ها همچنان تأییدنشده‌اند؛ هر یافته را جداگانه بررسی کنید.';
+   }catch{status.textContent='خواندن بسته Excel ممکن نشد؛ فایل JSON معتبر لازم است.';}
+   finally{financialInput.value='';}
+  });
   importInput?.addEventListener('change',async()=>{
    const file=importInput.files?.[0];if(!file||!current)return;
    if(file.size<=0||file.size>128*1024){status.textContent='حجم بسته بررسی باید کمتر از ۱۲۸ کیلوبایت باشد.';return;}
@@ -195,5 +259,5 @@
   win.addEventListener('sahamban:codal-audit-findings-cleared-v159',()=>{win.SahambanCurrentAuditReviewV159=null;setCurrent(null);});
   setCurrent(win.SahambanCurrentAuditFindingsV157||null);
  }
- return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,validateEntry,validatePackage,createPackage,mount});
+ return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
 });
