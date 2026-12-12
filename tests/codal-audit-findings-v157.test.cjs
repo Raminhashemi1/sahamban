@@ -28,6 +28,7 @@ test('actual Vonoovin OCR excerpt yields five separately structured findings wit
   assert.equal(item.financialImpact,'NOT_QUANTIFIABLE_FROM_EXTRACT');
   assert.equal(item.materiality,'NOT_ASSESSED');
   assert.equal(item.resolvedStatus,'NOT_ESTABLISHED_FROM_EXTRACT');
+  assert.ok(item.candidateMetrics.length>0,'each matched finding should expose conservative financial-row search suggestions');
  }
  assert.equal(result.conclusionReferences.detected,true);
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
