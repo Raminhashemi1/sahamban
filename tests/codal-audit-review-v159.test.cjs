@@ -85,7 +85,7 @@ test('financial packet rejects duplicate metrics, unknown metrics and unsafe row
   fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
  const duplicate={...base,fields:[...base.fields,{...base.fields[0]}]};
  const unknown={...base,fields:[{...base.fields[0],metric:'tax_liability'}]};
- const unsafe={...base,fields:[{...base.fields[0],sourceRow:'سود خالص\\n<script>'}]};
+ const unsafe={...base,fields:[{...base.fields[0],sourceRow:'سود خالص\u0000<script>'}]};
  for(const packet of [duplicate,unknown,unsafe])assert.equal(review.validateFinancialPacket(packet,f).valid,false);
 });
 
