@@ -65,7 +65,7 @@
   return m?Number(m[1]):null;
  }
  function extractAmounts(text){
-  const normalized=normalize(text),rx=/(\d[\d,٬]*(?:\.\d+)?)\s*(هزار|میلیون|میلیارد)?\s*(ریال|تومان)\b/g;
+  const normalized=normalize(text),rx=/(\d[\d,٬]*(?:\.\d+)?)\s*(هزار|میلیون|میلیارد)?\s*(ریال|تومان)(?=$|[\s،؛,.!?؟])/g;
   const found=[];let match;
   while((match=rx.exec(normalized))!==null){
    const value=Number(match[1].replace(/[,٬]/g,''));
