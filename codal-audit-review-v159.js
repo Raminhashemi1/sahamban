@@ -14,9 +14,9 @@
  function normalizeDate(value){return normalize(value).replace(/[.\/-]/g,'').slice(0,8);}
  function pagesCoverAll(value,total){
   if(!Number.isSafeInteger(total)||total<1||total>99999)return false;
-  const text=normalize(value).replace(/^صفحات?\\s*/,'').trim();
-  if(/^\\d+$/.test(text))return total===1&&Number(text)===1;
-  const match=text.match(/^(\\d{1,5})\\s*(?:تا|الی|-)\\s*(\\d{1,5})$/);
+  const text=normalize(value).replace(/^(?:صفحات|صفحه)\s*/,'').trim();
+  if(/^\d+$/.test(text))return total===1&&Number(text)===1;
+  const match=text.match(/^(\d{1,5})\s*(?:تا|الی|-)\s*(\d{1,5})$/);
   return Boolean(match&&Number(match[1])===1&&Number(match[2])===total);
  }
  function identityOf(findings){
