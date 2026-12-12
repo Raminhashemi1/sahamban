@@ -78,6 +78,7 @@ public final class MainActivity extends Activity {
         settings.setSafeBrowsingEnabled(true);
 
         installBackupMessageListener();
+        installCodalMessageListener();
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -181,6 +182,170 @@ public final class MainActivity extends Activity {
                     .setPositiveButton("باشه", null).show();
             });
         }).start();
+    }
+
+    /**
+     * Narrow native transport for official CODAL search. The only reachable
+     * destination is the fixed official search endpoint; the page cannot supply
+     * a URL, headers, cookies, redirect target, or arbitrary request body.
+     */
+    private void installCodalMessageListener() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "sahambanNativeCodal",
+            new HashSet<>(Arrays.asList("https://raminhashemi1.github.io")),
+            (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                if (!isMainFrame || !isTrustedMainFrame(view, sourceOrigin)) {
+                    postCodalResult(replyProxy, "", 0, "CODAL_NATIVE_ORIGIN_DENIED", "", "");
+                    return;
+                }
+                if (message.getType() != WebMessageCompat.TYPE_STRING) {
+                    postCodalResult(replyProxy, "", 0, "CODAL_NATIVE_INVALID_REQUEST", "", "");
+                    return;
+                }
+                try {
+                    JSONObject request = new JSONObject(message.getData());
+                    String requestId = request.optString("requestId", "");
+                    String symbol = request.optString("symbol", "").trim()
+                        .replace('\u064a', '\u06cc').replace('\u0643', '\u06a9');
+                    if (!"codal-search".equals(request.optString("type")) ||
+                        !requestId.matches("[A-Za-z0-9._-]{1,80}") ||
+                        !symbol.matches("[\\p{L}\\p{N}_]{1,20}")) {
+                        postCodalResult(replyProxy, requestId, 0, "CODAL_NATIVE_INVALID_REQUEST", "", "");
+                        return;
+                    }
+                    new Thread(() -> runOfficialCodalSearch(symbol, requestId, replyProxy),
+                        "sahmino-codal-native-search").start();
+                } catch (JSONException error) {
+                    postCodalResult(replyProxy, "", 0, "CODAL_NATIVE_INVALID_REQUEST", "", "");
+                }
+            }
+        );
+    }
+
+    private void runOfficialCodalSearch(String symbol, String requestId,
+                                        JavaScriptReplyProxy replyProxy) {
+        javax.net.ssl.HttpsURLConnection connection = null;
+        try {
+            String encoded = java.net.URLEncoder.encode(symbol, "UTF-8");
+            String query = "Symbol=" + encoded +
+                "&PageNumber=1&LetterType=-1&Category=-1&TracingNo=-1&search=true";
+            java.net.URL endpoint = new java.net.URL(
+                "https://search.codal.ir/api/search/v2/q?" + query);
+            connection = (javax.net.ssl.HttpsURLConnection) endpoint.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Accept", "application/json, application/xml, text/xml;q=0.9");
+            connection.setRequestProperty("Accept-Encoding", "identity");
+
+            int status = connection.getResponseCode();
+            if (status != 200) {
+                String error = status == 401 || status == 403 ? "CODAL_ACCESS_DENIED" :
+                    status == 429 ? "CODAL_RATE_LIMITED" :
+                    status >= 500 ? "CODAL_HTTP_ERROR" :
+                    status >= 300 && status < 400 ? "CODAL_REDIRECT_BLOCKED" :
+                    "CODAL_HTTP_ERROR";
+                postCodalResult(replyProxy, requestId, status, error, "", "");
+                return;
+            }
+
+            String contentType = connection.getContentType() == null ? "" : connection.getContentType();
+            String normalizedType = contentType.toLowerCase(java.util.Locale.ROOT)
+                .split(";")[0].trim();
+            boolean json = normalizedType.equals("application/json") ||
+                normalizedType.equals("text/json");
+            boolean xml = normalizedType.equals("application/xml") ||
+                normalizedType.equals("text/xml") ||
+                normalizedType.endsWith("+xml");
+            if (!json && !xml) {
+                postCodalResult(replyProxy, requestId, 502,
+                    "CODAL_RESPONSE_UNVERIFIED", contentType, "");
+                return;
+            }
+
+            String raw;
+            try (InputStream input = connection.getInputStream();
+                 java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (output.size() + count > 2 * 1024 * 1024) {
+                        postCodalResult(replyProxy, requestId, 502,
+                            "CODAL_RESPONSE_TOO_LARGE", contentType, "");
+                        return;
+                    }
+                    output.write(buffer, 0, count);
+                }
+                raw = output.toString("UTF-8");
+            }
+            if (raw.trim().isEmpty()) {
+                postCodalResult(replyProxy, requestId, 502,
+                    "CODAL_EMPTY_RESPONSE", contentType, "");
+                return;
+            }
+
+            if (json) {
+                JSONObject payload = new JSONObject(raw);
+                org.json.JSONArray letters = payload.optJSONArray("Letters");
+                long total = payload.optLong("Total", -1);
+                if (letters == null || total < 0 || letters.length() > 100) {
+                    postCodalResult(replyProxy, requestId, 502,
+                        "CODAL_INVALID_SCHEMA", contentType, "");
+                    return;
+                }
+            } else if (!java.util.regex.Pattern.compile(
+                    "<(?:[\\w.-]+:)?SearchReportListDto(?:\\s|>)",
+                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw).find() ||
+                !java.util.regex.Pattern.compile(
+                    "<(?:[\\w.-]+:)?CodalLetterHeaderDto(?:\\s|>)",
+                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw).find()) {
+                postCodalResult(replyProxy, requestId, 502,
+                    "CODAL_INVALID_XML_SCHEMA", contentType, "");
+                return;
+            }
+
+            JSONObject result = new JSONObject();
+            result.put("type", "codal-search-result");
+            result.put("requestId", requestId);
+            result.put("status", 200);
+            result.put("contentType", contentType);
+            result.put("raw", raw);
+            result.put("source", "CODAL_DIRECT");
+            result.put("directCodal", true);
+            result.put("originVerified", true);
+            result.put("fallbackUsed", false);
+            replyProxy.postMessage(result.toString());
+        } catch (java.net.UnknownHostException error) {
+            postCodalResult(replyProxy, requestId, 0, "DNS_FAILED", "", "");
+        } catch (java.net.SocketTimeoutException error) {
+            postCodalResult(replyProxy, requestId, 0, "TIMEOUT", "", "");
+        } catch (javax.net.ssl.SSLException error) {
+            postCodalResult(replyProxy, requestId, 0, "TLS_FAILED", "", "");
+        } catch (Exception error) {
+            postCodalResult(replyProxy, requestId, 0, "CODAL_NATIVE_ERROR", "", "");
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void postCodalResult(JavaScriptReplyProxy replyProxy, String requestId,
+                                 int status, String error, String contentType, String raw) {
+        try {
+            JSONObject result = new JSONObject();
+            result.put("type", "codal-search-result");
+            result.put("requestId", requestId == null ? "" : requestId);
+            result.put("status", status);
+            result.put("error", error);
+            result.put("contentType", contentType == null ? "" : contentType);
+            result.put("raw", raw == null ? "" : raw);
+            replyProxy.postMessage(result.toString());
+        } catch (JSONException | RuntimeException ignored) {
+            // A closed WebView/request must not crash the Android process.
+        }
     }
 
     private void installBackupMessageListener() {
