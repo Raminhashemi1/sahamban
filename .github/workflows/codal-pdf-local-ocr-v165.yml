@@ -1,0 +1,39 @@
+name: Sahamban CODAL local PDF OCR v165
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'codal-pdf-preview-v155.js'
+      - 'codal-pdf-ocr-v156.js'
+      - 'tests/codal-pdf-preview-v155.test.cjs'
+      - 'tests/codal-pdf-ocr-v156.test.cjs'
+      - 'tests/codal-tesseract-live-v156.cjs'
+      - 'tests/codal-mobile-intake-v153.cjs'
+      - 'tests/fixtures/codal-review-v156.ocr.txt'
+      - 'tests/fixtures/persian-ocr-v156.png.b64'
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/codal-pdf-local-ocr-v165.yml'
+permissions:
+  contents: read
+jobs:
+  local-pdf-ocr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install mobile browser test dependencies
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Test bounded PDF preview and Persian report classification
+        run: node --test tests/codal-pdf-preview-v155.test.cjs tests/codal-pdf-ocr-v156.test.cjs
+      - name: Verify real Tesseract.js Persian OCR engine and model in Chromium
+        run: node tests/codal-tesseract-live-v156.cjs
+      - name: Verify local PDF preview and OCR UI in mobile Chromium
+        run: SAHAMBAN_CODAL_ENGINE=chromium node tests/codal-mobile-intake-v153.cjs
+      - name: Verify local PDF preview and OCR UI in mobile WebKit
+        run: SAHAMBAN_CODAL_ENGINE=webkit node tests/codal-mobile-intake-v153.cjs
