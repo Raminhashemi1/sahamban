@@ -43,7 +43,7 @@
   if(!linked)return {
    linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'],
    linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
-   auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,
+   auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,metadataConflict:auditFindings.metadataConflict===true,
    findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],
    findingCount:Array.isArray(auditFindings?.findings)?auditFindings.findings.length:null
   };
@@ -71,7 +71,7 @@
    auditFindingsSummary:{
     linkStatus:linked.linkStatus,findingCount:linked.findingCount,findingIds:linked.findingIds,
     manualReviewComplete:Boolean(linked.reviewComplete),unresolvedCount:linked.unresolvedCount??linked.findingCount,
-    reportType:linked.reportType??null,assuranceConclusion:linked.assuranceConclusion??null,
+    reportType:linked.reportType??null,assuranceConclusion:linked.assuranceConclusion??null,metadataConflict:Boolean(linked.metadataConflict),
     documentHashRelation:linked.documentHashRelation??null,
     auditReportSha256:linked.auditReportSha256??null,
     financialDocumentSha256:linked.financialDocumentSha256??null,financialDocumentMatches:Boolean(linked.financialDocumentMatches)
