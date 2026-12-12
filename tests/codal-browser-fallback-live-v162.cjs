@@ -72,7 +72,8 @@ function finish(status,extra={}){
    const search=await api.search('ونوین',{fetchImpl});
    if(search.status!=='SEARCH_METADATA_VALIDATED'||search.source!=='TSETMC_CODAL_MIRROR'||search.directCodal!==false||!search.items.length)
     throw new Error('BROWSER_MIRROR_SEARCH_NOT_VALIDATED');
-   const filing=search.items.find(x=>x.hasPdf||x.hasExcel);
+   const filingCandidates=search.items.map(x=>({tracingNo:x.tracingNo,title:x.title,published:x.published,hasPdf:x.hasPdf,hasExcel:x.hasExcel}));
+   const filing=search.items.find(x=>x.hasPdf&&api.norm(x.title).includes('صورتهایمالی'))||search.items.find(x=>x.hasPdf)||search.items.find(x=>x.hasExcel);
    if(!filing)throw new Error('NO_DISCLOSURE_WITH_SUPPORTED_ATTACHMENT');
    const metadata=await api.listAttachments(filing.tracingNo,{fetchImpl});
    const attachment=metadata.attachments.find(x=>!x.ambiguousRowOrder&&x.fileExtension==='pdf');
@@ -118,7 +119,7 @@ function finish(status,extra={}){
    return {
     searchStatus:search.status,source:search.source,directCodal:search.directCodal,
     originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
-    filingCount:search.items.length,tracingNo:filing.tracingNo,
+    filingCount:search.items.length,filingCandidates,tracingNo:filing.tracingNo,filingTitle:filing.title,
     attachmentCount:metadata.attachments.length,rowOrder:attachment.rowOrder,
     fileName:file.fileName,fileBytes:bytes.length,fileSignature:signature,sha256:hash,
     fileSource:file.source,fileOriginVerified:file.originVerified,
