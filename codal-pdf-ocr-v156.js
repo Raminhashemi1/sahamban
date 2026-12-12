@@ -122,7 +122,7 @@
      logger:m=>{if(m&&typeof m.status==='string')onProgress?.({phase:'engine',status:m.status,progress:Number(m.progress)||0});}
     });
     if(worker.setParameters)await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
-    let totalConfidence=0,confidencePages=0;
+    let minimumConfidence=Infinity,confidencePages=0;
     for(let i=0;i<ocrTargets.length;i++){
      const n=ocrTargets[i],page=await pdf.getPage(n),base=page.getViewport({scale:1});
      const scale=Math.min(1.7,MAX_RENDER_SIDE/Math.max(base.width,base.height),
@@ -136,14 +136,14 @@
      const recognized=await worker.recognize(canvas),ocrText=String(recognized?.data?.text||'').trim();
      const confidence=Number(recognized?.data?.confidence);
      if(ocrText){pageTexts.push({page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText});textChars+=ocrText.length;}
-     if(Number.isFinite(confidence)){totalConfidence+=confidence;confidencePages++;}
+     if(Number.isFinite(confidence)){minimumConfidence=Math.min(minimumConfidence,confidence);confidencePages++;}
      canvas.width=0;canvas.height=0;page.cleanup?.();
      if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
      onProgress?.({phase:'ocr',page:n,index:i+1,total:ocrTargets.length,confidence:Number.isFinite(confidence)?confidence:null});
     }
-    const averageConfidence=confidencePages?totalConfidence/confidencePages:null;
+    const confidenceForGate=confidencePages===ocrTargets.length&&confidencePages>0?minimumConfidence:null;
     const combined=pageTexts.sort((a,b)=>a.page-b.page).map(p=>p.text).join('\n');
-    const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:averageConfidence,ocrUsed:ocrTargets.length>0});
+    const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:confidenceForGate,ocrUsed:ocrTargets.length>0});
     return {
      status:'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
      fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:ocrTargets.length,
@@ -212,7 +212,7 @@
     add('عنوان مبانی نتیجه‌گیری مشروط',a.qualifiedBasisDetected?'تشخیص داده شد':'تشخیص داده نشد');
     add('تعارض عنوان فهرست با متن سند',a.metadataConflict?'بله؛ عنوان اطلاعیه «حسابرسی‌شده» است اما متن سند گزارش بررسی اجمالی است.':'تشخیص داده نشد');
     add('موانع شناسایی‌شده',a.issues.length?a.issues.join('، '):'موردی از الگوهای شناخته‌شده شناسایی نشد');
-    add('میانگین اطمینان OCR',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
+    add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
     const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
     for(const p of result.pageTexts.filter(x=>x.source==='LOCAL_PERSIAN_OCR').slice(0,8)){
      const section=doc.createElement('details'),summary=doc.createElement('summary'),pre=doc.createElement('pre');
