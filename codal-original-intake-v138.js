@@ -56,6 +56,19 @@
   if(extension==='pdf'&&b.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45)return 'PDF';
   if(extension==='xlsx'&&b.length>=4&&b[0]===80&&b[1]===75&&b[2]===3&&b[3]===4)return 'XLSX_ZIP_CONTAINER_UNINSPECTED';
   if(extension==='xls'&&b.length>=8&&[208,207,17,224,161,177,26,225].every((x,i)=>b[i]===x))return 'XLS_OLE_CONTAINER_UNINSPECTED';
+  // CODAL sometimes distributes Excel-compatible HTML tables with an .xls suffix.
+  // Fingerprint only: never inject, execute, or treat this HTML as verified financial content.
+  if(extension==='xls'&&b.length<=MAX_BYTES){
+   try{
+    const html=new TextDecoder('utf-8',{fatal:true}).decode(b);
+    if(/^\\s*(?:\\uFEFF)?<html\\b/i.test(html)&&
+       /<meta\\b[^>]*name=["']Excel Workbook(?: Frameset)?["']/i.test(html)&&
+       /<table\\b/i.test(html)&&/<\\/html\\s*>/i.test(html)&&
+       !/<(?:script|iframe|object|embed|form)\\b/i.test(html)&&
+       !/\\son[a-z]+\\s*=/i.test(html))
+     return 'HTML_XLS_COMPAT_UNINSPECTED';
+   }catch{}
+  }
   return null;
  }
  async function inspect(file,record,{subtle}={}){
