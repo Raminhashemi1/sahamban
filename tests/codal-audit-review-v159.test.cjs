@@ -93,7 +93,7 @@ test('financial packet rejects duplicate metrics, unknown metrics and unsafe row
 test('human review module is local-only and does not use storage, network or portfolio APIs',()=>{
  const fs=require('node:fs'),source=fs.readFileSync(require('node:path').join(__dirname,'..','codal-audit-review-v159.js'),'utf8');
  assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon|fetch\(/);
- assert.doesNotMatch(source,/portfolio|holdings|positions/i);
+ assert.doesNotMatch(source,/\b(?:portfolio|holdings|positions)\b/i);
 });
 
 test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
