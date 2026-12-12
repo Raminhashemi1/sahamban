@@ -1,0 +1,110 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const gate=require('../fundamental-decision-gate-v150.js');
+require('../codal-audit-review-v159.js');
+require('../fundamental-audit-findings-gate-v159.js');
+const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',publication_date:'۱۴۰۵/۰۸/۱۲',
+ report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
+ period_end:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',audit_status:'AUDITED',assurance_conclusion:'UNMODIFIED',
+ statement_basis:'CONSOLIDATED',document_sha256:'b'.repeat(64),original_document_read:true,fields:{
+  net_income_attributable_to_parent:{amount:2000,source_row:'سود قابل انتساب',source_page:4},
+  weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:5}
+ }});
+const findings=()=>({schema:'sahamban.codal.audit-findings.v157',status:'STRUCTURED_FINDINGS_UNVERIFIED',
+ reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,metadataConflict:true,
+ pageCount:192,findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
+ filingIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12'},
+ textCoverage:'ALL_PAGES_HAVE_EXTRACTED_TEXT',ocrConfidenceGate:'PASS',financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
+const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENCE',
+ financialRows:'مالیات پرداختنی، صفحه ۱۸',impactChannels:'بدهی و سود',
+ impactAssessment:'مبلغ با یادداشت مالیاتی تطبیق شد.',amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
+ evidenceReference:'یادداشت ۱۲، صفحه ۱۸، سند پرداخت شماره ۴',
+ reviewerNote:'اصل گزارش و سند رفع مغایرت تطبیق شد.',reviewedAt:'2026-12-12T18:00:00.000Z'});
+const reviewPackage=(f=findings())=>require('../codal-audit-review-v159.js').createPackage(f,[entry()],{disposition:'FULL_REPORT_READ_WITH_FINDINGS',pagesReviewed:'۱ تا ۱۹۲',evidenceReference:'اصل PDF گزارش حسابرس، صفحات ۱ تا ۱۹۲',reviewerNote:'تمام صفحات گزارش با اصل PDF بررسی شد؛ یافته‌ها جداگانه ثبت شدند.',reviewedAt:'2026-12-12T18:00:00.000Z'},'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+test('separate PDF and XLSX hashes link through same symbol, tracing number and publication date',()=>{
+ const f=findings(),r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f});
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(r.reasons.includes('AUDITOR_FINDINGS_REVIEW_INCOMPLETE'));
+ const linked=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage()});
+ assert.equal(linked.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.deepEqual(linked.reasons,[
+  'CODAL_METADATA_TITLE_CONFLICTS_WITH_REPORT_TEXT',
+  'LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT',
+  'QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW',
+  'FULL_AUDIT_OPINION_NOT_CONFIRMED'
+ ]);
+ assert.equal(linked.auditFindingsSummary.documentHashRelation,'SEPARATE_ATTACHMENTS_EXPECTED');
+ assert.equal(linked.auditFindingsSummary.auditReportSha256,'a'.repeat(64));
+ assert.equal(linked.auditFindingsSummary.financialDocumentSha256,'b'.repeat(64));
+ assert.equal(linked.auditFindingsSummary.financialDocumentMatches,true);
+ assert.equal(linked.epsRialPerShare,undefined);
+ assert.equal(linked.entryEligible,false);
+});
+test('wrong issuer, tracing number, publication date, or missing hashes fail closed',()=>{
+ const cases=[
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,symbol:'فولاد'}}},
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,tracingNo:'99999'}}},
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,published:'1405/08/11'}}},
+  {data:sample(),finding:{...findings(),documentSha256:'bad'}},
+  {data:{...sample(),document_sha256:'bad'},finding:findings()}
+ ];
+ for(const item of cases){
+  const r=gate.evaluateFundamentalGate(item.data,'ونوین',{auditFindings:item.finding});
+  assert.ok(r.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
+ }
+});
+test('even a completed human review cannot convert a limited review or qualified conclusion into a clean audit',()=>{
+ const f=findings();f.reportType='LIMITED_REVIEW';f.assuranceConclusion='QUALIFIED';
+ const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
+ assert.equal(r.entryEligible,false);
+});
+test('a completed human review of a full unmodified audit permits review-only arithmetic but never entry authorization',()=>{
+ const f=findings();f.reportType='AUDIT_REPORT_CANDIDATE';f.assuranceConclusion='UNMODIFIED';f.fullAuditOpinionExpressed=true;f.metadataConflict=false;
+ const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
+ assert.equal(r.entryEligible,false);
+ assert.equal(r.originStatus,'UNVERIFIED_USER_SUPPLIED');
+ assert.equal(r.auditFindingsSummary.manualReviewComplete,true);
+ assert.ok(r.entryBlockReasons.includes('CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'));
+});
+test('a different Excel hash from the imported financial packet is rejected',()=>{
+ const f=findings(),data=sample();data.document_sha256='c'.repeat(64);
+ const link=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+ assert.equal(link.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(link.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
+});
+
+test('partial OCR coverage or low OCR confidence cannot be linked as a complete auditor report',()=>{
+ for(const patch of [
+  x=>x.textCoverage='PARTIAL_OCR_COVERAGE',
+  x=>x.textCoverage='PAGE_COVERAGE_NOT_PROVIDED',
+  x=>x.ocrConfidenceGate='LOW_CONFIDENCE'
+ ]){
+  const f=findings();patch(f);
+  const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+  assert.ok(r.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
+  assert.equal(r.entryEligible,false);
+ }
+});
+
+test('without an attached auditor analysis, existing fundamental behavior is preserved',()=>{
+ const r=gate.evaluateFundamentalGate(sample(),'ونوین');
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
+ assert.equal(r.entryEligible,false);
+ assert.ok(r.entryBlockReasons.includes('CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'));
+});
+test('browser global consumes current human review record and has no network or storage side effects',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const context=vm.createContext({URL});
+ for(const path of ['fundamental-evidence.js','capital-adjustments.js','fundamental-decision-gate-v150.js','codal-audit-review-v159.js','fundamental-audit-findings-gate-v159.js'])
+  new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'..',path),'utf8'),{filename:path}).runInContext(context);
+ assert.equal(typeof context.SahambanAuditFindingsGateV159.checkAuditFindingsLink,'function');
+ context.SahambanCurrentAuditFindingsV157=findings();
+ context.SahambanCurrentAuditReviewV159=reviewPackage(context.SahambanCurrentAuditFindingsV157);
+ const r=context.SahambanFundamentalGateV150.evaluateFundamentalGate(sample(),'ونوین');
+ assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
+ const source=fs.readFileSync(require('node:path').join(__dirname,'..','fundamental-audit-findings-gate-v159.js'),'utf8');
+ assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
+});

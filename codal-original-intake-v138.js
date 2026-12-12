@@ -56,6 +56,20 @@
   if(extension==='pdf'&&b.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45)return 'PDF';
   if(extension==='xlsx'&&b.length>=4&&b[0]===80&&b[1]===75&&b[2]===3&&b[3]===4)return 'XLSX_ZIP_CONTAINER_UNINSPECTED';
   if(extension==='xls'&&b.length>=8&&[208,207,17,224,161,177,26,225].every((x,i)=>b[i]===x))return 'XLS_OLE_CONTAINER_UNINSPECTED';
+  // CODAL sometimes distributes Excel-compatible HTML tables with an .xls suffix.
+  // Fingerprint only: never inject or execute workbook HTML (including its form/event markup),
+  // and never treat it as verified financial content.
+  if(extension==='xls'&&b.length<=MAX_BYTES){
+   try{
+    const html=new TextDecoder('utf-8',{fatal:true}).decode(b);
+    if(/^\s*(?:\uFEFF)?<html\b/i.test(html)&&
+       /<meta\b[^>]*name=["']Excel Workbook(?: Frameset)?["']/i.test(html)&&
+       /<(?:[A-Za-z_][\w.-]*:)?ExcelWorkbook\b/i.test(html)&&
+       /<table\b/i.test(html)&&/<\/html\s*>/i.test(html)&&
+       !/<(?:script|iframe|object|embed)\b/i.test(html))
+     return 'HTML_XLS_COMPAT_UNINSPECTED';
+   }catch{}
+  }
   return null;
  }
  async function inspect(file,record,{subtle}={}){
@@ -83,7 +97,7 @@
   if(!fileInput||!button||!status||!selected)return;
   let current=null,version=0;
   function select(record){
-   version++;win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
+   version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
    selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published+
     (current.metadataSource==='TSETMC_CODAL_MIRROR'?' | فراداده از آینه TSETMC؛ اصل فایل باید دستی از کدال دریافت شود و هنوز به این اطلاعیه منتسب/تأیید نشده است.':''):'اطلاعیه با هویت و نشانی معتبر انتخاب نشده است.';
    fileInput.disabled=!current;button.disabled=!current;
@@ -95,7 +109,8 @@
   // Changing the selected file invalidates its previous SHA-256 and every row linked to it.
   // Incrementing version also discards the result of an asynchronous hash already in progress.
   fileInput.addEventListener('change',()=>{
-   version++;
+   version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;
+   if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));
    win.SahambanCodalRowsV139?.reset?.();
    button.disabled=!current;
    status.textContent='فایل انتخاب‌شده تغییر کرد. اثر انگشت قبلی و ارجاعات مالی آن باطل شدند؛ دوباره SHA-256 را محاسبه کنید.';
@@ -117,6 +132,8 @@
   });
   win.SahambanCodalIntakeV138.select=select;
   win.SahambanCodalIntakeV138.getSelectedFile=()=>fileInput.files?.[0]||null;
+  win.SahambanCodalIntakeV138.getSelectedFiling=()=>current?{...current}:null;
+  win.SahambanCodalIntakeV138.inspectSelected=()=>inspect(fileInput.files?.[0],current,{subtle:win.crypto?.subtle});
  }
  return {MAX_BYTES,safeFiling,fileKind,inspect,mount};
 });

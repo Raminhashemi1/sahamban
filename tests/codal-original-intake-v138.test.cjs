@@ -86,6 +86,23 @@ test('spreadsheet containers are labeled uninspected',async()=>{
  assert.equal(xls.format,'XLS_OLE_CONTAINER_UNINSPECTED');
  assert.equal(xls.originalDocumentRead,false);
 });
+test('recognizes CODAL Excel-compatible HTML .xls as an uninspected local attachment only',async()=>{
+ const html='\n<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name="Excel Workbook Frameset"></head><body><x:ExcelWorkbook></x:ExcelWorkbook><form onsubmit="return false"><table><tr><td>سود خالص</td><td>۱۲۳۴</td></tr></table></form></body></html>';
+ const accepted=await intake.inspect(file(html,'codal-report.xls'),record(),{subtle:crypto.webcrypto.subtle});
+ assert.equal(accepted.status,'LOCAL_FILE_FINGERPRINT_ONLY');
+ assert.equal(accepted.format,'HTML_XLS_COMPAT_UNINSPECTED');
+ assert.equal(accepted.originVerified,false);
+ assert.equal(accepted.originalDocumentRead,false);
+ assert.equal(accepted.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(accepted.tradingSignalsEnabled,false);
+ for(const [data,name] of [
+  ['<html><body><table>not an Excel export</table></body></html>','fake.xls'],
+  [html,'report.html'],
+  ['<html><head><meta name="Excel Workbook Frameset"></head><body><script>alert(1)</script><table></table></body></html>','unsafe.xls']
+ ]){
+  assert.equal((await intake.inspect(file(data,name),record(),{subtle:crypto.webcrypto.subtle})).reason,'UNRECOGNIZED_DOCUMENT_FORMAT');
+ }
+});
 test('sha digest failure stays unverified',async()=>{
  const r=await intake.inspect(file('%PDF-1.4\nabc'),record(),{subtle:{digest:async()=>{throw Error('x');}}});
  assert.equal(r.reason,'SHA256_FAILED');assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');

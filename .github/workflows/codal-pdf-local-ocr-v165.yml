@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Install mobile browser test dependencies
         run: |
-          npm install --no-save playwright@1.56.1
+          npm install --no-save playwright@1.56.1 pdfjs-dist@4.10.38 tesseract.js@7.0.0 tesseract.js-core@7.0.0 @tesseract.js-data/fas@1.0.0
           npx playwright install --with-deps chromium webkit
       - name: Test bounded PDF preview and Persian report classification
         run: node --test tests/codal-pdf-preview-v155.test.cjs tests/codal-pdf-ocr-v156.test.cjs

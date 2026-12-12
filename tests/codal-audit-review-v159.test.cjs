@@ -1,0 +1,129 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const review=require('../codal-audit-review-v159.js');
+const current=()=>({
+ schema:'sahamban.codal.audit-findings.v157',status:'STRUCTURED_FINDINGS_UNVERIFIED',
+ reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',
+ filingIdentity:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',published:'۱۴۰۵/۰۸/۱۲'},
+ documentSha256:'a'.repeat(64),pageCount:272,financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},findingCount:2,
+ findings:[{id:'TAX_CONTINGENCY'},{id:'FOREIGN_BROKER_RECEIVABLES'}]
+});
+const entry=(findingId,disposition='RESOLVED_WITH_EVIDENCE')=>({
+ findingId,disposition,financialRows:'دریافتنی‌ها، صفحه ۱۸، ردیف ۴',
+ impactChannels:'دارایی و سود',
+ impactAssessment:'اثر با ردیف صورت مالی تطبیق شد؛ مبلغ جداگانه ثبت شده است.',
+ amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
+ evidenceReference:'یادداشت ۱۲ صورت مالی، صفحه ۱۸، تأییدیه شماره ۴',
+ reviewerNote:'اصل گزارش و یادداشت مربوط تطبیق شد.',
+ reviewedAt:'2026-12-12T18:00:00.000Z'
+});
+test('review package is tied to exact symbol, tracing number, publication date, audit PDF hash and separate Excel hash',()=>{
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+ assert.equal(review.validatePackage(pkg,f).valid,true);
+ assert.equal(review.validatePackage(pkg,f).complete,false,'finding dispositions alone cannot complete a review without full-page coverage');
+ const fullyRead=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],{
+  disposition:'FULL_REPORT_READ_WITH_FINDINGS',pagesReviewed:'۱ تا ۲۷۲',
+  evidenceReference:'اصل گزارش PDF، صفحات ۱ تا ۲۷۲',
+  reviewerNote:'تمام صفحات گزارش مطالعه شد و یافته‌ها به‌صورت جداگانه بررسی شدند.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
+ },'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+ assert.equal(review.validatePackage(fullyRead,f).complete,true);
+ const wrongPageCount={...fullyRead,pageCount:271};
+ assert.equal(review.validatePackage(wrongPageCount,f).valid,false);
+ const wrongHash={...pkg,identity:{...pkg.identity,auditReportSha256:'b'.repeat(64)}};
+ const wrongDate={...pkg,identity:{...pkg.identity,published:'1405/08/11'}};
+ const wrongExcel={...pkg,financialDocumentIdentity:{...pkg.financialDocumentIdentity,sha256:'c'.repeat(64)}};
+ assert.equal(review.validatePackage(wrongHash,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
+ assert.equal(review.validatePackage(wrongDate,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
+ assert.equal(review.validatePackage(wrongExcel,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
+});
+test('a different issuer, tracing number, Excel identity, or finding set is rejected',()=>{
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+ for(const changed of [
+  {...f,filingIdentity:{...f.filingIdentity,symbol:'فولاد'}},
+  {...f,filingIdentity:{...f.filingIdentity,tracingNo:'99999'}},
+  {...f,financialDocumentIdentity:{...f.financialDocumentIdentity,tracingNo:'99999'}},
+  {...f,findings:[{id:'TAX_CONTINGENCY'}],findingCount:1}
+ ])assert.equal(review.validatePackage(pkg,changed).valid,false);
+});
+test('unresolved items can be documented but cannot be misrepresented as resolved',()=>{
+ const f=current(),unresolved=entry('TAX_CONTINGENCY','UNRESOLVED');
+ unresolved.evidenceReference='';unresolved.impactAssessment='اثر هنوز روشن نیست';
+ const pkg=review.createPackage(f,[unresolved],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(pkg,f).valid,true);
+ assert.equal(review.validatePackage(pkg,f).complete,false);
+ assert.equal(review.validatePackage(pkg,f).unresolvedCount,2);
+});
+test('resolved and not-applicable dispositions require a specific evidence reference and impact assessment',()=>{
+ const f=current(),bad=entry('TAX_CONTINGENCY');
+ bad.evidenceReference='';
+ const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(pkg,f).reason,'INVALID_OR_INCOMPLETE_FINDING_REVIEW');
+});
+test('amounts without an explicit unit and currency are rejected',()=>{
+ const f=current(),bad=entry('TAX_CONTINGENCY');bad.amountUnitCurrency='';
+ const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(pkg,f).valid,false);
+});
+test('no detected findings still requires explicit human review of the complete report',()=>{
+ const f={...current(),status:'NO_STRUCTURED_FINDINGS',findingCount:0,findings:[]};
+ const incomplete=review.createPackage(f,[],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ const incompleteValidation=review.validatePackage(incomplete,f);
+ assert.equal(incompleteValidation.valid,true);
+ assert.equal(incompleteValidation.complete,false);
+ const partial=review.createPackage(f,[],{
+  disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'۱ تا ۲۷۱',
+  evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'بخش عمده گزارش مطالعه شد.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
+ },'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(partial,f).complete,false);
+ const complete=review.createPackage(f,[],{
+  disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'صفحات ۱ تا ۲۷۲',
+  evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'تمام ۲۷۲ صفحه مطالعه شد.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
+ },'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(complete,f).valid,true);
+ assert.equal(review.validatePackage(complete,f).complete,true);
+});
+
+test('financial XLSX row packet must match the audit PDF notice identity and carry a separate valid hash',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
+ const valid=review.validateFinancialPacket(packet,f);
+ assert.equal(valid.valid,true);
+ assert.equal(valid.identity.sha256,'b'.repeat(64));
+ assert.equal(valid.rows[0].sourceRow,'سود خالص');
+ const mismatch={...packet,document:{...packet.document,tracingNo:'99999'}};
+ assert.equal(review.validateFinancialPacket(mismatch,f).valid,false);
+ const htmlXls={...packet,document:{...packet.document,format:'HTML_XLS_COMPAT_UNINSPECTED'}};
+ const htmlValid=review.validateFinancialPacket(htmlXls,f);
+ assert.equal(htmlValid.valid,true);
+ assert.equal(htmlValid.identity.sha256,'b'.repeat(64));
+});
+
+
+test('financial packet rejects duplicate metrics, unknown metrics and unsafe row references',()=>{
+ const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
+ const duplicate={...base,fields:[...base.fields,{...base.fields[0]}]};
+ const unknown={...base,fields:[{...base.fields[0],metric:'tax_liability'}]};
+ const unsafe={...base,fields:[{...base.fields[0],sourceRow:'سود خالص\u0000<script>'}]};
+ for(const packet of [duplicate,unknown,unsafe])assert.equal(review.validateFinancialPacket(packet,f).valid,false);
+});
+
+
+test('human review module is local-only and does not use storage, network or portfolio APIs',()=>{
+ const fs=require('node:fs'),source=fs.readFileSync(require('node:path').join(__dirname,'..','codal-audit-review-v159.js'),'utf8');
+ assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon|fetch\(/);
+ assert.doesNotMatch(source,/\b(?:portfolio|holdings|positions)\b/i);
+});
+
+test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ assert.equal(pkg.originVerified,undefined);
+ assert.equal(pkg.figuresVerified,undefined);
+ assert.equal(pkg.tradingSignalsEnabled,undefined);
+ assert.ok(pkg.limitations.some(x=>x.includes('اصالت کدال')));
+});

@@ -32,6 +32,7 @@ const xlsx=storedZip({
  'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
+const htmlXls=Buffer.from('\\n<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name="Excel Workbook Frameset"></head><body><x:ExcelWorkbook></x:ExcelWorkbook><form onsubmit="return false"><table><tr><td>سود خالص</td><td>۱۲۳۴</td></tr></table></form></body></html>');
 function simplePdf(text='Net income 1234'){
  const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,match=>'\\'+match)+') Tj ET';
  const objects=[
@@ -103,16 +104,25 @@ const server=http.createServer((req,res)=>{
  page.on('request',request=>{
   if(!request.url().startsWith(origin))external.push({url:request.url(),method:request.method(),postData:request.postData()});
  });
+ const pdfjsBuild=path.join(process.cwd(),'node_modules','pdfjs-dist','build');
+ const pdfJsModule=fs.readFileSync(path.join(pdfjsBuild,'pdf.min.mjs'));
+ const pdfJsWorker=fs.readFileSync(path.join(pdfjsBuild,'pdf.worker.min.mjs'));
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
-  if(url.origin===origin||(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.startsWith('/npm/pdfjs-dist@4.10.38/'))){await route.continue();return;}
+  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs'){
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:pdfJsModule});return;
+  }
+  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'){
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:pdfJsWorker});return;
+  }
+  if(url.origin===origin){await route.continue();return;}
   await route.abort();
  });
  try{
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
-   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&
-   window.SahambanCodalPdfOcrV156?.classifyAuditReport&&document.getElementById('codalPdfOcrRunV156')));
+   window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&window.SahambanCodalRowsV139?.auditPacket&&
+   window.SahambanCodalPdfOcrV156?.classifyAuditReport&&window.SahambanCodalAuditReviewV159?.validatePackage&&document.getElementById('codalPdfOcrRunV156')));
   await page.waitForFunction(()=>Boolean(document.querySelector('#sahambanModulesV87 a[href="#codalEvidenceV137"]')));
   const hubState=await page.locator('#sahambanHubV87').evaluate(el=>({hidden:el.hidden,hash:location.hash,
    links:[...el.querySelectorAll('a')].map(a=>({href:a.getAttribute('href'),label:a.getAttribute('aria-label')}))}));
@@ -234,7 +244,89 @@ const server=http.createServer((req,res)=>{
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
+   const financialPacket=await page.evaluate(({sha256,fileSizeBytes})=>{
+    const filing=window.SahambanCodalIntakeV138.getSelectedFiling();
+    const result=window.SahambanCodalRowsV139.auditPacket({
+     fingerprint:{status:'LOCAL_FILE_FINGERPRINT_ONLY',sha256,format:'HTML_XLS_COMPAT_UNINSPECTED',
+      fileSizeBytes,filing,originVerified:false,originalDocumentRead:false},
+     periodStart:'1405/01/01',periodEnd:'1405/06/31',unit:'MILLION_IRR',
+     auditStatus:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',statementBasis:'CONSOLIDATED',
+     rows:[{metric:'net_income',amount:'1234',page:'1',sourceRow:'سود خالص'}]
+    });
+    return result.packet;
+   },{sha256:crypto.createHash('sha256').update(htmlXls).digest('hex'),fileSizeBytes:htmlXls.length});
+   assert.equal(financialPacket.document.format,'HTML_XLS_COMPAT_UNINSPECTED');
+   assert.equal(financialPacket.financialEvidence,'INSUFFICIENT_EVIDENCE');
+   assert.equal(financialPacket.tradingSignalsEnabled,false);
+   await page.locator('#codalAuditFinancialRowsJsonV159').setInputFiles({
+    name:'sahamban-codal-unverified-1234567890.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(financialPacket))
+   });
+   await page.waitForFunction(()=>window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity?.sha256);
+   const financialLink=await page.evaluate(()=>window.SahambanCurrentAuditFindingsV157.financialDocumentIdentity);
+   assert.equal(financialLink.tracingNo,'1234567890');
+   assert.equal(financialLink.sha256,crypto.createHash('sha256').update(htmlXls).digest('hex'));
+   await page.locator('#codalAuditCrossDocumentNoteV159').fill('نماد ونوین، شماره رهگیری و تاریخ انتشار هر دو پیوست PDF و Excel با همان اطلاعیه تطبیق داده شد؛ هش دو فایل مستقل است.');
+   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
+   await page.getByLabel('مرجع سند').fill('اصل PDF انتخاب‌شده از اطلاعیه منتخب');
+   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('در این PDF آزمایشی فقط یک صفحه قابل مطالعه بود؛ نبود یافته به معنی نبود ایراد در گزارش واقعی نیست.');
+   await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
+   await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_NO_MATCHED_FINDINGS');
+   assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true,'a complete human review package should be exportable only after the cross-document link note is supplied');
+   const reviewPackage=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
+   assert.equal(reviewPackage.schema,'sahamban.codal.audit-review.v159');
+   assert.equal(reviewPackage.identity.tracingNo,'1234567890');
+   assert.equal(reviewPackage.findingReviews.length,0);
+   assert.equal(reviewPackage.overallReview.disposition,'FULL_REPORT_READ_NO_MATCHED_FINDINGS');
+   assert.equal(reviewPackage.financialDocumentIdentity.sha256,crypto.createHash('sha256').update(htmlXls).digest('hex'));
+   const reviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
+   assert.equal(reviewValidation.valid,true);
+   assert.equal(reviewValidation.complete,true);
+   assert.equal(reviewPackage.limitations.some(x=>x.includes('اصالت کدال')),true);
   }
+
+  // Exercise the non-empty finding path: render a finding, record a human
+  // disposition, and verify that the exportable package remains source-bound.
+  await page.evaluate(()=>{
+   const current=window.SahambanCurrentAuditFindingsV157;
+   const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',metadataConflict:true,findingCount:1,findings:[{
+    id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
+    evidence:[{sourcePage:1,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
+    potentialFinancialChannels:['tax_liabilities','net_income'],
+    candidateMetrics:['net_income'],
+    evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
+   }]};
+   window.SahambanCurrentAuditFindingsV157=next;
+   window.dispatchEvent(new CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:next}));
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('#codalAuditManualReviewListV159 details').length===1);
+  assert.ok((await page.locator('#codalAuditManualReviewListV159').innerText()).includes('عنوان اطلاعیه/فراداده با متن PDF'));
+  await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').click();
+  await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
+  await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
+  await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByLabel('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )').fill('سود و بدهی مالیاتی');
+  await page.getByLabel('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص').fill('برای آزمون رابط، ردیف معرفی‌شده صرفاً به‌عنوان مرجع پیشنهادی ثبت شد؛ اثر مالی واقعی تأیید نشده است.');
+  await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
+  await page.getByLabel('واحد و ارز مبلغ (در صورت درج مبلغ الزامی)').fill('میلیون ریال؛ آزمایشی و تأییدنشده');
+  await page.getByLabel('مرجع مستندات بررسی/رفع ایراد (نام سند، صفحه، بند یا شناسه)').fill('سند آزمایشی، صفحه ۱، ردیف سود خالص');
+  await page.locator('#codalAuditManualReviewListV159 details').first().getByLabel('یادداشت بازبین').fill('این ورودی صرفاً آزمون رابط است و تأیید حسابداری یا رفع واقعی ایراد محسوب نمی‌شود.');
+  await page.getByRole('button',{name:'ثبت بررسی این بند'}).click();
+  await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.findingReviews?.length===1);
+  await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
+  await page.getByLabel('مرجع سند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
+  await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('تمام صفحه PDF آزمایشی مطالعه شد؛ این ثبت به معنی تأیید حسابداری یا اصالت کدال نیست.');
+  await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
+  await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_WITH_FINDINGS');
+  const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
+  const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
+   window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
+  assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
+  assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
+  assert.equal(findingReviewValidation.valid,true);
+  assert.equal(findingReviewValidation.complete,true);
+  assert.equal(findingReviewValidation.unresolvedCount,0);
+  assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true);
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');

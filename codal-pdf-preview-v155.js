@@ -129,7 +129,7 @@
     note.textContent=result.note+' هش فایل/پیش‌نمایش محلی، جایگزین تطبیق انسانی با اصل اطلاعیه و واحدهای صورت مالی نیست.';
     pages.append(note);
    }catch(error){
-    if(stamp===generation)status.textContent='استخراج متن PDF در این دستگاه در دسترس نبود ('+String(error?.message||error)+'). فایل ارسال نشده است.';
+    if(stamp===generation)status.textContent='استخراج متن PDF در این دستگاه در دسترس نبود ('+String(error?.message||error)+'). فایل ارسال نشده است؛ این وضعیت اصالت کدال یا ارقام مالی را تأیید نمی‌کند.';
    }finally{
     if(stamp===generation)updateAvailability();
    }

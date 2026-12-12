@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: npm install --no-save playwright@1.56.1 axe-core@4.10.3
+      - run: npm install --no-save playwright@1.56.1 axe-core@4.10.3 pdfjs-dist@4.10.38
       - run: npx playwright install --with-deps webkit
       - run: node tests/webkit-mobile-v106.cjs
       - run: SAHAMBAN_CODAL_ENGINE=webkit node tests/codal-mobile-intake-v153.cjs

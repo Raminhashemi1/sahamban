@@ -9,7 +9,7 @@
  const TESSERACT_SCRIPT='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/tesseract.min.js';
  const TESSERACT_WORKER='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/worker.min.js';
  const TESSERACT_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TESSERACT_VERSION;
- const TESSERACT_LANG='https://tessdata.projectnaptha.com/4.0.0';
+ const TESSERACT_LANG='https://cdn.jsdelivr.net/npm/@tesseract.js-data/fas@1.0.0/4.0.0_best_int';
  const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000;
  function normalize(value){
   return String(value??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
@@ -209,10 +209,10 @@
   let generation=0,pendingClassification=null;
   const selectedFile=()=>original?.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   const update=()=>{button.disabled=!selectedFile()||!/\.pdf$/i.test(selectedFile()?.name||'');};
-  original?.addEventListener('change',()=>{generation++;pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
+  original?.addEventListener('change',()=>{generation++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
   update();
   button.addEventListener('click',async()=>{
-   const file=selectedFile(),stamp=++generation;pendingClassification=null;if(apply)apply.disabled=true;
+   const file=selectedFile(),stamp=++generation;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;
    if(!file){status.textContent='ابتدا فایل PDF را انتخاب کنید.';return;}
    button.disabled=true;output.replaceChildren();
    status.textContent='در حال آماده‌سازی PDF.js و موتور OCR فارسی؛ فایل روی همین دستگاه می‌ماند.';
@@ -246,6 +246,58 @@
     add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
     add('صفحات اسکن‌شده پردازش‌نشده',result.ocrOmittedPages?.length?result.ocrOmittedPages.join('، '):'هیچ');
     const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
+    const auditFindings=win.SahambanCodalAuditFindingsV157?.analyze?.({
+     pageTexts:result.pageTexts,pageCount:result.pageCount,auditReport:a
+    });
+    if(auditFindings){
+     const selectedFiling=win.SahambanCodalIntakeV138?.getSelectedFiling?.()||null;
+     let localFingerprint=null;
+     try{localFingerprint=await win.SahambanCodalIntakeV138?.inspectSelected?.()||null;}catch(_){}
+     if(stamp!==generation)return;
+     const auditFindingsRecord={
+      ...auditFindings,
+      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published}:null,
+      documentSha256:localFingerprint?.status==='LOCAL_FILE_FINGERPRINT_ONLY'?localFingerprint.sha256:null,
+      localFingerprintStatus:localFingerprint?.status||'UNAVAILABLE',
+      fileName:result.fileName,fileSizeBytes:result.fileSizeBytes
+     };
+     win.SahambanCurrentAuditFindingsV157=auditFindingsRecord;
+     win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:auditFindingsRecord}));
+     add('پیوند گزارش به پرونده مالی',auditFindingsRecord.filingIdentity&&auditFindingsRecord.documentSha256
+      ?'شناسه اطلاعیه و اثرانگشت محلی ثبت شد؛ اصالت کدال همچنان تأییدنشده است.'
+      :'پیوند معتبر با پرونده مالی برقرار نشد؛ دروازه بنیادی در صورت وجود این تحلیل مسدود می‌شود.');
+     add('یافته‌های ساختاریافته گزارش',auditFindings.findingCount+' مورد؛ این یافته‌ها متن‌محور و تأییدنشده‌اند.');
+     if(auditFindings.conclusionReferences.detected){
+      const cr=auditFindings.conclusionReferences;
+      const direct=cr.explicitParagraphs.length?'بندهای '+cr.explicitParagraphs.join(' و '):'شماره بندهای مستقیم نامشخص';
+      const range=cr.possibleAdjustmentRange?'؛ تعدیلات احتمالی بندهای '+cr.possibleAdjustmentRange[0]+' تا '+cr.possibleAdjustmentRange[1]:'';
+      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ اتصال این شماره‌ها به یافته‌های استخراج‌شده هنوز اثبات نشده است.');
+     }
+     for(const finding of auditFindings.findings){
+      const section=doc.createElement('details'),summary=doc.createElement('summary');
+      summary.textContent=finding.title+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
+      section.append(summary);
+      const paragraph=doc.createElement('p');
+      paragraph.textContent='حوزه‌های اثر احتمالی: '+finding.potentialFinancialChannels.join('، ');
+      section.append(paragraph);
+      const amount=doc.createElement('p');
+      amount.textContent=finding.disclosedAmounts.length
+       ?'مبالغ صریح متن (تأییدنشده): '+finding.disclosedAmounts.map(x=>x.raw).join('؛ ')
+       :'مبلغ در متن استخراج‌شده مشخص نشده است.';
+      section.append(amount);
+      const gap=doc.createElement('p');gap.textContent='شواهد لازم برای ارزیابی: '+finding.evidenceGap;section.append(gap);
+      const impact=doc.createElement('p');impact.textContent='اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.';section.append(impact);
+      for(const evidence of finding.evidence){
+       const excerpt=doc.createElement('blockquote');
+       excerpt.textContent=(evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
+       section.append(excerpt);
+      }
+      output.append(section);
+     }
+     const caveat=doc.createElement('p');caveat.className='notice';
+     caveat.textContent='تحلیل ساختاریافته جایگزین مطالعه و تطبیق اصل گزارش نیست. اولویت بازبینی، درجه اهمیت حسابداری نیست؛ مبالغ، آثار و رفع ایرادها باید با گزارش کامل و صورت‌های مالی تطبیق داده شوند.';
+     output.append(caveat);
+    }
     for(const p of result.pageTexts.filter(x=>x.source==='LOCAL_PERSIAN_OCR').slice(0,8)){
      const section=doc.createElement('details'),summary=doc.createElement('summary'),pre=doc.createElement('pre');
      summary.textContent='متن OCR صفحه '+p.page+' | اطمینان '+(p.confidence??'نامشخص');
