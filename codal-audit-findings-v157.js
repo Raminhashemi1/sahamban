@@ -151,6 +151,7 @@
    schema:'sahamban.codal.audit-findings.v157',
    status,reportType,assuranceConclusion:conclusion,
    fullAuditOpinionExpressed:auditReport?.auditOpinionExpressed??null,
+   metadataConflict:auditReport?.metadataConflict===true,
    findingCount:findings.length,findings,
    conclusionReferences:refs,
    textCoverage:partial?'PARTIAL_OCR_COVERAGE':coverage,
