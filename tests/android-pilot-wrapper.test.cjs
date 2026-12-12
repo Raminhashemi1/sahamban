@@ -55,7 +55,15 @@ test('Android pilot allows internet only; forbids local-file, HTTP and automatic
   'BACKUP_FILENAME_REGEX','validateBackupSnapshot(content)'
  ])assert.ok(java.includes(guard),guard);
  assert.match(java,/BACKUP_KEYS\.contains\(key\)/);
- assert.match(java,/sourceOrigin\.getHost\(\)/);
+ assert.match(java,/sourceOrigin\\.getHost\\(\\)/);
+ for(const guard of [
+  'installCodalMessageListener()','WebViewCompat.addWebMessageListener',
+  '"sahambanNativeCodal"','https://search.codal.ir/api/search/v2/q',
+  'connection.setInstanceFollowRedirects(false)','connection.setConnectTimeout(10000)',
+  'connection.setReadTimeout(15000)','2 * 1024 * 1024',
+  'CODAL_DIRECT','originVerified','fallbackUsed'
+ ])assert.ok(java.includes(guard),guard);
+ assert.doesNotMatch(java,/addJavascriptInterface/);
  assert.ok(java.indexOf('reportBackupResult("saved")')>java.indexOf('catch (Exception error)'));
  const readme=read('android-pilot/README.md');
  assert.doesNotMatch(readme,/Backup export\s+and downloads are NOT yet verified/);
