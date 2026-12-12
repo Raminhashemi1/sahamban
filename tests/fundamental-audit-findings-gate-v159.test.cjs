@@ -20,7 +20,7 @@ const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENC
  impactAssessment:'مبلغ با یادداشت مالیاتی تطبیق شد.',amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
  evidenceReference:'یادداشت ۱۲، صفحه ۱۸، سند پرداخت شماره ۴',
  reviewerNote:'اصل گزارش و سند رفع مغایرت تطبیق شد.',reviewedAt:'2026-12-12T18:00:00.000Z'});
-const reviewPackage=()=>require('../codal-audit-review-v159.js').createPackage(findings(),[entry()]);
+const reviewPackage=(f=findings())=>require('../codal-audit-review-v159.js').createPackage(f,[entry()],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
 test('separate PDF and XLSX hashes link through same symbol, tracing number and publication date',()=>{
  const f=findings(),r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f});
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
@@ -39,22 +39,21 @@ test('separate PDF and XLSX hashes link through same symbol, tracing number and 
  assert.equal(linked.entryEligible,false);
 });
 test('wrong issuer, tracing number, publication date, or missing hashes fail closed',()=>{
- const f=findings();
- for(const [data,patch] of [
-  [sample(),x=>x.filingIdentity.symbol='فولاد'],
-  [sample(),x=>x.filingIdentity.tracingNo='99999'],
-  [sample(),x=>x.filingIdentity.published='1405/08/11'],
-  [sample(),x=>x.documentSha256='bad'],
-  [{...sample(),document_sha256:'bad'},x=>{}]
- ]){
-  patch(f);
-  const r=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f});
+ const cases=[
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,symbol:'فولاد'}}},
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,tracingNo:'99999'}}},
+  {data:sample(),finding:{...findings(),filingIdentity:{...findings().filingIdentity,published:'1405/08/11'}}},
+  {data:sample(),finding:{...findings(),documentSha256:'bad'}},
+  {data:{...sample(),document_sha256:'bad'},finding:findings()}
+ ];
+ for(const item of cases){
+  const r=gate.evaluateFundamentalGate(item.data,'ونوین',{auditFindings:item.finding});
   assert.ok(r.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
  }
 });
 test('even a completed human review cannot convert a limited review or qualified conclusion into a clean audit',()=>{
  const f=findings();f.reportType='LIMITED_REVIEW';f.assuranceConclusion='QUALIFIED';
- const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage()});
+ const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
  assert.equal(r.entryEligible,false);
@@ -70,7 +69,7 @@ test('a completed human review of a full unmodified audit permits review-only ar
 });
 test('different PDF and XLSX files are not required to share the same hash',()=>{
  const f=findings(),data=sample();data.document_sha256='c'.repeat(64);
- const link=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f,auditReview:reviewPackage()});
+ const link=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
  assert.equal(link.auditFindingsSummary.documentHashRelation,'SEPARATE_ATTACHMENTS_EXPECTED');
  assert.equal(link.auditFindingsSummary.auditReportSha256,'a'.repeat(64));
  assert.equal(link.auditFindingsSummary.financialDocumentSha256,'c'.repeat(64));
@@ -88,7 +87,7 @@ test('browser global consumes current human review record and has no network or 
   new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'..',path),'utf8'),{filename:path}).runInContext(context);
  assert.equal(typeof context.SahambanAuditFindingsGateV159.checkAuditFindingsLink,'function');
  context.SahambanCurrentAuditFindingsV157=findings();
- context.SahambanCurrentAuditReviewV159=reviewPackage();
+ context.SahambanCurrentAuditReviewV159=reviewPackage(context.SahambanCurrentAuditFindingsV157);
  const r=context.SahambanFundamentalGateV150.evaluateFundamentalGate(sample(),'ونوین');
  assert.ok(r.reasons.includes('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'));
  const source=fs.readFileSync(require('node:path').join(__dirname,'..','fundamental-audit-findings-gate-v159.js'),'utf8');
