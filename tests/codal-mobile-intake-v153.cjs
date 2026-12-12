@@ -112,7 +112,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>Boolean(window.SahambanCodalIntakeV138?.select&&
    window.SahambanCodalXlsxV141?.extract&&window.SahambanCodalXlsxMatchV142?.compare&&
-   window.SahambanCodalPdfOcrV156?.classifyAuditReport&&document.getElementById('codalPdfOcrRunV156')));
+   window.SahambanCodalPdfOcrV156?.classifyAuditReport&&window.SahambanCodalAuditReviewV159?.validatePackage&&document.getElementById('codalPdfOcrRunV156')));
   await page.waitForFunction(()=>Boolean(document.querySelector('#sahambanModulesV87 a[href="#codalEvidenceV137"]')));
   const hubState=await page.locator('#sahambanHubV87').evaluate(el=>({hidden:el.hidden,hash:location.hash,
    links:[...el.querySelectorAll('a')].map(a=>({href:a.getAttribute('href'),label:a.getAttribute('aria-label')}))}));
