@@ -114,12 +114,13 @@ function finish(status,extra={}){
     fileName:file.fileName,fileBytes:bytes.length,fileSignature:signature,sha256:hash,
     fileSource:file.source,fileOriginVerified:file.originVerified,
     workerRequestCount:calls.filter(x=>x.url.startsWith(workerRoot)).length,
-    externalNonGetRequestCount:externalNonGet.length,externalNonGetRequests:externalNonGet.slice(0,10),
     localOcr,
     mirrorHosts:Array.from(new Set(calls.map(x=>{try{return new URL(x.url).origin}catch{return ''}}).filter(x=>x.includes('tsetmc.com'))))
     ,officialProbe
    };
   },{workerRoot:WORKER});
+  result.externalNonGetRequestCount=externalNonGet.length;
+  result.externalNonGetRequests=externalNonGet.slice(0,10);
   finish('BROWSER_ORIGIN_SEARCH_AND_REAL_PDF_OK',result);
   console.log('CODAL_REAL_PDF_OCR_EVIDENCE: '+JSON.stringify(result.localOcr));
   if(result.externalNonGetRequestCount!==0)throw new Error('NON_GET_REQUEST_DETECTED_DURING_LOCAL_PDF_OCR');
