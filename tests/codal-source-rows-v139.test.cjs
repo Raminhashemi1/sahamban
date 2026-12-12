@@ -7,6 +7,34 @@ const sample=()=>({fingerprint:{
  format:'PDF',fileSizeBytes:100,originVerified:false,originalDocumentRead:false},
  periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',auditStatus:'UNAUDITED',assuranceConclusion:'UNKNOWN',statementBasis:'STANDALONE',
  rows:[{metric:'net_income',amount:'-۱۲۳۴',page:'۴',sourceRow:'سود (زیان) خالص'}]});
+test('XLSX row references can use a sheet and exact label/value cells instead of a fake PDF page',()=>{
+ const x=sample();x.rows[0].page='';
+ x.rows[0].sourceSheetIndex='۲';x.rows[0].sourceSheetName='صورت مالی تلفیقی';
+ x.rows[0].sourceLabelCell='A17';x.rows[0].sourceValueCell='D17';
+ const r=rows.review(x);
+ assert.equal(r.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(r.evidence.fields[0].sourcePage,undefined);
+ assert.equal(r.evidence.fields[0].sourceSheetIndex,2);
+ assert.equal(r.evidence.fields[0].sourceSheetName,'صورت مالی تلفیقی');
+ assert.equal(r.evidence.fields[0].sourceLabelCell,'A17');
+ assert.equal(r.evidence.fields[0].sourceValueCell,'D17');
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.fields[0].sourceSheetIndex,2);
+ assert.equal(packet.fields[0].sourceLabelCell,'A17');
+ assert.equal(packet.fields[0].sourceValueCell,'D17');
+});
+test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
+ for(const patch of [
+  {sourceSheetIndex:'1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'A1'},
+  {sourceSheetIndex:'21',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {page:'4',sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'}
+ ]){
+  const x=sample();x.rows[0]={...x.rows[0],...patch};
+  assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
+ }
+});
 test('local row annotations carry source and hash but never certify financial figures',()=>{
  const r=rows.review(sample());
  assert.equal(r.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
@@ -71,8 +99,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.7'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.7')<html.indexOf('codal-original-intake-v138.js?v=138.3'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.8'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.8')<html.indexOf('codal-original-intake-v138.js?v=138.3'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -107,8 +135,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.7'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.7'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.8'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.8'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
