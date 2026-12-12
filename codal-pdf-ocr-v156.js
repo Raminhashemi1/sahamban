@@ -1,0 +1,237 @@
+'use strict';
+/* v156: local Persian OCR for scanned CODAL PDF pages and cautious review/audit classification. No upload or financial certification. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root?.document){root.SahambanCodalPdfOcrV156=api;api.mount(root);}
+})(typeof globalThis!=='undefined'?globalThis:null,function(){
+ const TESSERACT_VERSION='7.0.0';
+ const TESSERACT_SCRIPT='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/tesseract.min.js';
+ const TESSERACT_WORKER='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/worker.min.js';
+ const TESSERACT_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TESSERACT_VERSION;
+ const TESSERACT_LANG='https://tessdata.projectnaptha.com/4.0.0';
+ const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000;
+ function normalize(value){
+  return String(value??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u200c\u200e\u200f\ufeff]/g,' ')
+   .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
+   .replace(/[ \t\r\n]+/g,' ').trim();
+ }
+ function classifyAuditReport({text='',metadataTitle='',ocrConfidence=null,ocrUsed=false}={}){
+  const t=normalize(text),m=normalize(metadataTitle);
+  const limitedReview=/گزارش بررسی اجمالی حسابرس مستقل/.test(t)||/دامنه بررسی اجمالی/.test(t);
+  const qualifiedBasis=/مبانی نتیجه گیری مشروط/.test(t);
+  const qualified=/نتیجه گیری مشروط/.test(t.replace(/مبانی نتیجه گیری مشروط/g,''));
+  const noOpinion=/از این رو اظهارنظر ارائه نمی کند/.test(t)||/اظهارنظر ارائه نمی کند/.test(t);
+  const auditHeader=!limitedReview&&/گزارش حسابرس مستقل/.test(t);
+  const titleClaimsAudited=/حسابرسی شده/.test(m);
+  const metadataConflict=limitedReview&&titleClaimsAudited;
+  const issues=[];
+  if(/سازمان امور مالیاتی|بدهی مالیاتی/.test(t))issues.push('TAX_CONTINGENCY');
+  if(/ارائه و افشا|رعایت نگردیده/.test(t))issues.push('FINANCIAL_STATEMENT_DISCLOSURE');
+  if(/بانک تعاون اسلامی عراق|صورتهای مالی حسابرسی شده شرکتهای/.test(t))issues.push('SUBSIDIARY_OR_INVESTMENT_EVIDENCE');
+  if(/صندوق توسعه ملی|صورت تطبیق حسابهای فی مابین|تاییدیه واحد حقوقی/.test(t))issues.push('MISSING_CONFIRMATIONS_OR_RECONCILIATIONS');
+  if(/کارگزاران خارجی/.test(t))issues.push('FOREIGN_CORRESPONDENT_BALANCES');
+  const confidenceValid=ocrUsed
+   ? Number.isFinite(ocrConfidence)&&ocrConfidence>=60
+   : (ocrConfidence===null||!Number.isFinite(ocrConfidence)||ocrConfidence>=60);
+  let reportType='UNDETERMINED',conclusion='UNDETERMINED',status='AUDIT_TYPE_UNDETERMINED';
+  if(limitedReview){
+   reportType='LIMITED_REVIEW';
+   conclusion=qualified?'QUALIFIED':'UNQUALIFIED_OR_NOT_DETECTED';
+   status=qualified?'LIMITED_REVIEW_QUALIFIED':'LIMITED_REVIEW_DETECTED';
+  }else if(auditHeader){
+   reportType='AUDIT_REPORT_CANDIDATE';
+   conclusion=qualified?'QUALIFIED':'UNDETERMINED';
+   status='AUDIT_REPORT_REQUIRES_MANUAL_REVIEW';
+  }
+  if(!confidenceValid)status='LOW_OCR_CONFIDENCE_REQUIRES_MANUAL_REVIEW';
+  return {
+   status,reportType,conclusion,limitedAssurance:limitedReview,
+   auditOpinionExpressed:limitedReview?false:null,
+   noAuditOpinionExpressed:limitedReview&&noOpinion,
+   qualifiedConclusion:limitedReview&&qualified,
+   metadataConflict,metadataTitleClaimsAudited:titleClaimsAudited,qualifiedBasisDetected:qualifiedBasis,ocrUsed:Boolean(ocrUsed),
+   issues,ocrConfidence:Number.isFinite(ocrConfidence)?Math.round(ocrConfidence*10)/10:null,
+   confidenceGate:confidenceValid?'PASS':'LOW_CONFIDENCE',
+   financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,
+   tradingSignalsEnabled:false,
+   note:'OCR and report classification are decision-support evidence only. They do not authenticate CODAL origin, verify statement figures, units, tables, or audit status beyond the detected report wording.'
+  };
+ }
+ function formClassification(report){
+  if(!report||report.confidenceGate!=='PASS'||report.reportType!=='LIMITED_REVIEW')return null;
+  return {auditStatus:'LIMITED_REVIEW',assuranceConclusion:report.conclusion==='QUALIFIED'?'QUALIFIED':'UNKNOWN'};
+ }
+ function failure(reason,extra={}){
+  return {status:'LOCAL_PDF_OCR_FAILED',reason,financialEvidence:'INSUFFICIENT_EVIDENCE',
+   figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,...extra};
+ }
+ async function loadTesseract(win=globalThis){
+  if(win.Tesseract?.createWorker)return win.Tesseract;
+  if(!win.document?.createElement)throw new Error('TESSERACT_BROWSER_UNAVAILABLE');
+  if(!win.__sahambanTesseractV156Promise){
+   win.__sahambanTesseractV156Promise=new Promise((resolve,reject)=>{
+    const script=win.document.createElement('script');script.src=TESSERACT_SCRIPT;
+    script.async=true;script.crossOrigin='anonymous';
+    script.onload=()=>win.Tesseract?.createWorker?resolve(win.Tesseract):reject(new Error('TESSERACT_API_MISSING'));
+    script.onerror=()=>reject(new Error('TESSERACT_SCRIPT_LOAD_FAILED'));
+    win.document.head.append(script);
+   }).catch(error=>{delete win.__sahambanTesseractV156Promise;throw error;});
+  }
+  return win.__sahambanTesseractV156Promise;
+ }
+ async function extractAndOcr(file,{pdfjs,tesseract,win=globalThis,maxOcrPages=MAX_OCR_PAGES,
+  maxPages=MAX_PAGES,maxTextChars=MAX_TEXT,onProgress,metadataTitle=''}={}){
+  if(!file||!Number.isSafeInteger(file.size)||file.size<8||file.size>MAX_FILE||
+   !/\.pdf$/i.test(file.name||'')||typeof file.arrayBuffer!=='function')
+   return failure('PDF_FILE_REQUIRED_OR_SIZE_INVALID');
+  if(!Number.isSafeInteger(maxOcrPages)||maxOcrPages<1||maxOcrPages>MAX_OCR_PAGES||
+   !Number.isSafeInteger(maxPages)||maxPages<1||maxPages>MAX_PAGES||
+   !Number.isSafeInteger(maxTextChars)||maxTextChars<1024||maxTextChars>MAX_TEXT)
+   return failure('INVALID_EXTRACTION_LIMITS');
+  if(!pdfjs||typeof pdfjs.getDocument!=='function')return failure('PDFJS_NOT_AVAILABLE');
+  let loadingTask=null,pdf=null,worker=null;
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer());
+   if(bytes.byteLength!==file.size||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d)
+    return failure('PDF_SIGNATURE_INVALID');
+   loadingTask=pdfjs.getDocument({data:bytes,disableWorker:false,useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
+   pdf=await loadingTask.promise;
+   if(!Number.isSafeInteger(pdf.numPages)||pdf.numPages<1||pdf.numPages>maxPages)
+    return failure('PDF_PAGE_COUNT_INVALID',{pageCount:pdf.numPages});
+   const pageTexts=[],ocrTargets=[];
+   let textChars=0,pagesWithText=0;
+   for(let n=1;n<=pdf.numPages;n++){
+    const page=await pdf.getPage(n),content=await page.getTextContent({includeMarkedContent:false});
+    const items=(content.items||[]).filter(x=>x&&typeof x.str==='string'&&x.str.trim());
+    const text=items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/[ \t]+/g,' ').trim();
+    if(text){pageTexts.push({page:n,source:'PDF_TEXT_LAYER',text});textChars+=text.length;pagesWithText++;}
+    else ocrTargets.push(n);
+    page.cleanup?.();
+    if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
+   }
+   if(ocrTargets.length>maxOcrPages)
+    return failure('OCR_PAGE_LIMIT_EXCEEDED',{pageCount:pdf.numPages,ocrRequiredPages:ocrTargets,ocrRequiredCount:ocrTargets.length,maxOcrPages});
+   if(ocrTargets.length){
+    const engine=tesseract||await loadTesseract(win);
+    if(typeof engine?.createWorker!=='function')return failure('TESSERACT_API_INVALID');
+    worker=await engine.createWorker('fas',1,{
+     workerPath:TESSERACT_WORKER,corePath:TESSERACT_CORE,langPath:TESSERACT_LANG,
+     cachePath:'sahamban-tesseract-fas-v156',
+     logger:m=>{if(m&&typeof m.status==='string')onProgress?.({phase:'engine',status:m.status,progress:Number(m.progress)||0});}
+    });
+    if(worker.setParameters)await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    let minimumConfidence=Infinity,confidencePages=0;
+    for(let i=0;i<ocrTargets.length;i++){
+     const n=ocrTargets[i],page=await pdf.getPage(n),base=page.getViewport({scale:1});
+     const scale=Math.min(1.7,MAX_RENDER_SIDE/Math.max(base.width,base.height),
+      Math.sqrt(MAX_PIXELS/(base.width*base.height)));
+     const viewport=page.getViewport({scale}),canvas=win.document.createElement('canvas');
+     canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+     const ctx=canvas.getContext('2d',{alpha:false});
+     if(!ctx)throw new Error('CANVAS_CONTEXT_UNAVAILABLE');
+     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+     await page.render({canvasContext:ctx,viewport,background:'rgb(255,255,255)'}).promise;
+     const recognized=await worker.recognize(canvas),ocrText=String(recognized?.data?.text||'').trim();
+     const confidence=Number(recognized?.data?.confidence);
+     if(ocrText){pageTexts.push({page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText});textChars+=ocrText.length;}
+     if(Number.isFinite(confidence)){minimumConfidence=Math.min(minimumConfidence,confidence);confidencePages++;}
+     canvas.width=0;canvas.height=0;page.cleanup?.();
+     if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
+     onProgress?.({phase:'ocr',page:n,index:i+1,total:ocrTargets.length,confidence:Number.isFinite(confidence)?confidence:null});
+    }
+    const confidenceForGate=confidencePages===ocrTargets.length&&confidencePages>0?minimumConfidence:null;
+    const combined=pageTexts.sort((a,b)=>a.page-b.page).map(p=>p.text).join('\n');
+    const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:confidenceForGate,ocrUsed:ocrTargets.length>0});
+    return {
+     status:'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
+     fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:ocrTargets.length,
+     ocrPages:ocrTargets,ocrConfidence:auditReport.ocrConfidence,textCharacters:textChars,
+     pageTexts:pageTexts.sort((a,b)=>a.page-b.page),auditReport,
+     financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
+     note:'متن اسکن‌ها با OCR فارسی روی دستگاه استخراج شده است؛ ارقام، واحدها، ساختار جدول‌ها و اصالت مستقیم کدال هنوز تأیید نشده‌اند.'
+    };
+   }
+   const combined=pageTexts.map(p=>p.text).join('\n');
+   return {
+    status:'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
+    fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:0,ocrPages:[],
+    textCharacters:textChars,pageTexts,auditReport:classifyAuditReport({text:combined,metadataTitle}),
+    financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
+    note:'PDF متن قابل استخراج داشت؛ این نتیجه اصالت کدال یا صحت ارقام مالی را تأیید نمی‌کند.'
+   };
+  }catch(error){
+   return failure('PDF_OCR_PROCESSING_FAILED',{error:String(error?.message||error).slice(0,180)});
+  }finally{
+   try{await worker?.terminate?.();}catch(_){}
+   try{await pdf?.cleanup?.();}catch(_){}
+   try{await loadingTask?.destroy?.();}catch(_){}
+  }
+ }
+ function mount(win){
+  const doc=win.document,button=doc.getElementById('codalPdfOcrRunV156'),
+   status=doc.getElementById('codalPdfOcrStatusV156'),output=doc.getElementById('codalPdfOcrResultV156'),
+   original=doc.getElementById('codalOriginalFileV138'),title=doc.getElementById('codalPdfMetadataTitleV156'),
+   apply=doc.getElementById('codalPdfOcrApplyV156'),audit=doc.getElementById('codalRowsAuditV139'),
+   conclusion=doc.getElementById('codalRowsConclusionV139');
+
+  if(!button||!status||!output)return;
+  let generation=0,pendingClassification=null;
+  const selectedFile=()=>original?.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
+  const update=()=>{button.disabled=!selectedFile()||!/\.pdf$/i.test(selectedFile()?.name||'');};
+  original?.addEventListener('change',()=>{generation++;pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
+  update();
+  button.addEventListener('click',async()=>{
+   const file=selectedFile(),stamp=++generation;pendingClassification=null;if(apply)apply.disabled=true;
+   if(!file){status.textContent='ابتدا فایل PDF را انتخاب کنید.';return;}
+   button.disabled=true;output.replaceChildren();
+   status.textContent='در حال آماده‌سازی PDF.js و موتور OCR فارسی؛ فایل روی همین دستگاه می‌ماند.';
+   try{
+    const pdfjs=await win.SahambanCodalPdfV155?.loadPdfJs?.(win);
+    if(!pdfjs)throw new Error('PDFJS_NOT_AVAILABLE');
+    const result=await extractAndOcr(file,{pdfjs,win,metadataTitle:title?.value||'',onProgress:p=>{
+     if(stamp!==generation)return;
+     status.textContent=p.phase==='ocr'?'OCR فارسی صفحه '+p.page+' ('+p.index+' از '+p.total+')':
+      p.phase==='engine'?'آماده‌سازی موتور OCR: '+p.status:'در حال پردازش PDF';
+    }});
+    if(stamp!==generation)return;
+    if(result.status==='LOCAL_PDF_OCR_FAILED'){
+     status.textContent='OCR انجام نشد: '+result.reason+'. هیچ داده‌ای تأیید یا به سرور ارسال نشد.';
+     return;
+    }
+    const a=result.auditReport;pendingClassification=formClassification(a);if(apply)apply.disabled=!pendingClassification||!audit||!conclusion;
+    status.textContent='پردازش محلی تمام شد: '+result.pageCount+' صفحه؛ '+result.pagesWithText+' صفحه دارای لایه متن؛ '+result.pagesOcr+' صفحه OCR شد. این نتیجه تأیید مالی نیست.';
+    const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;output.append(p);};
+    const labels={LIMITED_REVIEW:'بررسی اجمالی (اطمینان محدود)',AUDIT_REPORT_CANDIDATE:'گزارش حسابرسی؛ نیازمند بازبینی',UNDETERMINED:'نوع گزارش نامشخص'};
+    const conclusions={QUALIFIED:'مشروط',UNQUALIFIED_OR_NOT_DETECTED:'مشروط بودن تشخیص داده نشد',UNDETERMINED:'نامشخص'};
+    add('نوع گزارش',labels[a.reportType]||a.reportType);
+    add('نتیجه',conclusions[a.conclusion]||a.conclusion);
+    add('اظهارنظر حسابرسی کامل',a.auditOpinionExpressed===false?'در گزارش بررسی اجمالی ارائه نشده':'از متن OCR قابل تعیین نیست');
+    add('عبارت نتیجه‌گیری مشروط',a.qualifiedConclusion?'تشخیص داده شد':'تشخیص داده نشد');
+    add('عنوان مبانی نتیجه‌گیری مشروط',a.qualifiedBasisDetected?'تشخیص داده شد':'تشخیص داده نشد');
+    add('تعارض عنوان فهرست با متن سند',a.metadataConflict?'بله؛ عنوان اطلاعیه «حسابرسی‌شده» است اما متن سند گزارش بررسی اجمالی است.':'تشخیص داده نشد');
+    add('موانع شناسایی‌شده',a.issues.length?a.issues.join('، '):'موردی از الگوهای شناخته‌شده شناسایی نشد');
+    add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
+    const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
+    for(const p of result.pageTexts.filter(x=>x.source==='LOCAL_PERSIAN_OCR').slice(0,8)){
+     const section=doc.createElement('details'),summary=doc.createElement('summary'),pre=doc.createElement('pre');
+     summary.textContent='متن OCR صفحه '+p.page+' | اطمینان '+(p.confidence??'نامشخص');
+     pre.textContent=p.text.slice(0,5000);pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';
+     section.append(summary,pre);output.append(section);
+    }
+   }catch(error){
+    if(stamp===generation)status.textContent='پردازش OCR در این دستگاه در دسترس نبود ('+String(error?.message||error)+'). فایل ارسال نشده است.';
+   }finally{if(stamp===generation)update();}
+  });
+  apply?.addEventListener('click',()=>{
+   if(!pendingClassification||!audit||!conclusion){status.textContent='تشخیص قابل انتقال نیست؛ بازبینی دستی لازم است.';return;}
+   audit.value=pendingClassification.auditStatus;
+   conclusion.value=pendingClassification.assuranceConclusion;
+   status.textContent+=' تشخیص OCR پس از اقدام شما به فرم بنیادی منتقل شد؛ لطفاً آن را با اصل گزارش تطبیق دهید. ارقام مالی همچنان تأییدنشده و سیگنال معاملاتی غیرفعال است.';
+   apply.disabled=true;pendingClassification=null;
+  });
+ }
+ return Object.freeze({TESSERACT_VERSION,TESSERACT_SCRIPT,TESSERACT_WORKER,TESSERACT_CORE,TESSERACT_LANG,
+  MAX_FILE,MAX_PAGES,MAX_OCR_PAGES,MAX_TEXT,normalize,classifyAuditReport,formClassification,loadTesseract,extractAndOcr,mount});
+});
