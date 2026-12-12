@@ -152,6 +152,7 @@
    status,reportType,assuranceConclusion:conclusion,
    fullAuditOpinionExpressed:auditReport?.auditOpinionExpressed??null,
    metadataConflict:auditReport?.metadataConflict===true,
+   pageCount:Number.isSafeInteger(pageCount)&&pageCount>0?pageCount:null,
    findingCount:findings.length,findings,
    conclusionReferences:refs,
    textCoverage:partial?'PARTIAL_OCR_COVERAGE':coverage,
