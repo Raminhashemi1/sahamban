@@ -17,9 +17,13 @@ function finish(status,extra={}){
  try{
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await context.newPage();page.setDefaultTimeout(90000);
+  const page=await context.newPage();page.setDefaultTimeout(600000);
+  const externalNonGet=[];
+  page.on('request',request=>{if(request.method()!=='GET')externalNonGet.push({method:request.method(),url:request.url()});});
   await page.goto(PAGE,{waitUntil:'domcontentloaded',timeout:30000});
   await page.addScriptTag({path:'codal-disclosure-v137.js'});
+  await page.addScriptTag({path:'codal-pdf-preview-v155.js'});
+  await page.addScriptTag({path:'codal-pdf-ocr-v156.js'});
   const result=await page.evaluate(async({workerRoot})=>{
    const api=window.SahambanCodalV137;
    if(!api||typeof api.search!=='function'||typeof api.listAttachments!=='function'||typeof api.downloadAttachment!=='function')
@@ -82,6 +86,26 @@ function finish(status,extra={}){
     throw new Error('REAL_PDF_SIGNATURE_OR_SIZE_INVALID');
    const digest=await crypto.subtle.digest('SHA-256',bytes);
    const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+   let localOcr={status:'NOT_ATTEMPTED',reason:'UNINITIALIZED'};
+   try{
+    const pdfjs=await window.SahambanCodalPdfV155?.loadPdfJs?.(window);
+    if(!pdfjs||!window.SahambanCodalPdfOcrV156?.extractAndOcr)throw new Error('LOCAL_PDF_OCR_MODULE_UNAVAILABLE');
+    const pdfFile={name:file.fileName,size:bytes.byteLength,
+     arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+    const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window});
+    localOcr={
+     status:ocr.status,reason:ocr.reason||null,pageCount:ocr.pageCount??null,
+     pagesWithText:ocr.pagesWithText??null,pagesOcr:ocr.pagesOcr??null,
+     ocrConfidence:ocr.ocrConfidence??ocr.auditReport?.ocrConfidence??null,
+     reportType:ocr.auditReport?.reportType||'UNDETERMINED',
+     conclusion:ocr.auditReport?.conclusion||'UNDETERMINED',
+     confidenceGate:ocr.auditReport?.confidenceGate||'LOW_CONFIDENCE',
+     issueCodes:ocr.auditReport?.issues||[],
+     financialEvidence:ocr.financialEvidence||'INSUFFICIENT_EVIDENCE',
+     originVerified:ocr.originVerified===true,figuresVerified:ocr.figuresVerified===true,
+     tradingSignalsEnabled:ocr.tradingSignalsEnabled===true
+    };
+   }catch(error){localOcr={status:'LOCAL_OCR_ATTEMPT_FAILED',reason:String(error?.message||error).slice(0,180)};}
    return {
     searchStatus:search.status,source:search.source,directCodal:search.directCodal,
     originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
@@ -90,11 +114,15 @@ function finish(status,extra={}){
     fileName:file.fileName,fileBytes:bytes.length,fileSignature:signature,sha256:hash,
     fileSource:file.source,fileOriginVerified:file.originVerified,
     workerRequestCount:calls.filter(x=>x.url.startsWith(workerRoot)).length,
+    externalNonGetRequestCount:externalNonGet.length,externalNonGetRequests:externalNonGet.slice(0,10),
+    localOcr,
     mirrorHosts:Array.from(new Set(calls.map(x=>{try{return new URL(x.url).origin}catch{return ''}}).filter(x=>x.includes('tsetmc.com'))))
     ,officialProbe
    };
   },{workerRoot:WORKER});
   finish('BROWSER_ORIGIN_SEARCH_AND_REAL_PDF_OK',result);
+  console.log('CODAL_REAL_PDF_OCR_EVIDENCE: '+JSON.stringify(result.localOcr));
+  if(result.externalNonGetRequestCount!==0)throw new Error('NON_GET_REQUEST_DETECTED_DURING_LOCAL_PDF_OCR');
   await context.close();
  }catch(error){
   finish('UNVERIFIED_BROWSER_FALLBACK',{errorName:error?.name||'Error',safeError:String(error?.message||error).slice(0,220)});
