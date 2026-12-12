@@ -87,7 +87,7 @@ test('spreadsheet containers are labeled uninspected',async()=>{
  assert.equal(xls.originalDocumentRead,false);
 });
 test('recognizes CODAL Excel-compatible HTML .xls as an uninspected local attachment only',async()=>{
- const html='\\n<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name="Excel Workbook Frameset"></head><body><table><tr><td>سود خالص</td><td>۱۲۳۴</td></tr></table></body></html>';
+ const html='\n<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name="Excel Workbook Frameset"></head><body><table><tr><td>سود خالص</td><td>۱۲۳۴</td></tr></table></body></html>';
  const accepted=await intake.inspect(file(html,'codal-report.xls'),record(),{subtle:crypto.webcrypto.subtle});
  assert.equal(accepted.status,'LOCAL_FILE_FINGERPRINT_ONLY');
  assert.equal(accepted.format,'HTML_XLS_COMPAT_UNINSPECTED');
