@@ -176,6 +176,20 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),true,'a matched cell pair may be offered for explicit transfer only after original-file fingerprinting');
+  await page.locator('#codalXlsxExpectedAmountV142').fill('9999');
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'editing a match claim invalidates the pending transfer');
+  await page.locator('#codalXlsxExpectedAmountV142').fill('1234');
+  await page.locator('#codalXlsxCompareV142').click();
+  await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),true);
+  await page.locator('#codalXlsxTransferV142').click();
+  assert.equal(await page.locator('#codalRowsAmountV139').inputValue(),'1234','only the raw amount is transferred');
+  assert.equal(await page.locator('#codalRowsLabelV139').inputValue(),'سود خالص','exact row label is transferred');
+  assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','XLSX sheet index must not be misrepresented as a PDF page');
+  assert.equal(await page.locator('#codalRowsListV139 li').count(),0,'transfer must not automatically add a financial row');
+  assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'manual review remains a separate action');
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'a transfer cannot be repeated from stale evidence');
   // Exercise the pinned PDF.js loader on a local PDF. CI may supply the real
   // TSETMC-mirror filing attachment; otherwise use the small synthetic fixture.
   // Both paths stay in the browser's local File object and must never be uploaded.
