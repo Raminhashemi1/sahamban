@@ -36,7 +36,8 @@
    Array.isArray(auditFindings.findings)&&Number.isInteger(auditFindings.findingCount)&&
    auditFindings.findingCount===auditFindings.findings.length&&
    auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
-   auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false;
+   auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false&&
+   auditFindings.textCoverage==='ALL_PAGES_HAVE_EXTRACTED_TEXT'&&auditFindings.ocrConfidenceGate==='PASS';
   const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches;
   if(!linked)return {
    linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'],
