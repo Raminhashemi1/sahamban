@@ -61,7 +61,7 @@
    findingCount:auditFindings.findingCount,reviewComplete,unresolvedCount,
    reviewValidation:validation,
    reportType:auditFindings.reportType,assuranceConclusion:auditFindings.assuranceConclusion,
-   fullAuditOpinionExpressed:auditFindings.fullAuditOpinionExpressed
+   fullAuditOpinionExpressed:auditFindings.fullAuditOpinionExpressed,metadataConflict:auditFindings.metadataConflict===true
   };
  }
  function blocked(data,expectedSymbol,linked,reasons){
@@ -88,6 +88,7 @@
   if(!linked.linked)return blocked(data,expectedSymbol,linked,linked.reasons);
   if(!linked.reviewComplete)return blocked(data,expectedSymbol,linked,linked.reasons);
   const assuranceReasons=[];
+  if(linked.metadataConflict)assuranceReasons.push('CODAL_METADATA_TITLE_CONFLICTS_WITH_REPORT_TEXT');
   if(linked.reportType==='LIMITED_REVIEW')assuranceReasons.push('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT');
   if(linked.assuranceConclusion==='QUALIFIED')assuranceReasons.push('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW');
   if(linked.fullAuditOpinionExpressed!==true)assuranceReasons.push('FULL_AUDIT_OPINION_NOT_CONFIRMED');
