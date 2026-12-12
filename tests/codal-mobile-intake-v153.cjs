@@ -198,6 +198,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalXlsxCompareV142').click();
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),true);
+  await page.locator('#codalRowsPageV139').fill('7');
   await page.locator('#codalXlsxTransferV142').click();
   assert.equal(await page.locator('#codalRowsAmountV139').inputValue(),'1234','only the raw amount is transferred');
   assert.equal(await page.locator('#codalRowsLabelV139').inputValue(),'سود خالص','exact row label is transferred');
