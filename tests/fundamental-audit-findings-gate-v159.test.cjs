@@ -14,7 +14,7 @@ const findings=()=>({schema:'sahamban.codal.audit-findings.v157',status:'STRUCTU
  reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,
  findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
  filingIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12'},
- documentSha256:'a'.repeat(64),manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
+ documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
 const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENCE',
  financialRows:'مالیات پرداختنی، صفحه ۱۸',impactChannels:'بدهی و سود',
  impactAssessment:'مبلغ با یادداشت مالیاتی تطبیق شد.',amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
@@ -35,6 +35,7 @@ test('separate PDF and XLSX hashes link through same symbol, tracing number and 
  assert.equal(linked.auditFindingsSummary.documentHashRelation,'SEPARATE_ATTACHMENTS_EXPECTED');
  assert.equal(linked.auditFindingsSummary.auditReportSha256,'a'.repeat(64));
  assert.equal(linked.auditFindingsSummary.financialDocumentSha256,'b'.repeat(64));
+ assert.equal(linked.auditFindingsSummary.financialDocumentMatches,true);
  assert.equal(linked.epsRialPerShare,undefined);
  assert.equal(linked.entryEligible,false);
 });
@@ -70,9 +71,8 @@ test('a completed human review of a full unmodified audit permits review-only ar
 test('different PDF and XLSX files are not required to share the same hash',()=>{
  const f=findings(),data=sample();data.document_sha256='c'.repeat(64);
  const link=gate.evaluateFundamentalGate(data,'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
- assert.equal(link.auditFindingsSummary.documentHashRelation,'SEPARATE_ATTACHMENTS_EXPECTED');
- assert.equal(link.auditFindingsSummary.auditReportSha256,'a'.repeat(64));
- assert.equal(link.auditFindingsSummary.financialDocumentSha256,'c'.repeat(64));
+ assert.equal(link.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(link.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
 });
 test('without an attached auditor analysis, existing fundamental behavior is preserved',()=>{
  const r=gate.evaluateFundamentalGate(sample(),'ونوین');
