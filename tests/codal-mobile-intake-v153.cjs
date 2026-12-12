@@ -299,7 +299,7 @@ export function getDocument({data}={}){
   // disposition, and verify that the exportable package remains source-bound.
   await page.evaluate(()=>{
    const current=window.SahambanCurrentAuditFindingsV157;
-   const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',findingCount:1,findings:[{
+   const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',metadataConflict:true,findingCount:1,findings:[{
     id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
     evidence:[{sourcePage:1,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
     potentialFinancialChannels:['tax_liabilities','net_income'],
@@ -309,6 +309,7 @@ export function getDocument({data}={}){
    window.dispatchEvent(new CustomEvent('sahamban:codal-audit-findings-ready-v157',{detail:next}));
   });
   await page.waitForFunction(()=>document.querySelectorAll('#codalAuditManualReviewListV159 details').length===1);
+  assert.ok((await page.locator('#codalAuditManualReviewListV159').innerText()).includes('عنوان اطلاعیه/فراداده با متن PDF'));
   await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
   await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
   await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
