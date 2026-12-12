@@ -84,7 +84,7 @@
   let current=null,entries=new Map(),overallReview=null;
   const el=(tag,attrs={},text='')=>{const node=doc.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='className')node.className=v;else if(k==='style')node.setAttribute('style',v);else node.setAttribute(k,v);}if(text)node.textContent=text;return node;};
   function setCurrent(findings){
-   current=findings||null;entries=new Map();overallReview=null;
+   current=findings||null;entries=new Map();overallReview=null;if(linkNote)linkNote.value='';
    render();
    if(status)status.textContent=current?'گزارش دریافت شد؛ بررسی انسانی هر یافته را ثبت کنید.':'گزارش انتخاب نشده یا تغییر کرده است؛ بررسی قبلی از حافظه این نشست پاک شد.';
    if(exportButton)exportButton.disabled=true;
@@ -121,8 +121,11 @@
    input('واحد و ارز مبلغ (در صورت درج مبلغ الزامی)','amountUnitCurrency','input','مثلاً میلیون ریال');
    input('مرجع مستندات بررسی/رفع ایراد (نام سند، صفحه، بند یا شناسه)','evidenceReference','textarea','برای رفع یا نامرتبط بودن، مرجع دقیق الزامی است.');
    input('یادداشت بازبین','reviewerNote','textarea','چه چیزی را با اصل سند تطبیق دادید و چه چیزی نامشخص ماند؟');
+   const saved=entries.get(finding.id);
+   if(saved){for(const key of ['disposition','financialRows','impactChannels','impactAssessment','amountText','amountUnitCurrency','evidenceReference','reviewerNote'])if(fields[key])fields[key].value=saved[key]??'';}
    const save=el('button',{type:'button'},'ثبت بررسی این بند');
    save.addEventListener('click',()=>{
+    if(!identityOf(current)){status.textContent='ثبت و خروجی گرفتن نیازمند نماد، شماره رهگیری و هش معتبر PDF است؛ ابتدا فایل اصلی را از مسیر اطلاعیه منتخب انتخاب و اثرانگشت بگیرید.';return;}
     const entry={findingId:finding.id,disposition:fields.disposition.value,
      financialRows:fields.financialRows.value.trim(),impactChannels:fields.impactChannels.value.trim(),
      impactAssessment:fields.impactAssessment.value.trim(),amountText:fields.amountText.value.trim(),
@@ -158,9 +161,10 @@
   }
   function sync(){
    if(!current)return;
+   if(!identityOf(current)){win.SahambanCurrentAuditReviewV159=null;if(exportButton)exportButton.disabled=true;return;}
    const pkg=createPackage(current,[...entries.values()],overallReview,linkNote?.value||'');
    win.SahambanCurrentAuditReviewV159=pkg;
-   if(exportButton)exportButton.disabled=entries.size===0&&!overallReview;
+   if(exportButton)exportButton.disabled=(entries.size===0&&!overallReview)||!String(linkNote?.value||'').trim();
    const total=current.findingCount||0,done=entries.size;
    const unresolved=[...entries.values()].filter(x=>!['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(x.disposition)).length;
    status.textContent='ثبت بررسی: '+done+' از '+total+' بند؛ '+unresolved+' بند حل‌نشده/نیازمند شواهد. این ثبت، نتیجه حسابرس را تغییر نمی‌دهد.';
@@ -172,6 +176,7 @@
    doc.body.append(a);a.click();a.remove();win.URL.revokeObjectURL(url);
    status.textContent='بسته بررسی انسانی به‌صورت محلی صادر شد؛ آن را در محل امن نگهداری کنید.';
   });
+  linkNote?.addEventListener('input',()=>{if(current)sync();});
   importInput?.addEventListener('change',async()=>{
    const file=importInput.files?.[0];if(!file||!current)return;
    if(file.size<=0||file.size>128*1024){status.textContent='حجم بسته بررسی باید کمتر از ۱۲۸ کیلوبایت باشد.';return;}
@@ -179,7 +184,7 @@
     const pkg=JSON.parse(await file.text()),validation=validatePackage(pkg,current);
     if(!validation.valid){status.textContent='بسته وارد نشد: '+validation.reason+'. فایل و گزارش باید دقیقاً با همین نماد، شماره رهگیری و هش PDF منطبق باشند.';return;}
     entries=new Map(pkg.findingReviews.map(x=>[x.findingId,x]));overallReview=pkg.overallReview||null;
-    win.SahambanCurrentAuditReviewV159=pkg;sync();
+    win.SahambanCurrentAuditReviewV159=pkg;render();sync();
     status.textContent='بسته بررسی با هویت و هش همین گزارش تطبیق داده شد؛ '+entries.size+' بند از '+(current.findingCount||0)+' بند وارد شد.';
    }catch{status.textContent='خواندن بسته بررسی ممکن نشد؛ فایل JSON معتبر لازم است.';}
    finally{importInput.value='';}
