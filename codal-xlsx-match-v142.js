@@ -21,7 +21,7 @@
   const label=cells.find(x=>x.cell===labelRef),value=cells.find(x=>x.cell===valueRef);
   if(!label||!value)return fail('CELL_MISSING_OR_PREVIEW_LIMIT');
   const target=String(claim?.expectedLabel||'').trim();
-  if(!target||target.length>160||!norm(label.text)||norm(label.text)!==norm(target))return fail('LABEL_MISMATCH');
+  if(!target||target.length>160||String(label.text??'').length>160||!norm(label.text)||norm(label.text)!==norm(target))return fail('LABEL_MISMATCH');
   const amount=digits(claim?.expectedAmount).trim(),source=digits(value.text).trim();
   const numeric=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/;
   if(!numeric.test(amount)||!numeric.test(source)||
