@@ -198,6 +198,15 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','XLSX sheet index must not be misrepresented as a PDF page');
   assert.equal(await page.locator('#codalRowsListV139 li').count(),0,'transfer must not automatically add a financial row');
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'manual review remains a separate action');
+  assert.equal(await page.locator('#codalRowsSheetIndexV139').inputValue(),'1');
+  assert.equal(await page.locator('#codalRowsSheetNameV139').inputValue(),'صورت مالی');
+  assert.equal(await page.locator('#codalRowsLabelCellV139').inputValue(),'A1');
+  assert.equal(await page.locator('#codalRowsValueCellV139').inputValue(),'B1');
+  await page.locator('#codalRowsPeriodV139').fill('1405/06/31');
+  await page.locator('#codalRowsAddV139').click();
+  const draftRows=await page.locator('#codalRowsListV139').innerText();
+  assert.match(draftRows,/کاربرگ 1 \(صورت مالی\) A1\/B1/,'XLSX provenance must be recorded as worksheet/cell references, never as a PDF page');
+  assert.match(draftRows,/سود خالص/);
   assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'a transfer cannot be repeated from stale evidence');
   // Exercise the pinned PDF.js loader on a local PDF. CI may supply the real
   // TSETMC-mirror filing attachment; otherwise use the small synthetic fixture.
