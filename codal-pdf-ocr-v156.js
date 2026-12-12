@@ -246,6 +246,42 @@
     add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
     add('صفحات اسکن‌شده پردازش‌نشده',result.ocrOmittedPages?.length?result.ocrOmittedPages.join('، '):'هیچ');
     const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
+    const auditFindings=win.SahambanCodalAuditFindingsV157?.analyze?.({
+     pageTexts:result.pageTexts,pageCount:result.pageCount,auditReport:a
+    });
+    if(auditFindings){
+     add('یافته‌های ساختاریافته گزارش',auditFindings.findingCount+' مورد؛ این یافته‌ها متن‌محور و تأییدنشده‌اند.');
+     if(auditFindings.conclusionReferences.detected){
+      const cr=auditFindings.conclusionReferences;
+      const direct=cr.explicitParagraphs.length?'بندهای '+cr.explicitParagraphs.join(' و '):'شماره بندهای مستقیم نامشخص';
+      const range=cr.possibleAdjustmentRange?'؛ تعدیلات احتمالی بندهای '+cr.possibleAdjustmentRange[0]+' تا '+cr.possibleAdjustmentRange[1]:'';
+      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ اتصال این شماره‌ها به یافته‌های استخراج‌شده هنوز اثبات نشده است.');
+     }
+     for(const finding of auditFindings.findings){
+      const section=doc.createElement('details'),summary=doc.createElement('summary');
+      summary.textContent=finding.title+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
+      section.append(summary);
+      const paragraph=doc.createElement('p');
+      paragraph.textContent='حوزه‌های اثر احتمالی: '+finding.potentialFinancialChannels.join('، ');
+      section.append(paragraph);
+      const amount=doc.createElement('p');
+      amount.textContent=finding.disclosedAmounts.length
+       ?'مبالغ صریح متن (تأییدنشده): '+finding.disclosedAmounts.map(x=>x.raw).join('؛ ')
+       :'مبلغ در متن استخراج‌شده مشخص نشده است.';
+      section.append(amount);
+      const gap=doc.createElement('p');gap.textContent='شواهد لازم برای ارزیابی: '+finding.evidenceGap;section.append(gap);
+      const impact=doc.createElement('p');impact.textContent='اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.';section.append(impact);
+      for(const evidence of finding.evidence){
+       const excerpt=doc.createElement('blockquote');
+       excerpt.textContent=(evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
+       section.append(excerpt);
+      }
+      output.append(section);
+     }
+     const caveat=doc.createElement('p');caveat.className='notice';
+     caveat.textContent='تحلیل ساختاریافته جایگزین مطالعه و تطبیق اصل گزارش نیست. اولویت بازبینی، درجه اهمیت حسابداری نیست؛ مبالغ، آثار و رفع ایرادها باید با گزارش کامل و صورت‌های مالی تطبیق داده شوند.';
+     output.append(caveat);
+    }
     for(const p of result.pageTexts.filter(x=>x.source==='LOCAL_PERSIAN_OCR').slice(0,8)){
      const section=doc.createElement('details'),summary=doc.createElement('summary'),pre=doc.createElement('pre');
      summary.textContent='متن OCR صفحه '+p.page+' | اطمینان '+(p.confidence??'نامشخص');
