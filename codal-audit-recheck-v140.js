@@ -27,9 +27,15 @@
    packet.source!=='USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED')return fail('INVALID_PACKET_SCHEMA');
   const doc=packet.document;
   const legacyDocumentKeys=['symbol','tracingNo','reportUrl','publicationDate','periodStart','periodEnd','unit','auditStatus','statementBasis','sha256','format','fileSizeBytes','originVerified','originalDocumentRead'];
+  const assuranceDocumentKeys=[...legacyDocumentKeys.slice(0,8),'assuranceConclusion',...legacyDocumentKeys.slice(8)];
   const provenanceDocumentKeys=[...legacyDocumentKeys,'metadataSource','metadataSourceUrl'];
-  const hasProvenance=keys(doc,provenanceDocumentKeys);
-  if((!hasProvenance&&!keys(doc,legacyDocumentKeys))||
+  const provenanceAssuranceDocumentKeys=[...assuranceDocumentKeys,'metadataSource','metadataSourceUrl'];
+  const hasAssuranceConclusion=Object.prototype.hasOwnProperty.call(doc||{},'assuranceConclusion');
+  const hasProvenance=Object.prototype.hasOwnProperty.call(doc||{},'metadataSource')||Object.prototype.hasOwnProperty.call(doc||{},'metadataSourceUrl');
+  const allowedDocumentKeys=hasProvenance?(hasAssuranceConclusion?provenanceAssuranceDocumentKeys:provenanceDocumentKeys):(hasAssuranceConclusion?assuranceDocumentKeys:legacyDocumentKeys);
+  const assuranceConclusion=hasAssuranceConclusion?doc.assuranceConclusion:'UNKNOWN';
+  if(!keys(doc,allowedDocumentKeys)||
+   !['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE'].includes(assuranceConclusion)||
    doc.originVerified!==false||doc.originalDocumentRead!==false||
    !/^[a-f0-9]{64}$/.test(String(doc.sha256))||!Number.isSafeInteger(doc.fileSizeBytes)||
    doc.fileSizeBytes<1||doc.fileSizeBytes>intake.MAX_BYTES||
@@ -47,7 +53,7 @@
    originVerified:false,originalDocumentRead:false,
    filing:{symbol:doc.symbol,tracingNo:doc.tracingNo,published:doc.publicationDate,reportUrl:doc.reportUrl,
     metadataSource,metadataSourceUrl}
-  },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,
+  },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,assuranceConclusion,
    statementBasis:doc.statementBasis,
    rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,page:f.sourcePage,sourceRow:f.sourceRow})),
    ...(hasDividend?{dividendEvidence:packet.dividendEvidence}:{})});
@@ -55,7 +61,8 @@
    delete rebuilt.packet.document.metadataSource;
    delete rebuilt.packet.document.metadataSourceUrl;
   }
-  if(!rebuilt.packet||canonical(rebuilt.packet)!==canonical(packet))return fail('INVALID_OR_MODIFIED_PACKET');
+  const comparablePacket=hasAssuranceConclusion?packet:{...packet,document:{...doc,assuranceConclusion:'UNKNOWN'}};
+  if(!rebuilt.packet||canonical(rebuilt.packet)!==canonical(comparablePacket))return fail('INVALID_OR_MODIFIED_PACKET');
   return {status:'PACKET_STRUCTURE_UNVERIFIED',financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
  async function recheck(packet,file,{subtle}={}){
