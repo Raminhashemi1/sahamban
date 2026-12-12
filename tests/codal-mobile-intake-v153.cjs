@@ -149,11 +149,17 @@ const server=http.createServer((req,res)=>{
   assert.match(pdfStatus,/اثر انگشت محلی SHA/);
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'local fingerprint should unlock only the unverified row draft');
 
+  await page.evaluate(()=>{document.getElementById('codalRowsAmountV139').value='888';document.getElementById('codalRowsLabelV139').value='ردیف قدیمی';document.getElementById('codalRowsPageV139').value='4';document.getElementById('codalRowsPeriodV139').value='۱۴۰۵/۰۳/۳۱';document.getElementById('codalRowsAuditV139').value='AUDITED';});
   // Change to a synthetic XLSX; this must invalidate the old hash and then reuse
   // the same selected File object for both preview and exact-cell comparison.
   await page.locator('#codalOriginalFileV138').setInputFiles({
    name:'report.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx
   });
+  assert.equal(await page.locator('#codalRowsAmountV139').inputValue(),'','changing the original file must clear stale row amounts');
+  assert.equal(await page.locator('#codalRowsLabelV139').inputValue(),'','changing the original file must clear stale row labels');
+  assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','changing the original file must clear stale page references');
+  assert.equal(await page.locator('#codalRowsPeriodV139').inputValue(),'','changing the original file must clear stale periods');
+  assert.equal(await page.locator('#codalRowsAuditV139').inputValue(),'UNKNOWN','changing the original file must reset the assurance type');
   await page.locator('#codalOriginalCheckV138').click();
   await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA'));
   await page.locator('#sahambanHomeControlV87').click();
