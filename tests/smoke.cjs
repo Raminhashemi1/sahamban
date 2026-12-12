@@ -54,6 +54,11 @@ test('App script and service worker version match',()=>{
  assert.ok(html.includes('codal-pdf-preview-v155.js?v=155.0'));
  assert.ok(html.includes('codal-pdf-ocr-v156.js?v=156.1'));
  assert.ok(html.includes('codalPdfOcrApplyV156'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.4'));
+ assert.ok(html.includes('codal-xlsx-match-v142.js?v=142.2'));
+ assert.ok(html.includes('codalXlsxTransferV142'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.4'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.2'));
  assert.ok(html.includes('codalPdfOcrPagesV156'));
  assert.ok(sw.includes('codal-pdf-preview-v155.js?v=155.0'));
  assert.ok(sw.includes('codal-pdf-ocr-v156.js?v=156.1'));
