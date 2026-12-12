@@ -12,7 +12,7 @@
   throw new Error('FUNDAMENTAL_AUDIT_REVIEW_DEPENDENCY_MISSING');
  const original=gate.evaluateFundamentalGate.bind(gate);
  const digits=value=>evidence.toAsciiDigits(String(value??'')).replace(/\s/g,'');
- const date=value=>digits(value).replace(/[.\/-]/g,'');
+ const date=value=>digits(value).replace(/[.\/-]/g,'').slice(0,8);
  function checkAuditFindingsLink(data,expectedSymbol,auditFindings,auditReview){
   if(auditFindings===undefined||auditFindings===null)return null;
   const filing=auditFindings?.filingIdentity;
