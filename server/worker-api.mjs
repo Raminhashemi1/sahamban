@@ -69,7 +69,7 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch){
  endpoint.search=new URLSearchParams({
   Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'
  }).toString();
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
   const response=await fetchImpl(endpoint.toString(),{
    method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
