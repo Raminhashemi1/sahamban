@@ -209,10 +209,10 @@
   let generation=0,pendingClassification=null;
   const selectedFile=()=>original?.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
   const update=()=>{button.disabled=!selectedFile()||!/\.pdf$/i.test(selectedFile()?.name||'');};
-  original?.addEventListener('change',()=>{generation++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
+  original?.addEventListener('change',()=>{generation++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;output.replaceChildren();update();status.textContent='فایل تغییر کرد؛ نتیجه OCR قبلی باطل شد.';});
   update();
   button.addEventListener('click',async()=>{
-   const file=selectedFile(),stamp=++generation;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;
+   const file=selectedFile(),stamp=++generation;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));pendingClassification=null;if(apply)apply.disabled=true;
    if(!file){status.textContent='ابتدا فایل PDF را انتخاب کنید.';return;}
    button.disabled=true;output.replaceChildren();
    status.textContent='در حال آماده‌سازی PDF.js و موتور OCR فارسی؛ فایل روی همین دستگاه می‌ماند.';
