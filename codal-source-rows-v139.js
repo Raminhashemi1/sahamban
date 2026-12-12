@@ -130,7 +130,7 @@
   function render(){
    controls.rows.replaceChildren();
    rows.forEach((r,i)=>{const li=doc.createElement('li');
-    const location=r.sourcePage!==undefined?'صفحه '+r.sourcePage:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
+    const location=String(r.page??'').trim()?'صفحه '+r.page:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
     li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+' ';
     const del=doc.createElement('button');del.type='button';del.textContent='حذف';
     del.addEventListener('click',()=>{rows.splice(i,1);render();});li.append(del);controls.rows.append(li);});
