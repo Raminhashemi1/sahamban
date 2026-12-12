@@ -75,7 +75,7 @@ function checkFinancialEvidence(data,expectedSymbol){
    hasSheet=sheetIndex!==undefined||row?.source_sheet_name!==undefined||
     row?.source_label_cell!==undefined||row?.source_value_cell!==undefined,
    sheetSource=Number.isInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
-    sheetName.length>0&&sheetName.length<=80&&!/[\\u0000-\\u001f\\u007f]/.test(sheetName)&&
+    sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&
     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
    locationSource=pageSource?!hasSheet:sheetSource&&
