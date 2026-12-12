@@ -26,7 +26,8 @@
   const auditHashValid=/^[a-f0-9]{64}$/.test(auditReportHash);
   const financialHashValid=/^[a-f0-9]{64}$/.test(financialDocumentHash);
   const financialIdentity=auditFindings?.financialDocumentIdentity;
-  const financialDocumentMatches=Boolean(financialIdentity&&
+  const financialDocumentMatches=Boolean(auditFindings?.financialDocumentStatus==='LOCAL_ROW_REFERENCES_UNVERIFIED'&&
+   Array.isArray(auditFindings?.financialRows)&&auditFindings.financialRows.length>0&&financialIdentity&&
    evidence.normalizeSymbol(financialIdentity.symbol)===evidence.normalizeSymbol(expectedSymbol)&&
    digits(financialIdentity.tracingNo)===digits(data?.tracing_no)&&
    date(financialIdentity.published)===date(data?.publication_date)&&
