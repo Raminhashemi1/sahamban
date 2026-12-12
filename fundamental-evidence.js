@@ -23,7 +23,8 @@
 
 const UNITS=new Set(['IRR','THOUSAND_IRR','MILLION_IRR']);
 const SHARE_UNITS=new Set(['SHARES']);
-const AUDITS=new Set(['AUDITED','UNAUDITED']);
+const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
+const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
 const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
 function safeReportUrl(raw){
@@ -59,6 +60,7 @@ function checkFinancialEvidence(data,expectedSymbol){
  if(pub&&end&&end>pub)errors.push('PERIOD_AFTER_PUBLICATION');
  if(!UNITS.has(data.unit))errors.push('INVALID_UNIT');
  if(!AUDITS.has(data.audit_status))errors.push('INVALID_AUDIT_STATUS');
+ if(!ASSURANCE_CONCLUSIONS.has(data.assurance_conclusion??'UNKNOWN'))errors.push('INVALID_ASSURANCE_CONCLUSION');
  if(!BASES.has(data.statement_basis))errors.push('INVALID_STATEMENT_BASIS');
  if(!/^[a-f0-9]{64}$/i.test(String(data.document_sha256??'')))errors.push('MISSING_OR_INVALID_SHA256');
  if(data.original_document_read!==true)errors.push('ORIGINAL_DOCUMENT_NOT_READ');
@@ -98,7 +100,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   if(accountingCheck.status==='MISMATCH')errors.push('BALANCE_SHEET_EQUATION_MISMATCH');
  }
  return {status:errors.length?'INSUFFICIENT_EVIDENCE':'READY_FOR_REVIEW',
-   errors,fields:errors.length?[]:fields,accountingCheck,
+   errors,fields:errors.length?[]:fields,accountingCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
    note:'READY_FOR_REVIEW does not authenticate the published report or authorize trading signals. Balance-sheet checks are arithmetic consistency checks only.'};
 }
 function calculateEPS(data,expectedSymbol,adjustedShareBasis){

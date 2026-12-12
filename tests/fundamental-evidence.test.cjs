@@ -297,3 +297,10 @@ test('P/E and P/S only use complete 12-month financial flows; P/B remains a date
  assert.equal(undocumented.valuation.pe,null);assert.equal(undocumented.valuation.ps,null);
  assert.equal(undocumented.valuation.pb,50);
 });
+
+
+test('limited review remains distinct from full audit and validates assurance conclusion',()=>{
+ const x=sample();x.audit_status='LIMITED_REVIEW';x.assurance_conclusion='QUALIFIED';
+ const r=checkFinancialEvidence(x,'ونوین');assert.equal(r.status,'READY_FOR_REVIEW');assert.equal(r.assuranceConclusion,'QUALIFIED');
+ x.assurance_conclusion='FULL_AUDIT';assert.ok(checkFinancialEvidence(x,'ونوین').errors.includes('INVALID_ASSURANCE_CONCLUSION'));
+});

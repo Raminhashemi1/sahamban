@@ -132,7 +132,7 @@
     }
     data={symbol:doc.symbol,tracing_no:doc.tracingNo,report_url:doc.reportUrl,
      publication_date:doc.publicationDate,period_start:doc.periodStart,period_end:doc.periodEnd,unit:doc.unit,
-     audit_status:doc.auditStatus,statement_basis:doc.statementBasis,
+     audit_status:doc.auditStatus,assurance_conclusion:doc.assuranceConclusion,statement_basis:doc.statementBasis,
      document_sha256:doc.sha256,original_document_read:true,origin_verified:false,
      source:'USER_ENTERED_LOCAL_PACKET_REQUIRES_HUMAN_ATTESTATION',fields,
      ...(payload.dividendEvidence&&typeof payload.dividendEvidence==='object'?{
@@ -187,7 +187,7 @@
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
    }
    fundamentalDetail.textContent='نماد: '+review.symbol+' | دوره: '+(review.periodEnd||'نامشخص')+' | مبنا: '+(review.statementBasis||'نامشخص')+
-    ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | رویداد سرمایه: '+fmt(review.capitalAdjustmentCount||0)+' | EPS: '+(review.epsRialPerShare==null?'ناموجود':fmt(review.epsRialPerShare)+' ریال')+
+    ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | نتیجه گزارش: '+(review.assuranceConclusion||'نامشخص')+' | رویداد سرمایه: '+fmt(review.capitalAdjustmentCount||0)+' | EPS: '+(review.epsRialPerShare==null?'ناموجود':fmt(review.epsRialPerShare)+' ریال')+
     (parts.length?'\n'+parts.join('\n'):'')+'\nتوجه: این نتایج از داده‌های کاربر و ردیف‌های ادعاشده محاسبه شده‌اند و اصالت سند/صحت رقم را مستقل اثبات نمی‌کنند.';
    if(reports.length&&select.value&&window.SahambanFundamentalEvidenceV150.normalizeSymbol(select.value)===norm)showDetail();
   }catch(e){if(revision!==fundamentalRevision)return;fundamentalStatus.textContent='بررسی انجام نشد: '+e.message;fundamentalDetail.textContent='هیچ سیگنال یا داده‌ای تغییر نکرد.';}
