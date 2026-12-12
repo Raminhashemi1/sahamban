@@ -79,14 +79,14 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Build TEST-ONLY debug APK without owner signing credentials
-        run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.codal :app:assembleDebug
+        run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.codal2 :app:assembleDebug
       - name: Verify primary Sahmino homepage APK and print digest
         run: |
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose android-pilot/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android-pilot/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: sahmino-android-codal-native-debug-TEST-ONLY
+          name: sahmino-android-codal-native-debug-v2-TEST-ONLY
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
