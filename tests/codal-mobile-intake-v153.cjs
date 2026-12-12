@@ -288,7 +288,7 @@ export function getDocument({data}={}){
    assert.equal(reviewPackage.identity.tracingNo,'1234567890');
    assert.equal(reviewPackage.findingReviews.length,0);
    assert.equal(reviewPackage.overallReview.disposition,'FULL_REPORT_READ_NO_MATCHED_FINDINGS');
-   assert.equal(reviewPackage.financialDocumentIdentity.sha256,crypto.createHash('sha256').update(xlsx).digest('hex'));
+   assert.equal(reviewPackage.financialDocumentIdentity.sha256,crypto.createHash('sha256').update(htmlXls).digest('hex'));
    const reviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
    assert.equal(reviewValidation.valid,true);
    assert.equal(reviewValidation.complete,true);
