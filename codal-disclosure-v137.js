@@ -101,7 +101,8 @@
   return {status:items.length?'SEARCH_METADATA_VALIDATED':body.Letters.length?'UNVERIFIED_NO_VALID_LETTERS':'UNVERIFIED_EMPTY_SEARCH',
    items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
- async function search(symbol,{fetchImpl=fetch,timeoutMs=15000}={}){
+ // Worker may fail over between two fixed TSETMC mirrors for two sequential search calls.
+ async function search(symbol,{fetchImpl=fetch,timeoutMs=35000}={}){
   const clean=String(symbol??'').trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
@@ -127,6 +128,83 @@
     directCodal:envelope.directCodal===true,originVerified:envelope.originVerified===true};
   }finally{clearTimeout(timer);}
  }
+ // Attachment metadata resolves the issuer, filing and two corroborating attachment endpoints.
+ async function getAttachments(symbol,tracingNo,{fetchImpl=fetch,timeoutMs=50000}={}){
+  const clean=String(symbol??'').trim(),trace=ascii(tracingNo).trim();
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean)||
+     !/^\d{1,20}$/.test(trace)||BigInt(trace)<=0n)throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
+  const endpoint=new URL('/api/v1/public/codal-attachments',WORKER_ROOT);
+  endpoint.searchParams.set('symbol',clean);endpoint.searchParams.set('tracingNo',trace);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/json'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   const body=await response.json();
+   if(!body||body.source!=='TSETMC_CODAL_MIRROR'||body.directCodal!==false||body.originVerified!==false||
+      norm(body.symbol)!==norm(clean)||String(body.tracingNo)!==trace||
+      !Array.isArray(body.attachments)||body.attachments.length>20)
+    throw new Error('INVALID_CODAL_ATTACHMENT_ENVELOPE');
+   const seen=new Set(),seenRowOrders=new Set(),attachments=[];
+   for(const item of body.attachments){
+    const id=String(item?.id??''),rowOrder=Number(item?.rowOrder),fileName=String(item?.fileName??'').trim();
+    const extension=String(item?.fileExtension??'').replace(/^\./,'').toLowerCase();
+    if(!/^\d{1,20}$/.test(id)||BigInt(id)<=0n||seen.has(id)||seenRowOrders.has(rowOrder)||
+       !Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100||
+       !fileName||fileName.length>240||/[\u0000-\u001f\u007f]/.test(fileName)||
+       !['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_METADATA');
+    seen.add(id);seenRowOrders.add(rowOrder);attachments.push({id,rowOrder,fileName,fileExtension:extension});
+   }
+   return {source:body.source,directCodal:false,originVerified:false,
+    financialEvidence:'INSUFFICIENT_EVIDENCE',symbol:clean,tracingNo:trace,attachments};
+  }finally{clearTimeout(timer);}
+ }
+ function attachmentUrl(symbol,tracingNo,attachmentId){
+  const clean=String(symbol??'').trim(),trace=ascii(tracingNo).trim(),id=String(attachmentId??'');
+  if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean)||
+     !/^\d{1,20}$/.test(trace)||BigInt(trace)<=0n||!/^\d{1,20}$/.test(id)||BigInt(id)<=0n)
+   throw new Error('INVALID_CODAL_ATTACHMENT_QUERY');
+  const endpoint=new URL('/api/v1/public/codal-attachment',WORKER_ROOT);
+  endpoint.searchParams.set('symbol',clean);endpoint.searchParams.set('tracingNo',trace);
+  endpoint.searchParams.set('attachmentId',id);
+  return endpoint.href;
+ }
+ // Binary download revalidates metadata before a bounded two-mirror file transfer.
+ async function downloadAttachment(symbol,tracingNo,attachmentId,{fetchImpl=fetch,expectedExtension,timeoutMs=90000}={}){
+  const extension=String(expectedExtension??'').replace(/^\./,'').toLowerCase();
+  if(!['pdf','xls','xlsx'].includes(extension))throw new Error('INVALID_CODAL_ATTACHMENT_EXTENSION');
+  const endpoint=attachmentUrl(symbol,tracingNo,attachmentId);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const response=await fetchImpl(endpoint,{method:'GET',cache:'no-store',redirect:'error',
+    signal:controller.signal,headers:{Accept:'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    throw new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
+   }
+   if(response.headers?.get('X-Sahamban-Source')!=='TSETMC_CODAL_MIRROR'||
+      response.headers?.get('X-Sahamban-Original-Verified')!=='false'||
+      response.headers?.get('X-Sahamban-File-Signature')!=='MATCHED')
+    throw new Error('UNVERIFIED_CODAL_ATTACHMENT_RESPONSE');
+   const expectedMime=extension==='pdf'?'application/pdf':extension==='xlsx'?
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel';
+   if(String(response.headers?.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!==expectedMime)
+    throw new Error('CODAL_ATTACHMENT_MIME_MISMATCH');
+   if(typeof response.blob!=='function')throw new Error('CODAL_ATTACHMENT_BODY_UNAVAILABLE');
+   const blob=await response.blob();
+   if(!blob||!Number.isSafeInteger(blob.size)||blob.size<8||blob.size>25*1024*1024)
+    throw new Error('CODAL_ATTACHMENT_SIZE_INVALID');
+   const bytes=new Uint8Array(await blob.slice(0,8).arrayBuffer());
+   const signature=extension==='pdf'?bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d:
+    extension==='xlsx'?bytes[0]===0x50&&bytes[1]===0x4b&&bytes[2]===0x03&&bytes[3]===0x04:
+    bytes[0]===0xd0&&bytes[1]===0xcf&&bytes[2]===0x11&&bytes[3]===0xe0&&bytes[4]===0xa1&&bytes[5]===0xb1&&bytes[6]===0x1a&&bytes[7]===0xe1;
+   if(!signature)throw new Error('CODAL_ATTACHMENT_SIGNATURE_MISMATCH');
+   return {blob,contentType:expectedMime,fileExtension:extension};
+  }finally{clearTimeout(timer);}
+ }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalEvidenceV137');if(!root)return;
   const input=doc.getElementById('codalEvidenceSymbolV137'),button=doc.getElementById('codalEvidenceRunV137');
@@ -141,14 +219,14 @@
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
      status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
-    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
-     (response.source==='TSETMC_CODAL_MIRROR'?' فایل اصلی از این آینه ارائه نمی‌شود؛ برای بررسی محلی، PDF یا Excel را دستی از سایت رسمی کدال دریافت کنید.':'');
+    status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌ها از آینه TSETMC دریافت شد؛ ':'جست‌وجوی کدال انجام شد؛ ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
+     (response.source==='TSETMC_CODAL_MIRROR'?' پیوست‌ها از مسیر جداگانه و فقط پس از تطبیق شناسه قابل دریافت‌اند.':'');
     for(const item of response.items.slice(0,5)){
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
      meta.style.display='block';
      meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
-      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ لینک/اصل فایل در این مسیر ارائه نشده':'');
+      ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ اصالت مستقیم کدال تأیید نشده':'');
      p.append(title,meta);
      if(item.originalUrl){
       const a=doc.createElement('a');a.href=item.originalUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
@@ -157,6 +235,47 @@
      if(item.excelUrl){
       const a=doc.createElement('a');a.href=item.excelUrl;a.target='_blank';a.rel='noopener noreferrer nofollow';
       a.textContent='دریافت فایل Excel از کدال';a.style.display='block';p.append(a);
+     }
+     if(response.source==='TSETMC_CODAL_MIRROR'){
+      const load=doc.createElement('button');load.type='button';load.className='secondary';
+      load.textContent='دریافت پیوست‌های اطلاعیه';
+      load.addEventListener('click',async()=>{
+       load.disabled=true;load.textContent='در حال دریافت فهرست پیوست‌ها…';
+       try{
+        const found=await getAttachments(symbol,item.tracingNo);
+        const list=doc.createElement('div');
+        if(!found.attachments.length){list.textContent='پیوست قابل تطبیق پیدا نشد؛ این نتیجه به معنی نبود اصل اطلاعیه نیست.';}
+        for(const file of found.attachments){
+         const download=doc.createElement('button');download.type='button';download.className='secondary';
+         download.textContent='دریافت '+file.fileName+' ('+file.fileExtension.toUpperCase()+')';
+         download.addEventListener('click',async()=>{
+          download.disabled=true;download.textContent='در حال دریافت فایل…';
+          try{
+           const result=await downloadAttachment(symbol,item.tracingNo,file.id,{
+            fetchImpl:win.fetch.bind(win),expectedExtension:file.fileExtension
+           });
+           const objectUrl=win.URL.createObjectURL(result.blob),anchor=doc.createElement('a');
+           anchor.href=objectUrl;anchor.download=file.fileName.replaceAll(String.fromCharCode(92),'_').replaceAll('/','_').slice(0,180);anchor.hidden=true;doc.body.append(anchor);
+           anchor.click();anchor.remove();
+           win.setTimeout(()=>win.URL.revokeObjectURL(objectUrl),30000);
+           const note=doc.createElement('small');
+           note.textContent='فایل از آینه TSETMC دریافت شد؛ اصالت مستقیم کدال و ارقام مالی تأیید نشده‌اند.';
+           list.append(note);
+          }catch(error){
+           const note=doc.createElement('small');
+           note.textContent='دریافت فایل تأیید نشد ('+String(error?.message||error)+'). تحلیل بنیادی همچنان اطلاعات ناکافی است.';
+           list.append(note);
+          }finally{download.disabled=false;download.textContent='دریافت '+file.fileName+' ('+file.fileExtension.toUpperCase()+')';}
+         });
+         list.append(download);
+        }
+        load.replaceWith(list);
+       }catch(error){
+        const note=doc.createElement('small');note.textContent='دریافت پیوست تأیید نشد ('+String(error?.message||error)+'). تحلیل بنیادی همچنان اطلاعات ناکافی است.';
+        load.after(note);
+       }finally{load.disabled=false;load.textContent='دریافت پیوست‌های اطلاعیه';}
+      });
+      p.append(load);
      }
      if(win.SahambanCodalIntakeV138?.select&&
         (item.originalUrl||response.source==='TSETMC_CODAL_MIRROR')){
@@ -178,5 +297,5 @@
    }finally{button.disabled=false;}
   });
  }
- return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,mount});
+ return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,getAttachments,attachmentUrl,downloadAttachment,mount});
 });

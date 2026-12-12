@@ -21,6 +21,35 @@ const report={
   status:'RUNNING'
 };
 const norm=s=>String(s??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
+function fileNameKey(value){
+  return String(value??'').trim().replace(/^"(.*)"$/,'$1').replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک');
+}
+function extensionKey(value){
+  return String(value??'').trim().replace(/^\./,'').toLowerCase();
+}
+function detectAttachmentMagic(bytes,contentType=''){
+  const buffer=Buffer.from(bytes??[]);
+  if(buffer.length>=5&&buffer.subarray(0,5).toString('ascii')==='%PDF-')return 'PDF';
+  if(buffer.length>=4&&buffer[0]===0x50&&buffer[1]===0x4b&&buffer[2]===0x03&&buffer[3]===0x04)return 'ZIP_OR_XLSX';
+  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])))return 'OLE_XLS';
+  if(/text\/html/i.test(String(contentType)))return 'HTML_DOCUMENT';
+  return 'UNCLASSIFIED_BYTES';
+}
+// rowOrder is authoritative only on the tracing-number endpoint. The main-row
+// endpoint corroborates attachment identity but returns rowOrder=0.
+function selectAttachment(traceRows,rowRows,latest,tracingNo){
+  if(!Array.isArray(traceRows)||!Array.isArray(rowRows)||!latest)return null;
+  const id=Number(latest.attachmentID),name=fileNameKey(latest.fileName),ext=extensionKey(latest.fileExtension);
+  if(!Number.isSafeInteger(id)||id<=0||!name||!['pdf','xls','xlsx'].includes(ext))return null;
+  const matches=traceRows.filter(x=>Number(x?.id)===id&&String(x?.tracingNo)===tracingNo&&
+    fileNameKey(x?.fileName)===name&&extensionKey(x?.fileExtension)===ext);
+  const corroborated=rowRows.filter(x=>Number(x?.id)===id&&
+    fileNameKey(x?.fileName)===name&&extensionKey(x?.fileExtension)===ext);
+  if(matches.length!==1||corroborated.length!==1)return null;
+  const rowOrder=Number(matches[0].rowOrder);
+  if(!Number.isSafeInteger(rowOrder)||rowOrder<1||rowOrder>100)return null;
+  return {id,rowOrder,fileName:String(matches[0].fileName??''),fileExtension:ext};
+}
 async function readBounded(response,maxBytes){
   const length=response.headers.get('content-length');
   if(length!==null&&(!/^\d+$/.test(length)||Number(length)>maxBytes))return null;
@@ -107,25 +136,25 @@ async function main(){
       finish('TSETMC_CODAL_METADATA_VERIFIED_NO_ROW_ID');
       return;
     }
-    let attachmentResult=await getJson('/Codal/GetFileAttachmentByMainTableRowId/'+mainTableRowID,'attachmentByRowId');
-    let attachments=Array.isArray(attachmentResult.body?.fileAttachment)?attachmentResult.body.fileAttachment:[];
-    let attachmentLookup='mainTableRowID';
-    if(!attachments.length){
-      attachmentResult=await getJson('/Codal/GetFileAttachmentByTracingNo/'+tracingNo,'attachmentByTracingNo');
-      attachments=Array.isArray(attachmentResult.body?.fileAttachment)?attachmentResult.body.fileAttachment:[];
-      attachmentLookup='tracingNo';
-    }
+    const byTraceResult=await getJson('/Codal/GetFileAttachmentByTracingNo/'+tracingNo,'attachmentByTracingNo');
+    const byRowResult=await getJson('/Codal/GetFileAttachmentByMainTableRowId/'+mainTableRowID,'attachmentByRowId');
+    const traceAttachments=Array.isArray(byTraceResult.body?.fileAttachment)?byTraceResult.body.fileAttachment:[];
+    const rowAttachments=Array.isArray(byRowResult.body?.fileAttachment)?byRowResult.body.fileAttachment:[];
+    const selectedAttachment=selectAttachment(traceAttachments,rowAttachments,latest,tracingNo);
+    const summarize=rows=>rows.slice(0,8).map(x=>({
+      id:x.id??null,tracingNo:x.tracingNo??null,rowOrder:x.rowOrder??null,
+      fileName:String(x.fileName||'').slice(0,180),
+      fileExtension:String(x.fileExtension||'').slice(0,20)
+    }));
     report.attachmentMetadata={
-      lookup:attachmentLookup,httpStatus:attachmentResult.httpStatus,
-      count:attachments.length,
-      items:attachments.slice(0,8).map(x=>({
-        id:x.id??null,rowOrder:x.rowOrder??null,
-        fileName:String(x.fileName||'').slice(0,180),
-        fileExtension:String(x.fileExtension||'').slice(0,20)
-      }))
+      lookup:'tracingNo+mainTableRowID',
+      byTracing:{httpStatus:byTraceResult.httpStatus,count:traceAttachments.length,items:summarize(traceAttachments)},
+      byMainRow:{httpStatus:byRowResult.httpStatus,count:rowAttachments.length,items:summarize(rowAttachments)},
+      selected:selectedAttachment,
+      rowOrderSource:'GetFileAttachmentByTracingNo'
     };
-    if(!attachments.length){
-      finish('TSETMC_CODAL_METADATA_VERIFIED_ATTACHMENT_NOT_FOUND');
+    if(!selectedAttachment){
+      finish('TSETMC_CODAL_ATTACHMENT_METADATA_UNVERIFIED');
       return;
     }
     // Inspect the TSETMC statement-content route as a separate fallback.
@@ -150,9 +179,8 @@ async function main(){
     }
     report.statementContent=statementEvidence;
 
-    const preferred=attachments.find(x=>/^(xlsx|xls|pdf)$/i.test(String(x.fileExtension||'').replace(/^\./,'')))||attachments[0];
-    const rowOrder=String(preferred.rowOrder??'');
-    if(!/^\d{1,6}$/.test(rowOrder)){
+    const rowOrder=String(selectedAttachment.rowOrder);
+    if(!/^[1-9][0-9]{0,2}$/.test(rowOrder)){
       finish('TSETMC_CODAL_ATTACHMENT_METADATA_INVALID');
       return;
     }
@@ -170,15 +198,11 @@ async function main(){
           finish('TSETMC_CODAL_ATTACHMENT_DOWNLOAD_TOO_LARGE',{downloadAttempts,attachmentContentType:fileType});
           return;
         }
-        const prefix=Buffer.from(bytes.subarray(0,16)).toString('hex');
-        const magic=bytes.length>=4&&bytes[0]===0x50&&bytes[1]===0x4b?'ZIP_OR_XLSX'
-          :bytes.length>=4&&bytes.subarray(0,4).toString()==='%PDF'?'PDF'
-          :bytes.length>=8&&prefix.startsWith('d0cf11e0a1b11ae1')?'OLE_XLS'
-          :fileType.includes('text/html')?'HTML_DOCUMENT':'UNCLASSIFIED_BYTES';
+        const magic=detectAttachmentMagic(bytes,fileType);
         finish('TSETMC_CODAL_ATTACHMENT_BYTES_RECEIVED',{
           downloadAttempts,attachmentContentType:fileType,attachmentBytes:bytes.length,
           attachmentSha256:crypto.createHash('sha256').update(bytes).digest('hex'),
-          attachmentMagic:magic,attachmentRowOrder:rowOrder,
+          attachmentMagic:magic,attachmentRowOrder:rowOrder,attachmentId:selectedAttachment.id,attachmentFileName:selectedAttachment.fileName,
           note:'This verifies TSETMC CDN transport and a mirrored public attachment only. It does not certify direct CODAL origin authenticity or financial figures.'
         });
         return;
@@ -199,4 +223,5 @@ async function main(){
     process.exitCode=0;
   }
 }
-main().catch(error=>{finish('UNVERIFIED_DIAGNOSTIC_ERROR',{safeError:String(error?.message||error).slice(0,160)});});
+if(require.main===module)main().catch(error=>{finish('UNVERIFIED_DIAGNOSTIC_ERROR',{safeError:String(error?.message||error).slice(0,160)});});
+module.exports={fileNameKey,extensionKey,selectAttachment,detectAttachmentMagic};

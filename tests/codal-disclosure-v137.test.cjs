@@ -147,8 +147,87 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=152.1'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.1'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=152.3'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.3'));
  assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
+});
+
+test('TSETMC attachment metadata is fetched through the fixed Worker and validated before links are built',async()=>{
+ const payload={source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+  symbol:'ونوین',tracingNo:'1234567890',attachments:[
+   {id:'693628',rowOrder:1,fileName:'گزارش.pdf',fileExtension:'pdf'},
+   {id:'693629',rowOrder:2,fileName:'صورت.xlsx',fileExtension:'xlsx'}
+  ]};
+ let called=0;
+ const result=await codal.getAttachments('ونوین','۱۲۳۴۵۶۷۸۹۰',{fetchImpl:async(url,options)=>{
+  called++;const parsed=new URL(url);
+  assert.equal(parsed.pathname,'/api/v1/public/codal-attachments');
+  assert.equal(parsed.searchParams.get('symbol'),'ونوین');
+  assert.equal(parsed.searchParams.get('tracingNo'),'1234567890');
+  assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
+  assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+  return {ok:true,status:200,json:async()=>payload};
+ }});
+ assert.equal(called,1);assert.equal(result.attachments.length,2);
+ assert.equal(result.directCodal,false);assert.equal(result.originVerified,false);
+ const link=new URL(codal.attachmentUrl('ونوین','1234567890','693628'));
+ assert.equal(link.pathname,'/api/v1/public/codal-attachment');
+ assert.equal(link.searchParams.get('symbol'),'ونوین');
+ assert.equal(link.searchParams.get('tracingNo'),'1234567890');
+ assert.equal(link.searchParams.get('attachmentId'),'693628');
+ assert.throws(()=>codal.attachmentUrl('ونوین','1234567890','https://evil.test'));
+});
+test('TSETMC attachment response rejects invalid provenance, mismatched filing and ambiguous file metadata',async()=>{
+ const base={source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+  symbol:'ونوین',tracingNo:'1234567890',attachments:[{id:'1',rowOrder:1,fileName:'x.pdf',fileExtension:'pdf'}]};
+ for(const payload of [
+  {...base,originVerified:true},
+  {...base,symbol:'فولاد'},
+  {...base,attachments:[{...base.attachments[0],rowOrder:0}]},
+  {...base,attachments:[{...base.attachments[0],id:'../evil'}]},
+  {...base,attachments:[base.attachments[0],base.attachments[0]]},
+  {...base,attachments:[base.attachments[0],{id:'2',rowOrder:1,fileName:'other.pdf',fileExtension:'pdf'}]}
+ ]){
+  await assert.rejects(codal.getAttachments('ونوین','1234567890',{fetchImpl:async()=>({
+   ok:true,status:200,json:async()=>payload
+  })}));
+ }
+ let called=false;
+ await assert.rejects(codal.getAttachments('ونوین','bad',{fetchImpl:async()=>{called=true;}}),/INVALID_CODAL_ATTACHMENT_QUERY/);
+ assert.equal(called,false);
+});
+
+test('CODAL attachment download requires provenance headers, MIME and matching binary signature',async()=>{
+ const bytes=Buffer.from('%PDF-1.7\\nverified client fixture');
+ let called=0;
+ const result=await codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async(url,options)=>{
+   called++;const parsed=new URL(url);
+   assert.equal(parsed.pathname,'/api/v1/public/codal-attachment');
+   assert.equal(parsed.searchParams.get('symbol'),'ونوین');
+   assert.equal(parsed.searchParams.get('tracingNo'),'1234567890');
+   assert.equal(parsed.searchParams.get('attachmentId'),'693628');
+   assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
+   assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+   return new Response(bytes,{status:200,headers:{
+    'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+    'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
+   }});
+  }
+ });
+ assert.equal(called,1);assert.equal(result.blob.size,bytes.length);
+ assert.equal(result.contentType,'application/pdf');assert.equal(result.fileExtension,'pdf');
+ await assert.rejects(codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async()=>new Response(bytes,{status:200,headers:{
+   'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+   'X-Sahamban-Original-Verified':'true','X-Sahamban-File-Signature':'MATCHED'
+  }})
+ }));
+ await assert.rejects(codal.downloadAttachment('ونوین','1234567890','693628',{
+  expectedExtension:'pdf',fetchImpl:async()=>new Response(Buffer.from('not pdf'),{status:200,headers:{
+   'Content-Type':'application/pdf','X-Sahamban-Source':'TSETMC_CODAL_MIRROR',
+   'X-Sahamban-Original-Verified':'false','X-Sahamban-File-Signature':'MATCHED'
+  }})
+ }));
 });

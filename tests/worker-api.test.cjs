@@ -386,3 +386,316 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
  const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
+
+function codalMirrorFixture({fileBytes=Buffer.from('%PDF-1.7\\nverified fixture'),fileType='application/pdf',fileStatus=200,rowOrder=1,
+ traceRowsOverride,rowRowsOverride,contentLength,instrumentBodyOverride,preparedBodyOverride,traceBodyOverride,rowBodyOverride}={}){
+ const traceRows=traceRowsOverride||[
+  {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
+  {id:693629,tracingNo:'1646290',rowOrder:2,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
+ ];
+ const rowRows=rowRowsOverride||[
+  {id:693628,tracingNo:null,rowOrder:0,fileName:'"گزارش تفسیری مدیریت(کدال)  14050631-O.pdf"',fileExtension:'pdf'},
+  {id:693629,tracingNo:null,rowOrder:0,fileName:'"نسخه نهایی افشا.pdf"',fileExtension:'pdf'}
+ ];
+ const calls=[];
+ const fetchImpl=async(url,options={})=>{
+  const parsed=new URL(url),p=parsed.pathname;calls.push({url:parsed.href,path:p,options});
+  if(!['cdn.tsetmc.com','cdn10.tsetmc.com'].includes(parsed.hostname))throw Error('unapproved upstream host');
+  if(options.method!=='GET'||options.redirect!=='error')throw Error('unsafe upstream request');
+  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify(instrumentBodyOverride??{
+   instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetPreparedDataByInsCode/50/12345678901234567')return new Response(JSON.stringify(preparedBodyOverride??{
+   preparedData:[
+    {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693628},
+    {symbol:'ونوین',tracingNo:'1646290',mainTableRowID:782795,attachmentID:693629}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByTracingNo/1646290')return new Response(JSON.stringify(traceBodyOverride??{fileAttachment:traceRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetFileAttachmentByMainTableRowId/782795')return new Response(JSON.stringify(rowBodyOverride??{fileAttachment:rowRows}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/'+rowOrder){
+   const headers={'Content-Type':fileType};
+   if(contentLength!==undefined)headers['Content-Length']=String(contentLength);
+   return new Response(fileBytes,{status:fileStatus,headers});
+  }
+  throw Error('unexpected upstream path '+p);
+ };
+ return {fetchImpl,calls};
+}
+test('CODAL search rejects upstream schema drift instead of returning a false empty search',async()=>{
+ const {proxyCodalSearch}=await api();
+ const invalidInstrument=await proxyCodalSearch('ونوین',async()=>new Response(JSON.stringify({unexpected:[]}),{
+  status:200,headers:{'Content-Type':'application/json'}
+ }));
+ assert.equal(invalidInstrument.status,502);
+ assert.equal(invalidInstrument.body.error,'UPSTREAM_INSTRUMENT_SCHEMA_INVALID');
+
+ const invalidPrepared=await proxyCodalSearch('ونوین',async url=>{
+  const p=new URL(url).pathname;
+  if(p.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+   instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  return new Response(JSON.stringify({unexpected:[]}),{status:200,headers:{'Content-Type':'application/json'}});
+ });
+ assert.equal(invalidPrepared.status,502);
+ assert.equal(invalidPrepared.body.error,'UPSTREAM_CODAL_SCHEMA_INVALID');
+});
+
+test('CODAL attachment metadata cross-matches both TSETMC endpoints and preserves tracing rowOrder',async()=>{
+ const {proxyCodalAttachments}=await api(),fixture=codalMirrorFixture();
+ const result=await proxyCodalAttachments('ونوین','1646290',fixture.fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(result.body.source,'TSETMC_CODAL_MIRROR');
+ assert.equal(result.body.directCodal,false);
+ assert.equal(result.body.originVerified,false);
+ assert.equal(result.body.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(result.body.attachments.length,2);
+ assert.deepEqual(result.body.attachments.map(x=>[x.id,x.rowOrder]),[['693628',1],['693629',2]]);
+ assert.ok(fixture.calls.some(x=>x.path==='/api/Codal/GetFileAttachmentByTracingNo/1646290'));
+ assert.ok(fixture.calls.some(x=>x.path==='/api/Codal/GetFileAttachmentByMainTableRowId/782795'));
+});
+test('CODAL attachment lookup fails closed for ambiguous or mismatched metadata',async()=>{
+ const {proxyCodalAttachments}=await api();
+ const mismatch=codalMirrorFixture({rowRowsOverride:[{id:693628,rowOrder:0,fileName:'different.pdf',fileExtension:'pdf'}]});
+ const rejected=await proxyCodalAttachments('ونوین','1646290',mismatch.fetchImpl);
+ assert.equal(rejected.status,404);
+ assert.equal(rejected.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+ const ambiguous=codalMirrorFixture({traceRowsOverride:[
+  {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'a.pdf',fileExtension:'pdf'},
+  {id:693628,tracingNo:'1646290',rowOrder:2,fileName:'a.pdf',fileExtension:'pdf'}
+ ]});
+ const duplicate=await proxyCodalAttachments('ونوین','1646290',ambiguous.fetchImpl);
+ assert.equal(duplicate.status,404);
+ assert.equal(duplicate.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+
+ const duplicateOrder=codalMirrorFixture({
+  traceRowsOverride:[
+   {id:693628,tracingNo:'1646290',rowOrder:1,fileName:'a.pdf',fileExtension:'pdf'},
+   {id:693629,tracingNo:'1646290',rowOrder:1,fileName:'b.pdf',fileExtension:'pdf'}
+  ],
+  rowRowsOverride:[
+   {id:693628,rowOrder:0,fileName:'a.pdf',fileExtension:'pdf'},
+   {id:693629,rowOrder:0,fileName:'b.pdf',fileExtension:'pdf'}
+  ]
+ });
+ const rowOrderResult=await proxyCodalAttachments('ونوین','1646290',duplicateOrder.fetchImpl);
+ assert.equal(rowOrderResult.status,409);
+ assert.equal(rowOrderResult.body.error,'AMBIGUOUS_CODAL_ATTACHMENT_ROW_ORDER');
+
+ const badSchema=codalMirrorFixture({traceBodyOverride:{unexpected:[]}});
+ const schemaResult=await proxyCodalAttachments('ونوین','1646290',badSchema.fetchImpl);
+ assert.equal(schemaResult.status,502);
+ assert.equal(schemaResult.body.error,'UPSTREAM_ATTACHMENT_SCHEMA_INVALID');
+});
+test('CODAL attachment download uses verified tracing rowOrder and validates actual PDF signature',async()=>{
+ const {proxyCodalAttachment}=await api(),fixture=codalMirrorFixture({rowOrder:1});
+ const result=await proxyCodalAttachment('ونوین','1646290','693628',fixture.fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(Buffer.from(result.bytes).subarray(0,5).toString('ascii'),'%PDF-');
+ assert.equal(result.headers['Content-Type'],'application/pdf');
+ assert.equal(result.headers['X-Sahamban-Source'],'TSETMC_CODAL_MIRROR');
+ assert.equal(result.headers['X-Sahamban-Original-Verified'],'false');
+ assert.equal(result.headers['X-Sahamban-File-Signature'],'MATCHED');
+ assert.match(result.headers['Content-Disposition'],/filename\*=UTF-8''/);
+ assert.ok(fixture.calls.some(x=>x.path.endsWith('/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/1')));
+ assert.ok(!fixture.calls.some(x=>x.path.endsWith('/GetAttachmentContentFileByTracingNoAndRowOrder/1646290/0')));
+});
+test('CODAL attachment download rejects HTML, wrong signatures, oversized and unknown files',async()=>{
+ const {proxyCodalAttachment}=await api();
+ const html=codalMirrorFixture({fileBytes:Buffer.from('<html>blocked</html>'),fileType:'text/html'});
+ const htmlResult=await proxyCodalAttachment('ونوین','1646290','693628',html.fetchImpl);
+ assert.equal(htmlResult.status,502);assert.equal(htmlResult.body.error,'UPSTREAM_ATTACHMENT_NOT_A_DOCUMENT');
+ const wrong=codalMirrorFixture({fileBytes:Buffer.from('not a PDF'),fileType:'application/pdf'});
+ const wrongResult=await proxyCodalAttachment('ونوین','1646290','693628',wrong.fetchImpl);
+ assert.equal(wrongResult.status,502);assert.equal(wrongResult.body.error,'UPSTREAM_ATTACHMENT_SIGNATURE_MISMATCH');
+ const wrongMime=codalMirrorFixture({fileType:'application/json'});
+ const wrongMimeResult=await proxyCodalAttachment('ونوین','1646290','693628',wrongMime.fetchImpl);
+ assert.equal(wrongMimeResult.status,502);assert.equal(wrongMimeResult.body.error,'UPSTREAM_ATTACHMENT_CONTENT_TYPE_MISMATCH');
+ const large=codalMirrorFixture({contentLength:25*1024*1024+1});
+ const largeResult=await proxyCodalAttachment('ونوین','1646290','693628',large.fetchImpl);
+ assert.equal(largeResult.status,502);assert.equal(largeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
+ const lengthMismatch=codalMirrorFixture({contentLength:1});
+ const lengthResult=await proxyCodalAttachment('ونوین','1646290','693628',lengthMismatch.fetchImpl);
+ assert.equal(lengthResult.status,502);assert.equal(lengthResult.body.error,'UPSTREAM_ATTACHMENT_LENGTH_MISMATCH');
+ const partial=codalMirrorFixture({fileStatus:206});
+ const partialResult=await proxyCodalAttachment('ونوین','1646290','693628',partial.fetchImpl);
+ assert.equal(partialResult.status,502);assert.equal(partialResult.body.error,'UPSTREAM_ATTACHMENT_HTTP_ERROR');
+ const streamedLarge=codalMirrorFixture({fileBytes:Buffer.alloc(25*1024*1024+1,0x41)});
+ const streamedLargeResult=await proxyCodalAttachment('ونوین','1646290','693628',streamedLarge.fetchImpl);
+ assert.equal(streamedLargeResult.status,502);assert.equal(streamedLargeResult.body.error,'UPSTREAM_ATTACHMENT_TOO_LARGE');
+ const unknown=codalMirrorFixture();
+ const unknownResult=await proxyCodalAttachment('ونوین','1646290','999999',unknown.fetchImpl);
+ assert.equal(unknownResult.status,404);assert.equal(unknownResult.body.error,'CODAL_ATTACHMENT_NOT_FOUND');
+});
+test('CODAL attachment public routes enforce origin, query, method, limiter and binary headers',async()=>{
+ const worker=(await api()).default,fixture=codalMirrorFixture(),originalFetch=globalThis.fetch,storage=db();
+ globalThis.fetch=fixture.fetchImpl;
+ const base='https://worker.example/api/v1/public/codal-attachments?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290';
+ try{
+  const blocked=await worker.fetch(new Request(base,{headers:{Origin:'https://evil.example'}}),env(storage));
+  assert.equal(blocked.status,403);
+  const extra=await worker.fetch(new Request(base+'&url=https://evil.example',{headers:{Origin:origin}}),env(storage));
+  assert.equal(extra.status,400);
+  const duplicate=await worker.fetch(new Request(base+'&tracingNo=999',{headers:{Origin:origin}}),env(storage));
+  assert.equal(duplicate.status,400);
+  let deniedKey=null;
+  const denied=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.45'}}),{
+   ...env(storage),TSETMC_RATE_LIMITER:{async limit(input){deniedKey=input.key;return {success:false};}}
+  });
+  assert.equal(denied.status,429);assert.equal(deniedKey,'codal:203.0.113.45');
+  const preflight=await worker.fetch(new Request(base,{method:'OPTIONS',headers:{
+   Origin:origin,'Access-Control-Request-Method':'GET'
+  }}),env(storage));
+  assert.equal(preflight.status,204);
+  assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/GET/);
+  const missing=await worker.fetch(new Request(base,{headers:{Origin:origin}}),{...env(storage),TSETMC_RATE_LIMITER:undefined});
+  assert.equal(missing.status,503);
+  const list=await worker.fetch(new Request(base,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env(storage));
+  assert.equal(list.status,200);assert.equal(list.headers.get('Access-Control-Allow-Origin'),origin);
+  const body=await list.json();assert.equal(body.attachments.length,2);
+  const binaryUrl='https://worker.example/api/v1/public/codal-attachment?symbol=%D9%88%D9%86%D9%88%DB%8C%D9%86&tracingNo=1646290&attachmentId=693628';
+  const binary=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.44'}}),env(storage));
+  assert.equal(binary.status,200);assert.equal(binary.headers.get('Content-Type'),'application/pdf');
+  assert.equal(binary.headers.get('X-Sahamban-Original-Verified'),'false');
+  assert.equal(binary.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.match(binary.headers.get('Access-Control-Expose-Headers'),/X-Sahamban-File-Signature/);
+  assert.match(binary.headers.get('Content-Disposition'),/attachment/);
+  assert.equal(Buffer.from(await binary.arrayBuffer()).subarray(0,5).toString('ascii'),'%PDF-');
+  const badBinary=await worker.fetch(new Request(binaryUrl+'&redirect=https://evil.example',{headers:{Origin:origin}}),env(storage));
+  assert.equal(badBinary.status,400);
+  const binaryDenied=await worker.fetch(new Request(binaryUrl,{headers:{Origin:origin,'CF-Connecting-IP':'203.0.113.46'}}),{
+   ...env(storage),TSETMC_RATE_LIMITER:{async limit(){return {success:false};}}
+  });
+  assert.equal(binaryDenied.status,429);
+  const post=await worker.fetch(new Request(base,{method:'POST',headers:{Origin:origin}}),env(storage));
+  assert.equal(post.status,405);
+  assert.equal(storage.calls.length,0,'public CODAL reads must never touch user D1 or portfolio records');
+ }finally{globalThis.fetch=originalFetch;}
+});
+
+test('CODAL search rejects multiple exact issuer instrument IDs instead of choosing the first',async()=>{
+ const {proxyCodalSearch}=await api();let preparedCalled=false;
+ const result=await proxyCodalSearch('ونوین',async url=>{
+  const parsed=new URL(url);
+  if(parsed.pathname.includes('/Instrument/GetInstrumentSearch/'))return new Response(JSON.stringify({
+   instrumentSearch:[
+    {lVal18AFC:'ونوین',insCode:'12345678901234567'},
+    {lVal18AFC:'ونوین',insCode:'12345678901234568'}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  preparedCalled=true;throw Error('must not fetch prepared data for ambiguous issuer');
+ });
+ assert.equal(result.status,409);
+ assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+ assert.equal(preparedCalled,false);
+});
+test('CODAL attachment downloads recognize XLSX and legacy XLS signatures',async()=>{
+ const {proxyCodalAttachment}=await api();
+ const fixtures=[
+  {ext:'xlsx',bytes:Buffer.from([0x50,0x4b,0x03,0x04,0,0,0,0]),mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},
+  {ext:'xls',bytes:Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]),mime:'application/vnd.ms-excel'}
+ ];
+ for(const item of fixtures){
+  const trace=[{id:693628,tracingNo:'1646290',rowOrder:1,fileName:'report.'+item.ext,fileExtension:item.ext}];
+  const rows=[{id:693628,tracingNo:null,rowOrder:0,fileName:'report.'+item.ext,fileExtension:item.ext}];
+  const fixture=codalMirrorFixture({fileBytes:item.bytes,fileType:item.mime,
+   traceRowsOverride:trace,rowRowsOverride:rows,rowOrder:1});
+  const result=await proxyCodalAttachment('ونوین','1646290','693628',fixture.fetchImpl);
+  assert.equal(result.status,200);
+  assert.equal(result.headers['Content-Type'],item.mime);
+  assert.equal(result.headers['X-Sahamban-File-Signature'],'MATCHED');
+ }
+});
+
+test('duplicate TSETMC ticker resolves only from one recent active quote corroborated by daily history',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const date=new Date().toISOString().slice(0,10).replaceAll('-','');
+ const calls=[];
+ const fetchImpl=async url=>{
+  const p=new URL(url).pathname;calls.push(p);
+  if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+   instrumentSearch:[
+    {lVal18AFC:'وملل',insCode:activeId,lastDate:1},
+    {lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}
+   ]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+   closingPriceInfo:{insCode:'0',finalLastDate:Number(date),pClosing:4840,last:true,
+    instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0')return new Response(JSON.stringify({
+   closingPriceDaily:[{insCode:activeId,dEven:Number(date),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/Codal/GetPreparedDataByInsCode/50/'+activeId)return new Response(JSON.stringify({
+   preparedData:[{symbol:'وملل',tracingNo:'1646290',mainTableRowID:782795,
+    title:'اطلاعات و صورت‌های مالی',publishDateTime_DEven:20261209,hasPDFReport:1}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  throw Error('unexpected path '+p);
+ };
+ const result=await proxyCodalSearch('وملل',fetchImpl);
+ assert.equal(result.status,200);
+ assert.equal(result.body.instrumentId,activeId);
+ assert.equal(result.body.instrumentResolution,'UNIQUE_RECENT_ACTIVE_QUOTE_AND_HISTORY');
+ assert.equal(JSON.parse(result.body.raw).Letters.length,1);
+ assert.ok(calls.includes('/api/ClosingPrice/GetClosingPriceInfo/'+activeId));
+ assert.ok(!calls.includes('/api/ClosingPrice/GetClosingPriceInfo/'+inactiveId));
+ assert.ok(calls.includes('/api/Codal/GetPreparedDataByInsCode/50/'+activeId));
+});
+test('duplicate TSETMC ticker rejects mismatched quote identity, duplicate history rows and non-finite prices',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const date=new Date().toISOString().slice(0,10).replaceAll('-','');
+ async function run({quoteCode=activeId,duplicateHistory=false,pClosing=4840}={}){
+  return proxyCodalSearch('وملل',async url=>{
+   const p=new URL(url).pathname;
+   if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+    instrumentSearch:[{lVal18AFC:'وملل',insCode:activeId,lastDate:1},{lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}]
+   }),{status:200,headers:{'Content-Type':'application/json'}});
+   if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+    closingPriceInfo:{insCode:quoteCode,finalLastDate:Number(date),pClosing,last:true,
+     instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+   }),{status:200,headers:{'Content-Type':'application/json'}});
+   if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0'){
+    const row={insCode:activeId,dEven:Number(date),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000};
+    return new Response(JSON.stringify({closingPriceDaily:duplicateHistory?[row,row]:[row]}),{
+     status:200,headers:{'Content-Type':'application/json'}
+    });
+   }
+   throw Error('prepared data must not be fetched for an unverified duplicate');
+  });
+ }
+ for(const options of [
+  {quoteCode:inactiveId},
+  {duplicateHistory:true},
+  {pClosing:'Infinity'}
+ ]){
+  const result=await run(options);
+  assert.equal(result.status,409);
+  assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+ }
+});
+
+test('duplicate TSETMC ticker stays ambiguous when the quote is stale or the history does not corroborate',async()=>{
+ const {proxyCodalSearch}=await api();
+ const activeId='12345678901234567',inactiveId='12345678901234568';
+ const today=new Date().toISOString().slice(0,10).replaceAll('-','');
+ const stale='20190101';
+ const fetchImpl=async url=>{
+  const p=new URL(url).pathname;
+  if(p==='/api/Instrument/GetInstrumentSearch/%D9%88%D9%85%D9%84%D9%84')return new Response(JSON.stringify({
+   instrumentSearch:[{lVal18AFC:'وملل',insCode:activeId,lastDate:1},{lVal18AFC:'وملل',insCode:inactiveId,lastDate:0}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceInfo/'+activeId)return new Response(JSON.stringify({
+   closingPriceInfo:{finalLastDate:Number(stale),pClosing:4840,last:true,
+    instrumentState:{cEtavalTitle:'مجاز'},zTotTran:10,qTotTran5J:100,qTotCap:484000}
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/api/ClosingPrice/GetClosingPriceDailyList/'+activeId+'/0')return new Response(JSON.stringify({
+   closingPriceDaily:[{insCode:activeId,dEven:Number(today),pClosing:4840,last:true,zTotTran:10,qTotTran5J:100,qTotCap:484000}]
+  }),{status:200,headers:{'Content-Type':'application/json'}});
+  throw Error('prepared data must not be fetched for an unverified duplicate');
+ };
+ const result=await proxyCodalSearch('وملل',fetchImpl);
+ assert.equal(result.status,409);
+ assert.equal(result.body.error,'AMBIGUOUS_INSTRUMENT_ID');
+});
