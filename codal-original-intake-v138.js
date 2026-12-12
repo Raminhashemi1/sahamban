@@ -61,11 +61,11 @@
   if(extension==='xls'&&b.length<=MAX_BYTES){
    try{
     const html=new TextDecoder('utf-8',{fatal:true}).decode(b);
-    if(/^\\s*(?:\\uFEFF)?<html\\b/i.test(html)&&
-       /<meta\\b[^>]*name=["']Excel Workbook(?: Frameset)?["']/i.test(html)&&
-       /<table\\b/i.test(html)&&/<\\/html\\s*>/i.test(html)&&
-       !/<(?:script|iframe|object|embed|form)\\b/i.test(html)&&
-       !/\\son[a-z]+\\s*=/i.test(html))
+    if(/^\s*(?:\uFEFF)?<html\b/i.test(html)&&
+       /<meta\b[^>]*name=["']Excel Workbook(?: Frameset)?["']/i.test(html)&&
+       /<table\b/i.test(html)&&/<\/html\s*>/i.test(html)&&
+       !/<(?:script|iframe|object|embed|form)\b/i.test(html)&&
+       !/\son[a-z]+\s*=/i.test(html))
      return 'HTML_XLS_COMPAT_UNINSPECTED';
    }catch{}
   }
