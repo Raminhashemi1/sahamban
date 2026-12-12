@@ -106,7 +106,7 @@
     originVerified:false,originalDocumentRead:false},
    source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',
    fields:e.fields.map(row=>({metric:row.metric,amount:row.amount,unit:row.unit,
-    sourcePage:row.sourcePage,sourceRow:row.sourceRow})),
+    ...(row.sourcePage!==undefined?{sourcePage:row.sourcePage}:{sourceSheetIndex:row.sourceSheetIndex,sourceSheetName:row.sourceSheetName,sourceLabelCell:row.sourceLabelCell,sourceValueCell:row.sourceValueCell}),sourceRow:row.sourceRow})),
    warning:'UNVERIFIED USER-ENTERED FIGURES. Compare against the original CODAL filing independently. This packet alone does not authenticate figures or authorize financial analysis.'};
   if(e.dividendEvidence)packet.dividendEvidence=e.dividendEvidence;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],packet};
