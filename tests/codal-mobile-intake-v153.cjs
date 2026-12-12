@@ -104,28 +104,18 @@ const server=http.createServer((req,res)=>{
  page.on('request',request=>{
   if(!request.url().startsWith(origin))external.push({url:request.url(),method:request.method(),postData:request.postData()});
  });
- const webkitPdfJsShim=String.raw`export const GlobalWorkerOptions={};
-export function getDocument({data}={}){
- const bytes=data instanceof Uint8Array?data:new Uint8Array(data||[]);
- const valid=bytes.length>=5&&bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d;
- const promise=valid?Promise.resolve({
-  numPages:1,
-  getPage:async pageNumber=>pageNumber===1?({
-   getTextContent:async()=>({items:[{str:'Net income 1234',hasEOL:false}]}),
-   cleanup:()=>{}
-  }):Promise.reject(new Error('PAGE_OUT_OF_RANGE')),
-  cleanup:async()=>{}
- }):Promise.reject(new Error('PDF_SIGNATURE_INVALID'));
- return {promise,destroy:async()=>{}};
-}`;
+ const pdfjsBuild=path.join(process.cwd(),'node_modules','pdfjs-dist','build');
+ const pdfJsModule=fs.readFileSync(path.join(pdfjsBuild,'pdf.min.mjs'));
+ const pdfJsWorker=fs.readFileSync(path.join(pdfjsBuild,'pdf.worker.min.mjs'));
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
-  if(engine==='webkit'&&!process.env.SAHAMBAN_CODAL_PDF_FIXTURE&&
-   url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs'){
-   console.log('WEBKIT_PDFJS_TEST_SHIM active: real PDF.js parsing is covered by Chromium/local-PDF OCR workflows.');
-   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:webkitPdfJsShim});return;
+  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs'){
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:pdfJsModule});return;
   }
-  if(url.origin===origin||(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.startsWith('/npm/pdfjs-dist@4.10.38/'))){await route.continue();return;}
+  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'){
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:pdfJsWorker});return;
+  }
+  if(url.origin===origin){await route.continue();return;}
   await route.abort();
  });
  try{
