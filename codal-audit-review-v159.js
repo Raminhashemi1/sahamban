@@ -3,7 +3,7 @@
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
- if(root?.document){root.SahambanCodalAuditReviewV159=api;api.mount(root);}
+ if(root){root.SahambanCodalAuditReviewV159=api;if(root.document)api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const SCHEMA='sahamban.codal.audit-review.v159';
  const DISPOSITIONS=['UNRESOLVED','UNABLE_TO_ASSESS','RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'];
