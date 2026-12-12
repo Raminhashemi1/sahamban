@@ -40,11 +40,12 @@
    normalize(pkg.identity.tracingNo)!==identity.tracingNo||
    String(pkg.identity.auditReportSha256||'').toLowerCase()!==identity.auditReportSha256||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
-   typeof pkg.crossDocumentNote!=='string'||pkg.crossDocumentNote.length>2000)return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+   typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
+   pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion)return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
-  if(expected.length!==supplied.length||new Set(supplied).size!==supplied.length||
-   expected.some(id=>!supplied.includes(id)))return {valid:false,reason:'REVIEW_FINDING_SET_MISMATCH'};
+  if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
+   return {valid:false,reason:'REVIEW_FINDING_SET_MISMATCH'};
   for(const entry of pkg.findingReviews){
    if(!validateEntry(entry,entry.findingId))return {valid:false,reason:'INVALID_OR_INCOMPLETE_FINDING_REVIEW'};
   }
@@ -56,8 +57,9 @@
     typeof overall.reviewerNote!=='string'||!overall.reviewerNote.trim())
     return {valid:false,reason:'NO_FINDINGS_REQUIRES_DOCUMENTED_FULL_REPORT_REVIEW'};
   }
-  return {valid:true,complete:true,identity,findingCount:expected.length,
-   reviewedCount:pkg.findingReviews.length,unresolvedCount:pkg.findingReviews.filter(x=>!['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(x.disposition)).length};
+  const unresolvedCount=(expected.length-pkg.findingReviews.length)+pkg.findingReviews.filter(x=>!['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(x.disposition)).length;
+  return {valid:true,complete:pkg.findingReviews.length===expected.length,identity,findingCount:expected.length,
+   reviewedCount:pkg.findingReviews.length,unresolvedCount};
  }
  function createPackage(findings,entries=[],overallReview=null,crossDocumentNote=''){
   const identity=identityOf(findings);
@@ -178,7 +180,7 @@
     if(!validation.valid){status.textContent='بسته وارد نشد: '+validation.reason+'. فایل و گزارش باید دقیقاً با همین نماد، شماره رهگیری و هش PDF منطبق باشند.';return;}
     entries=new Map(pkg.findingReviews.map(x=>[x.findingId,x]));overallReview=pkg.overallReview||null;
     win.SahambanCurrentAuditReviewV159=pkg;sync();
-    status.textContent='بسته بررسی با هویت و هش همین گزارش تطبیق داده شد و وارد حافظه این نشست شد.';
+    status.textContent='بسته بررسی با هویت و هش همین گزارش تطبیق داده شد؛ '+entries.size+' بند از '+(current.findingCount||0)+' بند وارد شد.';
    }catch{status.textContent='خواندن بسته بررسی ممکن نشد؛ فایل JSON معتبر لازم است.';}
    finally{importInput.value='';}
   });
