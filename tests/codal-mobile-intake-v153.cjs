@@ -110,10 +110,10 @@ const server=http.createServer((req,res)=>{
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs'){
-   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:pdfJsModule});return;
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:pdfJsModule});return;
   }
   if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname==='/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'){
-   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:pdfJsWorker});return;
+   await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:pdfJsWorker});return;
   }
   if(url.origin===origin){await route.continue();return;}
   await route.abort();
