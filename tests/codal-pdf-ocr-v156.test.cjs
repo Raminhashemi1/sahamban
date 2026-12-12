@@ -43,6 +43,7 @@ test('Persian/Arabic normalization and limited-review qualified conclusion are c
  assert.equal(r.auditOpinionExpressed,false);
  assert.equal(r.noAuditOpinionExpressed,true);
  assert.equal(r.qualifiedConclusion,true);
+ assert.equal(r.qualifiedBasisDetected,true);
  assert.equal(r.metadataConflict,true);
  assert.deepEqual(r.issues,[
   'TAX_CONTINGENCY','FINANCIAL_STATEMENT_DISCLOSURE','SUBSIDIARY_OR_INVESTMENT_EVIDENCE',
@@ -59,6 +60,16 @@ test('limited review wording is not misclassified as a full audit opinion when n
  assert.equal(r.auditOpinionExpressed,false);
 });
 
+test('a basis heading alone is not treated as a qualified conclusion and missing OCR confidence fails closed',()=>{
+ const basisOnly=ocr.classifyAuditReport({text:'گزارش بررسی اجمالی حسابرس مستقل مبانی نتیجه‌گیری مشروط'});
+ assert.equal(basisOnly.reportType,'LIMITED_REVIEW');
+ assert.equal(basisOnly.qualifiedBasisDetected,true);
+ assert.equal(basisOnly.qualifiedConclusion,false);
+ assert.equal(basisOnly.conclusion,'UNQUALIFIED_OR_NOT_DETECTED');
+ const noConfidence=ocr.classifyAuditReport({text:reportText,ocrUsed:true,ocrConfidence:null});
+ assert.equal(noConfidence.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(ocr.formClassification(noConfidence),null);
+});
 test('unknown or low-confidence OCR never becomes a verified audit conclusion',()=>{
  const unknown=ocr.classifyAuditReport({text:'گزارش مالی شرکت'});
  assert.equal(unknown.reportType,'UNDETERMINED');
