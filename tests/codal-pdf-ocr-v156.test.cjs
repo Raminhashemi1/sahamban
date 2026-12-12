@@ -125,3 +125,13 @@ test('PDF text extraction without image pages still runs report classification w
  assert.equal(result.auditReport.reportType,'LIMITED_REVIEW');
  assert.equal(created,0);
 });
+
+test('only high-confidence limited-review classification can be explicitly transferred to the fundamental form',()=>{
+ const qualified=ocr.formClassification({confidenceGate:'PASS',reportType:'LIMITED_REVIEW',conclusion:'QUALIFIED'});
+ assert.deepEqual(qualified,{auditStatus:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED'});
+ const noConclusion=ocr.formClassification({confidenceGate:'PASS',reportType:'LIMITED_REVIEW',conclusion:'UNQUALIFIED_OR_NOT_DETECTED'});
+ assert.deepEqual(noConclusion,{auditStatus:'LIMITED_REVIEW',assuranceConclusion:'UNKNOWN'});
+ assert.equal(ocr.formClassification({confidenceGate:'LOW_CONFIDENCE',reportType:'LIMITED_REVIEW',conclusion:'QUALIFIED'}),null);
+ assert.equal(ocr.formClassification({confidenceGate:'PASS',reportType:'AUDIT_REPORT_CANDIDATE',conclusion:'UNDETERMINED'}),null);
+ assert.equal(ocr.formClassification({confidenceGate:'PASS',reportType:'UNDETERMINED',conclusion:'UNDETERMINED'}),null);
+});
