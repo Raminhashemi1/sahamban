@@ -140,6 +140,57 @@ test('missing confidence from any OCR page blocks the confidence gate',async()=>
  assert.equal(result.auditReport.confidenceGate,'LOW_CONFIDENCE');
  assert.equal(ocr.formClassification(result.auditReport),null);
 });
+test('page selection parser accepts Persian ranges and rejects unsafe or oversized selections',()=>{
+ assert.deepEqual(ocr.parsePageSelection('۳-۸'),[3,4,5,6,7,8]);
+ assert.deepEqual(ocr.parsePageSelection('3,5،7'),[3,5,7]);
+ assert.equal(ocr.parsePageSelection('1-25'),null);
+ assert.equal(ocr.parsePageSelection('0'),null);
+ assert.equal(ocr.parsePageSelection('3-x'),null);
+ assert.equal(ocr.parsePageSelection(''),null);
+});
+test('selected OCR pages produce a partial result and cannot transfer into fundamental review',async()=>{
+ let recognized=0;
+ const engine={async createWorker(){
+  return {
+   async recognize(){recognized++;return {data:{text:reportText,confidence:82.4}};},
+   async terminate(){}
+  };
+ }};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs(Array.from({length:10},()=>({text:''}))),
+  tesseract:engine,win:fakeWindow(),selectedOcrPages:[3,4,5,6,7,8]
+ });
+ assert.equal(result.status,'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED');
+ assert.equal(result.ocrRequiredCount,10);
+ assert.equal(result.pagesOcr,6);
+ assert.deepEqual(result.ocrPages,[3,4,5,6,7,8]);
+ assert.deepEqual(result.ocrOmittedPages,[1,2,9,10]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(result.auditReport.ocrCoverageComplete,false);
+ assert.equal(result.auditReport.reportType,'LIMITED_REVIEW');
+ assert.equal(result.auditReport.conclusion,'QUALIFIED');
+ assert.equal(ocr.formClassification(result.auditReport),null);
+ assert.equal(recognized,6);
+});
+test('selected text-layer pages do not disguise unprocessed image pages',async()=>{
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:reportText},{text:''}]),selectedOcrPages:[1]
+ });
+ assert.equal(result.status,'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED');
+ assert.equal(result.pagesOcr,0);
+ assert.deepEqual(result.ocrOmittedPages,[2]);
+ assert.equal(result.auditReport.ocrCoverageComplete,false);
+ assert.equal(ocr.formClassification(result.auditReport),null);
+});
+test('selected OCR page numbers outside the PDF fail closed',async()=>{
+ let created=0;
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''},{text:''}]),selectedOcrPages:[1,3],
+  tesseract:{async createWorker(){created++;}},win:fakeWindow()
+ });
+ assert.equal(result.reason,'INVALID_SELECTED_OCR_PAGES');
+ assert.equal(created,0);
+});
 test('OCR page cap fails closed before creating an OCR worker',async()=>{
  let created=0;
  const result=await ocr.extractAndOcr(file(),{
