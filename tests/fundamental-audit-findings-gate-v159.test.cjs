@@ -14,7 +14,7 @@ const findings=()=>({schema:'sahamban.codal.audit-findings.v157',status:'STRUCTU
  reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,
  findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
  filingIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12'},
- documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
+ textCoverage:'ALL_PAGES_HAVE_EXTRACTED_TEXT',ocrConfidenceGate:'PASS',documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
 const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENCE',
  financialRows:'مالیات پرداختنی، صفحه ۱۸',impactChannels:'بدهی و سود',
  impactAssessment:'مبلغ با یادداشت مالیاتی تطبیق شد.',amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
@@ -74,6 +74,20 @@ test('different PDF and XLSX files are not required to share the same hash',()=>
  assert.equal(link.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.ok(link.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
 });
+
+test('partial OCR coverage or low OCR confidence cannot be linked as a complete auditor report',()=>{
+ for(const patch of [
+  x=>x.textCoverage='PARTIAL_OCR_COVERAGE',
+  x=>x.textCoverage='PAGE_COVERAGE_NOT_PROVIDED',
+  x=>x.ocrConfidenceGate='LOW_CONFIDENCE'
+ ]){
+  const f=findings();patch(f);
+  const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+  assert.ok(r.reasons.includes('AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'));
+  assert.equal(r.entryEligible,false);
+ }
+});
+
 test('without an attached auditor analysis, existing fundamental behavior is preserved',()=>{
  const r=gate.evaluateFundamentalGate(sample(),'ونوین');
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
