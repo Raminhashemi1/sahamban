@@ -110,6 +110,59 @@ test('search uses the fixed Worker route and transmits only the requested public
  assert.equal(r.source,'CODAL_DIRECT');assert.equal(r.directCodal,true);
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
+function mockNativeCodal(responseFactory){
+ const listeners=new Set();
+ return {
+  addEventListener(type,listener){if(type==='message')listeners.add(listener);},
+  removeEventListener(type,listener){if(type==='message')listeners.delete(listener);},
+  postMessage(raw){
+   const request=JSON.parse(raw);
+   queueMicrotask(()=>{for(const listener of [...listeners]){
+    listener({data:JSON.stringify(responseFactory(request))});
+   }});
+  }
+ };
+}
+test('Android native bridge uses official CODAL metadata before the Worker',async()=>{
+ let workerCalls=0;
+ const bridge=mockNativeCodal(request=>({
+  type:'codal-search-result',requestId:request.requestId,status:200,
+  contentType:'application/json; charset=utf-8',raw:JSON.stringify(body()),
+  source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false
+ }));
+ const result=await codal.search('ونوین',{nativeBridge:bridge,fetchImpl:async()=>{
+  workerCalls++;throw new Error('Worker must not be called after native direct success');
+ }});
+ assert.equal(workerCalls,0);
+ assert.equal(result.status,'SEARCH_METADATA_VALIDATED');
+ assert.equal(result.source,'CODAL_DIRECT');
+ assert.equal(result.transport,'ANDROID_NATIVE');
+ assert.equal(result.directCodal,true);assert.equal(result.originVerified,true);
+ assert.equal(result.fallbackUsed,false);
+ assert.equal(result.items[0].metadataSource,'CODAL_DIRECT');
+ assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+test('Android native 403/429 do not bypass official access controls',async()=>{
+ let workerCalls=0;
+ for(const [status,error] of [[403,'CODAL_ACCESS_DENIED'],[429,'CODAL_RATE_LIMITED']]){
+  const bridge=mockNativeCodal(request=>({type:'codal-search-result',requestId:request.requestId,status,error}));
+  await assert.rejects(codal.search('ونوین',{nativeBridge:bridge,fetchImpl:async()=>{
+   workerCalls++;return workerResponse(JSON.stringify(body()));
+  }}),new RegExp(error));
+ }
+ assert.equal(workerCalls,0);
+});
+test('Android native network timeout may continue through the existing Worker policy',async()=>{
+ let workerCalls=0;
+ const bridge=mockNativeCodal(request=>({type:'codal-search-result',requestId:request.requestId,status:0,error:'TIMEOUT'}));
+ const result=await codal.search('ونوین',{nativeBridge:bridge,fetchImpl:async()=>{
+  workerCalls++;return workerResponse(JSON.stringify(body()),'application/json',200,null,
+   {source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false});
+ }});
+ assert.equal(workerCalls,1);assert.equal(result.source,'CODAL_DIRECT');
+ assert.equal(result.transport,undefined);
+});
 test('TSETMC mirror metadata carries explicit provenance and remains link-free',async()=>{
  const sourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
  const mirrorBody=body([row({Url:'',ExcelUrl:'',HasExcel:true,HasPdf:true})]);
@@ -150,6 +203,7 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
  assert.ok(html.includes('./codal-disclosure-v137.js?v=162.0'));
  assert.ok(sw.includes('./codal-disclosure-v137.js?v=162.0'));
- assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
+ assert.doesNotMatch(js,/fetch(?:Impl)?\([^)]*search\.codal\.ir/);
+ assert.match(js,/sahambanNativeCodal/);assert.match(js,/ANDROID_NATIVE/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
 });
