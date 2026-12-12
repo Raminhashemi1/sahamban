@@ -69,7 +69,7 @@ test('no detected findings still requires explicit human review of the complete 
 
 test('financial XLSX row packet must match the audit PDF notice identity and carry a separate valid hash',()=>{
  const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
-  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',sha256:'b'.repeat(64)},
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
   fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
  const valid=review.validateFinancialPacket(packet,f);
  assert.equal(valid.valid,true);
