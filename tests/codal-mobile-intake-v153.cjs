@@ -315,7 +315,18 @@ const server=http.createServer((req,res)=>{
   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
   await page.getByLabel('مرجع مستند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('تمام صفحه PDF آزمایشی مطالعه شد؛ این ثبت به معنی تأیید حسابداری یا اصالت کدال نیست.');
+  console.log('CODAL_REVIEW_BEFORE_FULL_ATTESTATION '+JSON.stringify(await page.evaluate(()=>({
+   pageCount:window.SahambanCurrentAuditFindingsV157?.pageCount,
+   findingCount:window.SahambanCurrentAuditFindingsV157?.findingCount,
+   identity:Boolean(window.SahambanCurrentAuditFindingsV157?.documentSha256),
+   financialIdentity:Boolean(window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity),
+   pages:document.querySelector('#codalAuditManualReviewListV159 input[aria-label="صفحات کامل گزارش که بازبین مطالعه کرده است"]')?.value
+  }))));
   await page.getByRole('button',{name:'ثبت مطالعه کامل گزارش'}).click();
+  console.log('CODAL_REVIEW_AFTER_FULL_ATTESTATION '+JSON.stringify({
+   status:await page.locator('#codalAuditManualReviewStatusV159').innerText(),
+   pkg:await page.evaluate(()=>window.SahambanCurrentAuditReviewV159)
+  }));
   await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.overallReview?.disposition==='FULL_REPORT_READ_WITH_FINDINGS');
   const findingReview=await page.evaluate(()=>window.SahambanCurrentAuditReviewV159);
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
