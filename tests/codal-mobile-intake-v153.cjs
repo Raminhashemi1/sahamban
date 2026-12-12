@@ -173,8 +173,9 @@ const server=http.createServer((req,res)=>{
   const rawPreview=await page.locator('#codalXlsxCellsV141').evaluate(el=>el.textContent);
   assert.match(rawPreview,/سود خالص/);
   assert.match(rawPreview,/[۰-۹0-9]{4}/,'raw XLSX cell value must be visible in either numeral system');
-  assert.match(rawPreview,/1234/,'preview must use the fingerprinted original XLSX, not a separately selected workbook');
-  assert.doesNotMatch(rawPreview,/9999/,'a different workbook must not be mixed with the original-file fingerprint');
+  const normalizedPreview=rawPreview.replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776));
+  assert.match(normalizedPreview,/1234/,'preview must use the fingerprinted original XLSX, not a separately selected workbook');
+  assert.doesNotMatch(normalizedPreview,/9999/,'a different workbook must not be mixed with the original-file fingerprint');
   await page.locator('#codalXlsxSheetV142').fill('1');
   await page.locator('#codalXlsxLabelCellV142').fill('A1');
   await page.locator('#codalXlsxValueCellV142').fill('B1');
