@@ -33,6 +33,7 @@ on:
       - 'tests/codal-disclosure-v137.test.cjs'
       - 'tests/codal-browser-fallback-v162.test.cjs'
       - 'tests/codal-browser-fallback-live-v162.cjs'
+      - 'tests/codal-official-browser-live-v163.cjs'
       - 'tests/codal-original-intake-v138.test.cjs'
       - 'server/worker-api.mjs'
       - 'tests/worker-api.test.cjs'
