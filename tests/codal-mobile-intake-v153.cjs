@@ -309,7 +309,7 @@ const server=http.createServer((req,res)=>{
   await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
   await page.getByLabel('واحد و ارز مبلغ (در صورت درج مبلغ الزامی)').fill('میلیون ریال؛ آزمایشی و تأییدنشده');
   await page.getByLabel('مرجع مستندات بررسی/رفع ایراد (نام سند، صفحه، بند یا شناسه)').fill('سند آزمایشی، صفحه ۱، ردیف سود خالص');
-  await page.getByLabel('یادداشت بازبین').fill('این ورودی صرفاً آزمون رابط است و تأیید حسابداری یا رفع واقعی ایراد محسوب نمی‌شود.');
+  await page.locator('#codalAuditManualReviewListV159 details').first().getByLabel('یادداشت بازبین').fill('این ورودی صرفاً آزمون رابط است و تأیید حسابداری یا رفع واقعی ایراد محسوب نمی‌شود.');
   await page.getByRole('button',{name:'ثبت بررسی این بند'}).click();
   await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.findingReviews?.length===1);
   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
