@@ -89,6 +89,13 @@ test('financial packet rejects duplicate metrics, unknown metrics and unsafe row
  for(const packet of [duplicate,unknown,unsafe])assert.equal(review.validateFinancialPacket(packet,f).valid,false);
 });
 
+
+test('human review module is local-only and does not use storage, network or portfolio APIs',()=>{
+ const fs=require('node:fs'),source=fs.readFileSync(require('node:path').join(__dirname,'..','codal-audit-review-v159.js'),'utf8');
+ assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon|fetch\(/);
+ assert.doesNotMatch(source,/portfolio|holdings|positions/i);
+});
+
 test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
  const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(pkg.originVerified,undefined);
