@@ -250,6 +250,7 @@
     const pkg=JSON.parse(await file.text()),validation=validatePackage(pkg,current);
     if(!validation.valid){status.textContent='بسته وارد نشد: '+validation.reason+'. فایل و گزارش باید دقیقاً با همین نماد، شماره رهگیری و هش PDF منطبق باشند.';return;}
     entries=new Map(pkg.findingReviews.map(x=>[x.findingId,x]));overallReview=pkg.overallReview||null;
+    if(linkNote)linkNote.value=pkg.crossDocumentNote;
     win.SahambanCurrentAuditReviewV159=pkg;render();sync();
     status.textContent='بسته بررسی با هویت و هش همین گزارش تطبیق داده شد؛ '+entries.size+' بند از '+(current.findingCount||0)+' بند وارد شد.';
    }catch{status.textContent='خواندن بسته بررسی ممکن نشد؛ فایل JSON معتبر لازم است.';}
