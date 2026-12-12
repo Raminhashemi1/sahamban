@@ -43,7 +43,6 @@ test('unresolved items can be documented but cannot be misrepresented as resolve
  assert.equal(review.validatePackage(pkg,f).valid,true);
  assert.equal(review.validatePackage(pkg,f).complete,false);
  assert.equal(review.validatePackage(pkg,f).unresolvedCount,2);
- assert.equal(review.validatePackage(pkg,f).unresolvedCount,1);
 });
 test('resolved and not-applicable dispositions require a specific evidence reference and impact assessment',()=>{
  const f=current(),bad=entry('TAX_CONTINGENCY');
