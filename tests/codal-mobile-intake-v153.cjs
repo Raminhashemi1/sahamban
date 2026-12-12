@@ -234,6 +234,18 @@ const server=http.createServer((req,res)=>{
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
+   const financialPacket={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+    document:{symbol:'ونوین',tracingNo:'1234567890',publicationDate:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',
+     sha256:crypto.createHash('sha256').update(xlsx).digest('hex'),unit:'MILLION_IRR',auditStatus:'AUDITED'},
+    fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:1,sourceRow:'سود خالص'}]};
+   await page.locator('#codalAuditFinancialRowsJsonV159').setInputFiles({
+    name:'sahamban-codal-unverified-1234567890.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(financialPacket))
+   });
+   await page.waitForFunction(()=>window.SahambanCurrentAuditFindingsV157?.financialDocumentIdentity?.sha256);
+   const financialLink=await page.evaluate(()=>window.SahambanCurrentAuditFindingsV157.financialDocumentIdentity);
+   assert.equal(financialLink.tracingNo,'1234567890');
+   assert.equal(financialLink.sha256,crypto.createHash('sha256').update(xlsx).digest('hex'));
    await page.locator('#codalAuditCrossDocumentNoteV159').fill('نماد ونوین، شماره رهگیری و تاریخ انتشار هر دو پیوست PDF و Excel با همان اطلاعیه تطبیق داده شد؛ هش دو فایل مستقل است.');
    await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
    await page.getByLabel('مرجع سند').fill('اصل PDF انتخاب‌شده از اطلاعیه منتخب');
