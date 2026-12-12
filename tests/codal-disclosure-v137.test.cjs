@@ -102,10 +102,12 @@ test('search uses the fixed Worker route and transmits only the requested public
   assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
   assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
   assert.deepEqual(options.headers,{Accept:'application/json'});
-  return workerResponse(JSON.stringify(body()));
+  return workerResponse(JSON.stringify(body()),'application/json',200,null,
+   {source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false});
  };
  const r=await codal.search('ونوین',{fetchImpl});
  assert.equal(called,1);assert.equal(r.status,'SEARCH_METADATA_VALIDATED');
+ assert.equal(r.source,'CODAL_DIRECT');assert.equal(r.directCodal,true);
  assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
 test('TSETMC mirror metadata carries explicit provenance and remains link-free',async()=>{
@@ -127,13 +129,12 @@ test('search accepts XML returned by the Worker envelope',async()=>{
  const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><CodalLetterHeaderDto>'+
   '<TracingNo>12345</TracingNo><Symbol>ونوین</Symbol><Title>گزارش</Title><PublishDateTime>۱۴۰۵/۰۸/۱۳</PublishDateTime>'+
   '<Url>/Reports/Decision.aspx?LetterSerial=12345</Url></CodalLetterHeaderDto></SearchReportListDto>';
- const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml')});
+ const r=await codal.search('ونوین',{fetchImpl:async()=>workerResponse(xml,'application/xml',200,null,{source:'CODAL_DIRECT',directCodal:true,originVerified:true,fallbackUsed:false})});
  assert.equal(r.status,'SEARCH_METADATA_VALIDATED');assert.equal(r.items.length,1);
 });
-test('HTTP and Worker upstream errors never produce acceptance',async()=>{
- for(const [status,error] of [[429,'UPSTREAM_RATE_LIMIT'],[502,'UPSTREAM_NETWORK_ERROR'],[503,'UPSTREAM_HTTP_ERROR']]){
-  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',status,error)}),new RegExp(error));
- }
+test('rate limits do not bypass the Worker; failed browser mirror transport remains unverified',async()=>{
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',429,'UPSTREAM_RATE_LIMIT')}),/UPSTREAM_RATE_LIMIT/);
+ await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>workerResponse('', 'application/json',502,'UPSTREAM_NETWORK_ERROR')}),/TSETMC_BROWSER_FETCH_FAILED/);
 });
 test('invalid Worker envelopes and invalid symbols fail closed',async()=>{
  await assert.rejects(codal.search('ونوین',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({raw:12,contentType:'application/xml'})})}),/INVALID_WORKER_ENVELOPE/);
@@ -147,8 +148,8 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=152.1'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=152.1'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=162.0'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=162.0'));
  assert.doesNotMatch(js,/https:\/\/search\.codal\.ir/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);
 });

@@ -61,40 +61,94 @@ function codalGregorianToJalali(value){
   return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
  }catch(_){return '';}
 }
+const CODAL_SEARCH_ENDPOINT='https://search.codal.ir/api/search/v2/q';
+async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch){
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))
+  return {status:400,body:{error:'INVALID_SYMBOL'}};
+ const endpoint=new URL(CODAL_SEARCH_ENDPOINT);
+ endpoint.search=new URLSearchParams({
+  Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'
+ }).toString();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+ try{
+  const response=await fetchImpl(endpoint.toString(),{
+   method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+   headers:{Accept:'application/json, application/xml, text/xml;q=0.9'}
+  });
+  if(response.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED'}};
+  if(response.status===401||response.status===403)
+   return {status:response.status,body:{error:'CODAL_ACCESS_DENIED',upstreamStatus:response.status}};
+  if(!response.ok){
+   const retryable=response.status>=500&&response.status<=599;
+   return {status:502,body:{error:'CODAL_HTTP_ERROR',upstreamStatus:response.status,retryable}};
+  }
+  const contentType=(response.headers.get('content-type')||'').slice(0,160);
+  const isJson=/json/i.test(contentType),isXml=/(?:application|text)\/(?:[\w.+-]*\+)?xml/i.test(contentType);
+  if(!isJson&&!isXml)return {status:502,body:{error:'CODAL_RESPONSE_UNVERIFIED',contentType}};
+  const length=response.headers.get('content-length');
+  if(length!==null&&(!/^\d+$/.test(length)||Number(length)>2*1024*1024))
+   return {status:502,body:{error:'CODAL_RESPONSE_TOO_LARGE'}};
+  const raw=await readBoundedUpstreamText(response,2*1024*1024);
+  if(raw===null)return {status:502,body:{error:'CODAL_RESPONSE_TOO_LARGE'}};
+  if(!raw||!raw.trim())return {status:502,body:{error:'CODAL_EMPTY_RESPONSE'}};
+  if(isJson){
+   let body;try{body=JSON.parse(raw);}catch(_){return {status:502,body:{error:'CODAL_INVALID_JSON'}};}
+   if(!body||!Array.isArray(body.Letters)||!Number.isFinite(Number(body.Total)))
+    return {status:502,body:{error:'CODAL_INVALID_SCHEMA'}};
+  }else if(!/<(?:[\w.-]+:)?SearchReportListDto(?:\s|>)/i.test(raw)&&
+           !/<(?:[\w.-]+:)?CodalLetterHeaderDto(?:\s|>)/i.test(raw)){
+   // Do not mistake an HTML block/challenge page for official disclosure data.
+   return {status:502,body:{error:'CODAL_INVALID_XML_SCHEMA'}};
+  }
+  return {status:200,body:{
+   contentType,raw,source:'CODAL_DIRECT',sourceUrl:endpoint.toString(),
+   directCodal:true,originVerified:true,fallbackUsed:false
+  }};
+ }catch(error){
+  if(error?.name==='AbortError')
+   return {status:504,body:{error:'CODAL_TIMEOUT',retryable:true}};
+  const networkCategory=codalNetworkCategory(error);
+  return {status:502,body:{error:'CODAL_NETWORK_ERROR',retryable:true,...(networkCategory?{networkCategory}:{})}};
+ }finally{clearTimeout(timer);}
+}
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
- if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))return {status:400,body:{error:'INVALID_SYMBOL'}};
- // search.codal.ir is geo-restricted from the global Worker egress. Use the
- // TSETMC Codal mirror for issuer-scoped disclosure metadata; never claim it
- // is a direct CODAL response or authenticated original-document evidence.
- const instrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
- if(instrument.status!==200)return instrument;
- const candidates=Array.isArray(instrument.body?.instrumentSearch)?instrument.body.instrumentSearch:[];
+ if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))
+  return {status:400,body:{error:'INVALID_SYMBOL'}};
+ // Prefer the official CODAL search host. Only transient transport/5xx failures
+ // may fall back to the public TSETMC mirror. Never bypass 401/403/429 or a
+ // challenge, malformed response, content-type mismatch, or schema failure.
+ const official=await proxyOfficialCodalSearch(symbol,fetchImpl);
+ if(official.status===200||official.status===400||official.status===401||
+    official.status===403||official.status===429)return official;
+ const retryable=official.body?.retryable===true&&
+  ['CODAL_TIMEOUT','CODAL_NETWORK_ERROR','CODAL_HTTP_ERROR'].includes(official.body?.error);
+ if(!retryable)return official;
+ const mirrorInstrument=await proxyTsetmcRequest('instrument-search',{symbol},fetchImpl);
+ if(mirrorInstrument.status!==200)
+  return {...mirrorInstrument,body:{...mirrorInstrument.body,officialFailure:official.body.error}};
+ const candidates=Array.isArray(mirrorInstrument.body?.instrumentSearch)?mirrorInstrument.body.instrumentSearch:[];
  const exact=candidates.find(item=>codalNormalizeSymbol(item?.lVal18AFC||item?.lVal18)===codalNormalizeSymbol(symbol)&&
   TSETMC_INSTRUMENT_ID(String(item?.insCode??'')));
  if(!exact){
   return {status:200,body:{
    contentType:'application/json; charset=utf-8',
    raw:JSON.stringify({Total:0,Page:1,Letters:[]}),
-   source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false
+   source:'TSETMC_CODAL_MIRROR',directCodal:false,originVerified:false,
+   fallbackUsed:true,fallbackReason:official.body.error,primaryFailure:official.body.error
   }};
  }
  const instrumentId=String(exact.insCode);
  const prepared=await proxyTsetmcRequest('codal-prepared-data',{instrumentId,top:50},fetchImpl);
- if(prepared.status!==200)return prepared;
+ if(prepared.status!==200)
+  return {...prepared,body:{...prepared.body,officialFailure:official.body.error}};
  const rows=Array.isArray(prepared.body?.preparedData)?prepared.body.preparedData:[];
  const letters=rows.filter(row=>codalNormalizeSymbol(row?.symbol)===codalNormalizeSymbol(symbol)).map(row=>{
   const published=codalGregorianToJalali(row?.publishDateTime_DEven??row?.publishDateTime_Gregorian);
   return {
-   Symbol:String(row?.symbol??''),
-   Title:String(row?.title??''),
-   TracingNo:String(row?.tracingNo??''),
-   PublishDateTime:published,
-   SentDateTime:published,
-   HasExcel:Number(row?.hasExcelReport)===1,
-   HasPdf:Number(row?.hasPDFReport)>0,
-   Url:'',
-   ExcelUrl:'',
-   TsetmcMainTableRowID:row?.mainTableRowID??null,
+   Symbol:String(row?.symbol??''),Title:String(row?.title??''),TracingNo:String(row?.tracingNo??''),
+   PublishDateTime:published,SentDateTime:published,
+   HasExcel:Number(row?.hasExcelReport)===1,HasPdf:Number(row?.hasPDFReport)>0,
+   Url:'',ExcelUrl:'',TsetmcMainTableRowID:row?.mainTableRowID??null,
    TsetmcAttachmentID:row?.attachmentID??null
   };
  });
@@ -103,7 +157,8 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   contentType:'application/json; charset=utf-8',
   raw:JSON.stringify({Total:letters.length,Page:1,Letters:letters}),
   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com'+sourcePath,
-  directCodal:false,originVerified:false,instrumentId
+  directCodal:false,originVerified:false,instrumentId,
+  fallbackUsed:true,fallbackReason:official.body.error,primaryFailure:official.body.error
  }};
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
@@ -362,4 +417,4 @@ export default {
   return send({proEnabled:true,reason:'ACTIVE',paidUntil:result.paidUntil,autoRenewCancelled:result.autoRenewCancelled},200,cors);
  }
 };
-export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyTsetmcRequest,codalNetworkCategory};
+export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyOfficialCodalSearch,proxyTsetmcRequest,codalNetworkCategory};
