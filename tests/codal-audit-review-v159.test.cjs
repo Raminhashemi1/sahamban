@@ -34,14 +34,14 @@ test('a different issuer, tracing number, or finding set is rejected',()=>{
 test('unresolved items can be documented but cannot be misrepresented as resolved',()=>{
  const f=current(),unresolved=entry('TAX_CONTINGENCY','UNRESOLVED');
  unresolved.evidenceReference='';unresolved.impactAssessment='اثر هنوز روشن نیست';
- const pkg=review.createPackage(f,[unresolved,entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const pkg=review.createPackage(f,[unresolved,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,true);
  assert.equal(review.validatePackage(pkg,f).unresolvedCount,1);
 });
 test('resolved and not-applicable dispositions require a specific evidence reference and impact assessment',()=>{
  const f=current(),bad=entry('TAX_CONTINGENCY');
  bad.evidenceReference='';
- const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const pkg=review.createPackage(f,[bad,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(pkg,f).reason,'INVALID_OR_INCOMPLETE_FINDING_REVIEW');
 });
 test('amounts without an explicit unit and currency are rejected',()=>{
@@ -56,7 +56,7 @@ test('no detected findings still requires explicit human review of the complete 
  const complete=review.createPackage(f,[],{
   disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'۱ تا ۲۷۲',
   evidenceReference:'اصل گزارش PDF، نسخه منتخب',reviewerNote:'تمام صفحات مطالعه شد.'
- });
+ },'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(complete,f).valid,true);
 });
 test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
