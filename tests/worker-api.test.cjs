@@ -417,6 +417,6 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
  const {proxyCodalSearch}=await api();
  const oversized=await proxyCodalSearch('ونوین',async(url)=>new URL(url).hostname==='search.codal.ir'
   ?new Response('',{status:503})
-  :new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
+  :new Response('آ'.repeat(2200000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
