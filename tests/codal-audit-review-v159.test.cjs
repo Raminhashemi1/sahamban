@@ -78,6 +78,17 @@ test('financial XLSX row packet must match the audit PDF notice identity and car
  assert.equal(review.validateFinancialPacket(mismatch,f).valid,false);
 });
 
+
+test('financial packet rejects duplicate metrics, unknown metrics and unsafe row references',()=>{
+ const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
+ const duplicate={...base,fields:[...base.fields,{...base.fields[0]}]};
+ const unknown={...base,fields:[{...base.fields[0],metric:'tax_liability'}]};
+ const unsafe={...base,fields:[{...base.fields[0],sourceRow:'سود خالص\\n<script>'}]};
+ for(const packet of [duplicate,unknown,unsafe])assert.equal(review.validateFinancialPacket(packet,f).valid,false);
+});
+
 test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
  const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(pkg.originVerified,undefined);
