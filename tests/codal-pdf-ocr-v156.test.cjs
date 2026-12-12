@@ -1,0 +1,127 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ocr=require('../codal-pdf-ocr-v156.js');
+// OCR excerpts captured from the actual TSETMC-mirror PDF, physical pages 3–8.
+const reportText=fs.readFileSync(require('node:path').join(__dirname,'fixtures/codal-review-v156.ocr.txt'),'utf8');
+
+function file(name='report.pdf',bytes=Buffer.from('%PDF-1.7\nfixture')){
+ return {name,size:bytes.length,async arrayBuffer(){return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}};
+}
+function mockPdfjs(pages){
+ return {getDocument(options){
+  assert.equal(options.isEvalSupported,false);
+  assert.ok(options.data instanceof Uint8Array);
+  return {promise:Promise.resolve({
+   numPages:pages.length,
+   async getPage(n){
+    const p=pages[n-1];
+    return {
+     async getTextContent(){return {items:p.text?[{str:p.text,hasEOL:true}]:[]};},
+     getViewport({scale}){return {width:1000*scale,height:800*scale};},
+     render({canvasContext,viewport}){assert.ok(canvasContext);assert.ok(viewport.width>0);return {promise:Promise.resolve()};},
+     cleanup(){}
+    };
+   },
+   async cleanup(){}
+  }),async destroy(){}};
+ }};
+}
+function fakeWindow(){
+ return {document:{createElement(tag){
+  assert.equal(tag,'canvas');
+  return {width:0,height:0,getContext(){return {fillStyle:'',fillRect(){}};}};
+ }}};
+}
+
+test('Persian/Arabic normalization and limited-review qualified conclusion are classified separately from audit opinion',()=>{
+ const r=ocr.classifyAuditReport({text:reportText,metadataTitle:'صورت‌های مالی میان‌دوره‌ای (حسابرسی شده)',ocrConfidence:82.4});
+ assert.equal(r.reportType,'LIMITED_REVIEW');
+ assert.equal(r.conclusion,'QUALIFIED');
+ assert.equal(r.limitedAssurance,true);
+ assert.equal(r.auditOpinionExpressed,false);
+ assert.equal(r.noAuditOpinionExpressed,true);
+ assert.equal(r.qualifiedConclusion,true);
+ assert.equal(r.metadataConflict,true);
+ assert.deepEqual(r.issues,[
+  'TAX_CONTINGENCY','FINANCIAL_STATEMENT_DISCLOSURE','SUBSIDIARY_OR_INVESTMENT_EVIDENCE',
+  'MISSING_CONFIRMATIONS_OR_RECONCILIATIONS','FOREIGN_CORRESPONDENT_BALANCES'
+ ]);
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.tradingSignalsEnabled,false);
+});
+
+test('limited review wording is not misclassified as a full audit opinion when no qualification is detected',()=>{
+ const r=ocr.classifyAuditReport({text:'گزارش بررسی اجمالی حسابرس مستقل دامنه بررسی اجمالی'});
+ assert.equal(r.reportType,'LIMITED_REVIEW');
+ assert.equal(r.conclusion,'UNQUALIFIED_OR_NOT_DETECTED');
+ assert.equal(r.auditOpinionExpressed,false);
+});
+
+test('unknown or low-confidence OCR never becomes a verified audit conclusion',()=>{
+ const unknown=ocr.classifyAuditReport({text:'گزارش مالی شرکت'});
+ assert.equal(unknown.reportType,'UNDETERMINED');
+ assert.equal(unknown.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ const low=ocr.classifyAuditReport({text:reportText,ocrConfidence:42});
+ assert.equal(low.status,'LOW_OCR_CONFIDENCE_REQUIRES_MANUAL_REVIEW');
+ assert.equal(low.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(low.tradingSignalsEnabled,false);
+});
+
+test('OCR processes only image-only pages locally and classifies the combined text',async()=>{
+ let created=0,terminated=0,progress=0;
+ const engine={async createWorker(language,oem,options){
+  created++;assert.equal(language,'fas');assert.equal(oem,1);
+  assert.match(options.workerPath,/tesseract\.js@7\.0\.0/);
+  return {
+   async setParameters(params){assert.equal(params.tessedit_pageseg_mode,'6');},
+   async recognize(canvas){assert.ok(canvas.width>0);return {data:{text:reportText,confidence:82.4}};},
+   async terminate(){terminated++;}
+  };
+ }};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'متن لایه PDF'},{text:''}]),tesseract:engine,win:fakeWindow(),
+  metadataTitle:'گزارش حسابرسی شده',onProgress(){progress++;}
+ });
+ assert.equal(result.status,'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED');
+ assert.equal(result.pageCount,2);
+ assert.equal(result.pagesWithText,1);
+ assert.equal(result.pagesOcr,1);
+ assert.deepEqual(result.ocrPages,[2]);
+ assert.equal(result.auditReport.reportType,'LIMITED_REVIEW');
+ assert.equal(result.auditReport.conclusion,'QUALIFIED');
+ assert.equal(result.auditReport.metadataConflict,true);
+ assert.equal(result.figuresVerified,false);
+ assert.equal(result.originVerified,false);
+ assert.equal(result.tradingSignalsEnabled,false);
+ assert.equal(created,1);assert.equal(terminated,1);assert.equal(progress,1);
+});
+
+test('OCR page cap fails closed before creating an OCR worker',async()=>{
+ let created=0;
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''},{text:''}]),maxOcrPages:1,
+  tesseract:{async createWorker(){created++;}},win:fakeWindow()
+ });
+ assert.equal(result.reason,'OCR_PAGE_LIMIT_EXCEEDED');
+ assert.equal(result.ocrRequiredCount,2);
+ assert.equal(created,0);
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+
+test('invalid file and invalid PDF signature are rejected before OCR',async()=>{
+ assert.equal((await ocr.extractAndOcr(file('report.xlsx'),{pdfjs:mockPdfjs([])})).reason,'PDF_FILE_REQUIRED_OR_SIZE_INVALID');
+ assert.equal((await ocr.extractAndOcr(file('bad.pdf',Buffer.from('not a pdf')),{pdfjs:mockPdfjs([])})).reason,'PDF_SIGNATURE_INVALID');
+});
+
+test('PDF text extraction without image pages still runs report classification without loading OCR engine',async()=>{
+ let created=0;
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:reportText}]),tesseract:{async createWorker(){created++;}}
+ });
+ assert.equal(result.status,'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED');
+ assert.equal(result.pagesOcr,0);
+ assert.equal(result.auditReport.reportType,'LIMITED_REVIEW');
+ assert.equal(created,0);
+});
