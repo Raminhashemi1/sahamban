@@ -20,6 +20,16 @@ const entry=(findingId,disposition='RESOLVED_WITH_EVIDENCE')=>({
 test('review package is tied to exact symbol, tracing number, publication date, audit PDF hash and separate Excel hash',()=>{
  const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,true);
+ assert.equal(review.validatePackage(pkg,f).complete,false,'finding dispositions alone cannot complete a review without full-page coverage');
+ const fullyRead=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],{
+  disposition:'FULL_REPORT_READ_WITH_FINDINGS',pagesReviewed:'۱ تا ۲۷۲',
+  evidenceReference:'اصل گزارش PDF، صفحات ۱ تا ۲۷۲',
+  reviewerNote:'تمام صفحات گزارش مطالعه شد و یافته‌ها به‌صورت جداگانه بررسی شدند.',
+  reviewedAt:'2026-12-12T18:00:00.000Z'
+ },'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+ assert.equal(review.validatePackage(fullyRead,f).complete,true);
+ const wrongPageCount={...fullyRead,pageCount:271};
+ assert.equal(review.validatePackage(wrongPageCount,f).valid,false);
  const wrongHash={...pkg,identity:{...pkg.identity,auditReportSha256:'b'.repeat(64)}};
  const wrongDate={...pkg,identity:{...pkg.identity,published:'1405/08/11'}};
  const wrongExcel={...pkg,financialDocumentIdentity:{...pkg.financialDocumentIdentity,sha256:'c'.repeat(64)}};
