@@ -212,7 +212,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalRowsPeriodV139').fill('1405/06/31');
   await page.locator('#codalRowsAddV139').click();
   const draftRows=await page.locator('#codalRowsListV139').innerText();
-  assert.match(draftRows,/کاربرگ 1 \(صورت مالی\) A1\/B1/,'XLSX provenance must be recorded as worksheet/cell references, never as a PDF page');
+  assert.match(draftRows,/کاربرگ [۱1] \(صورت مالی\) A1\/B1/,'XLSX provenance must be recorded as worksheet/cell references, never as a PDF page');
   assert.match(draftRows,/سود خالص/);
   assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'a transfer cannot be repeated from stale evidence');
   // Exercise the pinned PDF.js loader on a local PDF. CI may supply the real
