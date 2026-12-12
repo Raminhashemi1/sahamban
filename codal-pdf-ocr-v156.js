@@ -209,6 +209,7 @@
     add('نتیجه',conclusions[a.conclusion]||a.conclusion);
     add('اظهارنظر حسابرسی کامل',a.auditOpinionExpressed===false?'در گزارش بررسی اجمالی ارائه نشده':'از متن OCR قابل تعیین نیست');
     add('عبارت نتیجه‌گیری مشروط',a.qualifiedConclusion?'تشخیص داده شد':'تشخیص داده نشد');
+    add('عنوان مبانی نتیجه‌گیری مشروط',a.qualifiedBasisDetected?'تشخیص داده شد':'تشخیص داده نشد');
     add('تعارض عنوان فهرست با متن سند',a.metadataConflict?'بله؛ عنوان اطلاعیه «حسابرسی‌شده» است اما متن سند گزارش بررسی اجمالی است.':'تشخیص داده نشد');
     add('موانع شناسایی‌شده',a.issues.length?a.issues.join('، '):'موردی از الگوهای شناخته‌شده شناسایی نشد');
     add('میانگین اطمینان OCR',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
