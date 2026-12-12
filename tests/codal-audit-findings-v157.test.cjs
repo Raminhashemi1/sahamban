@@ -84,8 +84,11 @@ test('module is safe to load in browser and is wired after local OCR without net
  const js=fs.readFileSync(path.join(__dirname,'..','codal-audit-findings-v157.js'),'utf8');
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
+ const ocr=fs.readFileSync(path.join(__dirname,'..','codal-pdf-ocr-v156.js'),'utf8');
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.ok(html.includes('codal-audit-findings-v157.js?v=157.0'));
  assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.0'));
+ assert.ok(ocr.includes('SahambanCodalAuditFindingsV157?.analyze'));
+ assert.ok(ocr.includes('اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.'));
  assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.1')<html.indexOf('codal-audit-findings-v157.js?v=157.0'));
 });
