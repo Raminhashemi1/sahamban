@@ -313,7 +313,7 @@ const server=http.createServer((req,res)=>{
   await page.getByRole('button',{name:'ثبت بررسی این بند'}).click();
   await page.waitForFunction(()=>window.SahambanCurrentAuditReviewV159?.findingReviews?.length===1);
   await page.getByLabel('صفحات کامل گزارش که بازبین مطالعه کرده است').fill('۱');
-  await page.getByLabel('مرجع مستند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
+  await page.getByLabel('مرجع سند').fill('اصل PDF آزمایشی، صفحه ۱ از ۱');
   await page.getByLabel('یادداشت مطالعه کامل گزارش').fill('تمام صفحه PDF آزمایشی مطالعه شد؛ این ثبت به معنی تأیید حسابداری یا اصالت کدال نیست.');
   console.log('CODAL_REVIEW_BEFORE_FULL_ATTESTATION '+JSON.stringify(await page.evaluate(()=>({
    pageCount:window.SahambanCurrentAuditFindingsV157?.pageCount,
