@@ -60,7 +60,7 @@ test('even a completed human review cannot convert a limited review or qualified
 });
 test('a completed human review of a full unmodified audit permits review-only arithmetic but never entry authorization',()=>{
  const f=findings();f.reportType='AUDIT_REPORT_CANDIDATE';f.assuranceConclusion='UNMODIFIED';f.fullAuditOpinionExpressed=true;
- const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage()});
+ const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
  assert.equal(r.entryEligible,false);
  assert.equal(r.originStatus,'UNVERIFIED_USER_SUPPLIED');
