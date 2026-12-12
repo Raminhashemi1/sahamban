@@ -116,7 +116,7 @@
    pdf=await loadingTask.promise;
    if(!Number.isSafeInteger(pdf.numPages)||pdf.numPages<1||pdf.numPages>maxPages)
     return failure('PDF_PAGE_COUNT_INVALID',{pageCount:pdf.numPages});
-   const pageTexts=[],ocrTargets=[];
+   const pageTexts=[];let ocrTargets=[];
    let textChars=0,pagesWithText=0;
    for(let n=1;n<=pdf.numPages;n++){
     const page=await pdf.getPage(n),content=await page.getTextContent({includeMarkedContent:false});
