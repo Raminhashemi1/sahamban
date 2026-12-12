@@ -12,7 +12,7 @@ const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',publication_date:
  }});
 const findings=()=>({schema:'sahamban.codal.audit-findings.v157',status:'STRUCTURED_FINDINGS_UNVERIFIED',
  reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,metadataConflict:true,
- findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
+ pageCount:192,findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
  filingIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12'},
  textCoverage:'ALL_PAGES_HAVE_EXTRACTED_TEXT',ocrConfidenceGate:'PASS',financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
 const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENCE',
@@ -20,7 +20,7 @@ const entry=()=>({findingId:'TAX_CONTINGENCY',disposition:'RESOLVED_WITH_EVIDENC
  impactAssessment:'مبلغ با یادداشت مالیاتی تطبیق شد.',amountText:'۱۲۵۰۰',amountUnitCurrency:'میلیون ریال',
  evidenceReference:'یادداشت ۱۲، صفحه ۱۸، سند پرداخت شماره ۴',
  reviewerNote:'اصل گزارش و سند رفع مغایرت تطبیق شد.',reviewedAt:'2026-12-12T18:00:00.000Z'});
-const reviewPackage=(f=findings())=>require('../codal-audit-review-v159.js').createPackage(f,[entry()],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
+const reviewPackage=(f=findings())=>require('../codal-audit-review-v159.js').createPackage(f,[entry()],{disposition:'FULL_REPORT_READ_WITH_FINDINGS',pagesReviewed:'۱ تا ۱۹۲',evidenceReference:'اصل PDF گزارش حسابرس، صفحات ۱ تا ۱۹۲',reviewerNote:'تمام صفحات گزارش با اصل PDF بررسی شد؛ یافته‌ها جداگانه ثبت شدند.',reviewedAt:'2026-12-12T18:00:00.000Z'},'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
 test('separate PDF and XLSX hashes link through same symbol, tracing number and publication date',()=>{
  const f=findings(),r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f});
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
