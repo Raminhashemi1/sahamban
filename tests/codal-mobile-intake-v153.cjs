@@ -32,6 +32,10 @@ const xlsx=storedZip({
  'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
+const xlsxAlternate=storedZip({
+ 'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="فایل دیگر" sheetId="1"/></sheets></workbook>',
+ 'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>9999</v></c></row></sheetData></worksheet>'
+});
 function simplePdf(text='Net income 1234'){
  const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,match=>'\\'+match)+') Tj ET';
  const objects=[
@@ -155,6 +159,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#sahambanHomeControlV87').click();
   await page.locator('#sahambanModulesV87 a[href="#codalRowsV139"]').click();
   await page.waitForFunction(()=>document.getElementById('codalRowsV139')?.hidden===false);
+  // A separately selected workbook must never override the original file whose hash is in the row draft.
+  await page.locator('#codalXlsxFileV141').setInputFiles({name:'different.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsxAlternate});
   await page.locator('#codalXlsxRunV141').click();
   await page.waitForFunction(()=>{
    const status=document.getElementById('codalXlsxStatusV141')?.textContent||'';
@@ -167,6 +173,8 @@ const server=http.createServer((req,res)=>{
   const rawPreview=await page.locator('#codalXlsxCellsV141').evaluate(el=>el.textContent);
   assert.match(rawPreview,/سود خالص/);
   assert.match(rawPreview,/[۰-۹0-9]{4}/,'raw XLSX cell value must be visible in either numeral system');
+  assert.match(rawPreview,/1234/,'preview must use the fingerprinted original XLSX, not a separately selected workbook');
+  assert.doesNotMatch(rawPreview,/9999/,'a different workbook must not be mixed with the original-file fingerprint');
   await page.locator('#codalXlsxSheetV142').fill('1');
   await page.locator('#codalXlsxLabelCellV142').fill('A1');
   await page.locator('#codalXlsxValueCellV142').fill('B1');
