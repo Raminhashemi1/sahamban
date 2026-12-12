@@ -68,9 +68,21 @@ function checkFinancialEvidence(data,expectedSymbol){
  const fields=[];
  for(const [name,row] of Object.entries(data.fields||{})){
   if(!METRICS.has(name)){errors.push('UNSUPPORTED_METRIC');continue;}
+  const pageSource=Number.isInteger(row?.source_page)&&row.source_page>=1&&row.source_page<=99999;
+  const sheetIndex=row?.source_sheet_index,sheetName=String(row?.source_sheet_name??'').trim(),
+   labelCell=String(row?.source_label_cell??'').trim().toUpperCase(),
+   valueCell=String(row?.source_value_cell??'').trim().toUpperCase(),
+   hasSheet=sheetIndex!==undefined||row?.source_sheet_name!==undefined||
+    row?.source_label_cell!==undefined||row?.source_value_cell!==undefined,
+   sheetSource=Number.isInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
+    sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
+    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&
+    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
+   locationSource=pageSource?!hasSheet:sheetSource&&
+    (row?.source_page===undefined||row?.source_page===null||String(row.source_page).trim()==='');
   if(!row||typeof row.amount!=='number'||!Number.isFinite(row.amount)||
      typeof row.source_row!=='string'||!row.source_row.trim()||row.source_row.length>240||
-     !Number.isInteger(row.source_page)||row.source_page<1||row.source_page>99999){
+     !locationSource){
    errors.push('UNTRACEABLE_FIELD');continue;
   }
   const fieldUnit=row.unit??(name==='shares_outstanding'?'SHARES':data.unit);
@@ -87,7 +99,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   if((name==='shares_outstanding'||name==='weighted_average_shares'||name==='dividend_eligible_shares')&&row.amount<=0){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
   }
-  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,source_page:row.source_page});
+  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell})});
  }
  const byName=Object.fromEntries(fields.map(x=>[x.name,x.amount]));
  let accountingCheck=null;

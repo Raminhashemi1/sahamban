@@ -7,7 +7,8 @@ const claim=()=>({sheetIndex:'۱',labelCell:'a1',valueCell:'B1',expectedLabel:'�
 test('exact worksheet cells match user-entered label and number without certifying financial evidence',()=>{
  const r=compare(source(),claim());
  assert.equal(r.status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
- assert.equal(r.sheet,'صورت مالی');assert.equal(r.valueCell,'B1');
+ assert.equal(r.sheet,'صورت مالی');assert.equal(r.sheetIndex,1);assert.equal(r.valueCell,'B1');
+  assert.equal(r.labelText,'سود خالص');assert.equal(r.rawAmount,'123456.50');
  assert.equal(r.figuresVerified,false);assert.equal(r.originVerified,false);
  assert.equal(r.tradingSignalsEnabled,false);assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
@@ -29,10 +30,11 @@ test('browser UI and local cache available without portfolio or external network
  const code=fs.readFileSync('codal-xlsx-match-v142.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(code);
- for(const id of ['codalXlsxCompareV142','codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142','codalXlsxCompareStatusV142'])
+ for(const id of ['codalXlsxCompareV142','codalXlsxTransferV142','codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142','codalXlsxCompareStatusV142'])
  assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.1'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.3')<html.indexOf('codal-xlsx-match-v142.js?v=142.1'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.2'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4')<html.indexOf('codal-xlsx-match-v142.js?v=142.2'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
+  assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');
 });

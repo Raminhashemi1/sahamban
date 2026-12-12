@@ -1,5 +1,5 @@
 'use strict';
-/* v141.3: local XLSX cell preview can reuse the selected CODAL intake file; untrusted source, no ratios. */
+/* v141.4: prefer the fingerprinted CODAL intake file for XLSX preview; untrusted source, no ratios. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -160,8 +160,8 @@
    list=doc.getElementById('codalXlsxCellsV141');
   if(!input||!button||!status||!list)return;
   let generation=0;
-  const selectedFile=()=>input.files?.[0]||win.SahambanCodalIntakeV138?.getSelectedFile?.()||null;
-  const invalidate=()=>{generation++;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';};
+  const selectedFile=()=>win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]||null;
+  const invalidate=()=>{generation++;button.disabled=false;list.replaceChildren();status.textContent='فایل تغییر کرد؛ پیش‌نمایش قبلی باطل شد.';};
   input.addEventListener('change',invalidate);
   doc.getElementById('codalOriginalFileV138')?.addEventListener('change',invalidate);
   button.addEventListener('click',async()=>{

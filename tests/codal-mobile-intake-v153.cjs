@@ -32,6 +32,10 @@ const xlsx=storedZip({
  'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="صورت مالی" sheetId="1"/></sheets></workbook>',
  'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>1234</v></c></row></sheetData></worksheet>'
 });
+const xlsxAlternate=storedZip({
+ 'xl/workbook.xml':'<?xml version="1.0"?><workbook><sheets><sheet name="فایل دیگر" sheetId="1"/></sheets></workbook>',
+ 'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>سود خالص</t></is></c><c r="B1"><v>9999</v></c></row></sheetData></worksheet>'
+});
 function simplePdf(text='Net income 1234'){
  const stream='BT /F1 12 Tf 10 100 Td ('+text.replace(/[()\\]/g,match=>'\\'+match)+') Tj ET';
  const objects=[
@@ -145,16 +149,24 @@ const server=http.createServer((req,res)=>{
   assert.match(pdfStatus,/اثر انگشت محلی SHA/);
   assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'local fingerprint should unlock only the unverified row draft');
 
+  await page.evaluate(()=>{document.getElementById('codalRowsAmountV139').value='888';document.getElementById('codalRowsLabelV139').value='ردیف قدیمی';document.getElementById('codalRowsPageV139').value='4';document.getElementById('codalRowsPeriodV139').value='۱۴۰۵/۰۳/۳۱';document.getElementById('codalRowsAuditV139').value='AUDITED';});
   // Change to a synthetic XLSX; this must invalidate the old hash and then reuse
   // the same selected File object for both preview and exact-cell comparison.
   await page.locator('#codalOriginalFileV138').setInputFiles({
    name:'report.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx
   });
+  assert.equal(await page.locator('#codalRowsAmountV139').inputValue(),'','changing the original file must clear stale row amounts');
+  assert.equal(await page.locator('#codalRowsLabelV139').inputValue(),'','changing the original file must clear stale row labels');
+  assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','changing the original file must clear stale page references');
+  assert.equal(await page.locator('#codalRowsPeriodV139').inputValue(),'','changing the original file must clear stale periods');
+  assert.equal(await page.locator('#codalRowsAuditV139').inputValue(),'UNKNOWN','changing the original file must reset the assurance type');
   await page.locator('#codalOriginalCheckV138').click();
   await page.waitForFunction(()=>document.getElementById('codalOriginalStatusV138')?.textContent.includes('اثر انگشت محلی SHA'));
   await page.locator('#sahambanHomeControlV87').click();
   await page.locator('#sahambanModulesV87 a[href="#codalRowsV139"]').click();
   await page.waitForFunction(()=>document.getElementById('codalRowsV139')?.hidden===false);
+  // A separately selected workbook must never override the original file whose hash is in the row draft.
+  await page.locator('#codalXlsxFileV141').setInputFiles({name:'different.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsxAlternate});
   await page.locator('#codalXlsxRunV141').click();
   await page.waitForFunction(()=>{
    const status=document.getElementById('codalXlsxStatusV141')?.textContent||'';
@@ -167,6 +179,9 @@ const server=http.createServer((req,res)=>{
   const rawPreview=await page.locator('#codalXlsxCellsV141').evaluate(el=>el.textContent);
   assert.match(rawPreview,/سود خالص/);
   assert.match(rawPreview,/[۰-۹0-9]{4}/,'raw XLSX cell value must be visible in either numeral system');
+  const normalizedPreview=rawPreview.replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776));
+  assert.match(normalizedPreview,/1234/,'preview must use the fingerprinted original XLSX, not a separately selected workbook');
+  assert.doesNotMatch(normalizedPreview,/9999/,'a different workbook must not be mixed with the original-file fingerprint');
   await page.locator('#codalXlsxSheetV142').fill('1');
   await page.locator('#codalXlsxLabelCellV142').fill('A1');
   await page.locator('#codalXlsxValueCellV142').fill('B1');
@@ -176,6 +191,31 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
   const matched=await page.locator('#codalXlsxCompareStatusV142').innerText();
   assert.match(matched,/اصالت کدال/,'cell match must explicitly retain the source-authenticity warning');
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),true,'a matched cell pair may be offered for explicit transfer only after original-file fingerprinting');
+  await page.locator('#codalXlsxExpectedAmountV142').fill('9999');
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'editing a match claim invalidates the pending transfer');
+  await page.locator('#codalXlsxExpectedAmountV142').fill('1234');
+  await page.locator('#codalXlsxCompareV142').click();
+  await page.waitForFunction(()=>document.getElementById('codalXlsxCompareStatusV142')?.textContent.includes('تطبیق دارند'));
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),true);
+  await page.locator('#codalRowsPageV139').fill('7');
+  await page.locator('#codalXlsxTransferV142').click();
+  assert.equal(await page.locator('#codalRowsAmountV139').inputValue(),'1234','only the raw amount is transferred');
+  assert.equal(await page.locator('#codalRowsLabelV139').inputValue(),'سود خالص','exact row label is transferred');
+  assert.equal(await page.locator('#codalRowsPageV139').inputValue(),'','XLSX sheet index must not be misrepresented as a PDF page');
+  assert.equal(await page.locator('#codalRowsListV139 li').count(),0,'transfer must not automatically add a financial row');
+  assert.equal(await page.locator('#codalRowsAddV139').isEnabled(),true,'manual review remains a separate action');
+  assert.equal((await page.locator('#codalRowsSheetIndexV139').inputValue()).replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)),'1');
+  assert.equal(await page.locator('#codalRowsSheetNameV139').inputValue(),'صورت مالی');
+  assert.equal(await page.locator('#codalRowsLabelCellV139').inputValue(),'A1');
+  assert.equal(await page.locator('#codalRowsValueCellV139').inputValue(),'B1');
+  await page.locator('#codalRowsPeriodV139').fill('1405/06/31');
+  await page.locator('#codalRowsAddV139').click();
+  const draftRows=await page.locator('#codalRowsListV139').innerText();
+  const normalizedDraftRows=draftRows.replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776));
+  assert.match(normalizedDraftRows,/کاربرگ 1 \(صورت مالی\) A1\/B1/,'XLSX provenance must be recorded as worksheet/cell references, never as a PDF page');
+  assert.match(normalizedDraftRows,/سود خالص/);
+  assert.equal(await page.locator('#codalXlsxTransferV142').isEnabled(),false,'a transfer cannot be repeated from stale evidence');
   // Exercise the pinned PDF.js loader on a local PDF. CI may supply the real
   // TSETMC-mirror filing attachment; otherwise use the small synthetic fixture.
   // Both paths stay in the browser's local File object and must never be uploaded.

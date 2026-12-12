@@ -19,6 +19,31 @@ test('rejects wrong issuer, spoofed host, missing original',()=>{
  assert.ok(r.errors.includes('SYMBOL_MISMATCH'));assert.ok(r.errors.includes('INVALID_REPORT_URL'));
  assert.ok(r.errors.includes('ORIGINAL_DOCUMENT_NOT_READ'));
 });
+test('accepts exact XLSX worksheet/cell traceability as an alternative to a PDF page, still only for review',()=>{
+ const a=sample();a.fields.net_income={amount:2000,source_row:'سود خالص',
+  source_sheet_index:2,source_sheet_name:'صورت مالی',source_label_cell:'A17',source_value_cell:'D17'};
+ const r=checkFinancialEvidence(a,'ونوین');
+ assert.equal(r.status,'READY_FOR_REVIEW');
+ assert.equal(r.fields[0].source_page,undefined);
+ assert.equal(r.fields[0].source_sheet_index,2);
+ assert.equal(r.fields[0].source_sheet_name,'صورت مالی');
+ assert.equal(r.fields[0].source_label_cell,'A17');
+ assert.equal(r.fields[0].source_value_cell,'D17');
+ assert.equal(r.note.includes('does not authenticate'),true);
+});
+test('incomplete or conflicting worksheet references remain untraceable',()=>{
+ for(const patch of [
+  {source_sheet_index:1},
+  {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1'},
+  {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'A1'},
+  {source_sheet_index:21,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'},
+  {source_sheet_index:1,source_sheet_name:'Sheet'+String.fromCharCode(1),source_label_cell:'A1',source_value_cell:'B1'},
+  {source_page:4,source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'}
+ ]){
+  const a=sample();a.fields.net_income={amount:2000,source_row:'سود خالص',...patch};
+  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('UNTRACEABLE_FIELD'));
+ }
+});
 test('rejects missing audit, unit, financial period, digest or traceable source row',()=>{
  const a=sample();a.audit_status='';a.unit='ریال';a.period_end='۱۴۰۵/۰۹/۰۱';
  a.document_sha256='';a.fields.net_income.source_page=0;

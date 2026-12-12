@@ -50,9 +50,9 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.6')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.7')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('decision-support-ui-v129.js?v=129.23'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.23'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));

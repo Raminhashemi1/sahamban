@@ -1,5 +1,5 @@
 'use strict';
-/* v139: User-entered financial row references, strictly LOCAL and UNVERIFIED. No parsers, ratios or trades. */
+/* v139.8: Local unverified financial row references can cite PDF pages or exact XLSX worksheet cells. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -51,13 +51,20 @@
   if(!Array.isArray(rows)||rows.length===0||rows.length>20)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
   if(Array.isArray(rows))for(const r of rows.slice(0,21)){
-   const name=String(r?.metric||''),amount=parseAmount(r?.amount),page=Number(ascii(r?.page).trim()),
-    label=String(r?.sourceRow||'').trim();
-   if(!METRICS.has(name)||seen.has(name)||amount===null||!Number.isSafeInteger(page)||page<1||page>99999||
+   const name=String(r?.metric||''),amount=parseAmount(r?.amount),pageRaw=ascii(r?.page).trim(),
+    page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
+    sheetIndexRaw=ascii(r?.sourceSheetIndex).trim(),sheetIndex=sheetIndexRaw?Number(sheetIndexRaw):null,
+    sheetName=String(r?.sourceSheetName||'').trim(),labelCell=String(r?.sourceLabelCell||'').trim().toUpperCase(),
+    valueCell=String(r?.sourceValueCell||'').trim().toUpperCase(),hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
+    validPage=Number.isSafeInteger(page)&&page>=1&&page<=99999,
+    validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
+     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
+    validLocation=pageRaw?validPage&&!hasSheet:validSheet;
+   if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||
       !label||label.length>160||/[\u0000-\u001f\u007f]/.test(label)){
     errors.push('INVALID_OR_DUPLICATE_ROW');continue;
    }
-   seen.add(name);fields.push({metric:name,amount,sourcePage:page,sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit});
+   seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit});
   }
   let dividend=null;
   if(dividendEvidence!==undefined&&dividendEvidence!==null){
@@ -99,7 +106,7 @@
     originVerified:false,originalDocumentRead:false},
    source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',
    fields:e.fields.map(row=>({metric:row.metric,amount:row.amount,unit:row.unit,
-    sourcePage:row.sourcePage,sourceRow:row.sourceRow})),
+    ...(row.sourcePage!==undefined?{sourcePage:row.sourcePage}:{sourceSheetIndex:row.sourceSheetIndex,sourceSheetName:row.sourceSheetName,sourceLabelCell:row.sourceLabelCell,sourceValueCell:row.sourceValueCell}),sourceRow:row.sourceRow})),
    warning:'UNVERIFIED USER-ENTERED FIGURES. Compare against the original CODAL filing independently. This packet alone does not authenticate figures or authorize financial analysis.'};
   if(e.dividendEvidence)packet.dividendEvidence=e.dividendEvidence;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],packet};
@@ -111,6 +118,8 @@
    audit:input('codalRowsAuditV139'),conclusion:input('codalRowsConclusionV139'),basis:input('codalRowsBasisV139'),
    metric:input('codalRowsMetricV139'),amount:input('codalRowsAmountV139'),
    page:input('codalRowsPageV139'),label:input('codalRowsLabelV139'),
+    sheetIndex:input('codalRowsSheetIndexV139'),sheetName:input('codalRowsSheetNameV139'),
+    labelCell:input('codalRowsLabelCellV139'),valueCell:input('codalRowsValueCellV139'),
    add:input('codalRowsAddV139'),run:input('codalRowsCheckV139'),export:input('codalRowsExportV139'),
    summary:input('codalRowsSummaryV139'),rows:input('codalRowsListV139'),dividendStatus:input('codalRowsDividendStatusV139'),
    dividendDate:input('codalRowsDividendDateV139'),dividendApprovalRow:input('codalRowsDividendApprovalRowV139'),
@@ -121,14 +130,23 @@
   function render(){
    controls.rows.replaceChildren();
    rows.forEach((r,i)=>{const li=doc.createElement('li');
-    li.textContent=r.metric+' | '+r.amount+' | صفحه '+r.page+' | ردیف: '+r.sourceRow+' ';
+    const location=String(r.page??'').trim()?'صفحه '+r.page:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
+    li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+' ';
     const del=doc.createElement('button');del.type='button';del.textContent='حذف';
     del.addEventListener('click',()=>{rows.splice(i,1);render();});li.append(del);controls.rows.append(li);});
    controls.add.disabled=!fingerprint;controls.run.disabled=!fingerprint||!rows.length;
    controls.export.disabled=!fingerprint||!rows.length;
   }
   function reset(){
-   fingerprint=null;rows=[];controls.summary.textContent='برای ثبت ردیف، ابتدا فایل اطلاعیه را در بخش قبل اثرانگشت‌گذاری کنید.';
+   fingerprint=null;rows=[];
+   controls.start.value='';controls.end.value='';controls.unit.value='IRR';
+   controls.audit.value='UNKNOWN';controls.conclusion.value='UNKNOWN';controls.basis.value='UNKNOWN';
+   controls.metric.selectedIndex=0;controls.amount.value='';controls.page.value='';controls.label.value='';
+   controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';
+   controls.dividendStatus.value='NOT_DECLARED';controls.dividendDate.value='';
+   controls.dividendApprovalRow.value='';controls.dividendApprovalPage.value='';
+   controls.dividendRecordRow.value='';controls.dividendRecordPage.value='';
+   controls.summary.textContent='برای ثبت ردیف، ابتدا فایل اطلاعیه را در بخش قبل اثرانگشت‌گذاری کنید.';
    render();
   }
   function accept(result){
@@ -139,13 +157,14 @@
   }
   controls.add.addEventListener('click',()=>{
    if(!fingerprint||rows.length>=20){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۰ ردیف رعایت شود.';return;}
-   const candidate={metric:controls.metric.value,amount:controls.amount.value,page:controls.page.value,sourceRow:controls.label.value};
+   const candidate={metric:controls.metric.value,amount:controls.amount.value,page:controls.page.value,sourceRow:controls.label.value,
+     sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
    const r=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows:current});
    if(r.errors.includes('INVALID_OR_DUPLICATE_ROW')||r.errors.includes('INVALID_ROWS_COUNT')){
-    controls.summary.textContent='ردیف تکراری یا نامعتبر است. مقدار عددی بدون جداکننده، شماره صفحه و عنوان دقیق ردیف لازم است.';return;
+    controls.summary.textContent='ردیف نامعتبر است. برای PDF شماره صفحه، یا برای XLSX شماره و نام کاربرگ به‌همراه سلول عنوان و مبلغ لازم است؛ مقدار و عنوان نیز باید دقیق باشند.';return;
    }
-   rows=current;controls.amount.value='';controls.page.value='';controls.label.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
+   rows=current;controls.amount.value='';controls.page.value='';controls.label.value='';controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
   });
   controls.run.addEventListener('click',()=>{
    const result=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
