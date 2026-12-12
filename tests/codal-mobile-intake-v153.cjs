@@ -300,6 +300,7 @@ const server=http.createServer((req,res)=>{
   });
   await page.waitForFunction(()=>document.querySelectorAll('#codalAuditManualReviewListV159 details').length===1);
   assert.ok((await page.locator('#codalAuditManualReviewListV159').innerText()).includes('عنوان اطلاعیه/فراداده با متن PDF'));
+  await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').click();
   await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
   await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
   await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
