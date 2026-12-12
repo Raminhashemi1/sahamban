@@ -109,6 +109,37 @@ test('OCR processes only image-only pages locally and classifies the combined te
  assert.equal(created,1);assert.equal(terminated,1);assert.equal(progress,1);
 });
 
+test('weakest scanned-page confidence controls the gate; one weak page blocks transfer',async()=>{
+ let index=0;
+ const engine={async createWorker(){
+  return {
+   async recognize(){const values=[82.4,43.2];return {data:{text:reportText,confidence:values[index++]}};},
+   async terminate(){}
+  };
+ }};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''},{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.pagesOcr,2);
+ assert.equal(result.auditReport.ocrConfidence,43.2);
+ assert.equal(result.auditReport.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(ocr.formClassification(result.auditReport),null);
+});
+test('missing confidence from any OCR page blocks the confidence gate',async()=>{
+ let index=0;
+ const engine={async createWorker(){
+  return {
+   async recognize(){const values=[82.4,undefined];const confidence=values[index++];return {data:{text:reportText,...(confidence===undefined?{}:{confidence})}};},
+   async terminate(){}
+  };
+ }};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''},{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.auditReport.ocrConfidence,null);
+ assert.equal(result.auditReport.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(ocr.formClassification(result.auditReport),null);
+});
 test('OCR page cap fails closed before creating an OCR worker',async()=>{
  let created=0;
  const result=await ocr.extractAndOcr(file(),{
