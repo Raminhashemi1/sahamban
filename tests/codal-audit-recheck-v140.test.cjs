@@ -60,7 +60,7 @@ test('different PDF length is rejected before hashing',async()=>{
 test('malformed packet metadata and added fields cannot be accepted',async()=>{
  const {packet,source}=await fixture();
  for(const edit of [p=>p.fields[0].unit='IRR',
-  p=>p.document.originVerified=true,p=>p.tradingSignalsEnabled=true,
+  p=>p.document.originVerified=true,p=>p.document.assuranceConclusion='FULL_AUDIT',p=>p.tradingSignalsEnabled=true,
   p=>p.fields[0].sourcePage=0,p=>p.extraSecrets='x',
   p=>p.fields[0].privateBroker='x',p=>p.document.sha256='f'.repeat(64)]){
   const changed=JSON.parse(JSON.stringify(packet));edit(changed);
@@ -95,12 +95,12 @@ test('local UI is embedded without storage, network, or scripttag injections',()
  new vm.Script(js);
  for(const id of ['codalAuditJsonV140','codalAuditOriginalV140','codalAuditRecheckV140','codalAuditRecheckStatusV140'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.3'));
+ assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.4'));
  const from=html.indexOf('<section class="card" id="codalRowsV139"');
  const inner=html.indexOf('<div class="card" id="codalAuditRecheckPanelV140"');
  const next=html.indexOf('<section class="card" id="decisionSupportV129"');
  assert.ok(from>=0 && from<inner && inner<next,'recheck must stay within the visible financial-row module');
- assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.3'));
+ assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.4'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(|innerHTML/);
 });
 
@@ -120,4 +120,22 @@ test('recheck canonicalization preserves optional AGM dividend evidence metadata
  const matched=await recheck.recheck(result.packet,source,{subtle:webcrypto.subtle});
  assert.equal(matched.status,'LOCAL_FILE_BYTES_MATCH');
  assert.equal(matched.figuresVerified,false);
+});
+
+
+test('legacy packets without assurance conclusion remain recheckable as UNKNOWN',async()=>{
+ const {packet,source}=await fixture();delete packet.document.assuranceConclusion;
+ assert.equal(recheck.validate(packet).status,'PACKET_STRUCTURE_UNVERIFIED');
+ const checked=await recheck.recheck(packet,source,{subtle:webcrypto.subtle});
+ assert.equal(checked.status,'LOCAL_FILE_BYTES_MATCH');assert.equal(checked.figuresVerified,false);assert.equal(checked.tradingSignalsEnabled,false);
+});
+test('TSETMC provenance and limited-review conclusion survive local packet recheck',async()=>{
+ const source=file(docBytes),metadataSourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567';
+ const fingerprint=await orig.inspect(source,{symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl,instrumentId:'12345678901234567'},{subtle:webcrypto.subtle});
+ const built=rows.auditPacket({fingerprint,periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',auditStatus:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',statementBasis:'STANDALONE',rows:[{metric:'net_income',amount:'1234',page:'3',sourceRow:'سود خالص'}]});
+ assert.equal(built.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');assert.equal(built.packet.document.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(built.packet.document.assuranceConclusion,'QUALIFIED');assert.equal(recheck.validate(built.packet).status,'PACKET_STRUCTURE_UNVERIFIED');
+ const checked=await recheck.recheck(built.packet,source,{subtle:webcrypto.subtle});
+ assert.equal(checked.status,'LOCAL_FILE_BYTES_MATCH');assert.equal(checked.metadataSource,'TSETMC_CODAL_MIRROR');
+ assert.equal(checked.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(checked.tradingSignalsEnabled,false);
 });

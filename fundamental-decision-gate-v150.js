@@ -14,9 +14,19 @@ function evaluateFundamentalGate(data,expectedSymbol,{marketPriceEvidence,asOfDa
  if(checked.status!=='READY_FOR_REVIEW')
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
    reasons:checked.errors,financialEvidence:checked.status,entryEligible:false};
+ if(data.audit_status==='LIMITED_REVIEW')
+  return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
+   reasons:['LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT'],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',entryEligible:false};
  if(data.audit_status!=='AUDITED')
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
-   reasons:['AUDITED_STATEMENT_REQUIRED_FOR_ENTRY_REVIEW'],financialEvidence:checked.status,entryEligible:false};
+   reasons:['AUDITED_STATEMENT_REQUIRED_FOR_ENTRY_REVIEW'],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',entryEligible:false};
+ const assurance=data.assurance_conclusion??'UNKNOWN';
+ if(assurance!=='UNMODIFIED'){
+  const reason=assurance==='QUALIFIED'?'QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW':
+   ['ADVERSE','DISCLAIMER'].includes(assurance)?'ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW':'ASSURANCE_CONCLUSION_NOT_CONFIRMED';
+  return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol:normalizeSymbol(expectedSymbol),
+   reasons:[reason],financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:assurance,entryEligible:false};
+ }
  let adjustedShareBasis=null,capitalActionErrors=[];
  if(capitalActions!==undefined){
   if(!Array.isArray(capitalActions)||!capitalActions.length||capitalActions.length>20||
@@ -54,7 +64,7 @@ function evaluateFundamentalGate(data,expectedSymbol,{marketPriceEvidence,asOfDa
   dps={status:result.status,valueRialPerShare:result.dps?.valueRialPerShare??null,errors:result.errors||[]};
  }
  return {status:'FUNDAMENTAL_REVIEW_READY',symbol:normalizeSymbol(expectedSymbol),
-  financialEvidence:checked.status,auditStatus:data.audit_status,statementBasis:data.statement_basis,
+  financialEvidence:checked.status,auditStatus:data.audit_status,assuranceConclusion:assurance,statementBasis:data.statement_basis,
   periodEnd:data.period_end,periodStart:data.period_start??null,epsStatus:eps.status,epsRialPerShare:eps.eps.valueRialPerShare,
   capitalAdjustmentCount:adjustedShareBasis?.actions?.length??0,capitalAdjustmentBasis:adjustedShareBasis,
   epsSource:eps.eps.netIncomeSource,weightedAverageSharesSource:eps.eps.weightedAverageSharesSource,
