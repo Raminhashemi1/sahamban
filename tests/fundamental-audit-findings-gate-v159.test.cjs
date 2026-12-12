@@ -11,7 +11,7 @@ const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',publication_date:
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:5}
  }});
 const findings=()=>({schema:'sahamban.codal.audit-findings.v157',status:'STRUCTURED_FINDINGS_UNVERIFIED',
- reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,
+ reportType:'LIMITED_REVIEW',assuranceConclusion:'QUALIFIED',fullAuditOpinionExpressed:false,metadataConflict:true,
  findingCount:1,findings:[{id:'TAX_CONTINGENCY'}],
  filingIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12'},
  textCoverage:'ALL_PAGES_HAVE_EXTRACTED_TEXT',ocrConfidenceGate:'PASS',financialDocumentStatus:'LOCAL_ROW_REFERENCES_UNVERIFIED',financialRows:[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}],documentSha256:'a'.repeat(64),financialDocumentIdentity:{symbol:'ونوین',tracingNo:'12345',published:'1405/08/12',sha256:'b'.repeat(64)},manualReviewRequired:true,originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
@@ -28,6 +28,7 @@ test('separate PDF and XLSX hashes link through same symbol, tracing number and 
  const linked=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage()});
  assert.equal(linked.status,'FUNDAMENTAL_REVIEW_BLOCKED');
  assert.deepEqual(linked.reasons,[
+  'CODAL_METADATA_TITLE_CONFLICTS_WITH_REPORT_TEXT',
   'LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT',
   'QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW',
   'FULL_AUDIT_OPINION_NOT_CONFIRMED'
