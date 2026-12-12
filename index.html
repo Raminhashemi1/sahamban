@@ -197,9 +197,11 @@
 </div>
 <div class="card" id="codalPdfOcrV156" aria-labelledby="codalPdfOcrTitleV156">
 <h3 id="codalPdfOcrTitleV156">OCR فارسی صفحات اسکن‌شده و تشخیص نوع گزارش</h3>
-<p class="notice">صفحات فاقد لایه متن با OCR فارسی روی همین دستگاه پردازش می‌شوند. موتور OCR و مدل زبان هنگام اجرا از CDN دریافت می‌شوند؛ فایل PDF و متن استخراج‌شده بارگذاری نمی‌شوند. حداکثر ۲۴ صفحه اسکن‌شده پردازش می‌شود. تشخیص «بررسی اجمالی/حسابرسی» و «نتیجه‌گیری مشروط» صرفاً کمک‌خوان است؛ ارقام، واحدها، جدول‌ها و اصالت مستقیم کدال را تأیید نمی‌کند.</p>
+<p class="notice">صفحات فاقد لایه متن با OCR فارسی روی همین دستگاه پردازش می‌شوند. موتور OCR و مدل زبان هنگام اجرا از CDN دریافت می‌شوند؛ فایل PDF و متن استخراج‌شده بارگذاری نمی‌شوند. حداکثر ۲۴ صفحه اسکن‌شده در هر اجرا پردازش می‌شود. اگر صفحات اسکن‌شده بیشتر است، بازه صفحات حاوی سربرگ و نتیجه‌گیری را مشخص کنید؛ پردازش انتخابی ناقص است و انتقال به فرم بنیادی را فعال نمی‌کند. تشخیص «بررسی اجمالی/حسابرسی» و «نتیجه‌گیری مشروط» صرفاً کمک‌خوان است؛ ارقام، واحدها، جدول‌ها و اصالت مستقیم کدال را تأیید نمی‌کند.</p>
 <label for="codalPdfMetadataTitleV156">عنوان اطلاعیه در فهرست کدال (اختیاری؛ برای تشخیص تعارض عنوان و متن)</label>
 <input id="codalPdfMetadataTitleV156" type="text" maxlength="500" placeholder="مثلاً صورت‌های مالی میان‌دوره‌ای (حسابرسی شده)">
+<label for="codalPdfOcrPagesV156">صفحات اسکن‌شده برای OCR (اختیاری؛ برای فایل‌های طولانی، صفحات حاوی سربرگ و نتیجه‌گیری را مشخص کنید)</label>
+<input id="codalPdfOcrPagesV156" type="text" inputmode="numeric" maxlength="120" placeholder="خالی = همه صفحات اسکن‌شده (حداکثر ۲۴)؛ نمونه: ۳-۸ یا ۳،۴،۵">
 <div class="row"><button id="codalPdfOcrRunV156" type="button" disabled>اجرای OCR فارسی و بررسی نوع گزارش</button><button id="codalPdfOcrApplyV156" type="button" class="secondary" disabled>انتقال تشخیص به فرم بنیادی (پس از بازبینی)</button></div>
 <p id="codalPdfOcrStatusV156" class="result" role="status" aria-live="polite">برای شروع، فایل PDF را در بخش انتخاب فایل اصلی انتخاب کنید.</p>
 <div id="codalPdfOcrResultV156" aria-label="نتیجه OCR و تشخیص نوع گزارش"></div>
