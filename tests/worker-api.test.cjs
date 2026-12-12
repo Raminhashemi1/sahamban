@@ -162,6 +162,7 @@ test('CODAL proxy route fails closed without its limiter and applies a per-IP qu
  globalThis.fetch=async(url)=>{
   upstreamCalls++;
   const parsed=new URL(url);
+  if(parsed.hostname==='search.codal.ir')return new Response('temporary unavailable',{status:503});
   if(parsed.pathname.includes('/Instrument/GetInstrumentSearch/')){
    return new Response(JSON.stringify({instrumentSearch:[{lVal18AFC:'ونوین',insCode:'12345678901234567'}]}),{
     status:200,headers:{'Content-Type':'application/json'}
@@ -195,7 +196,7 @@ test('CODAL proxy route fails closed without its limiter and applies a per-IP qu
   const allowed=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){keys.push(input.key);return {success:true};}}});
   assert.equal(allowed.status,200);
   assert.deepEqual(keys,['codal:203.0.113.7','codal:203.0.113.7']);
-  assert.equal(upstreamCalls,2);
+  assert.equal(upstreamCalls,3);
   const payload=await allowed.json();
   assert.equal(payload.contentType,'application/json; charset=utf-8');
   assert.equal(payload.source,'TSETMC_CODAL_MIRROR');
@@ -204,12 +205,37 @@ test('CODAL proxy route fails closed without its limiter and applies a per-IP qu
  }finally{globalThis.fetch=originalFetch;}
 });
 
-test('CODAL proxy uses exact TSETMC issuer metadata and labels its mirror provenance',async()=>{
- const {proxyCodalSearch}=await api();let called=0;
- const invalid=await proxyCodalSearch('bad symbol',async()=>{called++;throw Error('must not call');});assert.equal(invalid.status,400);assert.equal(called,0);
+test('CODAL proxy prefers official XML and labels its source accurately',async()=>{
+ const {proxyCodalSearch,proxyOfficialCodalSearch}=await api();let called=0;
+ const invalid=await proxyCodalSearch('bad symbol',async()=>{called++;throw Error('must not call');});
+ assert.equal(invalid.status,400);assert.equal(called,0);
+ const xml='<SearchReportListDto><Total>1</Total><Page>1</Page><Letters><CodalLetterHeaderDto><Symbol>ونوین</Symbol><Title>گزارش رسمی</Title><TracingNo>123456</TracingNo><PublishDateTime>1405/09/15</PublishDateTime><HasExcel>true</HasExcel><HasPdf>true</HasPdf><Url>/Reports/Decision.aspx?LetterSerial=ABCDEFGH</Url><ExcelUrl>/service/Excel/GetAll/ABCDEFGH/0</ExcelUrl></CodalLetterHeaderDto></Letters></SearchReportListDto>';
  const good=await proxyCodalSearch('ونوین',async(url,options)=>{
   called++;
   const parsed=new URL(url);
+  assert.equal(parsed.hostname,'search.codal.ir');
+  assert.equal(parsed.pathname,'/api/search/v2/q');
+  assert.equal(parsed.searchParams.get('Symbol'),'ونوین');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Accept,'application/json, application/xml, text/xml;q=0.9');
+  return new Response(xml,{status:200,headers:{'Content-Type':'application/xml; charset=utf-8'}});
+ });
+ assert.equal(good.status,200);assert.equal(called,1);
+ assert.equal(good.body.source,'CODAL_DIRECT');assert.equal(good.body.directCodal,true);
+ assert.equal(good.body.originVerified,true);assert.equal(good.body.fallbackUsed,false);
+ assert.equal(good.body.contentType,'application/xml; charset=utf-8');
+ assert.match(good.body.raw,/SearchReportListDto/);
+ const direct=await proxyOfficialCodalSearch('ونوین',async()=>new Response('<html>blocked</html>',{
+  status:200,headers:{'Content-Type':'text/html'}
+ }));
+ assert.equal(direct.status,502);assert.equal(direct.body.error,'CODAL_RESPONSE_UNVERIFIED');
+});
+test('CODAL proxy uses TSETMC only after transient official CODAL failure',async()=>{
+ const {proxyCodalSearch}=await api();let called=0;
+ const fallback=await proxyCodalSearch('ونوین',async(url,options)=>{
+  called++;
+  const parsed=new URL(url);
+  if(parsed.hostname==='search.codal.ir')throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});
   assert.equal(parsed.hostname,'cdn.tsetmc.com');
   assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
   assert.equal(options.headers.Accept,'application/json');
@@ -225,17 +251,23 @@ test('CODAL proxy uses exact TSETMC issuer metadata and labels its mirror proven
    hasExcelReport:1,hasPDFReport:2,mainTableRowID:789,attachmentID:456
   }]}),{status:200,headers:{'Content-Type':'application/json'}});
  });
- assert.equal(good.status,200);assert.equal(called,2);
- assert.equal(good.body.source,'TSETMC_CODAL_MIRROR');assert.equal(good.body.directCodal,false);
- const payload=JSON.parse(good.body.raw);
+ assert.equal(fallback.status,200);assert.equal(called,3);
+ assert.equal(fallback.body.source,'TSETMC_CODAL_MIRROR');assert.equal(fallback.body.directCodal,false);
+ assert.equal(fallback.body.fallbackUsed,true);assert.equal(fallback.body.fallbackReason,'CODAL_NETWORK_ERROR');
+ const payload=JSON.parse(fallback.body.raw);
  assert.equal(payload.Letters.length,1);assert.equal(payload.Letters[0].TracingNo,'123456');
  assert.equal(payload.Letters[0].PublishDateTime,'1405/09/15');
  assert.equal(payload.Letters[0].HasExcel,true);assert.equal(payload.Letters[0].HasPdf,true);
- const limited=await proxyCodalSearch('ونوین',async()=>new Response('',{status:429}));assert.equal(limited.status,429);
- const failed=await proxyCodalSearch('ونوین',async()=>{throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});});
- assert.equal(failed.status,502);assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');assert.equal(failed.body.networkCategory,'DNS');
 });
-
+test('CODAL 403, 429 and unverified challenge pages do not trigger mirror bypass',async()=>{
+ const {proxyCodalSearch}=await api();let calls=0;
+ const denied=await proxyCodalSearch('ونوین',async()=>{calls++;return new Response('',{status:403});});
+ assert.equal(denied.status,403);assert.equal(denied.body.error,'CODAL_ACCESS_DENIED');assert.equal(calls,1);
+ const limited=await proxyCodalSearch('ونوین',async()=>{calls++;return new Response('',{status:429});});
+ assert.equal(limited.status,429);assert.equal(limited.body.error,'CODAL_RATE_LIMITED');assert.equal(calls,2);
+ const challenge=await proxyCodalSearch('ونوین',async()=>{calls++;return new Response('<html>challenge</html>',{status:200,headers:{'Content-Type':'text/html'}});});
+ assert.equal(challenge.status,502);assert.equal(challenge.body.error,'CODAL_RESPONSE_UNVERIFIED');assert.equal(calls,3);
+});
 test('TSETMC proxy allows only fixed public resources and validates symbols/IDs before network access',async()=>{
  const {proxyTsetmcRequest}=await api();let calls=0;
  for(const [resource,params] of [
@@ -383,6 +415,8 @@ test('TSETMC public route fails closed without limiter and rejects denied allowa
 
 test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting content length',async()=>{
  const {proxyCodalSearch}=await api();
- const oversized=await proxyCodalSearch('ونوین',async()=>new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
+ const oversized=await proxyCodalSearch('ونوین',async(url)=>new URL(url).hostname==='search.codal.ir'
+  ?new Response('',{status:503})
+  :new Response('آ'.repeat(1100000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
