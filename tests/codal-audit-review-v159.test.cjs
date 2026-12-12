@@ -18,13 +18,13 @@ const entry=(findingId,disposition='RESOLVED_WITH_EVIDENCE')=>({
  reviewedAt:'2026-12-12T18:00:00.000Z'
 });
 test('review package is tied to exact symbol, tracing number and audit PDF hash',()=>{
- const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,true);
  const wrong={...pkg,identity:{...pkg.identity,auditReportSha256:'b'.repeat(64)}};
  assert.equal(review.validatePackage(wrong,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
 });
 test('a different issuer, tracing number, or finding set is rejected',()=>{
- const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
  for(const changed of [
   {...f,filingIdentity:{...f.filingIdentity,symbol:'فولاد'}},
   {...f,filingIdentity:{...f.filingIdentity,tracingNo:'99999'}},
@@ -51,7 +51,7 @@ test('amounts without an explicit unit and currency are rejected',()=>{
 });
 test('no detected findings still requires explicit human review of the complete report',()=>{
  const f={...current(),status:'NO_STRUCTURED_FINDINGS',findingCount:0,findings:[]};
- const incomplete=review.createPackage(f);
+ const incomplete=review.createPackage(f,[],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(incomplete,f).reason,'NO_FINDINGS_REQUIRES_DOCUMENTED_FULL_REPORT_REVIEW');
  const complete=review.createPackage(f,[],{
   disposition:'FULL_REPORT_READ_NO_MATCHED_FINDINGS',pagesReviewed:'۱ تا ۲۷۲',
@@ -60,7 +60,7 @@ test('no detected findings still requires explicit human review of the complete 
  assert.equal(review.validatePackage(complete,f).valid,true);
 });
 test('review package never asserts CODAL origin, figure verification or trading permission',()=>{
- const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')]);
+ const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(pkg.originVerified,undefined);
  assert.equal(pkg.figuresVerified,undefined);
  assert.equal(pkg.tradingSignalsEnabled,undefined);
