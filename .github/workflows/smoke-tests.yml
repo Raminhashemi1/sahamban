@@ -100,6 +100,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.cjs
       - run: node tests/codal-mobile-intake-v153.cjs
+      - run: node tests/codal-audit-review-browser-v159.cjs
       - run: node tests/field-alert-talkback-v126.cjs
       - run: node tests/learning-v128.cjs
       - run: node tests/external-screener-browser-v130.cjs
