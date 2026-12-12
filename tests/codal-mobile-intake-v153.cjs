@@ -233,6 +233,7 @@ const server=http.createServer((req,res)=>{
    assert.match(ocrStatus,/[0۰] صفحه OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
+    assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
   }
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
