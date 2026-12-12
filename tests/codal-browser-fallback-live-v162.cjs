@@ -93,11 +93,18 @@ function finish(status,extra={}){
     const pdfFile={name:file.fileName,size:bytes.byteLength,
      arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
     const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window,selectedOcrPages:[3,4,5,6,7,8],ocrQuality:'high'});
+    const ocrApi=window.SahambanCodalPdfOcrV156;
+    const pageSignals=(ocr.pageTexts||[]).map(p=>{const t=ocrApi.normalize(p.text);return {
+     page:p.page,source:p.source,confidence:p.confidence??null,textCharacters:p.text.length,
+     reviewWording:/بررسی اجمالی/.test(t),auditorWording:/حسابرس مستقل/.test(t),
+     qualifiedConclusion:/نتیجه گیری مشروط/.test(t.replace(/مبانی نتیجه گیری مشروط/g,'')),
+     qualifiedBasis:/مبانی نتیجه گیری مشروط/.test(t),standard2410:/2410/.test(t)
+    };});
     localOcr={
      status:ocr.status,reason:ocr.reason||null,pageCount:ocr.pageCount??null,
      pagesWithText:ocr.pagesWithText??null,pagesOcr:ocr.pagesOcr??null,
      ocrRequiredCount:ocr.ocrRequiredCount??null,ocrOmittedPages:ocr.ocrOmittedPages??[],ocrCoverageComplete:ocr.ocrCoverageComplete??null,
-     ocrPageConfidence:ocr.ocrPageConfidence??[],ocrQuality:ocr.ocrQuality||'unknown',
+     ocrPageConfidence:ocr.ocrPageConfidence??[],pageSignals,ocrQuality:ocr.ocrQuality||'unknown',
      ocrConfidence:ocr.ocrConfidence??ocr.auditReport?.ocrConfidence??null,
      reportType:ocr.auditReport?.reportType||'UNDETERMINED',
      conclusion:ocr.auditReport?.conclusion||'UNDETERMINED',
