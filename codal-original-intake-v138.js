@@ -83,7 +83,7 @@
   if(!fileInput||!button||!status||!selected)return;
   let current=null,version=0;
   function select(record){
-   version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
+   version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
    selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published+
     (current.metadataSource==='TSETMC_CODAL_MIRROR'?' | فراداده از آینه TSETMC؛ اصل فایل باید دستی از کدال دریافت شود و هنوز به این اطلاعیه منتسب/تأیید نشده است.':''):'اطلاعیه با هویت و نشانی معتبر انتخاب نشده است.';
    fileInput.disabled=!current;button.disabled=!current;
@@ -95,7 +95,8 @@
   // Changing the selected file invalidates its previous SHA-256 and every row linked to it.
   // Incrementing version also discards the result of an asynchronous hash already in progress.
   fileInput.addEventListener('change',()=>{
-   version++;win.SahambanCurrentAuditFindingsV157=null;
+   version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;
+   win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));
    win.SahambanCodalRowsV139?.reset?.();
    button.disabled=!current;
    status.textContent='فایل انتخاب‌شده تغییر کرد. اثر انگشت قبلی و ارجاعات مالی آن باطل شدند؛ دوباره SHA-256 را محاسبه کنید.';
