@@ -39,6 +39,7 @@
    !pkg.identity||normalize(pkg.identity.symbol)!==identity.symbol||
    normalize(pkg.identity.tracingNo)!==identity.tracingNo||
    String(pkg.identity.auditReportSha256||'').toLowerCase()!==identity.auditReportSha256||
+   normalize(pkg.identity.published||'')!==identity.published||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion)return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
@@ -149,6 +150,7 @@
     pages.setAttribute('aria-label','صفحات کامل گزارش که بازبین مطالعه کرده است');pages.placeholder='مثلاً صفحات ۱ تا ۲۷۲';
     evidence.setAttribute('aria-label','مرجع سند');evidence.placeholder='فهرست صفحات/نسخه اصل گزارش';
     note.setAttribute('aria-label','یادداشت بازبین');note.placeholder='شرح اینکه گزارش کامل را مطالعه کرده‌اید و چه محدودیت‌هایی باقی است.';
+    if(overallReview){pages.value=overallReview.pagesReviewed||'';evidence.value=overallReview.evidenceReference||'';note.value=overallReview.reviewerNote||'';}
     box.append(el('label',{},'صفحات مطالعه‌شده'),pages,el('label',{},'مرجع مستند'),evidence,el('label',{},'یادداشت بازبین'),note);
     const save=el('button',{type:'button'},'ثبت مطالعه کامل گزارش');
     save.addEventListener('click',()=>{
