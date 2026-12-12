@@ -50,7 +50,8 @@ function finish(status,extra={}){
   await context.close();
   if(evidence.status!=='DIRECT_CODAL_BROWSER_METADATA_VALIDATED')process.exitCode=1;
  }catch(error){
-  const timeout=error?.name==='TimeoutError'||error?.name==='AbortError'||/timeout/i.test(String(error?.message||''));
+  const message=String(error?.message||error);
+  const timeout=error?.name==='TimeoutError'||error?.name==='AbortError'||/AbortError|signal is aborted|timeout/i.test(message);
   const cors=error?.name==='TypeError';
   finish(timeout?'DIRECT_CODAL_BROWSER_TIMEOUT':cors?'DIRECT_CODAL_BROWSER_CORS_OR_NETWORK':'DIRECT_CODAL_BROWSER_UNVERIFIED',
    {errorName:error?.name||'Error',safeError:String(error?.message||error).slice(0,180)});
