@@ -17,11 +17,13 @@ const entry=(findingId,disposition='RESOLVED_WITH_EVIDENCE')=>({
  reviewerNote:'اصل گزارش و یادداشت مربوط تطبیق شد.',
  reviewedAt:'2026-12-12T18:00:00.000Z'
 });
-test('review package is tied to exact symbol, tracing number and audit PDF hash',()=>{
+test('review package is tied to exact symbol, tracing number, publication date and audit PDF hash',()=>{
  const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,true);
- const wrong={...pkg,identity:{...pkg.identity,auditReportSha256:'b'.repeat(64)}};
- assert.equal(review.validatePackage(wrong,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
+ const wrongHash={...pkg,identity:{...pkg.identity,auditReportSha256:'b'.repeat(64)}};
+ const wrongDate={...pkg,identity:{...pkg.identity,published:'1405/08/11'}};
+ assert.equal(review.validatePackage(wrongHash,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
+ assert.equal(review.validatePackage(wrongDate,f).reason,'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH');
 });
 test('a different issuer, tracing number, or finding set is rejected',()=>{
  const f=current(),pkg=review.createPackage(f,[entry('TAX_CONTINGENCY'),entry('FOREIGN_BROKER_RECEIVABLES')],null,'PDF و Excel هر دو از اطلاعیه با شماره رهگیری ۱۲۳۴۵ هستند.');
@@ -34,8 +36,10 @@ test('a different issuer, tracing number, or finding set is rejected',()=>{
 test('unresolved items can be documented but cannot be misrepresented as resolved',()=>{
  const f=current(),unresolved=entry('TAX_CONTINGENCY','UNRESOLVED');
  unresolved.evidenceReference='';unresolved.impactAssessment='اثر هنوز روشن نیست';
- const pkg=review.createPackage(f,[unresolved,entry('FOREIGN_BROKER_RECEIVABLES')],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
+ const pkg=review.createPackage(f,[unresolved],null,'هر دو پیوست متعلق به یک اطلاعیه هستند.');
  assert.equal(review.validatePackage(pkg,f).valid,true);
+ assert.equal(review.validatePackage(pkg,f).complete,false);
+ assert.equal(review.validatePackage(pkg,f).unresolvedCount,2);
  assert.equal(review.validatePackage(pkg,f).unresolvedCount,1);
 });
 test('resolved and not-applicable dispositions require a specific evidence reference and impact assessment',()=>{
