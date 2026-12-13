@@ -6,13 +6,14 @@ const vm=require('node:vm');
 
 const source=fs.readFileSync('broker-import.js','utf8');
 const numberStart=source.indexOf('function num(v){');
+const delimiterStart=source.indexOf('function detectCsvDelimiter(text){');
 const csvStart=source.indexOf('function csv(text){');
 const csvEnd=source.indexOf('\n// Read modern .xlsx',csvStart);
-const numberEnd=source.indexOf('\nfunction csv(text){',numberStart);
+const numberEnd=source.indexOf('\nfunction detectCsvDelimiter(text){',numberStart);
 assert.ok(numberStart>=0&&numberEnd>numberStart,'numeric parser must exist');
-assert.ok(csvStart>=0&&csvEnd>csvStart,'CSV parser must exist');
+assert.ok(delimiterStart>=0&&csvStart>delimiterStart&&csvEnd>csvStart,'CSV delimiter and parser functions must exist');
 const context=vm.createContext({Number,String,Error});
-vm.runInContext(source.slice(numberStart,numberEnd)+'\n'+source.slice(csvStart,csvEnd),context);
+vm.runInContext(source.slice(numberStart,numberEnd)+'\n'+source.slice(delimiterStart,csvEnd),context);
 const parse=text=>Array.from(context.csv(text),row=>Array.from(row));
 const number=context.num;
 
@@ -29,9 +30,16 @@ test('CSV parser accepts semicolon and tab separated files without rewriting quo
  assert.deepEqual(parse('Symbol;Note;Qty\nفولاد;"کارمزد; مالیات";10'),[
   ['Symbol','Note','Qty'],['فولاد','کارمزد; مالیات','10']
  ]);
- assert.deepEqual(parse('Symbol\tQty\tBuy\tCurrent\nفولاد\t10\t1000\t1100'),[
-  ['Symbol','Qty','Buy','Current'],['فولاد','10','1000','1100']
+ assert.deepEqual(parse('Symbol;Qty;Buy;Current\nفولاد;10;1,000;1,100'),[
+  ['Symbol','Qty','Buy','Current'],['فولاد','10','1,000','1,100']
  ]);
+ assert.deepEqual(parse('Symbol\tQty\tBuy\tCurrent\nفولاد\t10\t1,000\t1,100'),[
+  ['Symbol','Qty','Buy','Current'],['فولاد','10','1,000','1,100']
+ ]);
+ assert.deepEqual(parse('\nSymbol;Qty;Buy;Current\nفولاد;10;1,000;1,100'),[
+  ['Symbol','Qty','Buy','Current'],['فولاد','10','1,000','1,100']
+ ]);
+ assert.equal(number(parse('Symbol;Qty;Buy;Current\nفولاد;10;1,000;1,100')[1][2]),1000);
 });
 
 test('CSV parser handles CRLF, trailing newlines, blank rows and quoted line breaks',()=>{
