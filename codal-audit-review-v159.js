@@ -179,6 +179,11 @@
    for(const evidence of finding.evidence||[]){
     const para=Number.isSafeInteger(evidence.paragraphReference)?'بند '+evidence.paragraphReference+' | ':'';
     card.append(el('blockquote',{},para+(evidence.sourcePage?'صفحه '+evidence.sourcePage+' | ':'')+evidence.excerpt));
+    if(evidence.paragraphExcerpt){
+     const pages=(evidence.paragraphSourcePages||[]).join('، ');
+     card.append(el('p',{className:'muted'},'متن استخراج‌شده بند '+evidence.paragraphReference+(pages?' | صفحات PDF '+pages:'')+' (OCR؛ نیازمند تطبیق با اصل سند)'));
+     card.append(el('blockquote',{className:'audit-paragraph-excerpt'},evidence.paragraphExcerpt+(evidence.paragraphExcerptTruncated?' […] متن بند در استخراج بیش از حد مجاز بوده و ناقص است.':'')));
+    }
    }
    card.append(el('p',{className:'muted'},'حوزه‌های اثر احتمالی: '+(finding.potentialFinancialChannels||[]).join('، ')));
    card.append(el('p',{className:'muted'},'سرفصل‌های کلان پیشنهادی برای جست‌وجو (نه تطبیق قطعی): '+(finding.candidateMetrics||[]).join('، ')));
