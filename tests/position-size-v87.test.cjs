@@ -42,7 +42,9 @@ function createCalculator(values) {
 function latinDigits(value) {
   return String(value)
     .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[٬،]/g, ',')
+    .replace(/٫/g, '.');
 }
 
 function numericResult(text, label) {
