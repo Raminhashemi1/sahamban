@@ -53,6 +53,24 @@ test('Persian/Arabic normalization and limited-review qualified conclusion are c
  assert.equal(r.tradingSignalsEnabled,false);
 });
 
+test('original Vonoovin report pages classify as limited-review qualified with no full audit opinion',()=>{
+ const raw=fs.readFileSync(require('node:path').join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
+ const text=raw.replace(/\\[\\[PDF_PAGE=\\d+\\]\\]/g,' ');
+ const r=ocr.classifyAuditReport({
+  text,metadataTitle:'اطلاعات و صورت‌های مالی میان‌دوره‌ای (حسابرسی شده)',
+  ocrConfidence:80.7,ocrUsed:true
+ });
+ assert.equal(r.reportType,'LIMITED_REVIEW');
+ assert.equal(r.conclusion,'QUALIFIED');
+ assert.equal(r.noAuditOpinionExpressed,true);
+ assert.equal(r.qualifiedBasisDetected,true);
+ assert.equal(r.qualifiedConclusion,true);
+ assert.equal(r.metadataConflict,true);
+ assert.equal(r.confidenceGate,'PASS');
+ assert.equal(r.auditOpinionExpressed,false);
+ assert.equal(r.tradingSignalsEnabled,false);
+});
+
 test('limited review wording is not misclassified as a full audit opinion when no qualification is detected',()=>{
  const r=ocr.classifyAuditReport({text:'گزارش بررسی اجمالی حسابرس مستقل دامنه بررسی اجمالی'});
  assert.equal(r.reportType,'LIMITED_REVIEW');
