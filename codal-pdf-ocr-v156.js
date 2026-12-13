@@ -267,15 +267,30 @@
       ?'شناسه اطلاعیه و اثرانگشت محلی ثبت شد؛ اصالت کدال همچنان تأییدنشده است.'
       :'پیوند معتبر با پرونده مالی برقرار نشد؛ دروازه بنیادی در صورت وجود این تحلیل مسدود می‌شود.');
      add('یافته‌های ساختاریافته گزارش',auditFindings.findingCount+' مورد؛ این یافته‌ها متن‌محور و تأییدنشده‌اند.');
+     const basisLabel=auditFindings.basisParagraphs?.length
+      ?auditFindings.basisParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ ')
+      :'شماره‌بندی بندهای مبانی در متن استخراج‌شده تشخیص داده نشد.';
+     add('بندهای مبانی نتیجه‌گیری مشروط',basisLabel);
+     if(auditFindings.conclusionParagraphs?.length){
+      add('شماره بند نتیجه‌گیری',auditFindings.conclusionParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ '));
+     }
      if(auditFindings.conclusionReferences.detected){
       const cr=auditFindings.conclusionReferences;
       const direct=cr.explicitParagraphs.length?'بندهای '+cr.explicitParagraphs.join(' و '):'شماره بندهای مستقیم نامشخص';
       const range=cr.possibleAdjustmentRange?'؛ تعدیلات احتمالی بندهای '+cr.possibleAdjustmentRange[0]+' تا '+cr.possibleAdjustmentRange[1]:'';
-      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ اتصال این شماره‌ها به یافته‌های استخراج‌شده هنوز اثبات نشده است.');
+      const mappingNote=cr.mappingToFindings==='EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+       ?'شماره‌بندهای ارجاع‌شده با یافته‌های ساختاریافته تطبیق متنی دارند؛ تأیید انسانی همچنان لازم است.'
+       :cr.mappingToFindings==='PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+        ?'تطبیق شماره‌بندها با بخشی از یافته‌ها انجام شده؛ بررسی انسانی لازم است.'
+        :'اتصال شماره‌بندها به یافته‌های استخراج‌شده هنوز اثبات نشده است.';
+      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ '+mappingNote);
      }
      for(const finding of auditFindings.findings){
       const section=doc.createElement('details'),summary=doc.createElement('summary');
-      summary.textContent=finding.title+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
+      const paragraphLabel=finding.paragraphReferences?.length
+       ?'بند '+finding.paragraphReferences.join('، ')
+       :'شماره بند نامشخص';
+      summary.textContent=finding.title+' | '+paragraphLabel+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
       section.append(summary);
       const paragraph=doc.createElement('p');
       paragraph.textContent='حوزه‌های اثر احتمالی: '+finding.potentialFinancialChannels.join('، ');
@@ -289,7 +304,8 @@
       const impact=doc.createElement('p');impact.textContent='اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.';section.append(impact);
       for(const evidence of finding.evidence){
        const excerpt=doc.createElement('blockquote');
-       excerpt.textContent=(evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
+       excerpt.textContent=(Number.isInteger(evidence.paragraphReference)?'بند '+evidence.paragraphReference+' | ':'')+
+        (evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
        section.append(excerpt);
       }
       output.append(section);
