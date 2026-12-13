@@ -190,9 +190,9 @@
    const auditReport=classifyAuditReport({text:combined,metadataTitle});
    auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;
    return {
-    status:ocrCoverageComplete?'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
+    status:ocrCoverageComplete?'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',ocrQuality,fileName:String(file.name).slice(0,180),
     fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:0,ocrPages:[],
-    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,
+    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,ocrPageConfidence:[],
     textCharacters:textChars,pageTexts,auditReport,
     financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
     note:'PDF متن قابل استخراج داشت؛ این نتیجه اصالت کدال یا صحت ارقام مالی را تأیید نمی‌کند.'
