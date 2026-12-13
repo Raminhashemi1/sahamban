@@ -278,11 +278,13 @@
       const cr=auditFindings.conclusionReferences;
       const direct=cr.explicitParagraphs.length?'بندهای '+cr.explicitParagraphs.join(' و '):'شماره بندهای مستقیم نامشخص';
       const range=cr.possibleAdjustmentRange?'؛ تعدیلات احتمالی بندهای '+cr.possibleAdjustmentRange[0]+' تا '+cr.possibleAdjustmentRange[1]:'';
-      const mappingNote=cr.mappingToFindings==='EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
-       ?'شماره‌بندهای ارجاع‌شده با یافته‌های ساختاریافته تطبیق متنی دارند؛ تأیید انسانی همچنان لازم است.'
-       :cr.mappingToFindings==='PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
-        ?'تطبیق شماره‌بندها با بخشی از یافته‌ها انجام شده؛ بررسی انسانی لازم است.'
-        :'اتصال شماره‌بندها به یافته‌های استخراج‌شده هنوز اثبات نشده است.';
+      const mappingNote=cr.mappingToFindings==='BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE'
+       ?'کیفیت OCR یا پوشش صفحات برای اتصال قابل اتکای شماره‌بندها کافی نیست؛ فقط مشاهده متنی است.'
+       :cr.mappingToFindings==='EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+        ?'شماره‌بندهای ارجاع‌شده با یافته‌های ساختاریافته تطبیق متنی دارند؛ تأیید انسانی همچنان لازم است.'
+        :cr.mappingToFindings==='PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+         ?'تطبیق شماره‌بندها با بخشی از یافته‌ها انجام شده؛ بررسی انسانی لازم است.'
+         :'اتصال شماره‌بندها به یافته‌های استخراج‌شده هنوز اثبات نشده است.';
       add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ '+mappingNote);
      }
      for(const finding of auditFindings.findings){
