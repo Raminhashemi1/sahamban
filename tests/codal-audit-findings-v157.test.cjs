@@ -151,7 +151,24 @@ test('qualified conclusion references are recorded but are not assigned to unnum
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
  assert.deepEqual(result.conclusionReferences.possibleAdjustmentRange,[5,7]);
  assert.equal(result.findings.length,0);
- assert.equal(result.conclusionReferences.mappingToFindings,'NOT_ESTABLISHED');
+ assert.equal(result.conclusionReferences.mappingToFindings,'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE');
+});
+test('missing OCR confidence or coverage metadata fails closed for paragraph mapping',()=>{
+ const pageTexts=[
+  {page:3,source:'PDF_TEXT_LAYER',text:'مبانی نتیجه‌گیری مشروط\\n۳ - مازاد مورد مطالبه سازمان امور مالیاتی و بدهی مالیاتی بانک.'},
+  {page:6,source:'PDF_TEXT_LAYER',text:'نتیجه‌گیری مشروط\\n۸ - به‌استثنای آثار موارد مندرج در بندهای ۳ و ۴ و تعدیلات احتمالی بندهای ۵ الی ۷.'}
+ ];
+ for(const incompleteAuditReport of [
+  null,
+  {confidenceGate:'PASS'},
+  {ocrCoverageComplete:true},
+  {confidenceGate:'UNKNOWN',ocrCoverageComplete:true},
+  {confidenceGate:'PASS',ocrCoverageComplete:false}
+ ]){
+  const result=findings.analyze({pageTexts,pageCount:192,auditReport:incompleteAuditReport});
+  assert.equal(result.conclusionReferences.mappingToFindings,'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE');
+  assert.equal(result.tradingSignalsEnabled,false);
+ }
 });
 test('partial OCR coverage remains visible and blocks any impression of complete reading',()=>{
  const result=findings.analyze({text:reportText,auditReport:{...auditReport,ocrCoverageComplete:false}});
