@@ -114,6 +114,18 @@ test('low OCR confidence blocks paragraph-to-finding mapping even when numbered 
  assert.equal(result.tradingSignalsEnabled,false);
 });
 
+test('missing PDF pages reset paragraph context so a later unnumbered finding is not misattributed',()=>{
+ const result=findings.analyze({pageTexts:[
+  {page:3,source:'PDF_TEXT_LAYER',text:'مبانی نتیجه‌گیری مشروط\n۳ - مازاد مورد مطالبه سازمان امور مالیاتی و بدهی مالیاتی بانک.'},
+  {page:5,source:'PDF_TEXT_LAYER',text:'سرمایه‌گذاری در بانک تعاون اسلامی عراق؛ امکان کسب شواهد حسابرسی کافی و مناسب میسر نشده است.'},
+  {page:6,source:'PDF_TEXT_LAYER',text:'نتیجه‌گیری مشروط\n۸ - به‌استثنای آثار موارد مندرج در بندهای ۳ و ۴ و تعدیلات احتمالی بندهای ۵ الی ۷.'}
+ ],pageCount:192,auditReport});
+ const investment=result.findings.find(x=>x.id==='INVESTMENT_EVIDENCE_LIMITATION');
+ assert.deepEqual(investment.paragraphReferences,[]);
+ assert.deepEqual(result.basisParagraphs.map(x=>x.number),[3]);
+ assert.equal(result.conclusionReferences.mappingToFindings,'PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH');
+});
+
 test('qualified conclusion references are recorded but are not assigned to unnumbered findings',()=>{
  const result=findings.analyze({text:'نتیجه‌گیری مشروط: به استثنای آثار موارد مندرج در بندهای ۳ و ۴ و تعدیلات احتمالی بندهای ۵ الی ۷.'});
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
