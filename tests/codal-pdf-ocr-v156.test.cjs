@@ -55,7 +55,7 @@ test('Persian/Arabic normalization and limited-review qualified conclusion are c
 
 test('original Vonoovin report pages classify as limited-review qualified with no full audit opinion',()=>{
  const raw=fs.readFileSync(require('node:path').join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
- const text=raw.replace(/\\[\\[PDF_PAGE=\\d+\\]\\]/g,' ');
+ const text=raw.replace(/\[\[PDF_PAGE=\d+\]\]/g,' ');
  const r=ocr.classifyAuditReport({
   text,metadataTitle:'اطلاعات و صورت‌های مالی میان‌دوره‌ای (حسابرسی شده)',
   ocrConfidence:80.7,ocrUsed:true
