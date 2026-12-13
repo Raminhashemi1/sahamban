@@ -89,7 +89,8 @@
     new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
     !Array.isArray(currentFindings.financialRows))return false;
    for(const link of entry.financialRowLinks){
-    if(!link||typeof link.metric!=='string'||typeof link.amount!=='string'||typeof link.unit!=='string'||
+    if(!link||typeof link.metric!=='string'||!Array.isArray(currentFinding?.candidateMetrics)||
+     !currentFinding.candidateMetrics.includes(link.metric)||typeof link.amount!=='string'||typeof link.unit!=='string'||
      !Number.isSafeInteger(link.sourcePage)||link.sourcePage<1||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
      !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
       row.unit===link.unit&&Number(row.sourcePage)===link.sourcePage&&row.sourceRow===link.sourceRow))return false;
