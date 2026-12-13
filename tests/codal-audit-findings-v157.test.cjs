@@ -78,6 +78,7 @@ test('actual Vonoovin numbered basis paragraphs 3-7 remain linked across page br
  assert.deepEqual(result.basisParagraphs[4].sourcePages,[5,6]);
  assert.deepEqual(result.conclusionParagraphs.map(x=>x.number),[8]);
  assert.deepEqual(result.findings.map(x=>x.paragraphReferences),[[3],[4],[5],[6],[7]]);
+ assert.deepEqual(result.findings.map(x=>x.paragraphReferences),[[3],[4],[5],[6],[7]]);
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
  assert.deepEqual(result.conclusionReferences.possibleAdjustmentRange,[5,7]);
  assert.equal(result.conclusionReferences.mappingToFindings,'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH');
@@ -95,6 +96,7 @@ test('actual Vonoovin numbered basis paragraphs 3-7 remain linked across page br
 
 test('high-resolution Tesseract reference OCR from the original Vonoovin PDF maps all five qualified-basis paragraphs',()=>{
  const raw=fs.readFileSync(path.join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
+ // Independent Tesseract 5.3 reference mean confidences at 240 dpi; not the app's Tesseract.js gate.
  const confidence={3:80.7,4:83.5,5:82.1,6:82.2};
  const pageTexts=[...raw.matchAll(/\\[\\[PDF_PAGE=(\\d+)\\]\\]\\s*([\\s\\S]*?)(?=\\[\\[PDF_PAGE=\\d+\\]\\]|$)/g)]
   .map(match=>({page:Number(match[1]),source:'LOCAL_TESSERACT_REFERENCE',confidence:confidence[Number(match[1])],text:match[2].trim()}));
