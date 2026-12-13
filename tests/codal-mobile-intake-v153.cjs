@@ -304,7 +304,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').click();
   await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
   await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
-  await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (یادداشت بازبین)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByLabel('توضیح متنی ردیف صورت مالی (اختیاری)').fill('سود خالص — صفحه ۱ — سلول B1');
   await page.getByRole('button',{name:'اتصال ساختاریافته به این بند'}).click();
   assert.match(await page.locator('#codalAuditManualReviewListV159').innerText(),/ردیف‌های متصل‌شده به این یافته/);
   assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').innerText(),/بند ۳/);
