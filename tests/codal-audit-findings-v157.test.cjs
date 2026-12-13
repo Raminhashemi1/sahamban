@@ -103,6 +103,17 @@ test('numbered clauses in other report sections are not assigned to qualified-ba
  assert.equal(item.paragraphReferenceStatus,'NOT_PRESENT_IN_EXTRACT');
 });
 
+test('low OCR confidence blocks paragraph-to-finding mapping even when numbered text is detected',()=>{
+ const result=findings.analyze({pageTexts:[
+  {page:3,source:'LOCAL_PERSIAN_OCR',confidence:30,text:'مبانی نتیجه‌گیری مشروط\n۳ - مازاد مورد مطالبه سازمان امور مالیاتی و بدهی مالیاتی بانک.'},
+  {page:6,source:'LOCAL_PERSIAN_OCR',confidence:30,text:'نتیجه‌گیری مشروط\n۸ - به‌استثنای آثار موارد مندرج در بندهای ۳ و ۴ و تعدیلات احتمالی بندهای ۵ الی ۷.'}
+ ],pageCount:192,auditReport:{...auditReport,confidenceGate:'LOW_CONFIDENCE'}});
+ assert.deepEqual(result.basisParagraphs.map(x=>x.number),[3]);
+ assert.equal(result.conclusionReferences.detected,true);
+ assert.equal(result.conclusionReferences.mappingToFindings,'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE');
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+
 test('qualified conclusion references are recorded but are not assigned to unnumbered findings',()=>{
  const result=findings.analyze({text:'نتیجه‌گیری مشروط: به استثنای آثار موارد مندرج در بندهای ۳ و ۴ و تعدیلات احتمالی بندهای ۵ الی ۷.'});
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
@@ -140,6 +151,9 @@ test('module is safe to load in browser and is wired after local OCR without net
  assert.ok(html.includes('codal-audit-findings-v157.js?v=157.1'));
  assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.1'));
  assert.ok(ocr.includes('SahambanCodalAuditFindingsV157?.analyze'));
+ assert.ok(ocr.includes('بندهای مبانی نتیجه‌گیری مشروط'));
+ assert.ok(ocr.includes('finding.paragraphReferences'));
+ assert.ok(ocr.includes('BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE'));
  assert.ok(ocr.includes('اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.'));
  assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.2')<html.indexOf('codal-audit-findings-v157.js?v=157.1'));
  assert.ok(html.indexOf('codal-audit-findings-v157.js?v=157.1')<html.indexOf('codal-audit-review-v159.js?v=159.0'));
