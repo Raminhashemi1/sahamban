@@ -12,6 +12,11 @@
   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/[ \t\r\n]+/g,' ').trim();}
  function validHash(value){return /^[a-f0-9]{64}$/i.test(String(value??''));}
  function normalizeDate(value){return normalize(value).replace(/[.\/-]/g,'').slice(0,8);}
+ function paragraphRefsOf(finding){
+  const refs=[...(Array.isArray(finding?.paragraphReferences)?finding.paragraphReferences:[]),
+   ...(Array.isArray(finding?.evidence)?finding.evidence.map(x=>x?.paragraphReference):[])];
+  return [...new Set(refs.filter(x=>Number.isSafeInteger(x)&&x>0&&x<=999))].sort((a,b)=>a-b);
+ }
  function pagesCoverAll(value,total){
   if(!Number.isSafeInteger(total)||total<1||total>99999)return false;
   const text=normalize(value).replace(/^(?:صفحات|صفحه)\s*/,'').trim();
@@ -60,7 +65,7 @@
    rows,unit:doc.unit||null,auditStatus:doc.auditStatus||'UNKNOWN',
    assuranceConclusion:doc.assuranceConclusion||'UNKNOWN',statementBasis:doc.statementBasis||'UNKNOWN'};
  }
- function validateEntry(entry,findingId){
+ function validateEntry(entry,findingId,currentFinding=null,currentFindings=null){
   if(!entry||typeof entry!=='object'||entry.findingId!==findingId||!DISPOSITIONS.includes(entry.disposition)||
    typeof entry.reviewerNote!=='string'||!entry.reviewerNote.trim()||entry.reviewerNote.length>4000||
    typeof entry.financialRows!=='string'||entry.financialRows.length>2000||
@@ -73,6 +78,23 @@
   if(entry.amountText.trim()&&!entry.amountUnitCurrency.trim())return false;
   if(['RESOLVED_WITH_EVIDENCE','NOT_APPLICABLE_WITH_EVIDENCE'].includes(entry.disposition)&&
    (!entry.evidenceReference.trim()||!entry.impactAssessment.trim()))return false;
+  if(entry.sourceParagraphs!==undefined){
+   if(!Array.isArray(entry.sourceParagraphs)||entry.sourceParagraphs.length>30||
+    new Set(entry.sourceParagraphs).size!==entry.sourceParagraphs.length||
+    entry.sourceParagraphs.some(x=>!Number.isSafeInteger(x)||x<1||x>999)||!currentFinding||
+    JSON.stringify([...entry.sourceParagraphs].sort((a,b)=>a-b))!==JSON.stringify(paragraphRefsOf(currentFinding)))return false;
+  }
+  if(entry.financialRowLinks!==undefined){
+   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>20||
+    new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
+    !Array.isArray(currentFindings.financialRows))return false;
+   for(const link of entry.financialRowLinks){
+    if(!link||typeof link.metric!=='string'||typeof link.amount!=='string'||typeof link.unit!=='string'||
+     !Number.isSafeInteger(link.sourcePage)||link.sourcePage<1||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
+     !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
+      row.unit===link.unit&&Number(row.sourcePage)===link.sourcePage&&row.sourceRow===link.sourceRow))return false;
+   }
+  }
   return true;
  }
  function validatePackage(pkg,currentFindings){
@@ -97,7 +119,8 @@
   if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
    return {valid:false,reason:'REVIEW_FINDING_SET_MISMATCH'};
   for(const entry of pkg.findingReviews){
-   if(!validateEntry(entry,entry.findingId))return {valid:false,reason:'INVALID_OR_INCOMPLETE_FINDING_REVIEW'};
+   const finding=(currentFindings.findings||[]).find(x=>String(x.id)===entry.findingId);
+   if(!validateEntry(entry,entry.findingId,finding,currentFindings))return {valid:false,reason:'INVALID_OR_INCOMPLETE_FINDING_REVIEW'};
   }
   const expectedDisposition=expected.length?'FULL_REPORT_READ_WITH_FINDINGS':'FULL_REPORT_READ_NO_MATCHED_FINDINGS';
   let overallReviewComplete=false;
@@ -149,10 +172,13 @@
    if(exportButton)exportButton.disabled=true;
   }
   function entryForm(finding){
-   const card=el('details',{className:'card'}),summary=el('summary',{},finding.title+' | '+finding.id);
+   const paragraphRefs=paragraphRefsOf(finding);
+   const paragraphLabel=paragraphRefs.length?' | بند '+paragraphRefs.join('، '):' | شماره بند صریح موجود نیست';
+   const card=el('details',{className:'card'}),summary=el('summary',{},finding.title+' | '+finding.id+paragraphLabel);
    card.append(summary);
    for(const evidence of finding.evidence||[]){
-    card.append(el('blockquote',{},(evidence.sourcePage?'صفحه '+evidence.sourcePage+' | ':'')+evidence.excerpt));
+    const para=Number.isSafeInteger(evidence.paragraphReference)?'بند '+evidence.paragraphReference+' | ':'';
+    card.append(el('blockquote',{},para+(evidence.sourcePage?'صفحه '+evidence.sourcePage+' | ':'')+evidence.excerpt));
    }
    card.append(el('p',{className:'muted'},'حوزه‌های اثر احتمالی: '+(finding.potentialFinancialChannels||[]).join('، ')));
    card.append(el('p',{className:'muted'},'سرفصل‌های کلان پیشنهادی برای جست‌وجو (نه تطبیق قطعی): '+(finding.candidateMetrics||[]).join('، ')));
@@ -175,35 +201,52 @@
    ])disposition.append(el('option',{value},label));
    fields.disposition=disposition;
    const dispWrap=el('div');dispWrap.append(el('label',{},'نتیجه بررسی انسانی'),disposition);card.append(dispWrap);
-   const financialRowsInput=input('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)','financialRows','textarea','ردیف‌های پیشنهادی را بررسی و فقط موارد مرتبط را ثبت کنید.');
+   const saved=entries.get(finding.id);
+   const financialRowsInput=input('توضیح متنی ردیف صورت مالی (اختیاری)','financialRows','textarea','شرح تکمیلی؛ اتصال ساختاریافته را از ردیف‌های زیر انتخاب کنید.');
+   let financialRowLinks=(saved?.financialRowLinks||[]).map(row=>({...row}));
+   const linkStatus=el('p',{className:'muted'});
+   function renderLinkedRows(){
+    linkStatus.textContent=financialRowLinks.length
+     ?'ردیف‌های متصل‌شده به این یافته (انتخاب انسانی، همچنان تأییدنشده): '+financialRowLinks.map(x=>x.metric+' | '+x.sourceRow+' | صفحه '+x.sourcePage+' | '+x.amount+' '+x.unit).join('؛ ')
+     :'هنوز ردیف مالی به‌صورت ساختاریافته به این یافته متصل نشده است.';
+   }
    const suggestions=(current.financialRows||[]).filter(row=>(finding.candidateMetrics||[]).includes(row.metric));
    if(suggestions.length){
     const suggestionBox=el('div',{className:'notice'});suggestionBox.append(el('p',{},'ردیف‌های موجود در بسته Excel که فقط از نظر سرفصل ارزش بررسی دارند:'));
     for(const row of suggestions){
      const line=el('div',{}),label=el('span',{},row.metric+' | '+row.sourceRow+' | صفحه '+row.sourcePage+' | '+row.amount+' '+row.unit+' ');
-     const add=el('button',{type:'button',className:'secondary'},'افزودن مرجع ردیف');
+     const add=el('button',{type:'button',className:'secondary'},'افزودن یادداشت متنی');
      add.addEventListener('click',()=>{const ref=row.metric+' — '+row.sourceRow+' — صفحه '+row.sourcePage+' — '+row.amount+' '+row.unit;financialRowsInput.value=financialRowsInput.value.trim()?financialRowsInput.value.trim()+'\n'+ref:ref;});
-     line.append(label,add);suggestionBox.append(line);
+     const attach=el('button',{type:'button',className:'secondary'},'اتصال ساختاریافته به این بند');
+     attach.addEventListener('click',()=>{
+      if(financialRowLinks.some(x=>x.metric===row.metric)){status.textContent='این سرفصل قبلاً به همین یافته متصل شده است.';return;}
+      if(financialRowLinks.length>=20){status.textContent='حداکثر ۲۰ ردیف برای هر یافته قابل اتصال است.';return;}
+      financialRowLinks.push({metric:row.metric,amount:String(row.amount),unit:row.unit,sourcePage:Number(row.sourcePage),sourceRow:row.sourceRow});
+      renderLinkedRows();
+     });
+     line.append(label,add,attach);suggestionBox.append(line);
     }
     card.append(suggestionBox);
    }
+   renderLinkedRows();card.append(linkStatus);
+   card.append(el('p',{className:'muted'},'اتصال ساختاریافته فقط ثبت می‌کند که بازبین کدام ردیفِ بسته Excel را برای بررسی این یافته انتخاب کرده است؛ صحت رقم، دوره، واحد، طبقه‌بندی حسابداری یا اثر مالی را اثبات نمی‌کند.'));
    input('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )','impactChannels','input','فقط حوزه‌ای که با سند تطبیق داده‌اید');
    input('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص','impactAssessment','textarea','هیچ اثر عددی را حدس نزنید.');
    input('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)','amountText','input','مبلغ بدون تبدیل واحد');
    input('واحد و ارز مبلغ (در صورت درج مبلغ الزامی)','amountUnitCurrency','input','مثلاً میلیون ریال');
    input('مرجع مستندات بررسی/رفع ایراد (نام سند، صفحه، بند یا شناسه)','evidenceReference','textarea','برای رفع یا نامرتبط بودن، مرجع دقیق الزامی است.');
    input('یادداشت بازبین','reviewerNote','textarea','چه چیزی را با اصل سند تطبیق دادید و چه چیزی نامشخص ماند؟');
-   const saved=entries.get(finding.id);
    if(saved){for(const key of ['disposition','financialRows','impactChannels','impactAssessment','amountText','amountUnitCurrency','evidenceReference','reviewerNote'])if(fields[key])fields[key].value=saved[key]??'';}
    const save=el('button',{type:'button'},'ثبت بررسی این بند');
    save.addEventListener('click',()=>{
     if(!identityOf(current)||!current.financialDocumentIdentity){status.textContent='ثبت نهایی نیازمند هویت و هش PDF حسابرس و همچنین بسته ردیف‌های مالی Excel منطبق با همان نماد، شماره رهگیری و تاریخ انتشار است.';return;}
-    const entry={findingId:finding.id,disposition:fields.disposition.value,
+    const entry={findingId:finding.id,sourceParagraphs:paragraphRefs,financialRowLinks:financialRowLinks.map(x=>({...x})),
+     disposition:fields.disposition.value,
      financialRows:fields.financialRows.value.trim(),impactChannels:fields.impactChannels.value.trim(),
      impactAssessment:fields.impactAssessment.value.trim(),amountText:fields.amountText.value.trim(),
      amountUnitCurrency:fields.amountUnitCurrency.value.trim(),evidenceReference:fields.evidenceReference.value.trim(),
      reviewerNote:fields.reviewerNote.value.trim(),reviewedAt:new Date().toISOString()};
-    if(!validateEntry(entry,finding.id)){status.textContent='ثبت نشد: یادداشت بازبین الزامی است؛ برای رفع/نامرتبط بودن، شرح اثر و مرجع مستند لازم است؛ مبلغ نیز باید واحد و ارز داشته باشد.';return;}
+    if(!validateEntry(entry,finding.id,finding,current)){status.textContent='ثبت نشد: یادداشت بازبین الزامی است؛ برای رفع/نامرتبط بودن، شرح اثر و مرجع مستند لازم است؛ مبلغ نیز باید واحد و ارز داشته باشد.';return;}
     entries.set(finding.id,entry);sync();
     status.textContent='بررسی بند «'+finding.title+'» در همین نشست ثبت شد؛ برای نگهداری، بسته JSON را صادر کنید.';
    });
@@ -312,5 +355,5 @@
   win.addEventListener('sahamban:codal-audit-findings-cleared-v159',()=>{win.SahambanCurrentAuditReviewV159=null;setCurrent(null);});
   setCurrent(win.SahambanCurrentAuditFindingsV157||null);
  }
- return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
+ return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
 });
