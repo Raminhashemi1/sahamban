@@ -42,6 +42,21 @@ test('CSV parser accepts semicolon and tab separated files without rewriting quo
  assert.equal(number(parse('Symbol;Qty;Buy;Current\nفولاد;10;1,000;1,100')[1][2]),1000);
 });
 
+test('CSV parser preserves non-selected separators and ignores quoted delimiters during detection',()=>{
+ assert.deepEqual(parse('Symbol,Note,Qty\nفولاد,کارمزد; مالیات,10'),[
+  ['Symbol','Note','Qty'],['فولاد','کارمزد; مالیات','10']
+ ]);
+ assert.deepEqual(parse('Symbol;Note;Qty\nفولاد;کارمزد, مالیات;10'),[
+  ['Symbol','Note','Qty'],['فولاد','کارمزد, مالیات','10']
+ ]);
+ assert.deepEqual(parse('Symbol\tNote\tQty\nفولاد\tکارمزد, مالیات; اضافی\t10'),[
+  ['Symbol','Note','Qty'],['فولاد','کارمزد, مالیات; اضافی','10']
+ ]);
+ assert.deepEqual(parse('"Symbol, ID";Qty;Buy\n"فولاد, الف";10;1,000'),[
+  ['Symbol, ID','Qty','Buy'],['فولاد, الف','10','1,000']
+ ]);
+});
+
 test('CSV parser handles CRLF, trailing newlines, blank rows and quoted line breaks',()=>{
  assert.deepEqual(parse('Symbol,Qty\r\nفولاد,10\r\n\r\nخودرو,20\r\n'),[
   ['Symbol','Qty'],['فولاد','10'],['خودرو','20']
