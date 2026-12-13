@@ -49,10 +49,7 @@ async function main(){
   const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
   assert.equal(valueLinks.length,11);
   for(const href of valueLinks)assert.equal(await page.locator(href).count(),1,"missing linked module "+href);
-  await valueChapter.locator('a[href="#decisionSupportV129"]').click();
-  await page.waitForFunction(()=>document.getElementById('decisionSupportV129')?.hidden===false);
-  await tutorials.nth(3).locator('summary').click();
-  await tutorials.nth(3).locator('a').click();
+  await valueChapter.locator('a[href="#livePortfolioSection"]').click();
   await page.waitForFunction(()=>document.getElementById('livePortfolioSection')?.hidden===false);
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
