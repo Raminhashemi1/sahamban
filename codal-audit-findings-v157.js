@@ -142,13 +142,16 @@
   for(const item of segments){
    if(item.section!==section||!Number.isInteger(item.paragraphReference))continue;
    const number=item.paragraphReference;
-   if(!collected.has(number))collected.set(number,{number,sourcePages:[],excerpts:[]});
+   if(!collected.has(number))collected.set(number,{number,sourcePages:[],excerpts:[],charCount:0,excerptTruncated:false});
    const entry=collected.get(number);
    if(Number.isInteger(item.page)&&item.page>0&&!entry.sourcePages.includes(item.page))entry.sourcePages.push(item.page);
-   if(entry.excerpts.join(' ').length<900)entry.excerpts.push(String(item.text||'').slice(0,300));
+   const text=String(item.text||''),remaining=Math.max(0,4000-entry.charCount);
+   if(remaining){entry.excerpts.push(text.slice(0,remaining));entry.charCount+=Math.min(text.length,remaining);}
+   if(text.length>remaining)entry.excerptTruncated=true;
   }
   return [...collected.values()].sort((a,b)=>a.number-b.number).map(x=>({
-   number:x.number,sourcePages:x.sourcePages.sort((a,b)=>a-b),excerpt:x.excerpts.join(' ').slice(0,900)
+   number:x.number,sourcePages:x.sourcePages.sort((a,b)=>a-b),excerpt:x.excerpts.join(' ').slice(0,4000),
+   excerptTruncated:x.excerptTruncated
   }));
  }
  function analyze({text='',pageTexts=[],pageCount=null,auditReport=null}={}){
@@ -162,14 +165,21 @@
   for(const rule of RULES){
    const matches=evidenceSegments.filter(x=>rule.match.test(x.normalized));
    if(!matches.length)continue;
-   const evidence=matches.slice(0,12).map(x=>({
-    sourcePage:Number.isInteger(x.page)&&x.page>0?x.page:null,
-    source:x.source,
-    ocrConfidence:x.confidence,
-    excerpt:x.text.slice(0,700),
-    paragraphReference:Number.isInteger(x.paragraphReference)?x.paragraphReference:
-     (x.section==='OUTSIDE'?explicitParagraphReference(x.text):null)
-   }));
+   const evidence=matches.slice(0,12).map(x=>{
+    const paragraphReference=Number.isInteger(x.paragraphReference)?x.paragraphReference:
+     (x.section==='OUTSIDE'?explicitParagraphReference(x.text):null);
+    const paragraph=basisParagraphs.find(item=>item.number===paragraphReference)||null;
+    return {
+     sourcePage:Number.isInteger(x.page)&&x.page>0?x.page:null,
+     source:x.source,
+     ocrConfidence:x.confidence,
+     excerpt:x.text.slice(0,700),
+     paragraphReference,
+     paragraphSourcePages:paragraph?.sourcePages||[],
+     paragraphExcerpt:paragraph?.excerpt||null,
+     paragraphExcerptTruncated:paragraph?.excerptTruncated===true
+    };
+   });
    const refs=[...new Set(evidence.map(x=>x.paragraphReference).filter(Number.isInteger))];
    const amounts=[...new Map(matches.flatMap(x=>extractAmounts(x.text)).map(x=>[x.raw,x])).values()];
    findings.push({
