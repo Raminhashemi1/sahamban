@@ -70,7 +70,7 @@ test('uses the existing app.js calculator and computes the nominal case', () => 
   assert.equal(numericResult(h.result(), 'ارزش خرید'), 10000000);
   assert.equal(numericResult(h.result(), 'زیان نظری تا حد ضرر'), 1000000);
   assert.equal(numericResult(h.result(), 'سود نظری تا حد سود'), 2000000);
-  assert.match(latinDigits(h.result()), /نسبت سود به زیان: 3/);
+  assert.match(latinDigits(h.result()), /نسبت سود به زیان: 2/);
 });
 
 test('caps quantity by the risk budget when risk is the binding constraint', () => {
