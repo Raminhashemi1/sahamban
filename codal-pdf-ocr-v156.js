@@ -10,7 +10,7 @@
  const TESSERACT_WORKER='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/worker.min.js';
  const TESSERACT_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TESSERACT_VERSION;
  const TESSERACT_LANG='https://cdn.jsdelivr.net/npm/@tesseract.js-data/fas@1.0.0/4.0.0_best_int';
- const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000;
+ const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_HIGH_QUALITY_OCR_PAGES=8,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000,HIGH_RENDER_SIDE=2400,HIGH_PIXELS=4500000;
  function normalize(value){
   return String(value??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
    .replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u200c\u200e\u200f\ufeff]/g,' ')
@@ -95,7 +95,7 @@
   return pages.size?[...pages].sort((a,b)=>a-b):null;
  }
  async function extractAndOcr(file,{pdfjs,tesseract,win=globalThis,maxOcrPages=MAX_OCR_PAGES,
-  maxPages=MAX_PAGES,maxTextChars=MAX_TEXT,onProgress,metadataTitle='',selectedOcrPages=null}={}){
+  maxPages=MAX_PAGES,maxTextChars=MAX_TEXT,onProgress,metadataTitle='',selectedOcrPages=null,ocrQuality='standard'}={}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<8||file.size>MAX_FILE||
    !/\.pdf$/i.test(file.name||'')||typeof file.arrayBuffer!=='function')
    return failure('PDF_FILE_REQUIRED_OR_SIZE_INVALID');
@@ -106,6 +106,9 @@
   if(selectedOcrPages!==null&&(!Array.isArray(selectedOcrPages)||selectedOcrPages.length<1||selectedOcrPages.length>maxOcrPages||
    selectedOcrPages.some(n=>!Number.isSafeInteger(n)||n<1)||new Set(selectedOcrPages).size!==selectedOcrPages.length))
    return failure('INVALID_SELECTED_OCR_PAGES');
+  if(!['standard','high'].includes(ocrQuality))return failure('INVALID_OCR_QUALITY');
+  if(ocrQuality==='high'&&(selectedOcrPages===null||selectedOcrPages.length>MAX_HIGH_QUALITY_OCR_PAGES))
+   return failure('HIGH_QUALITY_REQUIRES_UP_TO_8_SELECTED_PAGES');
   if(!pdfjs||typeof pdfjs.getDocument!=='function')return failure('PDFJS_NOT_AVAILABLE');
   let loadingTask=null,pdf=null,worker=null;
   try{
@@ -149,8 +152,11 @@
     let minimumConfidence=Infinity,confidencePages=0;
     for(let i=0;i<ocrTargets.length;i++){
      const n=ocrTargets[i],page=await pdf.getPage(n),base=page.getViewport({scale:1});
-     const scale=Math.min(1.7,MAX_RENDER_SIDE/Math.max(base.width,base.height),
-      Math.sqrt(MAX_PIXELS/(base.width*base.height)));
+     const maxSide=ocrQuality==='high'?HIGH_RENDER_SIDE:MAX_RENDER_SIDE,
+      maxPixels=ocrQuality==='high'?HIGH_PIXELS:MAX_PIXELS,
+      maxScale=ocrQuality==='high'?2.4:1.7;
+     const scale=Math.min(maxScale,maxSide/Math.max(base.width,base.height),
+      Math.sqrt(maxPixels/(base.width*base.height)));
      const viewport=page.getViewport({scale}),canvas=win.document.createElement('canvas');
      canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
      const ctx=canvas.getContext('2d',{alpha:false});
@@ -170,9 +176,10 @@
     const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:confidenceForGate,ocrUsed:ocrTargets.length>0});
     auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;
     return {
-     status:ocrCoverageComplete?'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
+     status:ocrCoverageComplete?'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',ocrQuality,fileName:String(file.name).slice(0,180),
      fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:ocrTargets.length,
      ocrPages:ocrTargets,ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,
+     ocrPageConfidence:pageTexts.filter(p=>p.source==='LOCAL_PERSIAN_OCR').map(p=>({page:p.page,confidence:p.confidence,textCharacters:p.text.length})),
      ocrConfidence:auditReport.ocrConfidence,textCharacters:textChars,
      pageTexts:pageTexts.sort((a,b)=>a.page-b.page),auditReport,
      financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
@@ -183,9 +190,9 @@
    const auditReport=classifyAuditReport({text:combined,metadataTitle});
    auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;
    return {
-    status:ocrCoverageComplete?'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',fileName:String(file.name).slice(0,180),
+    status:ocrCoverageComplete?'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',ocrQuality,fileName:String(file.name).slice(0,180),
     fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:0,ocrPages:[],
-    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,
+    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,ocrPageConfidence:[],
     textCharacters:textChars,pageTexts,auditReport,
     financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
     note:'PDF متن قابل استخراج داشت؛ این نتیجه اصالت کدال یا صحت ارقام مالی را تأیید نمی‌کند.'
@@ -221,7 +228,9 @@
     if(!pdfjs)throw new Error('PDFJS_NOT_AVAILABLE');
     const selectedOcrPages=parsePageSelection(pageInput?.value||'');
     if(pageInput?.value?.trim()&&!selectedOcrPages){status.textContent='بازه صفحات نامعتبر است؛ حداکثر ۲۴ صفحه یکتا با قالب ۳-۸ یا ۳،۴،۵ وارد کنید.';return;}
-    const result=await extractAndOcr(file,{pdfjs,win,metadataTitle:title?.value||'',selectedOcrPages,onProgress:p=>{
+    const quality=doc.getElementById('codalPdfOcrHighQualityV157')?.checked?'high':'standard';
+    if(quality==='high'&&(!selectedOcrPages||selectedOcrPages.length>MAX_HIGH_QUALITY_OCR_PAGES)){status.textContent='کیفیت بالاتر فقط با انتخاب حداکثر ۸ صفحه مشخص (مانند ۳-۸) فعال می‌شود.';return;}
+    const result=await extractAndOcr(file,{pdfjs,win,metadataTitle:title?.value||'',selectedOcrPages,ocrQuality:quality,onProgress:p=>{
      if(stamp!==generation)return;
      status.textContent=p.phase==='ocr'?'OCR فارسی صفحه '+p.page+' ('+p.index+' از '+p.total+')':
       p.phase==='engine'?'آماده‌سازی موتور OCR: '+p.status:'در حال پردازش PDF';
@@ -236,6 +245,7 @@
     const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;output.append(p);};
     const labels={LIMITED_REVIEW:'بررسی اجمالی (اطمینان محدود)',AUDIT_REPORT_CANDIDATE:'گزارش حسابرسی؛ نیازمند بازبینی',UNDETERMINED:'نوع گزارش نامشخص'};
     const conclusions={QUALIFIED:'مشروط',UNQUALIFIED_OR_NOT_DETECTED:'مشروط بودن تشخیص داده نشد',UNDETERMINED:'نامشخص'};
+    add('کیفیت پردازش',result.ocrQuality==='high'?'بالاتر (صفحات انتخابی)':'استاندارد');
     add('نوع گزارش',labels[a.reportType]||a.reportType);
     add('نتیجه',conclusions[a.conclusion]||a.conclusion);
     add('اظهارنظر حسابرسی کامل',a.auditOpinionExpressed===false?'در گزارش بررسی اجمالی ارائه نشده':'از متن OCR قابل تعیین نیست');
@@ -244,6 +254,7 @@
     add('تعارض عنوان فهرست با متن سند',a.metadataConflict?'بله؛ عنوان اطلاعیه «حسابرسی‌شده» است اما متن سند گزارش بررسی اجمالی است.':'تشخیص داده نشد');
     add('موانع شناسایی‌شده',a.issues.length?a.issues.join('، '):'موردی از الگوهای شناخته‌شده شناسایی نشد');
     add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
+    add('صفحات OCR شده',result.ocrPages?.length?result.ocrPages.join('، '):'هیچ');
     add('صفحات اسکن‌شده پردازش‌نشده',result.ocrOmittedPages?.length?result.ocrOmittedPages.join('، '):'هیچ');
     const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
     const auditFindings=win.SahambanCodalAuditFindingsV157?.analyze?.({
@@ -267,15 +278,35 @@
       ?'شناسه اطلاعیه و اثرانگشت محلی ثبت شد؛ اصالت کدال همچنان تأییدنشده است.'
       :'پیوند معتبر با پرونده مالی برقرار نشد؛ دروازه بنیادی در صورت وجود این تحلیل مسدود می‌شود.');
      add('یافته‌های ساختاریافته گزارش',auditFindings.findingCount+' مورد؛ این یافته‌ها متن‌محور و تأییدنشده‌اند.');
+     const basisLabel=auditFindings.basisParagraphs?.length
+      ?auditFindings.basisParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ ')
+      :'شماره‌بندی بندهای مبانی در متن استخراج‌شده تشخیص داده نشد.';
+     const basisConfidenceNote=auditFindings.ocrConfidenceGate==='PASS'
+      ?'شماره‌بندی استخراج‌شده؛ نیازمند تطبیق با اصل سند.'
+      :'اطمینان OCR کافی نیست؛ شماره‌ها فقط سرنخ اولیه‌اند.';
+     add('بندهای مبانی نتیجه‌گیری مشروط',basisLabel+' | '+basisConfidenceNote);
+     if(auditFindings.conclusionParagraphs?.length){
+      add('شماره بند نتیجه‌گیری',auditFindings.conclusionParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ '));
+     }
      if(auditFindings.conclusionReferences.detected){
       const cr=auditFindings.conclusionReferences;
       const direct=cr.explicitParagraphs.length?'بندهای '+cr.explicitParagraphs.join(' و '):'شماره بندهای مستقیم نامشخص';
       const range=cr.possibleAdjustmentRange?'؛ تعدیلات احتمالی بندهای '+cr.possibleAdjustmentRange[0]+' تا '+cr.possibleAdjustmentRange[1]:'';
-      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ اتصال این شماره‌ها به یافته‌های استخراج‌شده هنوز اثبات نشده است.');
+      const mappingNote=cr.mappingToFindings==='BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE'
+       ?'کیفیت OCR یا پوشش صفحات برای اتصال قابل اتکای شماره‌بندها کافی نیست؛ فقط مشاهده متنی است.'
+       :cr.mappingToFindings==='EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+        ?'شماره‌بندهای ارجاع‌شده با یافته‌های ساختاریافته تطبیق متنی دارند؛ تأیید انسانی همچنان لازم است.'
+        :cr.mappingToFindings==='PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+         ?'تطبیق شماره‌بندها با بخشی از یافته‌ها انجام شده؛ بررسی انسانی لازم است.'
+         :'اتصال شماره‌بندها به یافته‌های استخراج‌شده هنوز اثبات نشده است.';
+      add('ارجاع نتیجه‌گیری مشروط',direct+range+'؛ '+mappingNote);
      }
      for(const finding of auditFindings.findings){
       const section=doc.createElement('details'),summary=doc.createElement('summary');
-      summary.textContent=finding.title+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
+      const paragraphLabel=finding.paragraphReferences?.length
+       ?'بند '+finding.paragraphReferences.join('، ')
+       :'شماره بند نامشخص';
+      summary.textContent=finding.title+' | '+paragraphLabel+' | اولویت بازبینی '+(finding.triagePriority==='HIGH'?'زیاد':'متوسط');
       section.append(summary);
       const paragraph=doc.createElement('p');
       paragraph.textContent='حوزه‌های اثر احتمالی: '+finding.potentialFinancialChannels.join('، ');
@@ -289,7 +320,8 @@
       const impact=doc.createElement('p');impact.textContent='اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.';section.append(impact);
       for(const evidence of finding.evidence){
        const excerpt=doc.createElement('blockquote');
-       excerpt.textContent=(evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
+       excerpt.textContent=(Number.isInteger(evidence.paragraphReference)?'بند '+evidence.paragraphReference+' | ':'')+
+        (evidence.sourcePage?'صفحه PDF '+evidence.sourcePage+' | ':'')+evidence.excerpt;
        section.append(excerpt);
       }
       output.append(section);

@@ -291,7 +291,7 @@ const server=http.createServer((req,res)=>{
    const current=window.SahambanCurrentAuditFindingsV157;
    const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',metadataConflict:true,findingCount:1,findings:[{
     id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
-    evidence:[{sourcePage:1,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
+    paragraphReferences:[3],evidence:[{sourcePage:1,paragraphReference:3,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.',paragraphSourcePages:[1],paragraphExcerpt:'۳ - متن کامل آزمایشی بند حسابرس برای آزمون نمایش متن منبع.',paragraphExcerptTruncated:false}],
     potentialFinancialChannels:['tax_liabilities','net_income'],
     candidateMetrics:['net_income'],
     evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
@@ -304,7 +304,12 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').click();
   await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
   await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
-  await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByLabel('توضیح متنی ردیف صورت مالی (اختیاری)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByRole('button',{name:'اتصال ساختاریافته به این بند'}).click();
+  assert.match(await page.locator('#codalAuditManualReviewListV159').innerText(),/ردیف‌های متصل‌شده به این یافته/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').innerText(),/بند ۳/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().innerText(),/متن استخراج‌شده بند ۳/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().innerText(),/متن کامل آزمایشی بند حسابرس برای آزمون نمایش متن منبع/);
   await page.getByLabel('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )').fill('سود و بدهی مالیاتی');
   await page.getByLabel('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص').fill('برای آزمون رابط، ردیف معرفی‌شده صرفاً به‌عنوان مرجع پیشنهادی ثبت شد؛ اثر مالی واقعی تأیید نشده است.');
   await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
@@ -322,11 +327,16 @@ const server=http.createServer((req,res)=>{
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
    window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
   assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
+  assert.deepEqual(findingReview.findingReviews[0].sourceParagraphs,[3]);
+  assert.deepEqual(findingReview.findingReviews[0].financialRowLinks,[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:1,sourceRow:'سود خالص'}]);
   assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
   assert.equal(findingReviewValidation.valid,true);
   assert.equal(findingReviewValidation.complete,true);
   assert.equal(findingReviewValidation.unresolvedCount,0);
   assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true);
+  await page.locator('#codalOriginalFileV138').setInputFiles({name:'replacement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\n%replacement test document')});
+  assert.equal(await page.evaluate(()=>window.SahambanCurrentAuditFindingsV157),null,'changing the selected PDF must clear findings from the previous report');
+  assert.equal(await page.evaluate(()=>window.SahambanCurrentAuditReviewV159),null,'changing the selected PDF must clear the previous human review package');
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');

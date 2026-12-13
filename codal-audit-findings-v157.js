@@ -16,7 +16,7 @@
   },
   {
    id:'FINANCIAL_STATEMENT_PRESENTATION',title:'نقص ارائه و افشای صورت‌های مالی',
-   match:/ارائه و افشا|صورت های مالی تلفیقی|صورت های مالی جداگانه/,
+   match:/الزامات استانداردهای حسابداری|نحوه ارائه و افشا|افشای منافع|رعایت نگردیده/,
    channels:['financial_statement_presentation','consolidation_scope','comparability'],
    gap:'ماهیت مغایرت، صورت‌های مالی متأثر، آثار عددی و اصلاحات لازم',
    candidateMetrics:['revenue','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity'],
@@ -31,18 +31,18 @@
    priority:'HIGH'
   },
   {
-   id:'NATIONAL_DEVELOPMENT_FUND_RECONCILIATION',title:'نبود تطبیق حساب با صندوق توسعه ملی',
+   id:'NATIONAL_DEVELOPMENT_FUND_RECONCILIATION',title:'نقص تطبیق و تأییدیه حساب‌های صندوق توسعه ملی و بانک‌ها',
    match:/صندوق توسعه ملی|تاییدیه واحد حقوقی|صورت تطبیق حساب های فی مابین/,
    channels:['receivables_payables','related_party_balances','assets','liabilities','working_capital'],
-   gap:'مانده هر طرف حساب، اختلاف تطبیق، ماهیت اقلام، تأییدیه طرف مقابل و آثار تعدیلات',
+   gap:'مانده سپرده‌ها و تسهیلات صندوق توسعه ملی، بدهی بانک‌ها و مؤسسات اعتباری غیربانکی، اختلاف تطبیق، تأییدیه واحد حقوقی و آثار تعدیلات',
    candidateMetrics:['total_assets','total_liabilities','equity','operating_cash_flow'],
    priority:'HIGH'
   },
   {
-   id:'FOREIGN_BROKER_RECEIVABLES',title:'ابهام در دریافتنی‌های کارگزاران خارجی',
-   match:/کارگزاران خارجی|دریافتنی ها از کارگزاران خارجی/,
-   channels:['other_receivables','recoverability','impairment'],
-   gap:'ریز دریافتنی هر کارگزار، مبلغ و ارز، قدمت مانده، تأییدیه و شواهد قابلیت وصول',
+   id:'FOREIGN_BROKER_RECEIVABLES',title:'محدودیت شواهد مانده‌های ارزی کارگزاران و بانک‌های خارجی',
+   match:/کارگزاران خارجی|دریافتنی ها از کارگزاران خارجی|سپرده های دیداری نزد سایر بانک ها/,
+   channels:['other_receivables','cash_and_cash_equivalents','foreign_currency_exposure','fx_translation','recoverability','impairment'],
+   gap:'ریز مانده هر کارگزار و بانک خارجی، مبلغ و ارز، ماهیت و قدمت مانده، قرارداد، تأییدیه، صورت‌تطبیق و شواهد تسویه و قابلیت وصول',
    candidateMetrics:['total_assets','operating_cash_flow'],
    priority:'HIGH'
   }
@@ -58,16 +58,54 @@
   return String(value??'').split(/\r?\n+|(?<=[.!؟؛])\s+/u).map(text=>text.trim())
    .filter(Boolean).map(text=>({text,page,source,confidence}));
  }
- function sourceSegments({text='',pageTexts=[]}={}){
-  if(Array.isArray(pageTexts)&&pageTexts.length){
-   return pageTexts.flatMap(item=>splitSegments(item?.text,item?.page??null,item?.source??'UNKNOWN',
-    Number.isFinite(item?.confidence)?item.confidence:null));
-  }
-  return splitSegments(text,null,'UNSPECIFIED',null);
- }
  function explicitParagraphReference(text){
-  const m=normalize(text).match(/^\s*(?:بند|پاراگراف)\s*(\d{1,3})\b/);
-  return m?Number(m[1]):null;
+  const n=normalize(text);
+  const labelled=n.match(/^(?:بند|پاراگراف)\s*(\d{1,3})\b/);
+  if(labelled)return Number(labelled[1]);
+  // Auditor paragraphs in scanned reports commonly begin with "۳ -" rather than "بند ۳".
+  const numbered=n.match(/^(\d{1,2})\s*[-–—)]\s*(?=\S|$)/);
+  return numbered?Number(numbered[1]):null;
+ }
+ function sourceSegments({text='',pageTexts=[]}={}){
+  const raw=Array.isArray(pageTexts)&&pageTexts.length
+   ?pageTexts.flatMap(item=>splitSegments(item?.text,item?.page??null,item?.source??'UNKNOWN',
+     Number.isFinite(item?.confidence)?item.confidence:null))
+   :splitSegments(text,null,'UNSPECIFIED',null);
+  let section='OUTSIDE',activeBasisParagraph=null,activeConclusionParagraph=null,lastPage=null;
+  return raw.map(item=>{
+   if(Number.isInteger(item.page)){
+    if(Number.isInteger(lastPage)&&item.page>lastPage+1){activeBasisParagraph=null;activeConclusionParagraph=null;}
+    lastPage=item.page;
+   }
+   const n=normalize(item.text);
+   const basisHeading='مبانی نتیجه گیری مشروط';
+   const conclusionHeading='نتیجه گیری مشروط';
+   if(n.startsWith(basisHeading)){
+    section='BASIS';activeBasisParagraph=null;activeConclusionParagraph=null;
+    activeBasisParagraph=explicitParagraphReference(n.slice(basisHeading.length).trim());
+    return {...item,section,paragraphReference:activeBasisParagraph};
+   }
+   if(n.startsWith(conclusionHeading)){
+    section='CONCLUSION';activeBasisParagraph=null;activeConclusionParagraph=null;
+    activeConclusionParagraph=explicitParagraphReference(n.slice(conclusionHeading.length).trim());
+    return {...item,section,paragraphReference:activeConclusionParagraph};
+   }
+   if(n.startsWith('سایر اطلاعات')||n.startsWith('سایر الزامات گزارشگری')){
+    section='OTHER';activeBasisParagraph=null;activeConclusionParagraph=null;
+    return {...item,section,paragraphReference:null};
+   }
+   const explicit=explicitParagraphReference(item.text);
+   if(section==='BASIS'){
+    if(explicit!==null)activeBasisParagraph=explicit;
+    return {...item,section,paragraphReference:activeBasisParagraph};
+   }
+   if(section==='CONCLUSION'){
+    if(explicit!==null)activeConclusionParagraph=explicit;
+    return {...item,section,paragraphReference:activeConclusionParagraph};
+   }
+   const labelled=/^(?:بند|پاراگراف)\s*\d{1,3}\b/.test(n);
+   return {...item,section,paragraphReference:section==='OUTSIDE'&&labelled?explicit:null};
+  });
  }
  function extractAmounts(text){
   const normalized=normalize(text),rx=/(\d[\d,٬]*(?:\.\d+)?)\s*(هزار|میلیون|میلیارد)?\s*(ریال|تومان)(?=$|[\s،؛,.!?؟])/g;
@@ -99,20 +137,49 @@
    mappingToFindings:'NOT_ESTABLISHED'
   };
  }
+ function collectParagraphs(segments,section){
+  const collected=new Map();
+  for(const item of segments){
+   if(item.section!==section||!Number.isInteger(item.paragraphReference))continue;
+   const number=item.paragraphReference;
+   if(!collected.has(number))collected.set(number,{number,sourcePages:[],excerpts:[],charCount:0,excerptTruncated:false});
+   const entry=collected.get(number);
+   if(Number.isInteger(item.page)&&item.page>0&&!entry.sourcePages.includes(item.page))entry.sourcePages.push(item.page);
+   const text=String(item.text||''),remaining=Math.max(0,4000-entry.charCount);
+   if(remaining){entry.excerpts.push(text.slice(0,remaining));entry.charCount+=Math.min(text.length,remaining);}
+   if(text.length>remaining)entry.excerptTruncated=true;
+  }
+  return [...collected.values()].sort((a,b)=>a.number-b.number).map(x=>({
+   number:x.number,sourcePages:x.sourcePages.sort((a,b)=>a-b),excerpt:x.excerpts.join(' ').slice(0,4000),
+   excerptTruncated:x.excerptTruncated
+  }));
+ }
  function analyze({text='',pageTexts=[],pageCount=null,auditReport=null}={}){
   const segments=sourceSegments({text,pageTexts});
   const normalizedSegments=segments.map(x=>({...x,normalized:normalize(x.text)}));
+  const basisSectionDetected=normalizedSegments.some(x=>x.section==='BASIS');
+  const evidenceSegments=basisSectionDetected?normalizedSegments.filter(x=>x.section==='BASIS'):normalizedSegments;
+  const basisParagraphs=collectParagraphs(normalizedSegments,'BASIS');
+  const conclusionParagraphs=collectParagraphs(normalizedSegments,'CONCLUSION');
   const findings=[];
   for(const rule of RULES){
-   const matches=normalizedSegments.filter(x=>rule.match.test(x.normalized));
+   const matches=evidenceSegments.filter(x=>rule.match.test(x.normalized));
    if(!matches.length)continue;
-   const evidence=matches.slice(0,12).map(x=>({
-    sourcePage:Number.isInteger(x.page)&&x.page>0?x.page:null,
-    source:x.source,
-    ocrConfidence:x.confidence,
-    excerpt:x.text.slice(0,700),
-    paragraphReference:explicitParagraphReference(x.text)
-   }));
+   const evidence=matches.slice(0,12).map(x=>{
+    const paragraphReference=Number.isInteger(x.paragraphReference)?x.paragraphReference:
+     (x.section==='OUTSIDE'?explicitParagraphReference(x.text):null);
+    const paragraph=basisParagraphs.find(item=>item.number===paragraphReference)||null;
+    return {
+     sourcePage:Number.isInteger(x.page)&&x.page>0?x.page:null,
+     source:x.source,
+     ocrConfidence:x.confidence,
+     excerpt:x.text.slice(0,700),
+     paragraphReference,
+     paragraphSourcePages:paragraph?.sourcePages||[],
+     paragraphExcerpt:paragraph?.excerpt||null,
+     paragraphExcerptTruncated:paragraph?.excerptTruncated===true
+    };
+   });
    const refs=[...new Set(evidence.map(x=>x.paragraphReference).filter(Number.isInteger))];
    const amounts=[...new Map(matches.flatMap(x=>extractAmounts(x.text)).map(x=>[x.raw,x])).values()];
    findings.push({
@@ -134,6 +201,24 @@
    });
   }
   const refs=conclusionReferences(normalizedSegments);
+  if(refs.detected){
+   const citedParagraphs=[...new Set([
+    ...refs.explicitParagraphs,
+    ...(refs.possibleAdjustmentRange?Array.from(
+     {length:refs.possibleAdjustmentRange[1]-refs.possibleAdjustmentRange[0]+1},
+     (_,i)=>refs.possibleAdjustmentRange[0]+i):[])
+   ])];
+   refs.findingMapping=citedParagraphs.map(number=>({
+    paragraph:number,
+    findingIds:findings.filter(item=>item.paragraphReferences.includes(number)).map(item=>item.id)
+   }));
+   const mapped=refs.findingMapping.filter(item=>item.findingIds.length>0).length;
+   const paragraphMappingBlocked=!auditReport||auditReport.confidenceGate!=='PASS'||auditReport.ocrCoverageComplete!==true;
+   refs.mappingToFindings=paragraphMappingBlocked?'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE':
+    citedParagraphs.length&&mapped===citedParagraphs.length
+     ?'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+     :mapped?'PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH':'NOT_ESTABLISHED';
+  }
   const pageSet=new Set(segments.map(x=>x.page).filter(Number.isInteger));
   const coverage=Number.isInteger(pageCount)&&pageCount>0
    ?(pageSet.size>=pageCount?'ALL_PAGES_HAVE_EXTRACTED_TEXT':'PARTIAL_OR_UNCONFIRMED')
@@ -153,6 +238,7 @@
    fullAuditOpinionExpressed:auditReport?.auditOpinionExpressed??null,
    metadataConflict:auditReport?.metadataConflict===true,
    pageCount:Number.isSafeInteger(pageCount)&&pageCount>0?pageCount:null,
+   basisSectionDetected,basisParagraphs,conclusionParagraphs,
    findingCount:findings.length,findings,
    conclusionReferences:refs,
    textCoverage:partial?'PARTIAL_OCR_COVERAGE':coverage,
@@ -161,7 +247,7 @@
    entryGateEffect,manualReviewRequired:true,tradingSignalsEnabled:false,
    limitations:[
     'این خروجی فقط متن استخراج‌شده را ساختاربندی می‌کند و اصالت مستقیم کدال را تأیید نمی‌کند.',
-    'شماره بند به هر یافته نسبت داده نمی‌شود مگر آنکه در همان متن استخراج‌شده صریحاً آمده باشد.',
+    'شماره بند فقط از سرعنوان شماره‌دار در بخش مبانی و امتداد متن تا سرعنوان بعدی به دست می‌آید؛ پیوند صفحه‌ای و شماره‌گذاری باید با اصل سند بازبینی شود.',
     'مبلغ، اهمیت و اثر واقعی بر سود، دارایی، بدهی یا جریان نقد فقط با تطبیق اصل گزارش و صورت‌های مالی قابل تعیین است.',
     'نبود یک یافته در خروجی به معنی نبود آن در گزارش کامل نیست؛ پوشش صفحات و کیفیت OCR باید بررسی شود.'
    ]

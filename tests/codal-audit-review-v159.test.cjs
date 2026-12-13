@@ -114,9 +114,40 @@ test('financial packet rejects duplicate metrics, unknown metrics and unsafe row
 });
 
 
+test('structured finding-to-row links preserve paragraph and exact Excel source references',()=>{
+ const f=current();
+ f.findings=[{id:'TAX_CONTINGENCY',candidateMetrics:['net_income'],paragraphReferences:[3],evidence:[{paragraphReference:3,sourcePage:4}]}];
+ const row={metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'};
+ const linked=entry('TAX_CONTINGENCY');
+ linked.sourceParagraphs=[3];
+ linked.financialRowLinks=[{...row}];
+ assert.equal(review.validateEntry(linked,'TAX_CONTINGENCY',f.findings[0],f),true);
+ const pkg=review.createPackage(f,[linked],null,'PDF و Excel متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(pkg,f).valid,true);
+ for(const altered of [
+  {...linked,sourceParagraphs:[4]},
+  {...linked,financialRowLinks:[{...row,amount:'9999'}]},
+  {...linked,financialRowLinks:[{...row,sourcePage:6}]},
+  {...linked,financialRowLinks:[{...row,sourceRow:'ردیف جعلی'}]},
+  {...linked,financialRowLinks:[{...row,metric:'total_assets'}]},
+  {...linked,financialRowLinks:[{...row},{...row}]}
+ ])assert.equal(review.validateEntry(altered,'TAX_CONTINGENCY',f.findings[0],f),false);
+ const forgedPackage=review.createPackage(f,[{...linked,financialRowLinks:[{...row,amount:'9999'}]}],null,'PDF و Excel متعلق به یک اطلاعیه هستند.');
+ assert.equal(review.validatePackage(forgedPackage,f).reason,'INVALID_OR_INCOMPLETE_FINDING_REVIEW');
+});
+test('paragraph reference helper uses only explicit positive paragraph numbers',()=>{
+ assert.deepEqual(review.paragraphRefsOf({paragraphReferences:[3,4,0,-1,'5',3],evidence:[
+  {paragraphReference:5},{paragraphReference:null},{paragraphReference:7}
+ ]}),[3,4,5,7]);
+});
+
 test('human review module is local-only and does not use storage, network or portfolio APIs',()=>{
  const fs=require('node:fs'),source=fs.readFileSync(require('node:path').join(__dirname,'..','codal-audit-review-v159.js'),'utf8');
  assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon|fetch\(/);
+ assert.ok(source.includes('financialRowLinks'));
+ assert.ok(source.includes('sourceParagraphs'));
+ assert.ok(source.includes('اتصال ساختاریافته به این بند'));
+ assert.ok(source.includes('paragraphRefsOf'));
  assert.doesNotMatch(source,/\b(?:portfolio|holdings|positions)\b/i);
 });
 

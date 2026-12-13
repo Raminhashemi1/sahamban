@@ -72,7 +72,8 @@ function finish(status,extra={}){
    const search=await api.search('ونوین',{fetchImpl});
    if(search.status!=='SEARCH_METADATA_VALIDATED'||search.source!=='TSETMC_CODAL_MIRROR'||search.directCodal!==false||!search.items.length)
     throw new Error('BROWSER_MIRROR_SEARCH_NOT_VALIDATED');
-   const filing=search.items.find(x=>x.hasPdf||x.hasExcel);
+   const filingCandidates=search.items.map(x=>({tracingNo:x.tracingNo,title:x.title,published:x.published,hasPdf:x.hasPdf,hasExcel:x.hasExcel}));
+   const filing=search.items.find(x=>x.hasPdf&&api.norm(x.title).includes('صورتهایمالی'))||search.items.find(x=>x.hasPdf)||search.items.find(x=>x.hasExcel);
    if(!filing)throw new Error('NO_DISCLOSURE_WITH_SUPPORTED_ATTACHMENT');
    const metadata=await api.listAttachments(filing.tracingNo,{fetchImpl});
    const attachment=metadata.attachments.find(x=>!x.ambiguousRowOrder&&x.fileExtension==='pdf');
@@ -92,11 +93,19 @@ function finish(status,extra={}){
     if(!pdfjs||!window.SahambanCodalPdfOcrV156?.extractAndOcr)throw new Error('LOCAL_PDF_OCR_MODULE_UNAVAILABLE');
     const pdfFile={name:file.fileName,size:bytes.byteLength,
      arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
-    const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window,selectedOcrPages:[3,4,5,6,7,8]});
+    const ocr=await window.SahambanCodalPdfOcrV156.extractAndOcr(pdfFile,{pdfjs,win:window,selectedOcrPages:[3,4,5,6,7,8],ocrQuality:'high'});
+    const ocrApi=window.SahambanCodalPdfOcrV156;
+    const pageSignals=(ocr.pageTexts||[]).map(p=>{const t=ocrApi.normalize(p.text);return {
+     page:p.page,source:p.source,confidence:p.confidence??null,textCharacters:p.text.length,
+     reviewWording:/بررسی اجمالی/.test(t),auditorWording:/حسابرس مستقل/.test(t),
+     qualifiedConclusion:/نتیجه گیری مشروط/.test(t.replace(/مبانی نتیجه گیری مشروط/g,'')),
+     qualifiedBasis:/مبانی نتیجه گیری مشروط/.test(t),standard2410:/2410/.test(t)
+    };});
     localOcr={
      status:ocr.status,reason:ocr.reason||null,pageCount:ocr.pageCount??null,
      pagesWithText:ocr.pagesWithText??null,pagesOcr:ocr.pagesOcr??null,
      ocrRequiredCount:ocr.ocrRequiredCount??null,ocrOmittedPages:ocr.ocrOmittedPages??[],ocrCoverageComplete:ocr.ocrCoverageComplete??null,
+     ocrPageConfidence:ocr.ocrPageConfidence??[],pageSignals,ocrQuality:ocr.ocrQuality||'unknown',
      ocrConfidence:ocr.ocrConfidence??ocr.auditReport?.ocrConfidence??null,
      reportType:ocr.auditReport?.reportType||'UNDETERMINED',
      conclusion:ocr.auditReport?.conclusion||'UNDETERMINED',
@@ -110,7 +119,7 @@ function finish(status,extra={}){
    return {
     searchStatus:search.status,source:search.source,directCodal:search.directCodal,
     originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
-    filingCount:search.items.length,tracingNo:filing.tracingNo,
+    filingCount:search.items.length,filingCandidates,tracingNo:filing.tracingNo,filingTitle:filing.title,
     attachmentCount:metadata.attachments.length,rowOrder:attachment.rowOrder,
     fileName:file.fileName,fileBytes:bytes.length,fileSignature:signature,sha256:hash,
     fileSource:file.source,fileOriginVerified:file.originVerified,

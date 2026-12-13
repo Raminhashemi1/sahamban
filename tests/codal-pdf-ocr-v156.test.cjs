@@ -53,6 +53,24 @@ test('Persian/Arabic normalization and limited-review qualified conclusion are c
  assert.equal(r.tradingSignalsEnabled,false);
 });
 
+test('original Vonoovin report pages classify as limited-review qualified with no full audit opinion',()=>{
+ const raw=fs.readFileSync(require('node:path').join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
+ const text=raw.replace(/\[\[PDF_PAGE=\d+\]\]/g,' ');
+ const r=ocr.classifyAuditReport({
+  text,metadataTitle:'اطلاعات و صورت‌های مالی میان‌دوره‌ای (حسابرسی شده)',
+  ocrConfidence:80.7,ocrUsed:true
+ });
+ assert.equal(r.reportType,'LIMITED_REVIEW');
+ assert.equal(r.conclusion,'QUALIFIED');
+ assert.equal(r.noAuditOpinionExpressed,true);
+ assert.equal(r.qualifiedBasisDetected,true);
+ assert.equal(r.qualifiedConclusion,true);
+ assert.equal(r.metadataConflict,true);
+ assert.equal(r.confidenceGate,'PASS');
+ assert.equal(r.auditOpinionExpressed,false);
+ assert.equal(r.tradingSignalsEnabled,false);
+});
+
 test('limited review wording is not misclassified as a full audit opinion when no qualification is detected',()=>{
  const r=ocr.classifyAuditReport({text:'گزارش بررسی اجمالی حسابرس مستقل دامنه بررسی اجمالی'});
  assert.equal(r.reportType,'LIMITED_REVIEW');
@@ -191,6 +209,38 @@ test('selected OCR page numbers outside the PDF fail closed',async()=>{
  assert.equal(result.reason,'INVALID_SELECTED_OCR_PAGES');
  assert.equal(created,0);
 });
+test('high-quality OCR is bounded to eight explicitly selected pages',async()=>{
+ const noSelection=await ocr.extractAndOcr(file(),{pdfjs:mockPdfjs([{text:''}]),ocrQuality:'high'});
+ assert.equal(noSelection.reason,'HIGH_QUALITY_REQUIRES_UP_TO_8_SELECTED_PAGES');
+ const tooMany=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs(Array.from({length:9},()=>({text:''}))),
+  selectedOcrPages:[1,2,3,4,5,6,7,8,9],ocrQuality:'high'
+ });
+ assert.equal(tooMany.reason,'HIGH_QUALITY_REQUIRES_UP_TO_8_SELECTED_PAGES');
+});
+test('high-quality OCR uses the higher pixel budget while staying bounded',async()=>{
+ const dimensions=[];
+ const win={document:{createElement(){
+  return {width:0,height:0,getContext(){return {fillStyle:'',fillRect(){}};}};
+ }}};
+ const engine={async createWorker(){
+  return {async recognize(canvas){dimensions.push([canvas.width,canvas.height]);return {data:{text:reportText,confidence:77.5}};},async terminate(){}};
+ }};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs(Array.from({length:6},()=>({text:''}))),
+  tesseract:engine,win,selectedOcrPages:[1,2,3,4,5,6],ocrQuality:'high'
+ });
+ assert.equal(result.ocrQuality,'high');
+ assert.equal(result.pagesOcr,6);
+ assert.equal(result.ocrCoverageComplete,true);
+ assert.equal(result.auditReport.ocrConfidence,77.5);
+ assert.equal(dimensions.length,6);
+ for(const [width,height] of dimensions){
+  assert.ok(width<=2400&&height<=2400);
+  assert.ok(width*height<=4510000);
+ }
+});
+
 test('OCR page cap fails closed before creating an OCR worker',async()=>{
  let created=0;
  const result=await ocr.extractAndOcr(file(),{
