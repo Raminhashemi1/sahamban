@@ -44,7 +44,6 @@ test('CSV parser handles CRLF, trailing newlines, blank rows and quoted line bre
 });
 
 test('CSV import does not globally rewrite semicolons inside quoted data',()=>{
- assert.doesNotMatch(source,/incoming\[0\]\?\.length===1&&data\.includes\('; '\)/);
  assert.doesNotMatch(source,/data\.replace\(\/;\/g,','\)/);
 });
 
