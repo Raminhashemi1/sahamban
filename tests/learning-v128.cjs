@@ -43,6 +43,7 @@ async function main(){
   await page.locator('#sb128CollapseAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
   const valueChapter=page.locator('#sb128-sahminoValue');
+  await valueChapter.locator('summary').click();
   assert.match(await valueChapter.innerText(),/چه کمکی به مسیر سهامداری/);
   assert.match(await valueChapter.innerText(),/کارگزاری یا سامانه سفارش‌گذاری نیست/);
   const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
