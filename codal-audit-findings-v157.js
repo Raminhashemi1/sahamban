@@ -203,7 +203,7 @@
     findingIds:findings.filter(item=>item.paragraphReferences.includes(number)).map(item=>item.id)
    }));
    const mapped=refs.findingMapping.filter(item=>item.findingIds.length>0).length;
-   const paragraphMappingBlocked=auditReport?.confidenceGate!=='PASS'||auditReport?.ocrCoverageComplete===false;
+   const paragraphMappingBlocked=Boolean(auditReport)&&(auditReport.confidenceGate!=='PASS'||auditReport.ocrCoverageComplete===false);
    refs.mappingToFindings=paragraphMappingBlocked?'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE':
     citedParagraphs.length&&mapped===citedParagraphs.length
      ?'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
