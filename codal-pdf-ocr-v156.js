@@ -270,7 +270,10 @@
      const basisLabel=auditFindings.basisParagraphs?.length
       ?auditFindings.basisParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ ')
       :'شماره‌بندی بندهای مبانی در متن استخراج‌شده تشخیص داده نشد.';
-     add('بندهای مبانی نتیجه‌گیری مشروط',basisLabel);
+     const basisConfidenceNote=auditFindings.ocrConfidenceGate==='PASS'
+      ?'شماره‌بندی استخراج‌شده؛ نیازمند تطبیق با اصل سند.'
+      :'اطمینان OCR کافی نیست؛ شماره‌ها فقط سرنخ اولیه‌اند.';
+     add('بندهای مبانی نتیجه‌گیری مشروط',basisLabel+' | '+basisConfidenceNote);
      if(auditFindings.conclusionParagraphs?.length){
       add('شماره بند نتیجه‌گیری',auditFindings.conclusionParagraphs.map(x=>'بند '+x.number+(x.sourcePages?.length?' (صفحه '+x.sourcePages.join('، ')+')':'')).join('؛ '));
      }
