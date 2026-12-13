@@ -98,7 +98,7 @@ test('high-resolution Tesseract reference OCR from the original Vonoovin PDF map
  const raw=fs.readFileSync(path.join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
  // Independent Tesseract 5.3 reference mean confidences at 240 dpi; not the app's Tesseract.js gate.
  const confidence={3:80.7,4:83.5,5:82.1,6:82.2};
- const pageTexts=[...raw.matchAll(/\\[\\[PDF_PAGE=(\\d+)\\]\\]\\s*([\\s\\S]*?)(?=\\[\\[PDF_PAGE=\\d+\\]\\]|$)/g)]
+ const pageTexts=[...raw.matchAll(/\[\[PDF_PAGE=(\d+)\]\]\s*([\s\S]*?)(?=\[\[PDF_PAGE=\d+\]\]|$)/g)]
   .map(match=>({page:Number(match[1]),source:'LOCAL_TESSERACT_REFERENCE',confidence:confidence[Number(match[1])],text:match[2].trim()}));
  assert.deepEqual(pageTexts.map(x=>x.page),[3,4,5,6]);
  const result=findings.analyze({pageTexts,pageCount:192,auditReport});
