@@ -332,6 +332,9 @@ const server=http.createServer((req,res)=>{
   assert.equal(findingReviewValidation.complete,true);
   assert.equal(findingReviewValidation.unresolvedCount,0);
   assert.equal(await page.locator('#codalAuditReviewExportV159').isEnabled(),true);
+  await page.locator('#codalOriginalFileV138').setInputFiles({name:'replacement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\n%replacement test document')});
+  assert.equal(await page.evaluate(()=>window.SahambanCurrentAuditFindingsV157),null,'changing the selected PDF must clear findings from the previous report');
+  assert.equal(await page.evaluate(()=>window.SahambanCurrentAuditReviewV159),null,'changing the selected PDF must clear the previous human review package');
 
   assert.equal(external.some(r=>r.url.startsWith(workerOrigin+'/api/v1/public/codal-search')),false,'the mocked Worker request must not leave the browser');
   assert.ok(external.every(r=>r.method==='GET'),'local files must never be uploaded');
