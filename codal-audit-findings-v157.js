@@ -60,10 +60,10 @@
  }
  function explicitParagraphReference(text){
   const n=normalize(text);
-  const labelled=n.match(/^(?:بند|پاراگراف)\\s*(\\d{1,3})\\b/);
+  const labelled=n.match(/^(?:بند|پاراگراف)\s*(\d{1,3})\b/);
   if(labelled)return Number(labelled[1]);
   // Auditor paragraphs in scanned reports commonly begin with "۳ -" rather than "بند ۳".
-  const numbered=n.match(/^(\\d{1,3})\\s*[-–—.)]\\s*(?=\\S|$)/);
+  const numbered=n.match(/^(\d{1,3})\s*[-–—.)]\s*(?=\\S|$)/);
   return numbered?Number(numbered[1]):null;
  }
  function sourceSegments({text='',pageTexts=[]}={}){
@@ -99,7 +99,7 @@
     if(explicit!==null)activeConclusionParagraph=explicit;
     return {...item,section,paragraphReference:activeConclusionParagraph};
    }
-   const labelled=/^(?:بند|پاراگراف)\\s*\\d{1,3}\\b/.test(n);
+   const labelled=/^(?:بند|پاراگراف)\s*\d{1,3}\b/.test(n);
    return {...item,section,paragraphReference:labelled?explicit:null};
   });
  }
