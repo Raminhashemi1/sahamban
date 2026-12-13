@@ -33,21 +33,29 @@ async function main(){
   await link.click();
   await page.waitForFunction(()=>document.getElementById('educationSectionV128')&&!document.getElementById('educationSectionV128').hidden);
   const tutorials=page.locator('#sahambanLearningChaptersV128 details');
-  assert.equal(await tutorials.count(),14);
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),14);
+  assert.equal(await tutorials.count(),15);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),15);
   await page.locator('#sahambanLearningIndexV128 button').nth(2).click();
   assert.equal(await tutorials.nth(2).getAttribute('open'),'');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
   await page.locator('#sb128ExpandAll').click();
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),14);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),15);
   await page.locator('#sb128CollapseAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
-  await tutorials.nth(2).locator('summary').click();
-  await tutorials.nth(2).locator('a').click();
+  const valueChapter=page.locator('#sb128-sahminoValue');
+  assert.match(await valueChapter.innerText(),/چه کمکی به مسیر سهامداری/);
+  assert.match(await valueChapter.innerText(),/کارگزاری یا سامانه سفارش‌گذاری نیست/);
+  const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
+  assert.equal(valueLinks.length,11);
+  for(const href of valueLinks)assert.equal(await page.locator(href).count(),1,"missing linked module "+href);
+  await valueChapter.locator('a[href="#decisionSupportV129"]').click();
+  await page.waitForFunction(()=>document.getElementById('decisionSupportV129')?.hidden===false);
+  await tutorials.nth(3).locator('summary').click();
+  await tutorials.nth(3).locator('a').click();
   await page.waitForFunction(()=>document.getElementById('livePortfolioSection')?.hidden===false);
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
-  console.log('PASS Persian tutorial: twelve chapters, keyboardable navigation, links, no holdings access');
+  console.log('PASS Persian tutorial: fifteen chapters, shareholder value guide, module links, keyboardable navigation, no holdings access');
   await context.close();
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
