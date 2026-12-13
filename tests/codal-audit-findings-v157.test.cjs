@@ -93,6 +93,24 @@ test('actual Vonoovin numbered basis paragraphs 3-7 remain linked across page br
  assert.equal(result.tradingSignalsEnabled,false);
 });
 
+test('high-resolution Tesseract reference OCR from the original Vonoovin PDF maps all five qualified-basis paragraphs',()=>{
+ const raw=fs.readFileSync(path.join(__dirname,'fixtures/vonoovin-auditor-report-pages-3-6-tesseract5.txt'),'utf8');
+ const confidence={3:80.7,4:83.5,5:82.1,6:82.2};
+ const pageTexts=[...raw.matchAll(/\\[\\[PDF_PAGE=(\\d+)\\]\\]\\s*([\\s\\S]*?)(?=\\[\\[PDF_PAGE=\\d+\\]\\]|$)/g)]
+  .map(match=>({page:Number(match[1]),source:'LOCAL_TESSERACT_REFERENCE',confidence:confidence[Number(match[1])],text:match[2].trim()}));
+ assert.deepEqual(pageTexts.map(x=>x.page),[3,4,5,6]);
+ const result=findings.analyze({pageTexts,pageCount:192,auditReport});
+ assert.deepEqual(result.basisParagraphs.map(x=>x.number),[3,4,5,6,7]);
+ assert.deepEqual(result.basisParagraphs[0].sourcePages,[3,4]);
+ assert.deepEqual(result.basisParagraphs[4].sourcePages,[5,6]);
+ assert.deepEqual(result.conclusionParagraphs.map(x=>x.number),[8]);
+ assert.deepEqual(result.findings.map(x=>x.paragraphReferences),[[3],[4],[5],[6],[7]]);
+ assert.equal(result.conclusionReferences.mappingToFindings,'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH');
+ assert.equal(result.textCoverage,'PARTIAL_OR_UNCONFIRMED');
+ assert.equal(result.entryGateEffect,'BLOCKED_BY_LIMITED_REVIEW');
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+
 test('numbered clauses in other report sections are not assigned to qualified-basis paragraphs',()=>{
  const result=findings.analyze({pageTexts:[
   {page:7,source:'PDF_TEXT_LAYER',text:'سایر اطلاعات\n۳ - سازمان امور مالیاتی در گزارش تفسیری مدیریت مورد اشاره قرار گرفته است.'}
