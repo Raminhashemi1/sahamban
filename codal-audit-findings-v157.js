@@ -100,7 +100,7 @@
     return {...item,section,paragraphReference:activeConclusionParagraph};
    }
    const labelled=/^(?:بند|پاراگراف)\s*\d{1,3}\b/.test(n);
-   return {...item,section,paragraphReference:labelled?explicit:null};
+   return {...item,section,paragraphReference:section==='OUTSIDE'&&labelled?explicit:null};
   });
  }
  function extractAmounts(text){
@@ -199,9 +199,11 @@
     findingIds:findings.filter(item=>item.paragraphReferences.includes(number)).map(item=>item.id)
    }));
    const mapped=refs.findingMapping.filter(item=>item.findingIds.length>0).length;
-   refs.mappingToFindings=citedParagraphs.length&&mapped===citedParagraphs.length
-    ?'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
-    :mapped?'PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH':'NOT_ESTABLISHED';
+   const paragraphMappingBlocked=auditReport?.confidenceGate!=='PASS'||auditReport?.ocrCoverageComplete===false;
+   refs.mappingToFindings=paragraphMappingBlocked?'BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE':
+    citedParagraphs.length&&mapped===citedParagraphs.length
+     ?'EXPLICIT_NUMBERED_PARAGRAPH_CONTEXT_MATCH'
+     :mapped?'PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH':'NOT_ESTABLISHED';
   }
   const pageSet=new Set(segments.map(x=>x.page).filter(Number.isInteger));
   const coverage=Number.isInteger(pageCount)&&pageCount>0
