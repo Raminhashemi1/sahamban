@@ -116,7 +116,7 @@ test('financial packet rejects duplicate metrics, unknown metrics and unsafe row
 
 test('structured finding-to-row links preserve paragraph and exact Excel source references',()=>{
  const f=current();
- f.findings=[{id:'TAX_CONTINGENCY',paragraphReferences:[3],evidence:[{paragraphReference:3,sourcePage:4}]}];
+ f.findings=[{id:'TAX_CONTINGENCY',candidateMetrics:['net_income'],paragraphReferences:[3],evidence:[{paragraphReference:3,sourcePage:4}]}];
  const row={metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'};
  const linked=entry('TAX_CONTINGENCY');
  linked.sourceParagraphs=[3];
