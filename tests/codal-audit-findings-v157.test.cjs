@@ -78,6 +78,8 @@ test('actual Vonoovin numbered basis paragraphs 3-7 remain linked across page br
  assert.deepEqual(result.basisParagraphs[4].sourcePages,[5,6]);
  assert.deepEqual(result.conclusionParagraphs.map(x=>x.number),[8]);
  assert.deepEqual(result.findings.map(x=>x.paragraphReferences),[[3],[4],[5],[6],[7]]);
+ assert.ok(result.findings.every(x=>x.evidence.some(e=>e.paragraphExcerpt&&e.paragraphExcerpt.length>0)));
+ assert.ok(result.findings.every(x=>x.evidence.every(e=>Array.isArray(e.paragraphSourcePages))));
  assert.deepEqual(result.findings.map(x=>x.paragraphReferences),[[3],[4],[5],[6],[7]]);
  assert.deepEqual(result.conclusionReferences.explicitParagraphs,[3,4]);
  assert.deepEqual(result.conclusionReferences.possibleAdjustmentRange,[5,7]);
