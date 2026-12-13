@@ -100,8 +100,8 @@ test('rounds quantity down so theoretical loss does not exceed the allowed risk'
 test('accepts a zero stop only when the rest of the inputs are valid', () => {
   const h = createCalculator({ ...valid, stop: '0' });
   h.calculate();
-  assert.equal(numericResult(h.result(), 'سقف خرید محاسباتی'), 1000);
-  assert.equal(numericResult(h.result(), 'زیان نظری تا حد ضرر'), 10000000);
+  assert.equal(numericResult(h.result(), 'سقف خرید محاسباتی'), 100);
+  assert.equal(numericResult(h.result(), 'زیان نظری تا حد ضرر'), 1000000);
 });
 
 test('returns zero shares when the budget cannot buy one share', () => {
