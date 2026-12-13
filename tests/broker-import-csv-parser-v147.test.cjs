@@ -43,6 +43,11 @@ test('CSV parser handles CRLF, trailing newlines, blank rows and quoted line bre
  ]);
 });
 
+test('CSV import does not globally rewrite semicolons inside quoted data',()=>{
+ assert.doesNotMatch(source,/incoming\[0\]\?\.length===1&&data\.includes\('; '\)/);
+ assert.doesNotMatch(source,/data\.replace\(\/;\/g,','\)/);
+});
+
 test('CSV parser rejects quotes inside unquoted fields and trailing text after a closing quote',()=>{
  assert.throws(()=>parse('Symbol,Qty\nfoo"bar",10'),/نقل‌قول/);
  assert.throws(()=>parse('Symbol,Qty\n"فولاد"junk,10'),/ساختار نقل‌قول/);
