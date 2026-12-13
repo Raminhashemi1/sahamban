@@ -202,7 +202,7 @@
    fields.disposition=disposition;
    const dispWrap=el('div');dispWrap.append(el('label',{},'نتیجه بررسی انسانی'),disposition);card.append(dispWrap);
    const saved=entries.get(finding.id);
-   const financialRowsInput=input('ردیف یا سرفصل صورت مالی مرتبط (یادداشت بازبین)','financialRows','textarea','شرح تکمیلی؛ اتصال ساختاریافته را از ردیف‌های زیر انتخاب کنید.');
+   const financialRowsInput=input('توضیح متنی ردیف صورت مالی (اختیاری)','financialRows','textarea','شرح تکمیلی؛ اتصال ساختاریافته را از ردیف‌های زیر انتخاب کنید.');
    let financialRowLinks=(saved?.financialRowLinks||[]).map(row=>({...row}));
    const linkStatus=el('p',{className:'muted'});
    function renderLinkedRows(){
