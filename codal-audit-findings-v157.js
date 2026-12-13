@@ -16,7 +16,7 @@
   },
   {
    id:'FINANCIAL_STATEMENT_PRESENTATION',title:'نقص ارائه و افشای صورت‌های مالی',
-   match:/ارائه و افشا|صورت های مالی تلفیقی|صورت های مالی جداگانه/,
+   match:/الزامات استانداردهای حسابداری|نحوه ارائه و افشا|افشای منافع|رعایت نگردیده/,
    channels:['financial_statement_presentation','consolidation_scope','comparability'],
    gap:'ماهیت مغایرت، صورت‌های مالی متأثر، آثار عددی و اصلاحات لازم',
    candidateMetrics:['revenue','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity'],
@@ -63,7 +63,7 @@
   const labelled=n.match(/^(?:بند|پاراگراف)\s*(\d{1,3})\b/);
   if(labelled)return Number(labelled[1]);
   // Auditor paragraphs in scanned reports commonly begin with "۳ -" rather than "بند ۳".
-  const numbered=n.match(/^(\d{1,3})\s*[-–—.)]\s*(?=\S|$)/);
+  const numbered=n.match(/^(\d{1,2})\s*[-–—)]\s*(?=\S|$)/);
   return numbered?Number(numbered[1]):null;
  }
  function sourceSegments({text='',pageTexts=[]}={}){
