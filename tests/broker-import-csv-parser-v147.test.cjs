@@ -13,7 +13,7 @@ assert.ok(numberStart>=0&&numberEnd>numberStart,'numeric parser must exist');
 assert.ok(csvStart>=0&&csvEnd>csvStart,'CSV parser must exist');
 const context=vm.createContext({Number,String,Error});
 vm.runInContext(source.slice(numberStart,numberEnd)+'\n'+source.slice(csvStart,csvEnd),context);
-const parse=context.csv;
+const parse=text=>Array.from(context.csv(text),row=>Array.from(row));
 const number=context.num;
 
 test('CSV parser preserves quoted delimiters and escaped double quotes',()=>{
