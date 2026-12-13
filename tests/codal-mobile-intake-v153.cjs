@@ -291,7 +291,7 @@ const server=http.createServer((req,res)=>{
    const current=window.SahambanCurrentAuditFindingsV157;
    const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',metadataConflict:true,findingCount:1,findings:[{
     id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
-    paragraphReferences:[3],evidence:[{sourcePage:1,paragraphReference:3,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
+    paragraphReferences:[3],evidence:[{sourcePage:1,paragraphReference:3,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.',paragraphSourcePages:[1],paragraphExcerpt:'۳ - متن کامل آزمایشی بند حسابرس برای آزمون نمایش متن منبع.',paragraphExcerptTruncated:false}],
     potentialFinancialChannels:['tax_liabilities','net_income'],
     candidateMetrics:['net_income'],
     evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
@@ -308,6 +308,8 @@ const server=http.createServer((req,res)=>{
   await page.getByRole('button',{name:'اتصال ساختاریافته به این بند'}).click();
   assert.match(await page.locator('#codalAuditManualReviewListV159').innerText(),/ردیف‌های متصل‌شده به این یافته/);
   assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').innerText(),/بند ۳/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().innerText(),/متن استخراج‌شده بند ۳/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().innerText(),/متن کامل آزمایشی بند حسابرس برای آزمون نمایش متن منبع/);
   await page.getByLabel('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )').fill('سود و بدهی مالیاتی');
   await page.getByLabel('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص').fill('برای آزمون رابط، ردیف معرفی‌شده صرفاً به‌عنوان مرجع پیشنهادی ثبت شد؛ اثر مالی واقعی تأیید نشده است.');
   await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
