@@ -16,12 +16,31 @@ function num(v){
  return s===''?NaN:Number(s);
 }
 function csv(text){
- const out=[];let row=[],cell='',quote=false;
+ const out=[];let row=[],cell='',quote=false,afterQuote=false;
+ const pushCell=()=>{row.push(cell);cell='';afterQuote=false;};
+ const pushRow=()=>{pushCell();if(row.some(x=>x.trim()))out.push(row);row=[];};
  for(let i=0;i<text.length;i++){
-  const c=text[i];if(c==='"'){if(quote&&text[i+1]==='"'){cell+='"';i++;}else quote=!quote;}
-  else if(!quote&&(c===','||c===';'||c==='\t')){row.push(cell);cell='';}
-  else if(!quote&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))out.push(row);row=[];cell='';}
-  else cell+=c;
+  const c=text[i];
+  if(quote){
+   if(c==='"'){
+    if(text[i+1]==='"'){cell+='"';i++;}
+    else{quote=false;afterQuote=true;}
+   }else cell+=c;
+   continue;
+  }
+  if(afterQuote){
+   if(c===' ')continue;
+   if(c===','||c===';'||c==='\\t'){pushCell();continue;}
+   if(c==='\\n'||c==='\\r'){if(c==='\\r'&&text[i+1]==='\\n')i++;pushRow();continue;}
+   throw Error('ساختار نقل‌قول در CSV نامعتبر است.');
+  }
+  if(c===','||c===';'||c==='\\t'){pushCell();continue;}
+  if(c==='\\n'||c==='\\r'){if(c==='\\r'&&text[i+1]==='\\n')i++;pushRow();continue;}
+  if(c==='"'){
+   if(cell.trim()!=='')throw Error('نقل‌قول در محل نامعتبر CSV.');
+   cell='';quote=true;continue;
+  }
+  cell+=c;
  }
  if(quote)throw Error('نقل‌قول ناقص در CSV');
  row.push(cell);if(row.some(x=>x.trim()))out.push(row);
@@ -239,7 +258,6 @@ el('brokerFile').addEventListener('change',async()=>{
    const data=await f.text();
    if(stamp!==importGeneration)return;
    incoming=csv(data.replace(/^\uFEFF/,''));
-   if(incoming[0]?.length===1&&data.includes(';'))incoming=csv(data.replace(/;/g,','));
   }else if(/\.xlsx$/i.test(f.name)){
    incoming=await unzipXlsx(f);
   }else throw Error('فقط فایل Excel یا CSV انتخاب کنید.');
