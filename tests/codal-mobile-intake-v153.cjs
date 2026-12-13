@@ -291,7 +291,7 @@ const server=http.createServer((req,res)=>{
    const current=window.SahambanCurrentAuditFindingsV157;
    const next={...current,status:'STRUCTURED_FINDINGS_UNVERIFIED',metadataConflict:true,findingCount:1,findings:[{
     id:'TAX_CONTINGENCY',title:'اختلاف و بدهی مالیاتی',
-    evidence:[{sourcePage:1,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
+    paragraphReferences:[3],evidence:[{sourcePage:1,paragraphReference:3,excerpt:'بند نمونه: اختلاف مالیاتی برای آزمون رابط.'}],
     potentialFinancialChannels:['tax_liabilities','net_income'],
     candidateMetrics:['net_income'],
     evidenceGap:'مبلغ مطالبه و ذخیره ثبت‌شده باید با سند تطبیق شود.'
@@ -304,7 +304,10 @@ const server=http.createServer((req,res)=>{
   await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').click();
   await page.locator('#codalAuditCrossDocumentNoteV159').fill('هویت PDF و Excel با نماد، شماره رهگیری و تاریخ اطلاعیه تطبیق شد؛ هش دو فایل مستقل است.');
   await page.getByLabel('نتیجه بررسی انسانی').selectOption('RESOLVED_WITH_EVIDENCE');
-  await page.getByLabel('ردیف یا سرفصل صورت مالی مرتبط (با شماره صفحه/ردیف)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByLabel('توضیح متنی ردیف صورت مالی (اختیاری)').fill('سود خالص — صفحه ۱ — سلول B1');
+  await page.getByRole('button',{name:'اتصال ساختاریافته به این بند'}).click();
+  assert.match(await page.locator('#codalAuditManualReviewListV159').innerText(),/ردیف‌های متصل‌شده به این یافته/);
+  assert.match(await page.locator('#codalAuditManualReviewListV159 details').first().locator('summary').innerText(),/بند ۳/);
   await page.getByLabel('حوزه اثر مالی (سود، دارایی، بدهی، جریان نقد و ... )').fill('سود و بدهی مالیاتی');
   await page.getByLabel('شرح اثر و ارزیابی شما؛ در صورت نامشخص بودن صریحاً بنویسید نامشخص').fill('برای آزمون رابط، ردیف معرفی‌شده صرفاً به‌عنوان مرجع پیشنهادی ثبت شد؛ اثر مالی واقعی تأیید نشده است.');
   await page.getByLabel('مبلغ بررسی‌شده (اختیاری؛ عین رقم سند)').fill('1234');
@@ -322,6 +325,8 @@ const server=http.createServer((req,res)=>{
   const findingReviewValidation=await page.evaluate(()=>window.SahambanCodalAuditReviewV159.validatePackage(
    window.SahambanCurrentAuditReviewV159,window.SahambanCurrentAuditFindingsV157));
   assert.equal(findingReview.findingReviews[0].findingId,'TAX_CONTINGENCY');
+  assert.deepEqual(findingReview.findingReviews[0].sourceParagraphs,[3]);
+  assert.deepEqual(findingReview.findingReviews[0].financialRowLinks,[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourcePage:1,sourceRow:'سود خالص'}]);
   assert.equal(findingReview.findingReviews[0].disposition,'RESOLVED_WITH_EVIDENCE');
   assert.equal(findingReviewValidation.valid,true);
   assert.equal(findingReviewValidation.complete,true);
