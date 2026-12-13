@@ -30,12 +30,12 @@ function csv(text){
   }
   if(afterQuote){
    if(c===' ')continue;
-   if(c===','||c===';'||c==='\\t'){pushCell();continue;}
-   if(c==='\\n'||c==='\\r'){if(c==='\\r'&&text[i+1]==='\\n')i++;pushRow();continue;}
+   if(c===','||c===';'||c==='\t'){pushCell();continue;}
+   if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue;}
    throw Error('ساختار نقل‌قول در CSV نامعتبر است.');
   }
-  if(c===','||c===';'||c==='\\t'){pushCell();continue;}
-  if(c==='\\n'||c==='\\r'){if(c==='\\r'&&text[i+1]==='\\n')i++;pushRow();continue;}
+  if(c===','||c===';'||c==='\t'){pushCell();continue;}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue;}
   if(c==='"'){
    if(cell.trim()!=='')throw Error('نقل‌قول در محل نامعتبر CSV.');
    cell='';quote=true;continue;
