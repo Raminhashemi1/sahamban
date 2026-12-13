@@ -71,8 +71,12 @@
    ?pageTexts.flatMap(item=>splitSegments(item?.text,item?.page??null,item?.source??'UNKNOWN',
      Number.isFinite(item?.confidence)?item.confidence:null))
    :splitSegments(text,null,'UNSPECIFIED',null);
-  let section='OUTSIDE',activeBasisParagraph=null,activeConclusionParagraph=null;
+  let section='OUTSIDE',activeBasisParagraph=null,activeConclusionParagraph=null,lastPage=null;
   return raw.map(item=>{
+   if(Number.isInteger(item.page)){
+    if(Number.isInteger(lastPage)&&item.page>lastPage+1){activeBasisParagraph=null;activeConclusionParagraph=null;}
+    lastPage=item.page;
+   }
    const n=normalize(item.text);
    const basisHeading='مبانی نتیجه گیری مشروط';
    const conclusionHeading='نتیجه گیری مشروط';
