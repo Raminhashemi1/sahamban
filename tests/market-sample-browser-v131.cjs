@@ -24,19 +24,19 @@ async function main(){
   await page.locator('#sahambanModulesV87 a[href="#externalScreenerV130"]').click();
   await page.waitForFunction(()=>document.getElementById('externalScreenerV130')?.hidden===false);
   await page.locator('#marketSampleRunV131').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#marketSampleResultsV131 details').length===6,{timeout:30000});
+  await page.waitForFunction(()=>document.querySelectorAll('#marketSampleResultsV131 .notice').length===6,{timeout:30000});
   assert.equal(requests.length,7);
-  assert.equal(await page.locator('#marketQualifiedRankV133 li').count(),6);
-  assert.match(await page.locator('#marketSampleResultsV131').innerText(),/فاصله حد ضرر/);
+  assert.equal(await page.locator('#marketQualifiedRankV133 li').count(),0,'unattested history must never enter candidate ranking');
+  assert.match(await page.locator('#marketSampleResultsV131').innerText(),/مبنای قیمت/);
+  assert.doesNotMatch(await page.locator('#marketSampleResultsV131').innerText(),/بررسی گذشته‌نگر|ارزیابی زمانی مستقل/,'unattested history must not produce event-study or holdout metrics');
+  assert.match(await page.locator('#marketSampleResultsV131').innerText(),/هیچ نمادی همه شروط رتبه‌بندی را نداشت/);
   assert.equal(requests.filter(x=>x.includes('GetTradeTop')).length,1);
   assert.match(await page.locator('#marketSampleResultsV131').innerText(),/نمونه بررسی‌شده/);
-  await page.locator('#marketSampleResultsV131 details summary').first().click();
-  assert.match(await page.locator('#marketSampleResultsV131 details').first().innerText(),/بررسی گذشته‌نگر/);
-  assert.match(await page.locator('#marketSampleResultsV131 details').first().innerText(),/ارزیابی زمانی مستقل/);
+  assert.equal(await page.locator('#marketSampleResultsV131 details').count(),1,'only the exclusion-reasons disclosure may be rendered');
   assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-broker-holdings-v1')),storage);
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log('PASS v131 synthetic top list: six candidates, seven public requests and unchanged holdings');
+  console.log('PASS v131 synthetic top list: six candidates are blocked without approved price-basis attestation; seven public requests and unchanged holdings');
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
