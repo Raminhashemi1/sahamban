@@ -244,3 +244,60 @@
 6. اجرای دستی workflow تولیدی 1.0.5 / Version Code 6 فقط پس از بسته‌شدن همه گیت‌ها.
 
 **تصمیم فعلی: NO-GO.**
+
+
+## ۱۴. Snapshot ادامه ممیزی پس از ادغام اصلاحات — ۱۴ دسامبر ۲۰۲۶
+
+این بخش وضعیت‌های قبلی را به‌روزرسانی می‌کند و مبنای ادامه کار است.
+
+### main و اصلاحات ادغام‌شده
+- HEAD main: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
+- PR #281: محاسبه دقیق حجم معامله و همگام‌سازی watchlist؛ merged.
+- PR #282: parser سخت‌گیرانه CSV؛ merged.
+- PR #283: پیام‌های خطای غربالگر، retry و آزمون batch؛ merged.
+- PR #285: تفکیک LetterSerial/TracingNo، جلوگیری از duplicate source و gate تطبیق سهام روز ثبت برای DPS؛ merged.
+- PR #287: گیت fail-closed مبنای قیمت تاریخچه در تصمیم‌یار، غربالگر، ranking، audit، holdout و ledger سرور؛ merged.
+- PR #284 آموزش پیش‌تر merged و پذیرفته شده است.
+- PR #279 آزمون قدیمی حجم معامله به‌عنوان superseded بسته شد.
+
+### شواهد CI جدید
+- PR #281 rebased: ۱۷ workflow / ۱۸ job SUCCESS؛ position-size ۱۶/۱۶؛ watchlist runtime ۱۹/۱۹؛ Android debug build و WebKit proxy PASS.
+- PR #282: ۱۲ workflow / ۱۲ job SUCCESS؛ parser ۸/۸، security ۶/۶، race ۱۱/۱۱.
+- PR #283 rebased: ۱۶ workflow / ۱۷ job SUCCESS؛ شش suite مرتبط ۷۰/۷۰؛ browser acceptance شامل ۱/۲/۸ نماد، mixed failure، HTTP/network، retry، عدم تغییر holdings و حفظ گیت price basis.
+- PR #285: ۱۱ workflow / ۱۲ job SUCCESS؛ fundamental evidence ۲۷/۲۷، capital adjustments ۲۲/۲۲، decision gate ۱۱/۱۱.
+- PR #287: ۱۶ workflow SUCCESS؛ شش suite اولیه ۶۶/۶۶؛ server ledger و fixed evaluator و browser PASS.
+- این شمارش‌ها مربوط به HEADهای مشخص هستند؛ با هم جمع نشوند.
+
+### ماژول سوم — جلوگیری از دوباره‌کاری
+- گیت fail-closed اکنون در main فعال است.
+- بدون verifier مستقل، هیچ score، candidate، stop/target، ranking یا بازده تاریخی بر اساس تاریخچه نامعلوم تولید نمی‌شود.
+- verifierهای آزمون فقط برای داده ساختگی‌اند و attestation واقعی نیستند.
+- **آزمون‌های قبلی ماژول سوم تکرار نشوند** مگر کد/شرط پذیرش تغییر کند. آزمون ۷۰تایی PR #283 فقط به دلیل تغییر integration غربالگر اجرا شد و چهار آزمون جدید network/batch را به ۶۶ مورد قبلی اضافه کرد.
+
+### وضعیت باقیمانده ماژول‌ها
+- ماژول ۱: کد غربالگر و پیام‌های خطا ادغام شده؛ پذیرش واقعی فقط برای نمادهایی که مالک جداگانه بررسی کرده معتبر است. نتیجه یک نماد به دیگری تعمیم داده نشود.
+- ماژول ۲: آموزش پذیرفته شده؛ تکرار آزمون فصل‌ها ممنوع مگر تغییر کد/شرط.
+- ماژول ۳: رفتار fail-closed پذیرفته؛ سیگنال‌سازی production همچنان NO-GO تا verifier واقعی.
+- ماژول ۴: lifecycle مصنوعی موفق؛ پذیرش نهایی سبد روی دستگاه مالک باز است.
+- ماژول ۵: parser CSV ادغام شده؛ داده‌های واقعی کارگزاری فقط در صورت نیاز مالک و بدون ارسال credential بررسی شود.
+- ماژول ۷: اندیکاتور و انتخاب تاریخچه با fixture موفق؛ مبنای قیمت تاریخچه همچنان gate است.
+- ماژول ۸–۱۰: اصلاح‌های CODAL ادغام شده‌اند؛ اصالت اصل سند و ارقام همچنان نیازمند بررسی انسانی است. DPS تا ساخت evidence کامل در UI مسدود بماند.
+- ماژول ۱۱ و ۱۶: quote/history زنده هم‌تراز نیستند؛ 20261214 quote در برابر 20261213 history، و gateway timeout.
+- ماژول ۱۲: محاسبه exact BigInt و safe integer در main؛ ۱۶/۱۶ PASS.
+- ماژول ۱۳: runtime watchlist ۱۹/۱۹؛ پذیرش گوشی و داده واقعی باز است.
+- ماژول ۱۴: هشدار صوتی فقط با fixture؛ پذیرش صدای واقعی و اعلان بومی لازم است.
+- ماژول ۱۵: ۱۵۱ آزمون ایزوله موفق؛ داده زنده همچنان شرط مستقل است.
+
+### تصمیم خودکار درباره مبنای قیمت
+- endpoint عمومی GetPriceAdjustList دارای فیلدهای adjusted/not-adjusted است، اما شواهد مستقل پوشش رویدادهای آن را کامل و certified نمی‌دانند.
+- استفاده انحصاری از این endpoint به‌عنوان trust anchor پذیرفته نیست.
+- هیچ verifier production حدس زده نمی‌شود؛ گیت fail-closed در main حفظ شود.
+
+### فقط کارهای نیازمند مالک
+1. تأیید انسانی اصل سند CODAL و ارقام/یافته‌های حسابرسی.
+2. پذیرش واقعی Android برای همگام‌سازی watchlist، هشدار صوتی، اعلان و دسترس‌پذیری.
+3. تطبیق quote/history برای هر نماد واقعی جداگانه.
+4. پذیرش DPS فقط پس از تهیه reconciliation کامل سهام روز ثبت و source coverage.
+5. اجرای دستی workflow تولیدی 1.0.5 / Version Code 6 پس از بسته‌شدن تمام گیت‌ها.
+
+**تصمیم انتشار: NO-GO.**
