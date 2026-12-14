@@ -59,20 +59,23 @@ async function main(){
   // v163: direct HTTPS TSETMC endpoints are intercepted with deterministic fixtures.
   await page.route('https://cdn.tsetmc.com/api/**',async route=>{
    const url=new URL(route.request().url()),p=url.pathname;
+   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+   const today=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+   const raw=Array.from({length:60},(_,i)=>{
+    const date=new Date(today);date.setUTCDate(date.getUTCDate()-59+i);
+    return {insCode:'12345678901234567',dEven:Number(date.toISOString().slice(0,10).replaceAll('-','')),pClosing:1000+i*10};
+   });
+   const eventDate=raw.at(-1).dEven;
    let body;
    if(p.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
     {insCode:'12345678901234567',lVal18AFC:'فولاد',lVal30:'آزمایشی'}
    ]};
-   else if(p.includes('/ClosingPrice/GetClosingPriceDailyList/'))body={closingPriceDaily:[
-    {insCode:'12345678901234567',dEven:20200102,pClosing:1000},
-    {insCode:'12345678901234567',dEven:20200103,pClosing:1010},
-    {insCode:'12345678901234567',dEven:20200104,pClosing:1020}
-   ]};
+   else if(p.includes('/ClosingPrice/GetClosingPriceDailyList/'))body={closingPriceDaily:raw};
    else if(p.includes('/ClosingPrice/GetPriceAdjustList/'))body={priceAdjust:[
-    {insCode:'12345678901234567',dEven:20200104,pClosing:900,pClosingNotAdjusted:1000}
+    {insCode:'12345678901234567',dEven:eventDate,pClosing:900,pClosingNotAdjusted:1000}
    ]};
    else if(p.includes('/Instrument/GetInstrumentShareChange/'))body={instrumentShareChange:[
-    {insCode:'12345678901234567',dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000}
+    {insCode:'12345678901234567',dEven:eventDate,numberOfShareOld:1000,numberOfShareNew:2000}
    ]};
    else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
