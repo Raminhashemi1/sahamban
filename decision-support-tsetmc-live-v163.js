@@ -165,7 +165,8 @@
     root.dispatchEvent(new root.CustomEvent('sahamban:three-mode-price-history-v163',{detail:{quotes}}));
     const passed=quotes.filter(q=>q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW').length;
     const faNumber=value=>new Intl.NumberFormat('fa-IR').format(value);
-    status.textContent='دریافت سه‌حالته برای '+faNumber(passed)+' نماد از '+faNumber(quotes.length)+' نماد انجام شد. این فقط دریافت و تطبیق اولیه است؛ CODAL هنوز تطبیق مستقل نشده و تمام سیگنال‌ها مسدود هستند.';
+    const failures=quotes.filter(q=>q.priceBasisStatus!=='THREE_MODE_FETCHED_FOR_REVIEW').map(q=>q.symbol+': '+String(q.error||'INSUFFICIENT_EVIDENCE')).join(' | ');
+    status.textContent='دریافت سه‌حالته برای '+faNumber(passed)+' نماد از '+faNumber(quotes.length)+' نماد انجام شد. این فقط دریافت و تطبیق اولیه است؛ CODAL هنوز تطبیق مستقل نشده و تمام سیگنال‌ها مسدود هستند.'+(failures?' علت نمادهای ناموفق: '+failures:'');
    }catch(error){status.textContent='دریافت تاریخچه سه‌حالته انجام نشد: '+String(error?.message||error).slice(0,300);}
    finally{button.disabled=false;}
   });
