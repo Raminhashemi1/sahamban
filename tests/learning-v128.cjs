@@ -16,11 +16,11 @@ async function main(){
  let browser;
  try{
   const source=fs.readFileSync('learning-v128.js','utf8');
-  assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest|sendBeacon/);
+  assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest|sendBeacon/);
   const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   assert.match(html,/lang="fa"/);
-  assert.match(html,/learning-v128.js\?v=130\.2/);
-  assert.match(sw,/learning-v128.js\?v=130\.2/);
+  assert.match(html,/learning-v128.js\\?v=130\\.2/);
+  assert.match(sw,/learning-v128.js\\?v=130\\.2/);
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:790},locale:'fa-IR',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
@@ -35,14 +35,27 @@ async function main(){
   const tutorials=page.locator('#sahambanLearningChaptersV128 details');
   assert.equal(await tutorials.count(),15);
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),15);
-  await page.locator('#sahambanLearningIndexV128 button').nth(2).click();
-  assert.equal(await tutorials.nth(2).getAttribute('open'),'');
+  for(let i=0;i<15;i++){
+   const chapter=tutorials.nth(i);
+   assert.ok((await chapter.locator('summary').innerText()).trim().length>0,'chapter '+(i+1)+' needs a title');
+   assert.ok((await chapter.locator('p').first().innerText()).trim().length>0,'chapter '+(i+1)+' needs an introduction');
+   assert.ok(await chapter.locator('ol li').count()>=5,'chapter '+(i+1)+' needs at least five steps');
+   assert.ok(await chapter.locator('.sb128-notes li').count()>=3,'chapter '+(i+1)+' needs at least three safety/usage notes');
+  }
+  await page.locator('#sahambanLearningIndexV128 button').nth(2).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await tutorials.nth(2).getAttribute('open'),'','chapter index must work with Enter');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
+  const valueChapter=page.locator('#sb128-sahminoValue');
+  await valueChapter.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await valueChapter.getAttribute('open'),null,'native chapter disclosure must close from keyboard');
+  await page.keyboard.press('Enter');
+  assert.equal(await valueChapter.getAttribute('open'),'','native chapter disclosure must open from keyboard');
   await page.locator('#sb128ExpandAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),15);
   await page.locator('#sb128CollapseAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
-  const valueChapter=page.locator('#sb128-sahminoValue');
   await valueChapter.locator('summary').click();
   const valueText=await valueChapter.innerText();
   assert.match(valueText,/چه کمکی به مسیر سهامداری/);
@@ -51,6 +64,7 @@ async function main(){
   assert.match(valueText,/تحلیل تکنیکال تاریخی/);
   assert.match(valueText,/بررسی بنیادی مستند/);
   assert.match(valueText,/هر ۵ دقیقه/);
+  assert.match(valueText,/OCR/);
   const watchChapter=page.locator('#sb128-watchlistSection');
   await watchChapter.locator('summary').click();
   const watchText=await watchChapter.innerText();
@@ -68,19 +82,67 @@ async function main(){
   assert.match(decisionText,/۶۰ قیمت پایانی/);
   assert.match(decisionText,/سود هر سهم مثبت/);
   assert.match(decisionText,/اصالت گزارش/);
+  assert.match(decisionText,/OCR/);
   const externalChapter=page.locator('#sb128-externalScreenerV130');
   await externalChapter.locator('summary').click();
   const externalText=await externalChapter.innerText();
   assert.match(externalText,/نمونه ۶ نماد پربازدید/);
   assert.match(externalText,/بهترین سهم یا پیشنهاد خرید نیست/);
-  const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
+  const chapterRoutes=[
+   ['brokerImportSection','brokerImportSection'],
+   ['livePortfolioSection','livePortfolioSection'],
+   ['portfolioSection','portfolioSection'],
+   ['technicalAnalysisV50','technicalAnalysisV50'],
+   ['marketSection','marketSection'],
+   ['positionSizeSectionV87','positionSizeSectionV87'],
+   ['watchlistSection','watchlistSection'],
+   ['manualAlertsSectionV87','manualAlertsSectionV87'],
+   ['professionalRiskV49','professionalRiskV49'],
+   ['historicalSectionV87','historicalSectionV87'],
+   ['safety','brokerImportSection'],
+   ['decisionSupportV129','decisionSupportV129'],
+   ['externalScreenerV130','externalScreenerV130']
+  ];
+  for(const [chapterId,targetId] of chapterRoutes){
+   const route=page.locator('#sb128-'+chapterId+' a.sb128-open[href="#'+targetId+'"]');
+   assert.equal(await route.count(),1,'missing direct module route from chapter '+chapterId);
+  }
+  const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()})));
   assert.equal(valueLinks.length,11);
-  for(const href of valueLinks)assert.equal(await page.locator(href).count(),1,"missing linked module "+href);
-  await valueChapter.locator('a[href="#livePortfolioSection"]').click();
-  await page.waitForFunction(()=>document.getElementById('livePortfolioSection')?.hidden===false);
+  assert.equal(new Set(valueLinks.map(x=>x.href)).size,11,'the eleven module links must have unique targets');
+  const homeControl=page.locator('#sahambanHomeControlV87');
+  for(const item of valueLinks){
+   const targetId=item.href.slice(1);
+   assert.ok(item.label.length>0,'module link needs a visible label');
+   assert.equal(await page.locator(item.href).count(),1,'missing linked module '+item.href);
+   await valueChapter.locator('a[href="'+item.href+'"]').click();
+   await page.waitForFunction(id=>{
+    const target=document.getElementById(id),section=target?.closest('section.card');
+    return !!section&&section.id===id&&!section.hidden;
+   },targetId);
+   assert.equal(await page.locator('#sahambanHubV87').isHidden(),true);
+   assert.equal(await page.locator('#educationSectionV128').isHidden(),true);
+   assert.equal(await page.evaluate(id=>document.getElementById(id)?.closest('section.card')?.id,targetId),targetId);
+   await homeControl.click();
+   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+   await page.locator('#sahambanModulesV87 a[href="#educationSectionV128"]').click();
+   await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
+  }
+  const brokerChapter=page.locator('#sb128-brokerImportSection');
+  await brokerChapter.locator('a.sb128-open').click();
+  await page.waitForFunction(()=>document.getElementById('brokerImportSection')?.hidden===false);
+  await homeControl.click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+  await page.locator('#sahambanModulesV87 a[href="#educationSectionV128"]').click();
+  await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
+  for(const width of [320,390,768]){
+   await page.setViewportSize({width,height:790});
+   const size=await page.locator('#educationSectionV128').evaluate(el=>({scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
+   assert.ok(size.scrollWidth<=size.clientWidth+1,'education content overflows horizontally at '+width+'px: '+JSON.stringify(size));
+  }
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
-  console.log('PASS Persian tutorial: fifteen beginner chapters, cross-module workflows, accurate limitations, module links, keyboardable navigation, no holdings access');
+  console.log('PASS Persian tutorial: 15 complete chapters, keyboard navigation, 13 chapter routes, 11 cross-module routes, responsive mobile/tablet layout, audit/OCR safeguards, no holdings mutation');
   await context.close();
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
