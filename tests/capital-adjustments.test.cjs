@@ -6,6 +6,11 @@ const sample=()=>({symbol:'ونوین',tracing_no:'۱۲۳۴۵',
  effective_date:'۱۴۰۵/۰۸/۱۲',document_sha256:'b'.repeat(64),original_document_read:true,
  source_row:'مصوبه افزایش سرمایه',source_page:6,
  action_type:'BONUS_ISSUE',pre_action_shares:1000000,post_action_shares:1500000});
+const distinctSource=(action,tracingNo,letterSerial,row,page)=>{
+ action.tracing_no=tracingNo;action.letter_serial=letterSerial;
+ action.report_url=`https://www.codal.ir/Reports/Decision.aspx?LetterSerial=${letterSerial}`;
+ action.source_row=row;action.source_page=page;return action;
+};
 test('record-date dividend shares reconcile a complete chronological capital-action chain',()=>{
  const {reconcileDividendRecordDateShares}=require('../capital-adjustments.js');
  const first=calculateCapitalAdjustment(sample(),'ونوین');
@@ -205,7 +210,7 @@ test('capital-adjusted weighted-average shares flow into EPS with issuer and per
 
 test('chronological bonus actions restate every earlier interval through all later factors',()=>{
  const a=sample();a.effective_date='۱۴۰۵/۰۴/۰۱';a.pre_action_shares=1000000;a.post_action_shares=1500000;
- const b=sample();b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
+ const b=distinctSource(sample(),'۱۲۳۴۶','۵۴۳۲۲','مصوبه افزایش سرمایه دوم',7);b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
  const first=calculateCapitalAdjustment(a,'ونوین'),second=calculateCapitalAdjustment(b,'ونوین');
  const r=calculateMultiActionWeightedAverageShares([first,second],{periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۱۲/۲۹'});
  assert.equal(r.status,'CAPITAL_ADJUSTED_WA_SHARES_READY_FOR_REVIEW');
@@ -217,7 +222,7 @@ test('chronological bonus actions restate every earlier interval through all lat
 });
 test('multi-action restatement rejects unordered, duplicate-date and broken share-count chains',()=>{
  const a=sample();a.effective_date='۱۴۰۵/۰۴/۰۱';a.pre_action_shares=1000000;a.post_action_shares=1500000;
- const b=sample();b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
+ const b=distinctSource(sample(),'۱۲۳۴۶','۵۴۳۲۲','مصوبه افزایش سرمایه دوم',7);b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
  const x=calculateCapitalAdjustment(a,'ونوین'),y=calculateCapitalAdjustment(b,'ونوین');
  assert.ok(calculateMultiActionWeightedAverageShares([y,x],{periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۱۲/۲۹'}).errors.includes('CAPITAL_ACTIONS_NOT_STRICTLY_CHRONOLOGICAL'));
  const same={...b,effective_date:'۱۴۰۵/۰۴/۰۱'};
@@ -230,7 +235,7 @@ test('multi-action restatement rejects unordered, duplicate-date and broken shar
 test('multi-action EPS restatement is bound to same issuer and reporting period',()=>{
  const {calculateEPS}=require('../fundamental-evidence.js');
  const a=sample();a.effective_date='۱۴۰۵/۰۴/۰۱';a.pre_action_shares=1000000;a.post_action_shares=1500000;
- const b=sample();b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
+ const b=distinctSource(sample(),'۱۲۳۴۶','۵۴۳۲۲','مصوبه افزایش سرمایه دوم',7);b.effective_date='۱۴۰۵/۰۷/۰۱';b.pre_action_shares=1500000;b.post_action_shares=1800000;
  const basis=calculateMultiActionWeightedAverageShares([calculateCapitalAdjustment(a,'ونوین'),calculateCapitalAdjustment(b,'ونوین')],{periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۱۲/۲۹'});
  const financial={symbol:'ونوین',tracing_no:'۱۲۳۴۵',report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
  publication_date:'۱۴۰۶/۰۱/۱۵',period_start:'۱۴۰۵/۰۱/۰۱',period_end:'۱۴۰۵/۱۲/۲۹',unit:'MILLION_IRR',audit_status:'AUDITED',
@@ -246,7 +251,7 @@ test('multi-action EPS restatement is bound to same issuer and reporting period'
 
 test('mixed bonus and rights actions compound only retrospective EPS factors for earlier segments',()=>{
  const bonus=sample();bonus.effective_date='۱۴۰۵/۰۴/۰۱';bonus.pre_action_shares=1000000;bonus.post_action_shares=1500000;
- const rights=sample();rights.effective_date='۱۴۰۵/۰۷/۰۱';rights.action_type='RIGHTS_ISSUE';
+ const rights=distinctSource(sample(),'۱۲۳۴۶','۵۴۳۲۲','مصوبه حق‌تقدم',7);rights.effective_date='۱۴۰۵/۰۷/۰۱';rights.action_type='RIGHTS_ISSUE';
  rights.pre_action_shares=1500000;rights.post_action_shares=1875000;
  rights.cum_rights_price=1000;rights.subscription_price=800;rights.cum_rights_price_date='۱۴۰۵/۰۶/۳۱';rights.price_unit='IRR_PER_SHARE';
  rights.cum_rights_price_source_row='قیمت پایانی پیش از حق‌تقدم';rights.cum_rights_price_source_page=4;
