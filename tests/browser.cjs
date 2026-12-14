@@ -80,6 +80,7 @@ async function main(){
    else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
+  await page.evaluate(()=>{const s=document.getElementById('technicalSymbolV50');if(s){s.innerHTML='';const o=document.createElement('option');o.value='فولاد';o.textContent='فولاد';s.append(o);s.value='فولاد';}});
   await page.locator('#decisionFetchHistoryV163').click();
   await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای'));
   const liveBridgeStatus=await page.locator('#decisionFetchStatusV163').innerText();
