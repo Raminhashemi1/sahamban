@@ -15,8 +15,7 @@ function save(status,details={}){
  const report={schema:'sahamban.module3.live-three-mode.v163',checkedAt:new Date().toISOString(),
   symbol,status,scope:'Single public instrument, read-only TSETMC three-mode fetch and raw/mode-0 consistency probe. No CODAL attestation or trade authorization.',...details};
  fs.mkdirSync(path.join(__dirname,'..','test-artifacts'),{recursive:true});
- fs.writeFileSync(path.join(__dirname,'..','test-artifacts','module-3-live-three-mode-v163.json'),JSON.stringify(report,null,2)+'
-');
+ fs.writeFileSync(path.join(__dirname,'..','test-artifacts','module-3-live-three-mode-v163.json'),JSON.stringify(report,null,2)+'\\n');
  console.log('MODULE_3_LIVE_THREE_MODE_STATUS: '+status);
 }
 (async()=>{
