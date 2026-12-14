@@ -142,12 +142,15 @@
   const raw=normalizeRaw(rawPayload?.closingPriceDaily,insCode);
   const priceEvents=normalizePriceAdjustments(priceAdjustPayload?.priceAdjust,insCode);
   const shareEvents=normalizeShareChanges(shareChangePayload?.instrumentShareChange,insCode);
-  if(!priceEvents.length||!shareEvents.length)throw Error('CORPORATE_ACTION_EVENT_STREAM_EMPTY');
-  const lastDate=raw.at(-1).date;
+  const firstDate=raw[0].date,lastDate=raw.at(-1).date;
   if([...priceEvents,...shareEvents].some(event=>event.date>lastDate))throw Error('CORPORATE_ACTION_AFTER_LAST_PRICE_DATE');
-  const combined=combineTotalReturnEvents(priceEvents,shareEvents,7);
+  const priceEventsInRange=priceEvents.filter(event=>event.date>=firstDate);
+  const shareEventsInRange=shareEvents.filter(event=>event.date>=firstDate);
+  if(Boolean(priceEventsInRange.length)!==Boolean(shareEventsInRange.length))
+   throw Error('ONE_CORPORATE_ACTION_STREAM_EMPTY_IN_RANGE');
+  const combined=combineTotalReturnEvents(priceEventsInRange,shareEventsInRange,7);
   const mode1=adjustRows(raw,combined.events);
-  const mode2=adjustRows(raw,shareEvents);
+  const mode2=adjustRows(raw,shareEventsInRange);
   if(!compareRawRows(raw,raw).ok||mode1.length!==raw.length||mode2.length!==raw.length)
    throw Error('THREE_MODE_COVERAGE_CHECK_FAILED');
   const fingerprint=await sha256({insCode,symbol,raw,priceEvents,shareEvents,combined:combined.events});
@@ -158,7 +161,7 @@
     provider:'TSETMC public HTTPS CDN REST endpoints',
     instrument:{symbol,insCode,name:matches[0]?.lVal30??null},
     request:{startDate:START_DATE,rawMode:0,totalReturnMode:1,capitalOnlyMode:2},
-    rows:{raw:raw.length,mode1:mode1.length,mode2:mode2.length,firstDate:raw[0].date,lastDate:raw.at(-1).date},
+    rows:{raw:raw.length,mode1:mode1.length,mode2:mode2.length,firstDate,lastDate},
     events:{priceAdjustCount:priceEvents.length,shareChangeCount:shareEvents.length,
      combinedCount:combined.events.length,overlapCount:combined.overlaps.length,
      overlapWindowDays:7,priceAdjustments:priceEvents,shareChanges:shareEvents,combined:combined.events,overlaps:combined.overlaps},
