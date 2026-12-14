@@ -45,8 +45,15 @@ test('direct HTTPS bridge merges price-adjust and share-change events into three
  assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
  assert.equal(q.priceBasisEvidence.events.combined.length,1);
  assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
- assert.deepEqual(q.priceBasisEvidence.events,{priceAdjustCount:1,shareChangeCount:1,combinedCount:1,overlapCount:1,
-  overlapWindowDays:7,overlaps:[{shareDate:'20200104',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]});
+ assert.equal(q.priceBasisEvidence.events.priceAdjustCount,1);
+ assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);
+ assert.equal(q.priceBasisEvidence.events.combinedCount,1);
+ assert.equal(q.priceBasisEvidence.events.overlapCount,1);
+ assert.equal(q.priceBasisEvidence.events.overlapWindowDays,7);
+ assert.equal(q.priceBasisEvidence.events.priceAdjustments.length,1);
+ assert.equal(q.priceBasisEvidence.events.shareChanges.length,1);
+ assert.equal(q.priceBasisEvidence.events.combined.length,1);
+ assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]);
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
  assert.equal(f.calls.length,4);
