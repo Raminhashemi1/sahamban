@@ -9,60 +9,75 @@ const raw=[
  {insCode,dEven:20200103,pClosing:1010},
  {insCode,dEven:20200104,pClosing:1020}
 ];
-const modes={0:[1000,1010,1020],1:[900,910,920],2:[950,960,970]};
-function fixture({ambiguous=false,rawMismatch=false,invalidRatio=false}={}){
+const priceAdjust=[
+ {insCode,dEven:20200104,pClosing:900,pClosingNotAdjusted:1000}
+];
+const shareChanges=[
+ {insCode,dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000},
+ {insCode,dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000}
+];
+function fixture({ambiguous=false,rawMismatch=false,invalidShare=false,conflictingAdjust=false}={}){
  const calls=[];
- const tseClient={
-  async getInstruments(){return [{InsCode:insCode,Symbol:symbol,Name:'Synthetic issuer'},
-   ...(ambiguous?[{InsCode:'12345678901234568',Symbol:symbol,Name:'Duplicate'}]:[])];},
-  async getPrices(symbols,settings){
-   calls.push({symbols,settings:{...settings}});
-   const m=settings.adjustPrices;
-   return {data:[{symbol:[symbol,symbol,symbol],date:[20200102,20200103,20200104],
-    close:m===0&&rawMismatch?[1000,1011,1020]:modes[m],
-    adjustInfo:{validGPLRatio:!(invalidRatio&&m===1),events:[{date:'20200103',type:'capital increase'}]}}]};
-  }
+ const fetchImpl=async url=>{
+  calls.push(url);
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
+   {insCode,lVal18AFC:symbol,lVal30:'Synthetic issuer'},
+   ...(ambiguous?[{insCode:'12345678901234568',lVal18AFC:symbol,lVal30:'Duplicate'}]:[])
+  ]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:
+   rawMismatch?raw.map((x,i)=>i===1?{...x,pClosing:9999}:x):raw};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[
+   ...priceAdjust,...(conflictingAdjust?[{...priceAdjust[0],pClosing:800}]:[])
+  ]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:
+   invalidShare?[{insCode,dEven:20200103,numberOfShareOld:1,numberOfShareNew:1000}]:shareChanges};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
  };
- const fetchImpl=async url=>({ok:true,status:200,headers:{get:()=> 'application/json'},
-  async json(){assert.match(url,/GetClosingPriceDailyList/);return {closingPriceDaily:raw};}});
- return {tseClient,calls,fetchImpl};
+ return {fetchImpl,calls};
 }
-test('live browser bridge requests modes 0/1/2 with pinned settings and returns review-only adjusted history',async()=>{
- const f=fixture(),q=await live.fetchSymbol({tseClient:f.tseClient,symbol,fetchImpl:f.fetchImpl});
+test('direct HTTPS bridge merges price-adjust and share-change events into three review-only series',async()=>{
+ const f=fixture(),q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
  assert.equal(q.priceBasisStatus,'THREE_MODE_FETCHED_FOR_REVIEW');
- assert.deepEqual(q.history.map(x=>x.close),modes[1]);
- assert.equal(q.priceBasisEvidence.instrument.insCode,insCode);
- assert.deepEqual(q.priceBasisEvidence.requestContract.modes,[0,1,2]);
- assert.deepEqual(q.priceBasisEvidence.checks,{rawModeExactMatch:true,threeModeDateCoverage:true,adjustmentRatioValid:true});
+ assert.deepEqual(q.history.map(x=>x.close),[900,909,1020]);
+ assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
+ assert.deepEqual(q.priceBasisEvidence.events,{priceAdjustCount:1,shareChangeCount:1,combinedCount:1,overlapCount:1,
+  overlapWindowDays:7,overlaps:[{shareDate:'20200103',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]});
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
- assert.equal(f.calls.length,3);
- assert.deepEqual(f.calls.map(x=>x.settings.adjustPrices),[0,1,2]);
- for(const call of f.calls){
-  assert.deepEqual(call.symbols,[symbol]);
-  assert.equal(call.settings.cache,false);
-  assert.equal(call.settings.mergeSimilarSymbols,false);
-  assert.equal(call.settings.daysWithoutTrade,false);
-  assert.equal(call.settings.startDate,'20200101');
-  assert.equal(call.settings.getAdjustInfo,true);
-  assert.equal(call.settings.getAdjustInfoOnly,false);
- }
+ assert.equal(f.calls.length,4);
+ assert.ok(f.calls.every(url=>url.startsWith('https://cdn.tsetmc.com/api/')));
 });
-test('live bridge rejects ambiguous symbol identity before fetching prices',async()=>{
+test('capital-only series uses share-change ratios while total-return series uses price-adjust events',()=>{
+ const rawRows=[{date:'20200102',close:1000},{date:'20200103',close:1010},{date:'20200104',close:1020}];
+ const shares=live.normalizeShareChanges(shareChanges,insCode);
+ assert.deepEqual(live.adjustRows(rawRows,shares).map(x=>x.close),[500,505,1020]);
+});
+test('ambiguous instrument search is rejected before fetching any histories',async()=>{
  const f=fixture({ambiguous:true});
- await assert.rejects(()=>live.fetchSymbol({tseClient:f.tseClient,symbol,fetchImpl:f.fetchImpl}),/TSETMC_SYMBOL_AMBIGUOUS/);
- assert.equal(f.calls.length,0);
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/TSETMC_SYMBOL_AMBIGUOUS/);
+ assert.equal(f.calls.length,1);
 });
-test('live bridge rejects raw history mismatch and does not return adjusted history',async()=>{
- const f=fixture({rawMismatch:true});
- await assert.rejects(()=>live.fetchSymbol({tseClient:f.tseClient,symbol,fetchImpl:f.fetchImpl}),/RAW_MODE_CLOSE_MISMATCH/);
+test('conflicting price adjustments on the same date fail closed',async()=>{
+ const f=fixture({conflictingAdjust:true});
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CONFLICTING_PRICE_ADJUSTMENTS_SAME_DATE/);
 });
-test('live bridge rejects invalid adjustment ratio metadata',async()=>{
- const f=fixture({invalidRatio:true});
- await assert.rejects(()=>live.fetchSymbol({tseClient:f.tseClient,symbol,fetchImpl:f.fetchImpl}),/TSE_CLIENT_ADJUSTMENT_RATIO_INVALID_1/);
+test('placeholder share counts fail closed instead of creating extreme adjustment factors',async()=>{
+ const f=fixture({invalidShare:true});
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/INVALID_OR_PLACEHOLDER_SHARE_CHANGE/);
 });
-test('raw history validator rejects duplicate dates, bad prices and wrong instrument identity',()=>{
- assert.throws(()=>live.rowsFromRaw([...raw,{...raw[0]}],insCode),/DUPLICATE/);
- assert.throws(()=>live.rowsFromRaw([{...raw[0],pClosing:0}],insCode),/ROW_INVALID/);
- assert.throws(()=>live.rowsFromRaw([{...raw[0],insCode:'12345678901234568'}],insCode),/INSCODE_MISMATCH/);
+test('ambiguous multi-event overlap within seven days fails closed',()=>{
+ const priceEvents=[
+  {date:'20200102',ratio:0.9,source:'TSETMC_PRICE_ADJUST_LIST'},
+  {date:'20200104',ratio:0.8,source:'TSETMC_PRICE_ADJUST_LIST'}
+ ];
+ const shareEvents=[{date:'20200103',ratio:0.5,oldShares:1000,newShares:2000,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}];
+ assert.throws(()=>live.combineTotalReturnEvents(priceEvents,shareEvents,7),/AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP/);
+});
+test('share-change duplicate tuples are removed and raw history validation is strict',()=>{
+ const unique=live.normalizeShareChanges(shareChanges,insCode);
+ assert.equal(unique.length,1);
+ assert.throws(()=>live.normalizeRaw([{insCode,dEven:20200102,pClosing:0}],insCode),/RAW_HISTORY_ROW_INVALID/);
+ assert.throws(()=>live.normalizeRaw([...raw,raw[0]],insCode),/RAW_HISTORY_DUPLICATE_DATE/);
 });
