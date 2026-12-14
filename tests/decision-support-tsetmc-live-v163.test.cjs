@@ -87,4 +87,13 @@ test("seven-day overlap uses calendar dates across month boundaries",()=>{
  assert.equal(live.dayDistance("20200201","20200208"),7);
 });
 
-test("missing either corporate-action event stream fails closed",async()=>{\n const f=fixture();\n const original=f.fetchImpl;\n f.fetchImpl=async url=>{\n  const response=await original(url);\n  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[]})};\n  return response;\n };\n await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CORPORATE_ACTION_EVENT_STREAM_EMPTY/);\n});\n
+test("missing either corporate-action event stream fails closed",async()=>{
+ const f=fixture();
+ const original=f.fetchImpl;
+ f.fetchImpl=async url=>{
+  const response=await original(url);
+  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[]})};
+  return response;
+ };
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CORPORATE_ACTION_EVENT_STREAM_EMPTY/);
+});
