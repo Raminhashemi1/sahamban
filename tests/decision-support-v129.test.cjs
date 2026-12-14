@@ -273,3 +273,14 @@ test('decision UI uses only the app-owned signed attestation verifier and passes
  assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:q=>verifiedQuotes\.has\(q\)\}\)/);
  assert.match(ui,/priceBasisAttestation/);
 });
+
+test('decision report and local audit export preserve the exact signed price-basis attestation',()=>{
+ const proof={payload:{schema:'sahamban.price-basis-attestation.v1',keyId:'fixture-only'},signature:'fixture-signature'};
+ const quote={symbol:'TEST',history:history(),historyPriceBasis:'RAW_UNADJUSTED',historyPriceBasisAttestation:proof};
+ const report=analyzeWithSyntheticBasis(quote,{today:'20261103'});
+ assert.equal(report.priceBasis,'RAW_UNADJUSTED');
+ assert.equal(report.priceBasisAttestation,proof);
+ const audit=api.exportAudit([report],{generatedAt:'2026-11-04T17:00:00.000Z'});
+ assert.equal(audit.results[0].priceBasis,'RAW_UNADJUSTED');
+ assert.deepEqual(audit.results[0].priceBasisAttestation,proof);
+});
