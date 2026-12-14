@@ -26,15 +26,27 @@ test('technical selector supports arbitrary dynamic basket sizes, including 1, 1
 
 test('HTML and service worker load cache-busted selector and broker scripts',()=>{
  assert.match(html,/broker-import\.js\?v=48\.7/);
- assert.match(html,/technical-analysis-v50\.js\?v=50\.23/);
+ assert.match(html,/technical-analysis-v50\.js\?v=50\.24/);
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.match(sw,/broker-import\.js\?v=48\.7/);
- assert.match(sw,/technical-analysis-v50\.js\?v=50\.23/);
+ assert.match(sw,/technical-analysis-v50\.js\?v=50\.24/);
 });
 
+test('technical UI does not label received history as verified before the independent basis gate',()=>{
+ assert.match(html,/دریافت تاریخچه همه نمادها/);
+ assert.doesNotMatch(html,/دریافت تاریخچه تأییدشده همه نمادها/);
+ assert.match(html,/مبنای خام یا تعدیل‌شده قیمت پایانی تاریخچه هنوز با مرجع مستقل تأیید نشده است/);
+});
+test('technical UI requires the app-owned history-basis verifier and labels unverified history as blocked',()=>{
+ assert.match(tech,/window\.SahambanDecisionV129/);
+ assert.match(tech,/requireHistoryPriceBasis/);
+ assert.match(tech,/window\.SahambanHistoryPriceBasisVerifier/);
+ assert.match(tech,/مبنای قیمت تأییدنشده/);
+ assert.match(tech,/نمایش داده نمی‌شوند/);
+});
 test('diagnostic report version matches the cache-busted technical-analysis asset',()=>{
- assert.ok(tech.includes('v50.23 UI'));
- assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۳ | تطبیق‌گر ۴۹.۴'));
+ assert.ok(tech.includes('v50.24 UI'));
+ assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۴ | تطبیق‌گر ۴۹.۴'));
 });
 
 test('v50 selector can request real history for every portfolio symbol without fabricated data',()=>{
@@ -51,15 +63,15 @@ test('v50 selector can request real history for every portfolio symbol without f
  assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));
  assert.ok(pilot.includes("if(!/^\\d{8}$/.test(date)"));
  assert.doesNotMatch(tech, /\bfetch\s*\(/);
- assert.match(html,/technical-analysis-v50\.js\?v=50\.23/);
+ assert.match(html,/technical-analysis-v50\.js\?v=50\.24/);
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
 });
 
 test('history failure reasons are visible in both selector labels and status details',()=>{
  assert.match(tech,/q\.error\?'\\n\\nگزارش کامل سرویس و مشخصات شناسه‌ها:/);
  assert.match(tech,/const failed=quotes\.filter/);
- assert.match(tech,/q\.error\|\|'سرویس علت مشخصی گزارش نکرده است\.'/);
- assert.match(tech,/تأیید نشد.*q\.error\.slice/);
+ assert.match(tech,/q\.error\|\|basisError\(q\)\|\|'تاریخچه دریافت نشده است\.'/);
+ assert.match(tech,/تاریخچه دریافت نشد.*q\.error\.slice/);
 });
 
 test('candidate diagnostics label cIsin and instrumentID as their exact API fields',()=>{

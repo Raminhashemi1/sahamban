@@ -1,10 +1,19 @@
 'use strict';
-/* v49 risk engine: read-only; never persists, changes or uploads holdings. */
+/* v49.2 risk engine: historical price-derived analytics require independent price-basis attestation. */
 (()=>{
  const $=id=>document.getElementById(id);
  const digits=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬،]/g,'').replace(/٫/g,'.');
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  function fail(s){$('riskStatusV49').textContent=s;$('riskSummaryV49').textContent='';$('riskDetailsV49').replaceChildren();}
+ function requireHistoryPriceBasis(quote){
+  const api=window.SahambanDecisionV129;
+  if(!api||typeof api.requireHistoryPriceBasis!=='function')throw Error('گیت مستقل مبنای قیمت در دسترس نیست.');
+  api.requireHistoryPriceBasis(quote,window.SahambanHistoryPriceBasisVerifier);
+ }
+ function blockHistoryPanels(reason){
+  const message='تحلیل‌های وابسته به تاریخچه قیمت مسدود شدند: '+reason+'؛ تا تأیید مستقل مبنای قیمت، امتیاز، بازده تاریخی، افت، همبستگی، آزمون تنش و وزن تخصیص نمایش داده نمی‌شوند.';
+  ['riskScorecardV51','riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53'].forEach(id=>{const panel=$(id);if(panel)panel.textContent=message;});
+ }
  function readVerifiedRows(){
   const status=$('livePortfolioStatus')?.textContent||'';
   // Accept both the legacy v50 quote status and the current v61 live-price status.
@@ -79,6 +88,7 @@
   const panel=$('riskCorrelationV49');if(!panel)return;
   const incoming=event?.detail?.quotes;
   if(!Array.isArray(incoming)){panel.textContent='داده تاریخچه ساختار معتبر ندارد؛ همبستگی محاسبه نشد.';return;}
+  try{incoming.forEach(requireHistoryPriceBasis);}catch(e){panel.textContent='همبستگی محاسبه نشد: '+e.message;return;}
   const returns=[];
   for(const quote of incoming){
    if(!quote||typeof quote.symbol!=='string'||!Array.isArray(quote.history))continue;
@@ -124,6 +134,7 @@
   if(!Array.isArray(historyQuotes)||historyQuotes.length!==holdings.length)throw Error('تاریخچه همه نمادهای سبد دریافت نشده است.');
   const bySymbol=new Map(historyQuotes.map(q=>[q?.symbol,q]));
   if(bySymbol.size!==holdings.length||holdings.some(h=>!bySymbol.has(h.symbol)))throw Error('نمادهای تاریخچه با سبد فعلی تطبیق کامل ندارند.');
+  holdings.forEach(h=>requireHistoryPriceBasis(bySymbol.get(h.symbol)));
   const maps=holdings.map(h=>{
    const history=bySymbol.get(h.symbol)?.history;
    if(!Array.isArray(history))throw Error('تاریخچه '+h.symbol+' معتبر نیست.');
@@ -304,6 +315,7 @@
    const holdings=rows.map(tr=>{const c=[...tr.querySelectorAll('td')],symbol=String(c[0]?.textContent||'').trim(),quantity=Number(digits(c[1]?.textContent)),value=Number(digits(c[4]?.textContent));if(!symbol||!Number.isSafeInteger(quantity)||quantity<=0||!Number.isFinite(value)||value<0)throw Error('اطلاعات دارایی نامعتبر است.');return {symbol,quantity,value};});
    const qmap=new Map(quotes.map(q=>[q?.symbol,q]));
    if(qmap.size!==holdings.length||holdings.some(h=>!qmap.has(h.symbol)))throw Error('تاریخچه با نمادهای سبد فعلی تطبیق کامل ندارد.');
+   holdings.forEach(h=>requireHistoryPriceBasis(qmap.get(h.symbol)));
    const flowMap=new Map((scoreState.flows?.series||[]).map(x=>[x.symbol,x]));
    const retMaps=new Map();
    for(const q of quotes){
@@ -402,7 +414,7 @@
     alerts.forEach(a=>{const tr=document.createElement('tr');[a.symbol,a.level,a.message].forEach(v=>{const td=document.createElement('td');td.textContent=v;td.style.cssText='padding:7px;text-align:right;border-bottom:1px solid #34546d';tr.append(td)});table.append(tr)});alertPanel.append(table);
     const disclaimer=document.createElement('p');disclaimer.textContent='این هشدارها صرفاً غربالگر داده‌محورند؛ ممکن است به‌علت تأخیر داده یا شرایط بازار کامل نباشند و توصیه معاملاتی محسوب نمی‌شوند.';alertPanel.append(disclaimer);
    }
-  }catch(e){panel.textContent='امتیازدهی انجام نشد: '+e.message+'؛ داده ناقص به‌عنوان امتیاز معتبر نمایش داده نمی‌شود.';}
+  }catch(e){blockHistoryPanels(e.message||'مبنای قیمت تاریخچه تأیید مستقل نشده است.');}
  }
  window.addEventListener('sahamban:verified-historical-quotes-v50',event=>{scoreState.quotes=event?.detail?.quotes;renderScorecard();});
  window.addEventListener('sahamban:verified-investor-flow-history-v50',event=>{scoreState.flows=event?.detail;renderScorecard();});
