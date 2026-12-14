@@ -19,7 +19,8 @@ async function main(){
   assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest|sendBeacon/);
   assert.doesNotMatch(source,/تاریخچه تأییدشده/);
   assert.match(source,/تا تأیید مستقل مبنای خام\/تعدیل‌شده/);
-  assert.match(source,/در وضعیت فعلی این تأیید موجود نیست/);
+  assert.match(source,/شاخص‌های بازده تاریخی استفاده نمی‌شود/);
+  assert.match(source,/تا تأیید مستقل مبنای خام\\/تعدیل‌شده، تحلیل و سیگنال مسدود می‌ماند/);
   const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   assert.match(html,/lang="fa"/);
   assert.match(html,/learning-v128.js\?v=130\.4/);
