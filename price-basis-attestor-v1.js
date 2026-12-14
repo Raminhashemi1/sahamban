@@ -224,6 +224,11 @@ function validateSeries(quote) {
       !isPlainObject(quote.priceBasisEvidence.events) || !isPlainObject(quote.priceBasisSeries)) {
     throw error('TSETMC_THREE_MODE_EVIDENCE_REQUIRED');
   }
+  const events = quote.priceBasisEvidence.events;
+  if (events.totalReturnAvailable !== true || !Array.isArray(events.overlaps) || events.overlaps.length !== 0 ||
+      Number(events.overlapCount ?? events.overlaps.length) !== 0) {
+    throw error('UNRESOLVED_TSETMC_OVERLAP');
+  }
   const series = quote.priceBasisSeries;
   const raw = series.raw;
   const total = series.totalReturnCandidate;
@@ -240,11 +245,6 @@ function validateSeries(quote) {
       !Number.isFinite(row?.close) || row.close <= 0)) {
       throw error('TSETMC_THREE_MODE_COVERAGE_MISMATCH');
     }
-  }
-  const events = quote.priceBasisEvidence.events;
-  if (events.totalReturnAvailable !== true || !Array.isArray(events.overlaps) || events.overlaps.length !== 0 ||
-      Number(events.overlapCount ?? events.overlaps.length) !== 0) {
-    throw error('UNRESOLVED_TSETMC_OVERLAP');
   }
   if (!Array.isArray(events.priceAdjustmentsInRange) || !Array.isArray(events.shareChangesInRange)) {
     throw error('TSETMC_EVENT_STREAMS_MISSING');
@@ -490,6 +490,7 @@ function validatePayloadShape(payload) {
   const docsByTracing = new Map(docs.map(doc => [doc.tracingNo, doc]));
   if (docsByTracing.size !== docs.length) throw error('DUPLICATE_CODAL_TRACING_NO');
   if (!Array.isArray(payload.events) || payload.events.length < 1) throw error('ATTESTATION_EVENTS_MISSING');
+  const referencedDocuments = new Set();
   for (const event of payload.events) {
     assertExactKeys(event, ['eventId', 'type', 'effectiveDate', 'codalTracingNo', 'documentSha256', 'pageReferences', 'calculation'], 'ATTESTATION_EVENT_INVALID');
     assertExactKeys(event?.calculation, ['method', 'inputs', 'outputRatio', 'independentlyRecomputed'], 'ATTESTATION_EVENT_INVALID');
@@ -503,8 +504,10 @@ function validatePayloadShape(payload) {
     }
     const doc = docsByTracing.get(String(event.codalTracingNo));
     if (!doc || doc.sha256 !== event.documentSha256) throw error('ATTESTATION_EVENT_DOCUMENT_BINDING_INVALID');
+    referencedDocuments.add(String(event.codalTracingNo));
     calculateDocumentedRatio(event.calculation);
   }
+  if (referencedDocuments.size !== docs.length) throw error('UNREFERENCED_CODAL_DOCUMENT');
   const reconciliation = payload.reconciliation;
   assertExactKeys(reconciliation, ['allEventsCovered', 'unresolvedOverlaps', 'missingDocuments', 'oracleVersion', 'result'], 'ATTESTATION_RECONCILIATION_INVALID');
   if (!isPlainObject(reconciliation) || reconciliation.allEventsCovered !== true ||
@@ -564,7 +567,8 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     const instrument = quote.priceBasisEvidence.instrument;
     if (String(instrument.insCode) !== envelope.payload.instrument.insCode ||
         normalizeSymbol(instrument.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
-        normalizeSymbol(quote.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol)) {
+        normalizeSymbol(quote.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
+        normalizeIdentity(instrument.name ?? instrument.issuerIdentity) !== normalizeIdentity(envelope.payload.instrument.issuerIdentity)) {
       throw error('ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
     }
     const range = envelope.payload.historyRange;

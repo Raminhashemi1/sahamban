@@ -217,6 +217,7 @@ test('payload creation fails closed on unresolved overlap and withheld total-ret
   quote.priceBasisEvidence.events.overlaps = [{ shareDate: '20200104', matchingPriceAdjustments: ['20200104'] }];
   quote.priceBasisEvidence.events.overlapCount = 1;
   quote.priceBasisEvidence.events.totalReturnAvailable = false;
+  quote.priceBasisSeries.totalReturnCandidate = null;
   assert.throws(() => attestor.buildAttestationPayload({
     quote, events: [eventFixture()], documents: [doc], review: reviewFixture(),
     issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
@@ -337,6 +338,9 @@ test('verification binds attestation to exact symbol, insCode and three price-se
   const changedHistory = quoteFixture();
   changedHistory.priceBasisSeries.raw[0].close = 1001;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: changedHistory, now: NOW }).reason, 'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+  const wrongIssuer = quoteFixture();
+  wrongIssuer.priceBasisEvidence.instrument.name = 'Different issuer';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: wrongIssuer, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
 });
 
 test('createAttestation fetches CODAL source bytes and signs without storing a production key', async () => {
