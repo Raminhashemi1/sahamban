@@ -274,11 +274,10 @@
      const eventDates=[...(events?.priceAdjustmentsInRange||[]),...(events?.shareChangesInRange||[])].map(x=>x.date);
      const jalaliFormat=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
      const toGregorian=jalali=>{
-      const parts=String(jalali||'').trim().replaceAll('/','-').split('-');
-      if(parts.length<3)return null;
-      const year=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
-      if(!Number.isInteger(year)||year<1300||year>1499||!Number.isInteger(month)||!Number.isInteger(day))return null;
-      const match=[null,String(year),String(month),String(day)];
+      const dateText=String(jalali||'').trim().split(/\\s+/)[0].replaceAll('/','-');
+       const parts=dateText.split('-');
+       if(parts.length!==3||!/^1[34]\\d{2}$/.test(parts[0])||!/^\\d{1,2}$/.test(parts[1])||!/^\\d{1,2}$/.test(parts[2]))return null;
+       const year=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
       if(month<1||month>12||day<1||day>(month<=6?31:month===12?30:30))return null;
       const offset=(month<=6?(month-1)*31:6*31+(month-7)*30)+(day-1);
       const start=Date.UTC(year+621,2,20);
