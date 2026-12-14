@@ -6,7 +6,7 @@
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  function fail(s){$('riskStatusV49').textContent=s;$('riskSummaryV49').textContent='';$('riskDetailsV49').replaceChildren();}
  function requireHistoryPriceBasis(quotes){
-  if(!Array.isArray(quotes)||!quotes.length)throw Error('فهرست تاریخچه معتبر نیست.');
+  if(!Array.isArray(quotes))throw Error('فهرست تاریخچه معتبر نیست.');
   const gate=window.SahambanDecisionV129?.requireHistoryPriceBasis;
   if(typeof gate!=='function'){const error=new Error('موتور اعتبارسنجی مستقل مبنای قیمت تاریخچه در دسترس نیست؛ محاسبات مبتنی بر بازده تاریخی مسدود شد.');error.code='DATA_BASIS_UNVERIFIED';throw error;}
   const verifier=window.SahambanHistoryPriceBasisVerifier;
