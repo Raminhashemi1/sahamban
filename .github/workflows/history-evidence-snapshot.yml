@@ -1,0 +1,32 @@
+name: Market evidence snapshot
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths: ['.github/workflows/history-evidence-snapshot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import {writeFile} from 'node:fs/promises';
+          const id='46348559193224090';
+          const paths={history:`ClosingPrice/GetClosingPriceDailyList/${id}/100`,adjustments:`ClosingPrice/GetPriceAdjustList/${id}`,shares:`Instrument/GetInstrumentShareChange/${id}`};
+          const results=await Promise.allSettled(Object.entries(paths).map(async ([name,path])=>{
+            const url='https://cdn.tsetmc.com/api/'+path;
+            for(let i=0;i<3;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!Object.values(data).some(v=>Array.isArray(v)&&v.length))throw Error('Empty payload');await writeFile(`evidence/${name}.json`,JSON.stringify({url,retrievedAt:new Date().toISOString(),data}));console.log(name+' saved');return;}catch(e){console.log(name+' attempt '+(i+1)+' '+(e.cause?.code??e.message));if(i===2)throw e;await new Promise(r=>setTimeout(r,3000*(i+1)));}}
+          }));
+          if(results.some(r=>r.status==='rejected'))process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-market-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

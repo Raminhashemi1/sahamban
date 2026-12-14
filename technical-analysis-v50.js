@@ -1,5 +1,5 @@
 'use strict';
-/* v50.23 UI exposes per-symbol history validation failures and includes a DOM-table fallback. */
+/* v50.24 UI requires independent price-basis attestation and exposes per-symbol history validation failures and includes a DOM-table fallback. */
 (()=>{
  const $=id=>document.getElementById(id);
  const selector=$('technicalSymbolV50'),result=$('technicalResultV50'),status=$('technicalStatusV50'),copyDiagnostics=$('technicalCopyDiagnosticsV50');
@@ -8,7 +8,12 @@
  let quotes=[];
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:4}).format(n);
  const latest=values=>{for(let i=values.length-1;i>=0;i--)if(values[i]!==null&&Number.isFinite(values[i]))return values[i];return null;};
- const diagnostics=()=>{const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length);return ['سهمینو — گزارش تشخیصی تاریخچه نمادها','نسخه گزارش: تحلیل ۵۰.۲۳ | تطبیق‌گر ۴۹.۴','تعداد نمادها: '+fmt(quotes.length),'تعداد موفق: '+fmt(quotes.length-failed.length),'تعداد ناموفق: '+fmt(failed.length),'',...failed.flatMap(q=>['نماد: '+q.symbol,'علت و مشخصات شناسه‌های کاندیدا: '+(q.error||'سرویس علت مشخصی گزارش نکرده است.'),''])].join('\n');};
+ const requireHistoryPriceBasis=quote=>{
+  const gate=window.SahambanDecisionV129?.requireHistoryPriceBasis;
+  if(typeof gate!=='function'){const error=new Error('موتور اعتبارسنجی مستقل مبنای قیمت تاریخچه در دسترس نیست؛ محاسبه اندیکاتورها مسدود شد.');error.code='DATA_BASIS_UNVERIFIED';throw error;}
+  return gate(quote,window.SahambanHistoryPriceBasisVerifier);
+ };
+ const diagnostics=()=>{const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length);return ['سهمینو — گزارش تشخیصی تاریخچه نمادها','نسخه گزارش: تحلیل ۵۰.۲۴ | تطبیق‌گر ۴۹.۴','تعداد نمادها: '+fmt(quotes.length),'تعداد موفق: '+fmt(quotes.length-failed.length),'تعداد ناموفق: '+fmt(failed.length),'',...failed.flatMap(q=>['نماد: '+q.symbol,'علت و مشخصات شناسه‌های کاندیدا: '+(q.error||'سرویس علت مشخصی گزارش نکرده است.'),''])].join('\n');};
  if(copyDiagnostics)copyDiagnostics.addEventListener('click',async()=>{const report=diagnostics();try{await navigator.clipboard.writeText(report);status.textContent='گزارش کامل خطاها و شناسه‌های کاندیدا کپی شد؛ آن را همین‌جا جای‌گذاری کن.';}catch(e){const area=document.createElement('textarea');area.value=report;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();status.textContent=ok?'گزارش کامل کپی شد؛ آن را همین‌جا جای‌گذاری کن.':'کپی خودکار ممکن نشد؛ متن گزارش خطاها را از بخش نتیجه انتخاب و کپی کن.';}});
  function show(){
   const q=quotes.find(x=>x.symbol===selector.value);
@@ -16,6 +21,7 @@
   if(!Array.isArray(q.history)||!q.history.length){result.textContent='تاریخچه معتبر برای این نماد دریافت نشد؛ هیچ عددی حدس زده نمی‌شود.'+(q.error?'\n\nگزارش کامل سرویس و مشخصات شناسه‌ها:\n'+q.error:'\nعلت دقیق از پاسخ سرویس در دسترس نیست.');return;}
   if(!window.SahambanTechnicalV50){result.textContent='نماد دریافت شد، اما کتابخانه اندیکاتورها بارگذاری نشده است. صفحه را دوباره باز کنید؛ فهرست نمادها فعال می‌ماند.';return;}
   try{
+   requireHistoryPriceBasis(q);
    const selection=window.SahambanTechnicalV50.selectTradingHistory(q.history);
    const activityNote=selection.tagged?'رکوردهای دریافتی: '+fmt(q.history.length)+' | دارای معامله: '+fmt(selection.tradedRows)+' | بدون معامله: '+fmt(selection.nonTradingRows)+' | وضعیت نامشخص: '+fmt(selection.unknownRows):'وضعیت انجام معامله در این داده قدیمی مشخص نیست؛ محاسبات صرفاً توصیفی هستند.';
    const seenDates=new Set(),closes=[];
@@ -44,7 +50,7 @@
    const line=(label,value,suffix='')=>label+': '+(value===null?'تاریخچه کافی نیست':fmt(value)+suffix);
    result.textContent=[
     'نماد: '+q.symbol,
-    'آخرین تاریخ بازار تأییدشده: '+String(q.marketDate||'نامشخص').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+    'آخرین تاریخ بازار گزارش‌شده: '+String(q.marketDate||'نامشخص').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
     activityNote,
     ...(selection.tagged?['مبنای اندیکاتورها: فقط جلسات دارای معامله؛ آخرین جلسه دارای معامله: '+selection.history.at(-1).date]:[]),
     'تعداد نقاط تاریخی معتبر: '+fmt(indicators.count),
@@ -66,8 +72,8 @@
       ? 'خط MACD محاسبه‌پذیر است؛ برای خط سیگنال ۹ دوره‌ای و هیستوگرام حداقل ۳۴ قیمت پایانی معتبر لازم است؛ اکنون '+fmt(indicators.count)+' رکورد موجود است.'
       : 'تعداد رکوردها برای محاسبه MACD و خط سیگنال کافی است.'
    ].join('\n');
-   status.textContent='تحلیل فقط از تاریخچه قیمت پایانی معتبرِ دریافت‌شده در همین نشست محاسبه شد؛ اطلاعات سبد ذخیره یا ارسال نشده است.';
-  }catch(e){result.textContent='تحلیل محاسبه نشد: '+e.message;}
+   status.textContent='تحلیل فقط پس از تأیید مستقل مبنای قیمت تاریخچه و اعتبارسنجی رکوردها محاسبه شد؛ اطلاعات سبد ذخیره یا ارسال نشده است.';
+  }catch(e){result.textContent='تحلیل محاسبه نشد: '+e.message;if(e?.code==='DATA_BASIS_UNVERIFIED')status.textContent='تحلیل مسدود است؛ مبنای خام/تعدیل‌شده تاریخچه هنوز با مرجع مستقل تأیید نشده است.';}
  }
  window.addEventListener('sahamban:portfolio-symbols-v50',event=>{
   const incoming=event?.detail?.symbols;

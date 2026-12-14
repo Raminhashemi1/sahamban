@@ -1,0 +1,17 @@
+name: TSETMC connectivity diagnostic
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths:
+      - '.github/workflows/tsetmc-connectivity-probe.yml'
+      - 'scripts/probe-tsetmc-history.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/probe-tsetmc-history.mjs

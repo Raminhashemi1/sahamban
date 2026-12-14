@@ -17,10 +17,14 @@ async function main(){
  try{
   const source=fs.readFileSync('learning-v128.js','utf8');
   assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest|sendBeacon/);
+  assert.doesNotMatch(source,/تاریخچه تأییدشده/);
+  assert.match(source,/تا تأیید مستقل مبنای خام\/تعدیل‌شده/);
+  assert.match(source,/شاخص‌های بازده تاریخی استفاده نمی‌شود/);
+  assert.match(source,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، تحلیل و سیگنال مسدود می‌ماند/);
   const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   assert.match(html,/lang="fa"/);
-  assert.match(html,/learning-v128.js\?v=130\.3/);
-  assert.match(sw,/learning-v128.js\?v=130\.3/);
+  assert.match(html,/learning-v128.js\?v=130\.4/);
+  assert.match(sw,/learning-v128.js\?v=130\.4/);
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:790},locale:'fa-IR',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];

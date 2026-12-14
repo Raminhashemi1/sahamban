@@ -1,0 +1,25 @@
+name: TSETMC adjustment evidence
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths: ['.github/workflows/tsetmc-adjustment-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const id='46348559193224090';
+          const endpoints={adjustments:`ClosingPrice/GetPriceAdjustList/${id}`,shares:`Instrument/GetInstrumentShareChange/${id}`,disclosures:`Codal/GetPreparedDataByInsCode/30/${id}`};
+          const results=await Promise.allSettled(Object.entries(endpoints).map(async ([name,path])=>{
+            const r=await fetch('https://cdn.tsetmc.com/api/'+path,{signal:AbortSignal.timeout(20000)});
+            if(!r.ok) throw Error(name+' HTTP '+r.status);
+            const j=await r.json();
+            console.log(JSON.stringify({name,fields:Object.keys(j),arrays:Object.entries(j).filter(([,v])=>Array.isArray(v)).map(([key,v])=>({key,count:v.length,sample:v[0]??null}))}));
+          }));
+          for(const r of results) if(r.status==='rejected'){console.error(String(r.reason));process.exitCode=1;}
+          console.log('Diagnostic only; independent price basis remains unverified');
+          JS

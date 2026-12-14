@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('index.html','utf8'),src=fs.readFileSync('module-hub-v87.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
+const html=fs.readFileSync('index.html','utf8'),src=fs.readFileSync('module-hub-v87.js','utf8'),guidance=fs.readFileSync('module-guidance-v91.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
 function elt(id){
  return {id,hidden:false,children:[],textContent:'',href:'',handlers:{},
   append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},
@@ -42,9 +42,9 @@ test('v87 shows contextual guidance, step list, and a link to selected module',(
 test('v87 supports deep links directly and all module ids are backed by HTML',()=>{
  const a=boot('#professionalRiskV49');assert.equal(a.ids.professionalRiskV49.hidden,false);
  assert.match(html,/id="sahambanHubV87"/);assert.match(html,/id="sahambanModulesV87"/);
- assert.match(html,/module-hub-v87\.js\?v=130\.3/);
+ assert.match(html,/module-hub-v87\.js\?v=130\.4/);
  for(const id of ['livePortfolioSection','brokerImportSection','portfolioSection','technicalAnalysisV50','marketSection','watchlistSection','professionalRiskV49'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(sw,/module-hub-v87\.js\?v=130\.3/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
+ assert.match(sw,/module-hub-v87\.js\?v=130\.4/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
 });
 
 test('CODAL lookup and original intake are independently accessible from home',()=>{
@@ -55,4 +55,18 @@ test('CODAL lookup and original intake are independently accessible from home',(
  assert.equal(a.ids.codalEvidenceV137.hidden,true);
  a.change('#codalRowsV139');assert.equal(a.ids.codalRowsV139.hidden,false);
  assert.equal(a.ids.codalOriginalV138.hidden,true);
+});
+
+test('v87 guidance discloses the independent history-basis gate',()=>{
+ assert.match(src,/مبنای خام\/تعدیل‌شده باید مستقل تأیید شود/);
+ assert.match(src,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
+ assert.match(src,/مبنای خام\/تعدیل‌شده تاریخچه هنوز مستقل تأیید نشده است/);
+ assert.doesNotMatch(src,/تاریخچه تأییدشده/);
+});
+test('v91 in-module guidance discloses the independent history-basis gate',()=>{
+ assert.match(guidance,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
+ assert.match(guidance,/مبنای خام\/تعدیل‌شده هنوز مستقلاً تأیید نشده است/);
+ assert.doesNotMatch(guidance,/تاریخچه تأییدشده نمادها را جداگانه دریافت کنید/);
+ assert.match(html,/module-guidance-v91\.js\?v=91\.1/);
+ assert.match(sw,/module-guidance-v91\.js\?v=91\.1/);
 });

@@ -1,0 +1,18 @@
+name: Codal alternate connectivity
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths: ['.github/workflows/codal-alternate-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const hosts=['codal.ir','www.codal.ir','search.codal.ir','api.codal.ir'];
+          await Promise.all(hosts.map(async host=>{try{const r=await fetch('https://'+host+'/',{signal:AbortSignal.timeout(15000)});console.log(JSON.stringify({host,status:r.status,final:r.url}));}catch(e){console.log(JSON.stringify({host,error:e.cause?.code??e.name}));}}));
+          console.log('Connectivity diagnostic only; no attestation');
+          JS
