@@ -91,8 +91,10 @@ test('local attestation pack binds proofs to exact current symbol and InsCode wi
  const pack={schema:'sahamban.price-basis-attestation-pack.v1',attestations:[{
   symbol:quote.symbol,insCode:quote.insCode,attestation:quote.historyPriceBasisAttestation
  }]};
- const attached=api.attachPack([quote],pack);
+ const failed={symbol:'FAILED',marketDate:null,history:null,error:'network'};
+ const attached=api.attachPack([quote,failed],pack);
  assert.notEqual(attached[0],quote);
+ assert.equal(attached[1],failed,'failed symbols remain present and unmatched');
  assert.equal(attached[0].historyPriceBasis,'RAW_UNADJUSTED');
  assert.equal(attached[0].historyPriceBasisAttestation,quote.historyPriceBasisAttestation);
  assert.equal(JSON.stringify(quote),before);
