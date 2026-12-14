@@ -82,4 +82,7 @@ test('share-change duplicate tuples are removed and raw history validation is st
  assert.throws(()=>live.normalizeRaw([...raw,raw[0]],insCode),/RAW_HISTORY_DUPLICATE_DATE/);
 });
 
-test("seven-day overlap uses calendar dates across month boundaries",()=>{\n assert.equal(live.dayDistance("20200131","20200201"),1);\n assert.equal(live.dayDistance("20200201","20200208"),7);\n});\n
+test("seven-day overlap uses calendar dates across month boundaries",()=>{
+ assert.equal(live.dayDistance("20200131","20200201"),1);
+ assert.equal(live.dayDistance("20200201","20200208"),7);
+});
