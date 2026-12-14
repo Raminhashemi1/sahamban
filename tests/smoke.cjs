@@ -51,6 +51,10 @@ test('App script and service worker version match',()=>{
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.24'));
+  assert.ok(html.includes('external-screener-ui-v130.js?v=130.1'));
+  assert.ok(sw.includes('external-screener-ui-v130.js?v=130.1'));
+  assert.ok(html.includes('market-sample-ui-v131.js?v=134.4'));
+  assert.ok(sw.includes('market-sample-ui-v131.js?v=134.4'));
  assert.ok(html.includes('codal-pdf-preview-v155.js?v=155.0'));
  assert.ok(html.includes('codal-pdf-ocr-v156.js?v=156.2'));
  assert.ok(html.includes('codal-audit-findings-v157.js?v=157.1'));
