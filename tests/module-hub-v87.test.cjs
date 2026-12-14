@@ -47,6 +47,8 @@ test('v87 guidance discloses the independent history-basis gate',()=>{
 test('in-module guidance does not describe history as independently verified',()=>{
  assert.match(guidance,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
  assert.match(guidance,/مبنای خام\/تعدیل‌شده هنوز مستقلاً تأیید نشده است/);
+ assert.match(html,/module-guidance-v91\.js\?v=91\.1/);
+ assert.match(sw,/module-guidance-v91\.js\?v=91\.1/);
  assert.doesNotMatch(guidance,/تاریخچه تأییدشده نمادها را جداگانه دریافت کنید/);
 });
 test('v87 supports deep links directly and all module ids are backed by HTML',()=>{
