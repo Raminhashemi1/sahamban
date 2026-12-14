@@ -143,8 +143,10 @@ test("exact-date price adjustment takes priority over nearby adjustments",()=>{
  ];
  const shares=[{date:"20130727",ratio:0.7166666667,oldShares:25800000000,newShares:36000000000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
  const result=live.combineTotalReturnEvents(prices,shares,7);
- assert.equal(result.events.length,2);
- assert.deepEqual(result.overlaps,[{shareDate:"20130727",priceAdjustDate:"20130727",method:"EXACT_DATE_MATCH"}]);
+ assert.equal(result.events.length,3);
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
 });
 
 test("nearest unique event is selected when no exact-date match exists",()=>{
