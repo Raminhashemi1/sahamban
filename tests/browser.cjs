@@ -90,6 +90,8 @@ async function main(){
   assert.match(liveBridgeStatus,/هیچ رویدادی خودکار حذف نشده/);
   assert.equal(await page.locator('#decisionBasisEvidenceV163 tbody tr').count(),1);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/سری کل‌بازده عددی نمایش داده نمی‌شود/);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/—/);
   await page.evaluate(()=>{
    const p='1398/10/14'; // 2020-01-04, matching the mocked TSETMC event date
    window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
