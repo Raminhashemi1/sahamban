@@ -8,9 +8,9 @@
 
 - مخزن: `Raminhashemi1/sahamban`
 - شاخه اصلی: `main`
-- آخرین HEAD مشاهده‌شده main: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
+- main فعلی در snapshot: 6f00db3a6b8b37259fdb8c400b73a198df76100a؛ code baseline ممیزی: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
 - شاخه مستندات: `docs/release-readiness-strategy-v1`، PR #278
-- پوشه آزمون در main: ۱۶۵ فایل مستقیم + ۳ فایل fixture = ۱۶۸ ورودی؛ ۲۷ فایل workflow در `.github/workflows`.
+- پوشه آزمون در main: ۱۷۰ ورودی (۱۶۷ فایل آزمون/اسکریپت + ۳ fixture)؛ ۲۸ workflow در .github/workflows.
 - اصلاحات ضروری در PRهای #281، #282، #285 و #287 به main ادغام شده‌اند؛ هیچ بسته امضاشده تولیدی یا workflow انتشار 1.0.5 اجرا نشده است.
 
 ## ۲. وضعیت PRها و CI
@@ -23,8 +23,9 @@
 | #284 — محتوای آموزش نسخه اول | f4de3056 | MERGED؛ پذیرش آموزشی ثبت شده | ۱۵ workflow / ۱۶ job موفق در اجرای PR؛ پذیرش مالک ثبت شده |
 | #285 — ایمنی شواهد بنیادی CODAL | ed1e738d | MERGED؛ commit fd44fdf7 | ۱۱ workflow / ۱۲ job، همگی SUCCESS؛ UI هنوز DPS reconciliation کامل را تأمین نمی‌کند |
 | #287 — گیت fail-closed مبنای قیمت تاریخچه | a2fd4012 | MERGED؛ commit 0c9cbb22 | ۱۶ workflow / ۱۶ workflow SUCCESS؛ شش suite مرتبط ۶۶/۶۶؛ verifier تولیدی هنوز تعیین نشده |
-| #278 — مستندات آمادگی انتشار | همین شاخه مستندات | OPEN / DRAFT؛ rebase نهایی روی main 1fd7ee86 در حال آماده‌سازی |
+| #278 — مستندات آمادگی انتشار | 0b9aa72e | MERGED؛ commit 08192dd2 | اسناد مرجع release readiness، audit plan و handoff در main قرار دارند |
 | #279 — آزمون قدیمی حجم معامله | 561b75c3 | CLOSED؛ superseded by PR #281 |
+| #288 — آزمون پیش‌فرض homepage در Android APK | 037ff463 | MERGED؛ commit 6f00db3a | ۱۴/۱۴ workflow runs روی شاخه PR موفق؛ homepage default regression PASS؛ APK debug/test-only |
 
 ### جزئیات آزمون‌های اصلی
 
@@ -44,7 +45,7 @@
 | ۱ | جست‌وجوی نمادهای جدید | PR #283 در main؛ ۱۶ workflow / ۱۷ job؛ شش suite مرتبط ۷۰/۷۰؛ browser batch/retry PASS | پذیرش واقعی مالک فقط برای فولاد در یک تاریخ ثبت شده است؛ به نمادهای دیگر تعمیم داده نشود. شبکه و داده زنده همچنان نیازمند بررسی جداگانه است. |
 | ۲ | آموزش | PR #284: ۱۵ فصل، مسیرهای فصل و بین‌ماژولی، صفحه‌کلید و responsive | آزمون خودکار موفق؛ پذیرش فناوری‌های کمکی بومی روی دستگاه هنوز انجام نشده است. |
 | ۳ | دستیار تصمیم‌گیری | PR #287 در main: ۶۶/۶۶ آزمون مرتبط و ۱۶/۱۶ workflow؛ server ledger و fixed evaluator نیز PASS | رفتار fail-closed در main فعال است. بدون verifier مستقل، هیچ score/candidate/stop/target یا بازده تاریخی تولید نمی‌شود. verifier تولیدی/مرجع معتبر هنوز وجود ندارد؛ ماژول برای تولید سیگنال NO-GO است. |
-| ۴ | سبد من / پرتفوی | چرخه‌های ۲۰ و ۱۰۰ دارایی، ویرایش، حذف، undo، backup و عدم اختلاط داده آزمایشی | آزمون مصنوعی موفق؛ پذیرش نهایی روی دستگاه مالک و هم‌ترازی داده زنده باقی است. |
+| ۴ | سبد من / پرتفوی | چرخه‌های ۲۰ و ۱۰۰ دارایی، ویرایش، حذف، undo، backup؛ PR #288: Android homepage regression PASS | آزمون مصنوعی موفق؛ پذیرش نهایی روی دستگاه مالک و هم‌ترازی داده زنده باقی است. |
 | ۵ | ورود دارایی کارگزاری | PR #282 در main؛ parser CSV: ۸/۸، security: ۶/۶، race: ۱۱/۱۱ | اصلاح parser و آزمون‌های regression ادغام شده‌اند؛ پذیرش با فایل‌های واقعی کارگزاری، در صورت نیاز مالک، جداگانه انجام شود. |
 | ۶ | ریسک سبد | آزمون‌های سناریویی، تمرکز، نقدشوندگی و داده مصنوعی در suiteهای ریسک | آزمون خودکار موفق؛ این نتیجه جای تأیید قیمت‌های زنده و داده واقعی را نمی‌گیرد. |
 | ۷ | تحلیل تکنیکال | اندیکاتورها ۱۸/۱۸؛ پل انتخاب تاریخچه ۲۰/۲۰؛ فیلتر جلسات معامله‌شده | الگوریتم‌ها با fixture آزموده شده‌اند؛ مبنای خام/تعدیل‌شده تاریخچه مستقل تأیید نمی‌شود؛ خروجی تحلیلی نباید به سیگنال قابل اقدام تبدیل شود. |
@@ -273,32 +274,62 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 
 ---
 
-## ۱۳. Snapshot پس از ادغام مستندات و تکمیل فهرست‌برداری اولیه — ۱۴ دسامبر ۲۰۲۶
+## ۱۳. Snapshot نهایی پس از PR #288 و ممیزی Workflowها — ۱۴ دسامبر ۲۰۲۶
 
-این بخش بر snapshotهای قبلی این فایل مقدم است؛ بخش‌های پیشین سوابق تاریخی همان commitها باقی می‌مانند.
+این بخش مبنای جاری است و snapshotهای قبلی فقط سوابق تاریخی commitهای خودشان هستند.
 
 ### وضعیت جاری مخزن
-- آخرین `main`: `08192dd224524b414afe55e4c70e6fce97efdeb5`.
-- آخرین commit کد: `1fd7ee8679af8efe40120e4df864bc9ebea49bbf`.
-- PR #278 (راهبرد آمادگی انتشار و برنامه ممیزی) در commit `08192dd2` ادغام شده است.
-- PRهای #281، #282، #283، #285 و #287 نیز ادغام شده‌اند؛ اصلاحات حجم معامله، CSV، غربالگر، CODAL safety و fail-closed history در main قرار دارند.
-- درخت جاری: ۴۱۲ فایل؛ ۱۷۰ ورودی در `tests/` شامل ۱۶۷ فایل آزمون/اسکریپت و ۳ fixture؛ ۲۸ workflow.
-- `module-hub-v87.js` دقیقاً ۱۶ کارت ماژول تعریف می‌کند. Browser روی commit کد، لینک‌های هر ۱۶ ماژول را ثبت کرده است.
-- ماتریس اولیه فایل‌های آزمون/Workflow و وضعیت ۱۶ ماژول در `MODULE-TEST-WORKFLOW-MAP-2026-12-14.md` ثبت شده است. این ماتریس، فهرست‌برداری اولیه و نگاشت اصلی است؛ traceability تک‌تک ۱۶۷ فایل آزمون به command واقعی workflow هنوز باید کامل شود.
+- Repository: Raminhashemi1/sahamban
+- Branch: main
+- HEAD: 6f00db3a6b8b37259fdb8c400b73a198df76100a
+- code baseline مورد ممیزی: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf
+- docs PR #278 با commit 08192dd224524b414afe55e4c70e6fce97efdeb5 ادغام شد.
+- PR #288 با commit 6f00db3a6b8b37259fdb8c400b73a198df76100a ادغام شد؛ فقط regression test برای homepage پیش‌فرض Android اضافه کرد.
+- PR #281، #282، #283، #285 و #287 نیز ادغام شده‌اند.
+- PR #284 آموزش قبلاً ادغام و پذیرفته شده است.
+- PR #289 نقشه جامع ماژول/آزمون/Workflow است؛ branch آن روی main جاری بازسازی می‌شود.
+- PR #279 و PRهای تکراری/قدیمی مرتبط با اصلاحات ادغام‌شده بسته شده‌اند؛ commitها و history آن‌ها در GitHub حفظ است.
+
+### موجودی و traceability
+- ۱۶ ماژول نسخه اول در module hub.
+- پوشه tests: ۱۷۰ ورودی شامل ۱۶۷ test/script و ۳ fixture.
+- پوشه .github/workflows: ۲۸ workflow.
+- سند MODULE-TEST-WORKFLOW-MAP-2026-12-14.md برای هر ۱۶ ماژول، testهای اصلی، workflowها، triggerها و commandهای واقعی ۲۸ YAML را ثبت می‌کند.
+- command inventory همه workflowها را بررسی می‌کند؛ با این حال هر test file که در فرمان‌های workflow نام برده نشده، CI-executed تلقی نمی‌شود. حضور فایل در tests/ به‌تنهایی PASS نیست.
 
 ### CI commit-specific
-- روی commit کد `1fd7ee8`، اجرای push برابر **۱۶/۱۶ workflow SUCCESS** بود.
-- روی commit مستندات `08192dd`، ۱۱ workflow به علت trigger/path filter اجرا شدند و **۱۱/۱۱ SUCCESS** ثبت شد.
-- این دو مجموعه مربوط به commitهای متفاوت‌اند؛ با هم جمع نمی‌شوند و تعداد ۲۸ workflow موجود در مخزن نیز به معنی اجرای ۲۸ workflow روی هر commit نیست.
+- main code baseline 1fd7ee8: ۱۶/۱۶ workflow SUCCESS.
+- docs merge 08192dd: ۱۱/۱۱ workflow SUCCESS.
+- PR #283 rebased: ۱۶ workflow / ۱۷ job SUCCESS؛ شش suite مرتبط ۷۰/۷۰.
+- PR #288 Android homepage test: ۱۴/۱۴ workflow runs SUCCESS.
+- main push پس از PR #288 روی HEAD 6f00db3: ۱۲/۱۲ workflow SUCCESS.
+- این شمارش‌ها مربوط به commitهای مختلف‌اند؛ با هم جمع نمی‌شوند.
+
+### شواهد ماژول‌های اصلاح‌شده
+- ماژول ۱ غربالگر: PR #283 merged؛ ۷۰/۷۰ suite مرتبط؛ browser batchهای ۱/۲/۸، mixed failure، HTTP/network، retry، عدم تغییر holdings و حفظ fail-closed basis PASS.
+- ماژول ۲ آموزش: PR #284 merged و پذیرش ثبت‌شده؛ تکرار آزمون فصل‌ها ممنوع مگر تغییر کد/شرط.
+- ماژول ۳ تصمیم‌یار: PR #287 merged؛ گیت fail-closed فعال؛ بدون verifier مستقل هیچ score/candidate/stop/target/ranking یا بازده تاریخی تولید نمی‌شود.
+- ماژول ۴ سبد/Android: lifecycle و backup synthetic PASS؛ PR #288 homepage default regression PASS؛ نصب/پذیرش واقعی گوشی همچنان مالک.
+- ماژول ۵ CSV: PR #282 merged؛ parser ۸/۸، security ۶/۶، race ۱۱/۱۱.
+- ماژول ۸ CODAL: PR #285 merged؛ LetterSerial/TracingNo تفکیک، duplicate-source block و DPS gate؛ UI هنوز reconciliation کامل DPS را فراهم نمی‌کند.
+- ماژول ۱۲ حجم معامله: PR #281 merged؛ ۱۶/۱۶ position-size؛ exact BigInt/safe integer.
+- ماژول ۱۳ watchlist: PR #281 merged؛ ۱۹/۱۹ runtime suite؛ پذیرش دستگاه واقعی هنوز لازم است.
 
 ### آخرین شواهد زنده
-- Market after-close run `49278749283`: `UNVERIFIED_HISTORY_NOT_PUBLISHED`؛ quote برابر 20261214 و history برابر 20261213؛ WebGW رسمی `UNVERIFIED_NETWORK` با `UND_ERR_CONNECT_TIMEOUT`.
-- CODAL monitor run `49278749430`: اتصال سند و transport با `UNVERIFIED_NETWORK` و DNS `EAI_AGAIN`؛ final acceptance برابر `BLOCKED_EXTERNAL_EVIDENCE`.
-- CODAL Worker run `49278749441`: آزمون‌های API موفق، اما transport رسمی `UNVERIFIED_NETWORK`؛ direct browser برابر `DIRECT_CODAL_BROWSER_TIMEOUT` و fallback مرورگر `UNVERIFIED_BROWSER_FALLBACK`.
-- سبز بودن diagnostic workflow فقط اجرای آزمون و ذخیره شواهد را نشان می‌دهد؛ اتصال زنده، اصالت اصل سند یا صحت رقم مالی را تأیید نمی‌کند.
+- Market after-close run 49278749283: UNVERIFIED_HISTORY_NOT_PUBLISHED؛ quote=20261214، history=20261213؛ WebGW رسمی UNVERIFIED_NETWORK با UND_ERR_CONNECT_TIMEOUT.
+- CODAL monitor run 49278749430: اتصال سند/transport با UNVERIFIED_NETWORK و DNS EAI_AGAIN؛ final acceptance BLOCKED_EXTERNAL_EVIDENCE.
+- CODAL Worker run 49278749441: آزمون‌های API موفق؛ transport رسمی UNVERIFIED_NETWORK؛ direct browser DIRECT_CODAL_BROWSER_TIMEOUT و fallback UNVERIFIED_BROWSER_FALLBACK.
+- PWA public deployment smoke موفق است؛ این موضوع پذیرش Android فیزیکی نیست.
+- Android APKهای CI debug/test-only هستند؛ PR #288 فقط URL پیش‌فرض را regression-test می‌کند.
 
-### تصمیم انتشار
-- آخرین نسخه امضاشده تولیدی همچنان **1.0.4 / Version Code 5** است.
-- نسخه هدف **1.0.5 / Version Code 6** هنوز build/sign نشده و `android-release.yml` برای آن اجرا نشده است.
-- گیت مبنای قیمت تاریخچه، تأیید منشأ/اصل CODAL، reconciliation سهام روز ثبت برای DPS، تطبیق quote/history و پذیرش Release روی دستگاه واقعی همچنان بازند.
-- **NO-GO** پابرجاست. هیچ release dispatch یا ارسال فروشگاهی انجام نشود تا گیت‌های بالا بسته شوند.
+### پاک‌سازی شاخه‌های تکراری/خارج از scope
+- PRهای #153/#154/#155، #156، #157، #158/#159/#160/#161/#162، #164، #263، #279، #137/#139 و #224 به‌عنوان superseded/diagnostic-only بسته شدند.
+- PRهای #221/#222 به‌عنوان قابلیت‌های خارج از v1 بسته شدند.
+- شاخه‌های CODAL fallback/attachment/native probe و XLSX draft برای بررسی بعدی حفظ شده‌اند، اما به release line ادغام نشده‌اند.
+
+### بسته انتشار و تصمیم
+- آخرین نسخه امضاشده: 1.0.4 / Version Code 5.
+- نسخه هدف: 1.0.5 / Version Code 6.
+- هیچ build امضاشده 1.0.5 و هیچ workflow تولیدی دستی اجرا نشده است.
+- گیت مبنای قیمت تاریخچه، تأیید اصل CODAL، reconciliation سهام روز ثبت برای DPS، تطبیق quote/history و پذیرش دستگاه واقعی همچنان بازند.
+- **NO-GO** پابرجاست؛ هیچ release dispatch یا ارسال فروشگاهی انجام نشود.
