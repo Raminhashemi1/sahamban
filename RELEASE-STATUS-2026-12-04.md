@@ -375,3 +375,16 @@ Workflow فعال `.github/workflows/android-release.yml` فقط `workflow_dispa
 مالک باید workflow تولیدی را در GitHub Actions روی شاخه `main` با ورودی‌های `6 / 1.0.5 / both` به‌صورت دستی اجرا کند. پس از تکمیل آن، APK و AAB باید از نظر applicationId، versionCode/versionName، SHA-256 و fingerprint گواهی مرجع بررسی شوند. فقط APK امضاشده و verifyشده 1.0.5 برای آزمون نسخه‌محور گوشی قابل استفاده است؛ debug artifact جایگزین آن نیست.
 
 آزمون گوشی پس از ساخت بسته تولیدی: نصب/به‌روزرسانی روی گوشی مالک، حفظ داده و ماژول‌ها، عملکرد پشتیبانی و آزمون محدود export/preview با داده ساختگی؛ هیچ Restore روی داده واقعی انجام نشود.
+
+---
+
+## خاتمه ممیزی ماژول آموزش — ۱۴ دسامبر ۲۰۲۶
+
+- ماژول آموزش نسخه اول پس از پذیرش دستی روی Android، آزمون Playwright و راستی‌آزمایی انتشار PWA، **ACCEPTED / COMPLETE** است.
+- PR #284 در main ادغام شد؛ merge commit: `7cfc5808b4f7339d3d8ce94c2137ddcad082e880`.
+- GitHub Pages build/deploy، published PWA smoke، PWA asset inventory، smoke/browser tests و Android pilot debug build پس از ادغام موفق شدند.
+- پس از ادغام، ۱۵ مورد از ۱۶ workflow موفق شدند. شکست workflow مربوط به broker safe amounts v124 ناشی از HTTP 403 در نصب dependency مرورگر از packages.microsoft.com بود و پیش از اجرای آزمون محصول متوقف شد؛ این مورد CI environment failure است و جداگانه باید پیگیری شود.
+- آخرین نسخه امضاشده همچنان 1.0.4 / code 5 است؛ این ادغام به معنی ساخت 1.0.5 / code 6 یا GO نهایی انتشار کل محصول نیست.
+- شواهد کامل دستی، خودکار، موارد خارج از دامنه و نکته انتقالی ماژول تاریخچه در [گزارش پذیرش آموزش](release-evidence/EDUCATION-MODULE-ACCEPTANCE-2026-12-14.md) ثبت شده است.
+- آزمون باز/بسته شدن ۱۵ فصل و دکمه‌های باز/بستن همه فصل‌ها بسته شده است؛ از مالک تکرار آن درخواست نشود مگر تغییر مرتبطی رخ دهد.
+- در ممیزی بعدی، آموزش از ابتدا تکرار نشود؛ وضعیت جاری main بررسی و کار روی ماژول بعدی آغاز شود.
