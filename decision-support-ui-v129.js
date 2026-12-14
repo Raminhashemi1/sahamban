@@ -72,7 +72,7 @@
    try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7,verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier}));}
    catch(e){
     const raw=Array.isArray(q.history)?q.history:[];
-    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
+    const basisNote=q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'?' سه حالت TSETMC دریافت و تطبیق خام/حالت صفر انجام شد، اما رویدادهای تعدیل هنوز با اصل اسناد CODAL تطبیق مستقل نشده‌اند.':'';\n    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+basisNote+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
     const basisBlocked=e?.code==='DATA_BASIS_UNVERIFIED';
     blockedReports.push({symbol:q.symbol,code:basisBlocked?'DATA_BASIS_UNVERIFIED':'DATA_UNAVAILABLE',action:basisBlocked?'مبنای قیمت تأییدنشده':'داده ناکافی یا تأییدنشده',reason,marketDate:''});
    }
