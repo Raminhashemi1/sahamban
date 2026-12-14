@@ -130,5 +130,23 @@ test("pre-history corporate actions are retained as evidence but do not block or
  assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
 });
 
-test("exact-date price adjustment takes priority over nearby adjustments",()=>{\n const prices=[\n  {date:"20130722",ratio:0.87,source:"TSETMC_PRICE_ADJUST_LIST"},\n  {date:"20130727",ratio:0.74,source:"TSETMC_PRICE_ADJUST_LIST"}\n ];\n const shares=[{date:"20130727",ratio:0.7166666667,oldShares:25800000000,newShares:36000000000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];\n const result=live.combineTotalReturnEvents(prices,shares,7);\n assert.equal(result.events.length,2);\n assert.deepEqual(result.overlaps,[{shareDate:"20130727",priceAdjustDate:"20130727",method:"EXACT_DATE_MATCH"}]);\n});\n
-test("nearest unique event is selected when no exact-date match exists",()=>{\n const prices=[\n  {date:"20200102",ratio:0.9,source:"TSETMC_PRICE_ADJUST_LIST"},\n  {date:"20200108",ratio:0.8,source:"TSETMC_PRICE_ADJUST_LIST"}\n ];\n const shares=[{date:"20200103",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];\n const result=live.combineTotalReturnEvents(prices,shares,7);\n assert.deepEqual(result.overlaps,[{shareDate:"20200103",priceAdjustDate:"20200102",method:"NEAREST_DATE_WITHIN_7_DAY_HEURISTIC",distanceDays:1}]);\n});\n
+test("exact-date price adjustment takes priority over nearby adjustments",()=>{
+ const prices=[
+  {date:"20130722",ratio:0.87,source:"TSETMC_PRICE_ADJUST_LIST"},
+  {date:"20130727",ratio:0.74,source:"TSETMC_PRICE_ADJUST_LIST"}
+ ];
+ const shares=[{date:"20130727",ratio:0.7166666667,oldShares:25800000000,newShares:36000000000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
+ const result=live.combineTotalReturnEvents(prices,shares,7);
+ assert.equal(result.events.length,2);
+ assert.deepEqual(result.overlaps,[{shareDate:"20130727",priceAdjustDate:"20130727",method:"EXACT_DATE_MATCH"}]);
+});
+
+test("nearest unique event is selected when no exact-date match exists",()=>{
+ const prices=[
+  {date:"20200102",ratio:0.9,source:"TSETMC_PRICE_ADJUST_LIST"},
+  {date:"20200108",ratio:0.8,source:"TSETMC_PRICE_ADJUST_LIST"}
+ ];
+ const shares=[{date:"20200103",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
+ const result=live.combineTotalReturnEvents(prices,shares,7);
+ assert.deepEqual(result.overlaps,[{shareDate:"20200103",priceAdjustDate:"20200102",method:"NEAREST_DATE_WITHIN_7_DAY_HEURISTIC",distanceDays:1}]);
+});
