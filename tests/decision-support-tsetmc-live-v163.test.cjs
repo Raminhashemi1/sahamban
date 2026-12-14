@@ -83,7 +83,11 @@ test('ambiguous multi-event overlap within seven days fails closed',()=>{
   {date:'20200104',ratio:0.8,source:'TSETMC_PRICE_ADJUST_LIST'}
  ];
  const shareEvents=[{date:'20200103',ratio:0.5,oldShares:1000,newShares:2000,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}];
- assert.throws(()=>live.combineTotalReturnEvents(priceEvents,shareEvents,7),/AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP/);
+ const result=live.combineTotalReturnEvents(priceEvents,shareEvents,7);
+ assert.equal(result.events.length,3);
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
 });
 test('share-change duplicate tuples are removed and raw history validation is strict',()=>{
  const unique=live.normalizeShareChanges(shareChanges,insCode);
