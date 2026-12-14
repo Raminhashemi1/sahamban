@@ -273,6 +273,7 @@ test('decision UI uses only the app-owned signed attestation verifier and passes
  assert.match(ui,/verifyHistoryPriceBasis:quote=>verifiedQuotes\.has\(quote\)/);
  assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:q=>verifiedQuotes\.has\(q\)\}\)/);
  assert.match(engine,/priceBasisAttestation/);
+ assert.match(ui,/مبنای قیمت آن تا تأیید گواهی مستقل مشخص نیست/);
 });
 
 test('decision report and local audit export preserve the exact signed price-basis attestation',()=>{
