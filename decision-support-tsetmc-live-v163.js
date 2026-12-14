@@ -211,7 +211,9 @@
     const passed=quotes.filter(q=>q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW').length;
     const faNumber=value=>new Intl.NumberFormat('fa-IR').format(value);
     const failures=quotes.filter(q=>q.priceBasisStatus!=='THREE_MODE_FETCHED_FOR_REVIEW').map(q=>q.symbol+': '+String(q.error||'INSUFFICIENT_EVIDENCE')).join(' | ');
-    status.textContent='دریافت سه‌حالته برای '+faNumber(passed)+' نماد از '+faNumber(quotes.length)+' نماد انجام شد. این فقط دریافت و تطبیق اولیه است؛ CODAL هنوز تطبیق مستقل نشده و تمام سیگنال‌ها مسدود هستند.'+(failures?' علت نمادهای ناموفق: '+failures:'');
+    const overlapCount=quotes.reduce((sum,q)=>sum+Number(q.priceBasisEvidence?.events?.overlapCount||0),0);
+    const overlapNote=overlapCount?' هم‌پوشانی رویدادها: '+faNumber(overlapCount)+'؛ هیچ رویدادی خودکار حذف نشده و تطبیق CODAL لازم است.':'';
+    status.textContent='دریافت سه‌حالته برای '+faNumber(passed)+' نماد از '+faNumber(quotes.length)+' نماد انجام شد. این فقط دریافت و تطبیق اولیه است؛ CODAL هنوز تطبیق مستقل نشده و تمام سیگنال‌ها مسدود هستند.'+(failures?' علت نمادهای ناموفق: '+failures:'')+overlapNote;
    }catch(error){status.textContent='دریافت تاریخچه سه‌حالته انجام نشد: '+String(error?.message||error).slice(0,300);}
    finally{button.disabled=false;}
   });
