@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('index.html','utf8'),src=fs.readFileSync('module-hub-v87.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
+const html=fs.readFileSync('index.html','utf8'),src=fs.readFileSync('module-hub-v87.js','utf8'),guidance=fs.readFileSync('module-guidance-v91.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
 function elt(id){
  return {id,hidden:false,children:[],textContent:'',href:'',handlers:{},
   append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},
@@ -43,6 +43,11 @@ test('v87 guidance discloses the independent history-basis gate',()=>{
  assert.match(src,/مبنای خام\/تعدیل‌شده باید مستقل تأیید شود/);
  assert.match(src,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
  assert.match(src,/از این داده برای سیگنال یا مقایسه بازده استفاده نکنید/);
+});
+test('in-module guidance does not describe history as independently verified',()=>{
+ assert.match(guidance,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
+ assert.match(guidance,/مبنای خام\/تعدیل‌شده هنوز مستقلاً تأیید نشده است/);
+ assert.doesNotMatch(guidance,/تاریخچه تأییدشده نمادها را جداگانه دریافت کنید/);
 });
 test('v87 supports deep links directly and all module ids are backed by HTML',()=>{
  const a=boot('#professionalRiskV49');assert.equal(a.ids.professionalRiskV49.hidden,false);
