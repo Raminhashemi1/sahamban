@@ -48,6 +48,15 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await tutorials.nth(2).getAttribute('open'),'','chapter index must work with Enter');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
+  const chapterJumps=page.locator('#sahambanLearningIndexV128 button');
+  assert.equal(await chapterJumps.count(),15,'chapter index must contain all fifteen jump buttons');
+  for(let i=0;i<15;i++){
+   // Exercise every index mapping without re-running the separate disclosure open/close test.
+   await chapterJumps.nth(i).evaluate(button=>button.click());
+   assert.equal(await tutorials.nth(i).getAttribute('open'),'','chapter jump '+(i+1)+' must open its matching chapter');
+   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),1,'chapter jump '+(i+1)+' must leave only its target open');
+   assert.equal(await tutorials.nth(i).locator('summary').evaluate(el=>el===document.activeElement),true,'chapter jump '+(i+1)+' must focus its matching heading');
+  }
   const valueChapter=page.locator('#sb128-sahminoValue');
   await valueChapter.locator('summary').focus();
   await page.keyboard.press('Enter');
