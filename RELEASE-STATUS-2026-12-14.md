@@ -231,7 +231,7 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 - PR #279 به‌عنوان آزمون قدیمی و superseded توسط PR #281 بسته شد.
 - PR #278 مستندات روی همین HEAD rebase می‌شود.
 - پس از ادغام PR #287، ۱۶/۱۶ workflow روی main موفق شدند؛ پس از ادغام PR #281 نیز ۱۶/۱۶ workflow موفق شدند.
-- پس از ادغام PR #283، ۱۶ workflow / ۱۷ job در اجرای PR موفق شدند؛ اجرای push روی HEAD جدید در حال تکمیل است.
+- پس از ادغام PR #283، اجرای push روی HEAD جدید شامل ۱۶ workflow بود و هر ۱۶ مورد SUCCESS شدند.
 
 ### شواهد ماژول‌های اصلاح‌شده
 - ماژول ۱ غربالگر: ۱۶ workflow / ۱۷ job؛ ۷۰/۷۰ آزمون در شش suite مرتبط؛ browser PASS برای ۱/۲/۸ نماد، mixed failure، HTTP/network errors، retry، عدم تغییر holdings و حفظ fail-closed basis.
@@ -242,12 +242,12 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 - ماژول ۱۳ watchlist: PR #281 merged؛ ۱۹/۱۹ runtime suite، helperها ۷/۷؛ پذیرش دستگاه واقعی هنوز لازم است.
 
 ### وضعیت بازار و CODAL
-- Market after-close run 49276422361: UNVERIFIED_HISTORY_NOT_PUBLISHED؛ quote روز 20261214 جدیدتر از آخرین history روز 20261213 است.
+- Market after-close run 49278749283: UNVERIFIED_HISTORY_NOT_PUBLISHED؛ quote روز 20261214 جدیدتر از آخرین history روز 20261213 است.
 - Gateway رسمی TSE: UNVERIFIED_NETWORK با UND_ERR_CONNECT_TIMEOUT.
 - CODAL direct browser-origin: DIRECT_CODAL_BROWSER_TIMEOUT.
 - CODAL browser fallback به TSETMC: UNVERIFIED_BROWSER_FALLBACK؛ timeout/failed fetch.
-- Worker/D1 offline dry-run و ۲۷ آزمون API موفق‌اند؛ این موفقیت‌ها اتصال زنده CODAL را اثبات نمی‌کنند.
-- PWA public deployment smoke موفق شد؛ فایل‌های منتشرشده روی HTTPS قابل دسترسی‌اند، اما پذیرش دستگاه واقعی انجام نشده است.
+- Worker/D1 offline dry-run و ۲۷ آزمون API در run 49278749441 موفق‌اند؛ با این حال CODAL direct browser-origin با timeout و fallback به TSETMC با failed fetch مواجه شد. این موفقیت‌ها اتصال زنده CODAL را اثبات نمی‌کنند.
+- PWA public deployment smoke در run 49278749354 موفق شد؛ فایل‌های منتشرشده روی HTTPS قابل دسترسی‌اند، اما پذیرش دستگاه واقعی انجام نشده است.
 
 ### تصمیم درباره مرجع مبنای قیمت
 - مستندات فنی عمومی TSETMC endpoint GetPriceAdjustList و فیلدهای pClosing و pClosingNotAdjusted را نشان می‌دهند.
@@ -259,7 +259,7 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 - آخرین نسخه امضاشده: 1.0.4 / Version Code 5.
 - نسخه هدف: 1.0.5 / Version Code 6.
 - هیچ build امضاشده 1.0.5 و هیچ workflow تولیدی دستی اجرا نشده است.
-- APKهای Android در CI فقط debug/test-only هستند.
+- Android debug APK در run 49278749286 با build موفق و امضای v2 ساخته شد؛ این APKها فقط debug/test-only هستند و بسته production محسوب نمی‌شوند.
 
 ### کارهای باز مالک
 1. تأیید و بررسی انسانی اسناد CODAL و ارقام مالی؛ OCR به‌تنهایی کافی نیست.
@@ -269,3 +269,11 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 5. پس از بسته‌شدن گیت‌ها، اجرای دستی workflow تولیدی برای 1.0.5 / Code 6.
 
 **تصمیم فعلی انتشار: NO-GO.**
+
+
+### تکمیل CI روی main پس از PR #283
+- HEAD: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
+- ۱۶/۱۶ workflow از نوع push موفق شدند؛ failure یا job اجرا‌نشده در این snapshot ثبت نشد.
+- Smoke tests، PWA asset inventory، public deployment smoke، WebKit proxy، portfolio lifecycle، 20/100-holding lifecycle، broker safe amounts، position-size v280، quote-basis/atomicity، technical indicators و professional risk همگی SUCCESS.
+- موفقیت workflowهای diagnostic را نباید به معنی تأیید منبع زنده تعبیر کرد؛ log بازار و CODAL همچنان وضعیت UNVERIFIED را گزارش می‌کند.
+- PRهای قدیمی #153، #154، #155، #157، #164، #263، #137 و #139 به‌عنوان superseded یا diagnostic-only بسته شدند؛ تاریخچه و کد آن‌ها در GitHub حفظ شده است.
