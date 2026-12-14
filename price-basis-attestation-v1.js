@@ -136,7 +136,8 @@
    throw Error('ATTESTATION_PACK_SCHEMA_INVALID');
   const available=new Map();
   for(const quote of quotes){
-   if(!plain(quote)||typeof quote.symbol!=='string'||typeof quote.insCode!=='string')throw Error('QUOTE_IDENTITY_INVALID');
+   if(!plain(quote)||typeof quote.symbol!=='string')throw Error('QUOTE_IDENTITY_INVALID');
+   if(!/^\\d{8,25}$/.test(String(quote.insCode??'')))continue;
    const key=quote.symbol+'\\0'+quote.insCode;
    if(available.has(key))throw Error('QUOTE_IDENTITY_DUPLICATE');
    available.set(key,quote);
