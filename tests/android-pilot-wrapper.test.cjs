@@ -22,7 +22,9 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
 
 test('primary Android debug APK defaults to the public Sahmino homepage, not a test route',()=>{
  const gradle=read('android-pilot/app/build.gradle');
- const defaultUrl=gradle.match(/providers\\.gradleProperty\\('sahminoStartUrl'\\)\\.getOrElse\\('([^']+)'\\)/)?.[1];
+ const marker="providers.gradleProperty('sahminoStartUrl').getOrElse('";
+ const start=gradle.indexOf(marker),end=gradle.indexOf("')",start+marker.length);
+ const defaultUrl=start>=0&&end>start?gradle.slice(start+marker.length,end):undefined;
  assert.equal(defaultUrl,'https://raminhashemi1.github.io/sahamban/');
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
  assert.ok(java.includes('webView.loadUrl(START_URL)'));
