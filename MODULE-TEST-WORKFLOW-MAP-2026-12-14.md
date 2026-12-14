@@ -115,3 +115,54 @@
 علل اصلی: نبود trust anchor مستقل برای history، داده زنده بازار با تاریخ ناهماهنگ و gateway timeout، CODAL با منشأ و اصل سند تأییدنشده، نبود reconciliation کامل DPS در UI و پذیرش نهایی دستگاه/Release هنوز انجام‌نشده.
 
 این گزارش، موجودی و نگاشت اولیه را ثبت می‌کند؛ تا تکمیل traceability فایل‌به-workflow و گیت‌های انسانی، هیچ ماژولی صرفاً به‌خاطر داشتن فایل تست یا CI سبز «آماده انتشار» محسوب نمی‌شود.
+
+
+## ۹. فهرست دقیق اجرای Workflowها
+
+این فهرست از متن واقعی ۲۸ فایل YAML در main استخراج شده است. «وجود فایل آزمون» به‌تنهایی به معنی اجراشدن آن نیست؛ فقط فرمان‌هایی که در ستون اجرا آمده‌اند، توسط همان Workflow فراخوانی می‌شوند.
+
+| Workflow | Trigger واقعی | فرمان‌ها/اسکریپت‌های مرتبط | نوع اجرا و محدودیت |
+|---|---|---|---|
+| `android-pilot-debug.yml` | pull_request، push با paths filter، workflow_dispatch | node --test: broker-import-bulk-transfer، watchlist-partial-sync، android-pilot-wrapper، codal-disclosure-v137، local-backup-v148؛ سپس Gradle برای APK اصلی، SAF آزمایشی و Education آزمایشی | ساخت APKهای debug/test-only؛ نصب و پذیرش گوشی واقعی نیست. |
+| `android-release.yml` | فقط workflow_dispatch | آزمون Node مستقیم در این workflow فهرست نشده؛ Gradle assembleRelease / bundleRelease / both و امضای owner-injected | تنها مسیر بسته production؛ اجرای دستی مالک و secrets امضا لازم است. در این snapshot برای 1.0.5 اجرا نشده. |
+| `broker-amount-limits-v124.yml` | pull_request، push، workflow_dispatch | tests/broker-amount-limits-v124.cjs | regression محاسبات امن مبلغ؛ Playwright نصب می‌شود. |
+| `cloudflare-pilot-deploy.yml` | فقط workflow_dispatch | node --test: generate-pilot-deploy-config، worker-api، pilot-orders-api، mint-pilot-token؛ سپس remote D1 migration و Wrangler deploy | این workflow صرفاً test نیست؛ استقرار واقعی Worker و migration از راه دور انجام می‌دهد. |
+| `cloudflare-readonly-check.yml` | فقط workflow_dispatch | اتصال read-only به Cloudflare | diagnostic؛ نه آزمون ماژول محصول و نه deploy. |
+| `codal-monitor-v136.yml` | workflow_dispatch، schedule، push با paths filter | node --test: codal-response-v137، codal-search-quality، codal-browser-quality، codal-report-link، fundamental-evidence، codal-disclosure-v137، codal-original-intake-v138، codal-source-rows-v139، codal-audit-recheck-v140، codal-xlsx-preview-v141، codal-xlsx-match-v142، codal-official-document-v143، codal-final-acceptance-v144؛ به‌علاوه connectivity، official-document و final-acceptance live scripts | ترکیبی از regression fixture و probe زنده؛ نتیجه live باید از artifact/status خوانده شود. |
+| `codal-pdf-local-ocr-v165.yml` | pull_request با paths filter | node --test: codal-pdf-preview-v155 و codal-pdf-ocr-v156؛ سپس codal-tesseract-live-v156 و codal-mobile-intake-v153 با Chromium و WebKit | OCR/preview محلی؛ اصالت PDF یا صحت ارقام را تأیید نمی‌کند. |
+| `codal-tsetmc-fallback-v151.yml` | push فقط روی branch codal-completion-20261210 و workflow_dispatch | node --check و node tests/codal-tsetmc-fallback-v151.cjs | روی push عادی main اجرا نمی‌شود؛ fallback diagnostic است. |
+| `codal-worker-live-v149.yml` | pull_request، push با paths filter، workflow_dispatch | node --test: codal-transport-diagnostic، codal-official-document، codal-disclosure-v137، codal-browser-fallback-v162، worker-api؛ سپس connectivity، official-browser-live، browser-fallback-live و codal-worker-live | regression API + probeهای زنده؛ green بودن job به معنی تأیید منبع نیست. |
+| `holdings-lifecycle-v121.yml` | pull_request، push، workflow_dispatch | tests/holdings-lifecycle-v121.cjs | چرخه مصنوعی ۲۰ دارایی؛ browser runtime. |
+| `holdings-lifecycle-v127.yml` | pull_request، push، workflow_dispatch | tests/holdings-lifecycle-v127.cjs | چرخه مصنوعی ۱۰۰ دارایی؛ browser runtime. |
+| `install-alert-voice.yml` | push با paths filter، workflow_dispatch | دریافت MP3 و نصب sample صوتی | نمونه نصب صوتی؛ آزمون پذیرش بلندگوی واقعی نیست. |
+| `live-market-after-close.yml` | push روی main، workflow_dispatch | live-market-connectivity، live-market-webgw-fallback، node --test after-close-summary و اجرای after-close-summary | probe زنده بازار + خلاصه؛ UNVERIFIED_NETWORK نباید PASS بازار تعبیر شود. |
+| `live-market-monitor-v135.yml` | workflow_dispatch، schedule، push با paths filter | node --check و اجرای live-market-connectivity و market-freshness-v111 | پایش زنده؛ status ثبت‌شده معیار است، نه صرفاً conclusion workflow. |
+| `mobile-connectivity-diagnostic.yml` | push فقط روی branch diagnostic/mobile-tsetmc-probe، pull_request به main | node --test tests/market-connectivity-page.test.cjs | UI diagnostic؛ push عادی main ندارد. |
+| `pilot-worker-build.yml` | push/pull_request با paths filter، workflow_dispatch | node --test: worker-api، pilot-orders-api، mint-pilot-token؛ worker-local-runtime در حالت‌های عادی/ORDERS/PREPAID؛ Wrangler dry-run و local D1 | build محلی/آزمایشی Worker؛ deploy تولیدی نیست. |
+| `portfolio-editing-lifecycle-v149.yml` | pull_request، push با paths filter، workflow_dispatch | tests/portfolio-editing-lifecycle-v149.cjs | افزودن/ویرایش/حذف/undo روی fixture. |
+| `portfolio-pilot.yml` | push فقط روی branch pilot/mobile-portfolio-v48، pull_request به main | tests/portfolio-pilot.test.cjs | push روی main ندارد؛ PR به main می‌تواند آن را اجرا کند. |
+| `portfolio-stop-target-basis-v150.yml` | pull_request با paths filter، workflow_dispatch | node --test tests/portfolio-stop-target-basis-v150.test.cjs | بررسی stop/target basis؛ آزمون مستقل داده زنده نیست. |
+| `position-size-safe-numbers-v280.yml` | pull_request، push روی main، workflow_dispatch | node --test tests/position-size-safe-numbers-v280.test.cjs | ۱۶ آزمون exact BigInt/safe-integer. |
+| `professional-risk-v49.yml` | push روی main/feature، pull_request، workflow_dispatch | یک فرمان node --test شامل ۲۷ فایل: professional-risk، NAV، liquidity، turnover، concentration، stress، dashboards، market date quality و portfolio pilot coverage | suite مشترک چند ماژول؛ نتایج synthetic جای داده واقعی را نمی‌گیرند. |
+| `public-deployment-v120.yml` | workflow_dispatch، schedule، push/pull_request با paths filter | node --check public-deployment-v120، node --test codal-mobile-origin-test-v161، سپس public-deployment-v120 | probe HTTPS عمومی PWA؛ انتشار APK امضاشده نیست. |
+| `pwa-asset-integrity-v125.yml` | pull_request، push روی main، workflow_dispatch، schedule | node --test pwa-asset-retry-v125؛ سپس pwa-asset-integrity-v125 عادی و --public | integrity/cache inventory و probe عمومی. |
+| `quote-basis-v122.yml` | pull_request، push روی main، workflow_dispatch | tests/quote-basis-v122.cjs با Chromium | quote basis و atomicity؛ نتیجه fixture از منبع زنده جداست. |
+| `smoke-tests.yml` | push و pull_request روی main، workflow_dispatch | چندین فرمان node --test برای UI/UX، security، Worker، prospective ledger، fixed evaluator، decision/screener/market sample/audit/ranking/holdout، CODAL، market, broker import و watchlist؛ Python D1 integration؛ سپس browser.cjs، codal-mobile-intake-v153، field-alert-talkback-v126، learning-v128، external-screener-browser-v130، market-sample-browser-v131، holdings-ui-matrix-v117، portfolio candidate failclosed، axe، PWA install و Android low-end | بزرگ‌ترین suite cross-cutting؛ فرمان‌های مستقیم در همین YAML خطوط steps 19–110 ثبت‌اند. هر test file دیگری که در این فرمان‌ها نیست، صرفاً به‌دلیل حضور در tests/ اجراشده محسوب نمی‌شود. |
+| `technical-indicators-v50.yml` | push روی main/feature، pull_request، workflow_dispatch | node --test technical-indicators-v50 و technical-selector-bridge | اندیکاتور و پل انتخاب تاریخچه با fixture. |
+| `tsetmc-browser-cors-v149.yml` | pull_request، push با paths filter، workflow_dispatch | tests/tsetmc-browser-cors-v149.cjs با Chromium | diagnostic CORS؛ probe موفق به معنی attestation مبنای قیمت نیست. |
+| `webkit-mobile-v106.yml` | pull_request، push روی main، workflow_dispatch | webkit-mobile-v106، codal-mobile-intake-v153، webkit-a11y-proxy-v109، holdings-ui-matrix-v117، portfolio-axe-v118، pwa-install-v119 با WebKit | browser proxy؛ TalkBack/صفحه‌خوان/گوشی فیزیکی را تأیید نمی‌کند. |
+
+### ۹.۱. طبقه‌بندی Triggerها
+
+- **push/pull_request روی main:** smoke، technical indicators، position-size، professional-risk، quote-basis، WebKit و چند workflow دیگر؛ بعضی از آن‌ها paths-filtered هستند و روی هر تغییر اجرا نمی‌شوند.
+- **workflow_dispatch-only یا عمدتاً دستی:** android-release، cloudflare deploy، Cloudflare read-only diagnostic و برخی probeهای CODAL/TSETMC. این موارد را نباید در شمارش CI عادی main وارد کرد.
+- **schedule:** CODAL monitor، live-market monitor و public deployment smoke؛ اجرای زمان‌بندی‌شده با پذیرش انسانی یا تأیید منبع یکی نیست.
+- **push روی branch غیر-main:** codal-tsetmc-fallback، mobile-connectivity diagnostic و portfolio-pilot دارای branch-specific trigger هستند؛ push عادی main آن‌ها را اجرا نمی‌کند.
+
+### ۹.۲. قاعده گزارش آزمون
+
+1. نام فایل در tests/ فقط «موجود» را ثابت می‌کند؛ برای PASS باید فرمان واقعی و اجرای workflow مشخص باشد.
+2. workflow conclusion=success برای diagnostic زنده کافی نیست؛ باید status داخلی مانند UNVERIFIED_NETWORK، UNVERIFIED_HISTORY_NOT_PUBLISHED یا DIRECT_CODAL_BROWSER_TIMEOUT خوانده شود.
+3. APK debug، PWA public deployment، CODAL OCR و market fixture چهار نوع شواهد متفاوت‌اند و جای یکدیگر را نمی‌گیرند.
+4. فایل‌های path-filtered، manual-only و branch-specific در CI عادی main اجرا نمی‌شوند مگر trigger مربوط رخ دهد.
+5. این ماتریس مسیرهای فرمان را نشان می‌دهد؛ تعداد واقعی تست‌های PASS باید از log همان run و همان HEAD استخراج شود.
