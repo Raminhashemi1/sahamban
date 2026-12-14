@@ -175,3 +175,66 @@
 - ساخت APK در CI همچنان debug/test-only است؛ این نتیجه جای نصب و پذیرش واقعی روی گوشی مالک نیست.
 - گزارش release status و matrix به‌عنوان اسناد مرجع در PR #278 ادغام شده‌اند؛ این PR #289 فقط نقشه traceability و command inventory را اضافه می‌کند.
 - main push پس از PR #288 روی HEAD 6f00db3: ۱۲/۱۲ workflow SUCCESS؛ این نتیجه از اجرای commit-specific استخراج شده است.
+
+
+### ۹.۳. فرمان‌های دقیق smoke-tests.yml
+
+این‌ها فرمان‌های مستقیم مشاهده‌شده در فایل workflow هستند؛ موارد گروهی در یک فرمان node --test با هم اجرا می‌شوند.
+
+- node tests/smoke.cjs
+- node --test: compact-dashboard-v92، beginner-experience-v93، module-finder-v94، beginner-reading-v95، visual-consistency-v96، mobile-table-v97، holdings-view-v98، holdings-cards-v99، ux-milestone-v100، mobile-performance-v101، browser-perf-v102، update-notice-v103، cache-refresh-v103، card-search-v104، keyboard-access-v105.
+- node --test module-hub-v87.test.cjs
+- node --test mobile-guidance-v91.test.cjs
+- node sw-offline.cjs
+- node --test reliability-security-v149.test.cjs
+- node --test portfolio-insights-scroll-v115.test.cjs
+- node --test portfolio-stop-target-basis-v150.test.cjs
+- node --test subscription-entitlements.test.cjs + subscription-orders.test.cjs
+- node --test prepaid-plans.test.cjs
+- node --test prepaid-access-gate.test.cjs
+- node --test prepaid-orders-api.test.cjs
+- node --test prepaid-account-overview.test.cjs
+- node --test prepaid-settlement.test.cjs
+- node --test pro-access-gate.test.cjs
+- node --test worker-api.test.cjs
+- node --test pilot-orders-api.test.cjs
+- node --test mint-pilot-token.test.cjs
+- node --test manual-bank-reconciliation.test.cjs
+- node --test manual-subscription-settlement.test.cjs
+- node --test manual-settlement-db.test.cjs
+- node --test prospective-signal-ledger.test.cjs
+- node --test fixed-rule-evaluator.test.cjs
+- node --test android-pilot-wrapper.test.cjs
+- node --test generate-pilot-deploy-config.test.cjs
+- node --test d1-schema.test.cjs
+- python d1-schema.integration.test.py
+- python d1-prepaid-migration.test.py
+- python d1-prepaid-settlement-sqlite.integration.test.py
+- node --test: decision-support-v129، external-screener-v130، market-sample-v131، signal-audit-v132، candidate-ranking-v133، temporal-holdout-v134.
+- node --test fundamental-evidence.test.cjs
+- node --test capital-adjustments.test.cjs
+- node --test tse-client-three-mode-adapter-v161.test.cjs
+- node --test audit-gheshdab-price-csv.test.cjs
+- node --test fundamental-decision-gate-v150.test.cjs
+- node --test: codal-audit-review-v159 + fundamental-audit-findings-gate-v159.
+- node --test fundamental-browser-runtime-v150.test.cjs
+- node --test: codal-search-quality، codal-source-rows-v139، codal-original-intake-v138، codal-browser-quality.
+- node --test codal-audit-recheck-v140.test.cjs
+- node --test: codal-audit-findings-v157 + codal-pdf-ocr-v156.
+- node --test portfolio-price-empty-v116.test.cjs
+- node --test market-connectivity-page.test.cjs
+- node --test market-symbol-lines.test.cjs
+- node --test market-history-v113.test.cjs
+- node market-validation.cjs
+- node market-freshness-v111.test.cjs
+- node --test market-date-tehran-v127.test.cjs
+- node live-market-connectivity.cjs
+- node --test broker-import-security-v145.test.cjs
+- node --test broker-import-csv-parser-v147.test.cjs
+- node --test broker-import-race-v146.test.cjs
+- node --test watchlist-portfolio-sync-v152.test.cjs
+- node --test local-backup-v148.test.cjs
+- node --test: pilot-v61-coverage + home-portfolio-v61-entry.
+- Browser/runtime scripts: browser.cjs، codal-mobile-intake-v153.cjs، field-alert-talkback-v126.cjs، learning-v128.cjs، external-screener-browser-v130.cjs، market-sample-browser-v131.cjs، holdings-ui-matrix-v117.cjs، portfolio-v61-candidate-failclosed.cjs، portfolio-axe-v118.cjs، pwa-install-v119.cjs، android-lowend-v110.cjs.
+
+**مهم:** این inventory فرمان‌ها را از YAML ثبت می‌کند؛ برای هر فایل، PASS فقط وقتی معتبر است که همان فرمان در log یک run مشخص با همان HEAD واقعاً اجرا و موفق شده باشد. تست‌های داخل یک فرمان چندفایلی نیز باید از log همان فرمان شمارش شوند، نه از تعداد فایل‌ها.
