@@ -26,6 +26,7 @@
 | #278 — مستندات آمادگی انتشار | 0b9aa72e | MERGED؛ commit 08192dd2 | اسناد مرجع release readiness، audit plan و handoff در main قرار دارند |
 | #279 — آزمون قدیمی حجم معامله | 561b75c3 | CLOSED؛ superseded by PR #281 |
 | #288 — آزمون پیش‌فرض homepage در Android APK | 037ff463 | MERGED؛ commit 6f00db3a | ۱۴/۱۴ workflow runs روی شاخه PR موفق؛ homepage default regression PASS؛ APK debug/test-only |
+| #289 — نقشه ماژول/آزمون/Workflow | 94ac99a5 | OPEN؛ docs-only، rebase شده روی main 6f00db3 | ۱۳ workflow در HEAD قبلی مستندات؛ ۱۱ SUCCESS و ۲ در حال اجرا؛ آخرین commit فقط command inventory را تکمیل می‌کند |
 
 ### جزئیات آزمون‌های اصلی
 
