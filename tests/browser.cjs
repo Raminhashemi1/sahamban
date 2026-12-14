@@ -91,7 +91,7 @@ async function main(){
   assert.equal(await page.locator('#decisionBasisEvidenceV163 tbody tr').count(),1);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
   await page.evaluate(()=>{
-   const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Tehran'}).format(new Date());
+   const p='1398/10/14'; // 2020-01-04, matching the mocked TSETMC event date
    window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
     items:[{published:p+' 12:00:00',title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',tracingNo:'123456789',originalUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=123456789'}]})};
   });
