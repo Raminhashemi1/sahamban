@@ -1,0 +1,22 @@
+name: Historical basis crosscheck
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths: ['.github/workflows/history-basis-crosscheck.yml']
+permissions:
+  contents: read
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const id='46348559193224090';
+          const get=async p=>{const r=await fetch('https://cdn.tsetmc.com/api/ClosingPrice/'+p,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(String(r.status));return r.json()};
+          const [h,a]=await Promise.all([get('GetClosingPriceDailyList/'+id+'/1000'),get('GetPriceAdjustList/'+id)]);
+          const map=new Map(h.closingPriceDaily.map(x=>[x.dEven,x.pClosing]));
+          const overlap=a.priceAdjust.filter(x=>map.has(x.dEven)&&x.pClosing!==x.pClosingNotAdjusted).map(x=>({date:x.dEven,history:map.get(x.dEven),adjusted:x.pClosing,raw:x.pClosingNotAdjusted}));
+          console.log(JSON.stringify({rows:map.size,overlap,rawMatches:overlap.filter(x=>x.history===x.raw).length,adjustedMatches:overlap.filter(x=>x.history===x.adjusted).length,independentAttestation:false}));
+          if(!overlap.length)throw Error('No informative overlapping dates');
+          JS
