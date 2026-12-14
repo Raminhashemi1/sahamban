@@ -269,6 +269,9 @@ test('decision UI uses only the app-owned signed attestation verifier and passes
  const engine=fs.readFileSync('decision-support-v129.js','utf8');
  const html=fs.readFileSync('index.html','utf8');
  assert.match(html,/price-basis-attestation-v1\.js/);
+ assert.match(html,/decisionPriceBasisAttestationFileV1/);
+ assert.match(ui,/attestor\\.attachPack\\(quotes,pack\\)/);
+ assert.match(ui,/بسته فقط در حافظه همین نشست متصل شد/);
  assert.match(ui,/await attestor\.verify\(q\)/);
  assert.match(ui,/verifyHistoryPriceBasis:quote=>verifiedQuotes\.has\(quote\)/);
  assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:q=>verifiedQuotes\.has\(q\)\}\)/);
