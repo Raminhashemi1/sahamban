@@ -187,6 +187,7 @@
   const status=root.document.getElementById('decisionFetchStatusV163');
   if(!button||!status||button.dataset.boundV163==='1')return;
   button.dataset.boundV163='1';
+  let lastQuotes=[];
   button.addEventListener('click',async()=>{
    if(button.disabled)return;
    button.disabled=true;status.textContent='در حال دریافت مستقیم تاریخچه و رویدادهای تعدیل از TSETMC؛ هنوز هیچ مبنای قیمتی تأیید نشده است.';
@@ -207,6 +208,7 @@
      catch(error){quotes.push({symbol,history:null,error:String(error?.message||error).slice(0,220),
       priceBasisStatus:'INSUFFICIENT_EVIDENCE',priceBasisEvidence:null});}
     }
+    lastQuotes=quotes;
     root.dispatchEvent(new root.CustomEvent('sahamban:three-mode-price-history-v163',{detail:{quotes}}));
     const evidencePanel=root.document.getElementById('decisionBasisEvidenceV163');
     if(evidencePanel){
@@ -246,6 +248,78 @@
    }catch(error){status.textContent='دریافت تاریخچه سه‌حالته انجام نشد: '+String(error?.message||error).slice(0,300);}
    finally{button.disabled=false;}
   });
+  const codalButton=root.document.getElementById('decisionCodalSearchV163');
+  const codalStatus=root.document.getElementById('decisionCodalStatusV163');
+  const codalResults=root.document.getElementById('decisionCodalResultsV163');
+  if(codalButton&&codalStatus&&codalResults&&codalButton.dataset.boundV163!=='1'){
+   codalButton.dataset.boundV163='1';
+   codalButton.addEventListener('click',async()=>{
+    if(codalButton.disabled)return;
+    codalButton.disabled=true;codalStatus.textContent='در حال جست‌وجوی metadata اطلاعیه‌ها از مسیر CODAL...';
+    try{
+     const selector=root.document.getElementById('technicalSymbolV50');
+     let symbol=String(selector?.value||'').trim();
+     if(!symbol||/^(?:ابتدا|انتخاب|نماد|دریافت)/.test(symbol))
+      symbol=String(root.document.getElementById('marketSymbol')?.value||'').trim();
+     if(!symbol)throw Error('CODAL_SYMBOL_NOT_SELECTED');
+     const codalApi=root.SahambanCodalV137;
+     if(!codalApi||typeof codalApi.search!=='function')throw Error('CODAL_DISCLOSURE_MODULE_UNAVAILABLE');
+     const result=await codalApi.search(symbol,{timeoutMs:30000});
+     const events=lastQuotes.find(q=>clean(q.symbol)===clean(symbol))?.priceBasisEvidence?.events;
+     const eventDates=[...(events?.priceAdjustmentsInRange||[]),...(events?.shareChangesInRange||[])].map(x=>x.date);
+     const jalaliFormat=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
+     const toGregorian=jalali=>{
+      const match=String(jalali||'').match(/^(13\d\d|14\d\d)[/-](\d\d?)[/-](\d\d?)/);
+      if(!match)return null;
+      const year=+match[1],month=+match[2],day=+match[3];
+      if(month<1||month>12||day<1||day>(month<=6?31:month===12?30:30))return null;
+      const offset=(month<=6?(month-1)*31:6*31+(month-7)*30)+(day-1);
+      const start=Date.UTC(year+621,2,20);
+      for(let delta=-2;delta<=2;delta++){
+       const date=new Date(start+(offset+delta)*86400000);
+       const parts=Object.fromEntries(jalaliFormat.formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+       if(parts.year===String(year)&&Number(parts.month)===month&&Number(parts.day)===day)
+        return date.toISOString().slice(0,10).replaceAll('-','');
+      }
+      return null;
+     };
+     const matches=(result.items||[]).filter(item=>{
+      if(!/مجمع|افزایش سرمایه|سود نقدی|تصمیمات|تقسیم سود/.test(String(item.title||'')))return false;
+      const published=toGregorian(item.published);
+      return published&&(!eventDates.length||eventDates.some(date=>dayDistance(date,published)<=14));
+     });
+     codalResults.replaceChildren();
+     const summary=root.document.createElement('p');
+     const direct=result.directCodal===true&&result.originVerified===true;
+     summary.textContent='منبع metadata: '+(direct?'CODAL مستقیم، منشأ metadata تأییدشده':'آینه/منبع جایگزین؛ منشأ metadata تأیید نشده')+'؛ تعداد نتایج نامزد نزدیک رویدادها: '+new Intl.NumberFormat('fa-IR').format(matches.length)+'.';
+     codalResults.append(summary);
+     if(matches.length){
+      const list=root.document.createElement('ul');
+      for(const item of matches.slice(0,30)){
+       const li=root.document.createElement('li');
+       const label=root.document.createElement('span');
+       label.textContent=String(item.published||'')+' — '+String(item.title||'')+' — شناسه رهگیری '+String(item.tracingNo||'');
+       li.append(label);
+       if(item.originalUrl&&/^https:\/\/([a-z0-9-]+\.)?codal\.ir\//i.test(item.originalUrl)){
+        const link=root.document.createElement('a');link.href=item.originalUrl;link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent=' مشاهده اطلاعیه اصلی';li.append(link);
+       }
+       list.append(li);
+      }
+      codalResults.append(list);
+     }else{
+      const empty=root.document.createElement('p');
+      empty.textContent='در صفحه نتایج برگشتی، اطلاعیه مرتبطی در بازه رویدادها پیدا نشد؛ این به معنی نبود اطلاعیه در CODAL نیست.';
+      codalResults.append(empty);
+     }
+     const warning=root.document.createElement('p');warning.className='small';
+     warning.textContent='این خروجی فقط metadata جست‌وجو است؛ حتی منبع مستقیم CODAL جای دریافت و بررسی فایل اصلی، hash سند، صفحه/ردیف و تطبیق عددی را نمی‌گیرد. گیت سیگنال بسته می‌ماند.';
+     codalResults.append(warning);
+     codalStatus.textContent='جست‌وجوی CODAL تمام شد؛ '+new Intl.NumberFormat('fa-IR').format(matches.length)+' نامزد برای بررسی پیدا شد.';
+    }catch(error){codalStatus.textContent='جست‌وجوی CODAL کامل نشد: '+String(error?.message||error).slice(0,250);}
+    finally{codalButton.disabled=false;}
+   });
+  }
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
   combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,mount,constants:Object.freeze({API,START_DATE})});
