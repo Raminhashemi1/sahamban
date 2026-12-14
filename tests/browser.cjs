@@ -107,7 +107,7 @@ async function main(){
   await page.locator('#decisionCodalSearchV163').click();
   await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
   assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
-  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری 123456789/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری ۱۲۳۴۵۶۷۸۹/);
   assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/فایل اصلی/);
 
   await page.locator('#decisionRunV129').click();
