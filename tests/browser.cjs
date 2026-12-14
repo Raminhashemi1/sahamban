@@ -90,6 +90,17 @@ async function main(){
   assert.match(liveBridgeStatus,/هیچ رویدادی خودکار حذف نشده/);
   assert.equal(await page.locator('#decisionBasisEvidenceV163 tbody tr').count(),1);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
+  await page.evaluate(()=>{
+   const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Tehran'}).format(new Date());
+   window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
+    items:[{published:p+' 12:00:00',title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',tracingNo:'123456789',originalUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=123456789'}]})};
+  });
+  await page.locator('#decisionCodalSearchV163').click();
+  await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری 123456789/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/اصل سند/);
+
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
   assert.match(await page.locator('#decisionDetailV129').innerText(),/سه حالت TSETMC دریافت و تطبیق خام\/حالت صفر انجام شد/);
