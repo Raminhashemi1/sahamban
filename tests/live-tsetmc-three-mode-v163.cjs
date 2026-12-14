@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const tse=require('tse-client');
 const {fetchTsetmcThreeModeEvidence}=require('../tsetmc-price-basis-fetcher-v162.js');
-const symbol='فولاد';
+const symbol='فولاد';\ntse.UPDATE_INTERVAL=0;\ntse.PRICES_UPDATE_RETRY_COUNT=0;\ntse.PRICES_UPDATE_RETRY_DELAY=0;\ntse.PRICES_UPDATE_CHUNK_DELAY=0;\nconst hardTimeout=setTimeout(()=>{save('UNVERIFIED_NETWORK_TIMEOUT',{reason:'live TSETMC probe exceeded 60 seconds'});process.exit(0);},60000);
 function save(status,details={}){
  const report={schema:'sahamban.module3.live-three-mode.v163',checkedAt:new Date().toISOString(),
   symbol,status,scope:'Single public instrument, read-only TSETMC three-mode fetch and raw/mode-0 consistency probe. No CODAL attestation or trade authorization.',...details};
@@ -35,4 +35,4 @@ function save(status,details={}){
   save(/fetch|network|timeout|ECONN|ENOTFOUND|HTTP/i.test(reason)?'UNVERIFIED_NETWORK_OR_SOURCE':'INSUFFICIENT_EVIDENCE',
    {reason:reason.slice(0,300)});
  }
-})().catch(error=>{console.error(error);process.exitCode=1;});
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>clearTimeout(hardTimeout));
