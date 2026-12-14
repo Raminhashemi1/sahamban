@@ -88,6 +88,8 @@ async function main(){
   assert.match(liveBridgeStatus,/CODAL هنوز تطبیق مستقل نشده/);
   assert.match(liveBridgeStatus,/هم‌پوشانی رویدادها: ۱/);
   assert.match(liveBridgeStatus,/هیچ رویدادی خودکار حذف نشده/);
+  assert.equal(await page.locator('#decisionBasisEvidenceV163 tbody tr').count(),1);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
   assert.match(await page.locator('#decisionDetailV129').innerText(),/سه حالت TSETMC دریافت و تطبیق خام\/حالت صفر انجام شد/);
