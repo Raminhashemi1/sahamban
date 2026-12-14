@@ -1,0 +1,23 @@
+name: Direct Codal evidence probe
+on:
+  push:
+    branches: [fix/history-price-basis-consumers-20261214]
+    paths: ['.github/workflows/codal-direct-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const url=new URL('https://search.codal.ir/api/search/v2/q');
+          url.search=new URLSearchParams({Symbol:'فارس',PageNumber:'1',LetterType:'-1',AuditorRef:'-1',CompanyState:'-1',CompanyType:'-1',Consolidatable:'true',NotAudited:'true',NotConsolidatable:'true',Audited:'true',Childs:'true',Publisher:'false',Mains:'true',Length:'-1'});
+          const r=await fetch(url,{signal:AbortSignal.timeout(25000),headers:{Accept:'application/json'}});
+          if(!r.ok) throw Error('Codal HTTP '+r.status);
+          const j=await r.json();
+          if(!Array.isArray(j.Letters)||!j.Letters.length) throw Error('No disclosure records');
+          console.log(JSON.stringify({count:j.Letters.length,samples:j.Letters.slice(0,5).map(x=>({symbol:x.Symbol,title:x.Title,date:x.PublishDateTime,tracking:x.TracingNo}))}));
+          console.log('Connectivity only; no independent price basis attestation');
+          JS
