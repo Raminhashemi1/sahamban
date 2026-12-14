@@ -208,6 +208,35 @@
       priceBasisStatus:'INSUFFICIENT_EVIDENCE',priceBasisEvidence:null});}
     }
     root.dispatchEvent(new root.CustomEvent('sahamban:three-mode-price-history-v163',{detail:{quotes}}));
+    const evidencePanel=root.document.getElementById('decisionBasisEvidenceV163');
+    if(evidencePanel){
+     evidencePanel.replaceChildren();
+     const heading=root.document.createElement('strong');
+     heading.textContent='خروجی سه‌حالته TSETMC — صرفاً برای بررسی، نه تصمیم معامله';
+     evidencePanel.append(heading);
+     const table=root.document.createElement('table');table.className='portfolio-v61-table';
+     const headers=['نماد','وضعیت','تعداد ردیف','خام: آخرین قیمت','کل‌بازده: آخرین قیمت','سرمایه: آخرین قیمت','رویداد قیمت','تغییر سهام','هم‌پوشانی'];
+     const thead=root.document.createElement('thead'),headerRow=root.document.createElement('tr');
+     for(const label of headers){const th=root.document.createElement('th');th.textContent=label;headerRow.append(th);}
+     thead.append(headerRow);table.append(thead);
+     const tbody=root.document.createElement('tbody');
+     const number=value=>Number.isFinite(Number(value))?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(Number(value)):'—';
+     for(const q of quotes){
+      const raw=q.priceBasisSeries?.raw||[],total=q.history||[],capital=q.priceBasisSeries?.capitalOnlyAdjusted||[];
+      const events=q.priceBasisEvidence?.events||{};
+      const values=[q.symbol,q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'?'دریافت برای بررسی':'نامعتبر',
+       number(raw.length),number(raw.at(-1)?.close),number(total.at(-1)?.close),number(capital.at(-1)?.close),
+       number(events.priceAdjustInRangeCount??events.priceAdjustCount),number(events.shareChangeInRangeCount??events.shareChangeCount),
+       number(events.overlapCount)];
+      const row=root.document.createElement('tr');
+      for(const value of values){const td=root.document.createElement('td');td.textContent=String(value??'—');row.append(td);}
+      tbody.append(row);
+     }
+     table.append(tbody);evidencePanel.append(table);
+     const overlapText=quotes.flatMap(q=>(q.priceBasisEvidence?.events?.overlaps||[]).map(o=>q.symbol+': '+o.shareDate+' ↔ '+(o.matchingPriceAdjustments||[]).join(', '))).join('؛ ');
+     if(overlapText){const note=root.document.createElement('p');note.className='small';note.textContent='هم‌پوشانی‌های نیازمند تطبیق CODAL: '+overlapText;evidencePanel.append(note);}
+     const warning=root.document.createElement('p');warning.className='small';warning.textContent='هیچ overlapی خودکار حذف نشده است. تا تأیید اصل اسناد CODAL، امتیاز و سیگنال خرید/فروش مجاز نیست.';evidencePanel.append(warning);
+    }
     const passed=quotes.filter(q=>q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW').length;
     const faNumber=value=>new Intl.NumberFormat('fa-IR').format(value);
     const failures=quotes.filter(q=>q.priceBasisStatus!=='THREE_MODE_FETCHED_FOR_REVIEW').map(q=>q.symbol+': '+String(q.error||'INSUFFICIENT_EVIDENCE')).join(' | ');
