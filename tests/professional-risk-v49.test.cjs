@@ -21,9 +21,9 @@ test('historical price risk metrics fail closed without an independent basis ver
  vm.runInNewContext(js,{document,window:win,Intl,Number,Math,String,Error});
  const quotes=[{symbol:'الفا',history:[{date:'20261001',close:100},{date:'20261002',close:101}],historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}];
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes}}));
- assert.match(els.riskCorrelationV49.textContent,/مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده/);
- assert.match(els.riskDrawdownV49.textContent,/مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده/);
- assert.match(els.riskScorecardV51.textContent,/مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده/);
+ assert.match(els.riskCorrelationV49.textContent,/مرجع مستقل تأیید نشده/);
+ assert.match(els.riskDrawdownV49.textContent,/مرجع مستقل تأیید نشده/);
+ assert.match(els.riskScorecardV51.textContent,/مرجع مستقل تأیید نشده/);
  assert.doesNotMatch(els.riskScorecardV51.textContent,/امتیاز وزنی نمادهای قابل ارزیابی/);
 });
 

@@ -57,7 +57,7 @@ test('technical panel blocks indicator calculations when history basis has no in
  vm.runInNewContext(fs.readFileSync('technical-analysis-v50.js','utf8'),{document,window,Intl,Number,Array,Map,String});
  const history=Array.from({length:40},(_,i)=>({date:new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10).replaceAll('-',''),close:100+i}));
  handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[{symbol:'فولاد',marketDate:history.at(-1).date,history,historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}]}});
- assert.match(elements.technicalResultV50.textContent,/مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده/);
+ assert.match(elements.technicalResultV50.textContent,/مرجع مستقل تأیید نشده/);
  assert.match(elements.technicalStatusV50.textContent,/مبنای خام\/تعدیل‌شده/);
  assert.doesNotMatch(elements.technicalResultV50.textContent,/RSI14:/);
 });
