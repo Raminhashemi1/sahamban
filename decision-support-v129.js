@@ -9,7 +9,7 @@
   // Production callers must inject only an app-owned verifier backed by an owner-approved trust policy.
   // A market-payload flag or a caller-supplied boolean is not an attestation.
   if(typeof verifier!=='function'){
-   const error=new Error('مبنای خام/تعدیل‌شده تاریخچه برای این نماد با مرجع مستقل تأیید نشده است؛ امتیاز، نامزد ورود، حد ضرر و هدف تولید نشد.');
+   const error=new Error('مبنای قیمت (خام/تعدیل‌شده) تاریخچه برای این نماد با مرجع مستقل تأیید نشده است؛ امتیاز، نامزد ورود، حد ضرر و هدف تولید نشد.');
    error.code='DATA_BASIS_UNVERIFIED';throw error;
   }
   let verified=false;try{verified=verifier(quote)===true;}catch(_){verified=false;}
