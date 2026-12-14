@@ -186,10 +186,12 @@
    button.disabled=true;status.textContent='در حال دریافت مستقیم تاریخچه و رویدادهای تعدیل از TSETMC؛ هنوز هیچ مبنای قیمتی تأیید نشده است.';
    try{
     const selector=root.document.getElementById('technicalSymbolV50');
-    let symbols=selector?[...selector.options].map(x=>String(x.value||'').trim()).filter(Boolean):[];
+    let symbols=[];
+    const selected=String(selector?.value||'').trim();
+    if(selected&&!/^(?:ابتدا|انتخاب|نماد|دریافت)/.test(selected))symbols=[selected];
     if(!symbols.length){
      const fallback=String(root.document.getElementById('marketSymbol')?.value||'').trim();
-     if(fallback)symbols=[fallback];
+     if(fallback&&!/^(?:ابتدا|انتخاب|نماد|دریافت)/.test(fallback))symbols=[fallback];
     }
     symbols=[...new Set(symbols.map(x=>x.normalize('NFKC').trim()).filter(Boolean))].slice(0,20);
     if(!symbols.length)throw Error('ابتدا نمادها را در بخش تحلیل تکنیکال انتخاب کنید یا یک نماد در اتصال بورس وارد کنید.');
