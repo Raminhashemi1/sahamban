@@ -78,16 +78,17 @@ test('monetary fields cannot override the filing currency unit',()=>{
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_FIELD_UNIT'));
 });
 
-test('CODAL report URL serial must match the declared tracing number',()=>{
- const mismatch=sample();mismatch.report_url='https://www.codal.ir/Reports/Decision.aspx?LetterSerial=99999';
- const r=checkFinancialEvidence(mismatch,'ونوین');
- assert.equal(r.status,'INSUFFICIENT_EVIDENCE');
- assert.ok(r.errors.includes('REPORT_TRACING_MISMATCH'));
- assert.equal(r.fields.length,0);
- const missing=sample();missing.report_url='https://www.codal.ir/Reports/Decision.aspx?OtherId=12345';
- assert.ok(checkFinancialEvidence(missing,'ونوین').errors.includes('REPORT_TRACING_MISMATCH'));
- const match=sample();match.report_url='https://www.codal.ir/Reports/Decision.aspx?LetterSerial=۱۲۳۴۵';
- assert.equal(checkFinancialEvidence(match,'ونوین').status,'READY_FOR_REVIEW');
+test('CODAL LetterSerial is distinct from TracingNo and only matches its own declared field',()=>{
+ const distinct=sample();distinct.tracing_no='۱۶۴۶۲۹۰';distinct.letter_serial='۹۹۹۹۹';
+ distinct.report_url='https://www.codal.ir/Reports/Decision.aspx?LetterSerial=99999';
+ assert.equal(checkFinancialEvidence(distinct,'ونوین').status,'READY_FOR_REVIEW');
+ const mismatch={...distinct,letter_serial:'۸۸۸۸۸'};
+ assert.ok(checkFinancialEvidence(mismatch,'ونوین').errors.includes('REPORT_LETTER_SERIAL_MISMATCH'));
+ const invalid={...distinct,letter_serial:'not-a-serial'};
+ assert.ok(checkFinancialEvidence(invalid,'ونوین').errors.includes('INVALID_LETTER_SERIAL'));
+ const missing={...distinct,report_url:'https://www.codal.ir/Reports/Decision.aspx?OtherId=12345'};
+ assert.ok(checkFinancialEvidence(missing,'ونوین').errors.includes('REPORT_LETTER_SERIAL_MISSING'));
+ // READY_FOR_REVIEW remains review-only; it does not authenticate CODAL origin.
 });
 
 test('EPS requires parent-attributable income and weighted-average shares with explicit units',()=>{
