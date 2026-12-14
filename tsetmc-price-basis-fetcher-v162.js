@@ -36,7 +36,9 @@ function normalizeRawRows(payload,insCode,startDate){
  const seen=new Set(),rows=[];
  for(const row of payload){
   const date=dateKey(row?.dEven),close=Number(row?.pClosing);
-  if(!date||date<startDate||!Number.isFinite(close)||close<=0||seen.has(date))return {error:'INVALID_RAW_DAILY_HISTORY_ROW'};
+  if(!date||!Number.isFinite(close)||close<=0)return {error:'INVALID_RAW_DAILY_HISTORY_ROW'};
+  if(date<startDate)continue;
+  if(seen.has(date))return {error:'INVALID_RAW_DAILY_HISTORY_ROW'};
   if(row?.insCode!==undefined&&String(row.insCode)!==insCode)return {error:'RAW_HISTORY_INSTRUMENT_MISMATCH'};
   seen.add(date);rows.push({date,close});
  }
