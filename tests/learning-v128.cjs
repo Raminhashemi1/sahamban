@@ -130,6 +130,7 @@ async function main(){
    await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
   }
   const brokerChapter=page.locator('#sb128-brokerImportSection');
+  await brokerChapter.locator('summary').click();
   await brokerChapter.locator('a.sb128-open').click();
   await page.waitForFunction(()=>document.getElementById('brokerImportSection')?.hidden===false);
   await homeControl.click();
