@@ -134,34 +134,35 @@ test('support form uses main-frame navigation and external HTTPS browser policy'
 
 test('education-only Android pilot pins PR learning assets without deploying or exposing native bridges',()=>{
  const gradle=read('android-pilot/app/build.gradle');
- assert.match(gradle,/sahminoLearningPilot/);
- assert.match(gradle,/buildConfigField 'boolean', 'SAHMINO_LEARNING_PILOT'/);
- assert.match(gradle,/prepareLearningPilotAssets/);
- assert.match(gradle,/rootProject\.file\('\.\.\/index\.html'\)/);
- assert.match(gradle,/rootProject\.file\('\.\.\/learning-v128\.js'\)/);
- assert.match(gradle,/rootProject\.file\('\.\.\/app\.js'\)/);
- assert.match(gradle,/Expected exactly one Service Worker registration/);
+ assert.ok(gradle.includes('sahminoLearningPilot'));
+ assert.ok(gradle.includes("buildConfigField 'boolean', 'SAHMINO_LEARNING_PILOT'"));
+ assert.ok(gradle.includes('prepareLearningPilotAssets'));
+ assert.ok(gradle.includes("rootProject.file('../index.html')"));
+ assert.ok(gradle.includes("rootProject.file('../learning-v128.js')"));
+ assert.ok(gradle.includes("rootProject.file('../app.js')"));
+ assert.ok(gradle.includes('Expected exactly one Service Worker registration'));
  const html=read('index.html');
  const guide=read('learning-v128.js');
- assert.match(html,/learning-v128\.js\?v=130\.3/);
- assert.match(html,/\.sb128-actions/);
- assert.doesNotMatch(guide,/localStorage|sessionStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest|sendBeacon/);
+ assert.ok(html.includes('learning-v128.js?v=130.3'));
+ assert.ok(html.includes('.sb128-actions'));
+ for(const forbidden of ['localStorage','sessionStorage','indexedDB','fetch(','XMLHttpRequest','sendBeacon'])
+  assert.ok(!guide.includes(forbidden),'education guide must remain read-only: '+forbidden);
  const app=read('app.js');
  const swRegistration="if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));";
  assert.equal(app.split(swRegistration).length-1,1,'test asset generation must find exactly one Service Worker registration to remove');
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
- assert.match(java,/interceptLearningPilotAsset/);
- assert.match(java,/BuildConfig\.SAHMINO_LEARNING_PILOT/);
- assert.match(java,/"raminhashemi1\\.github\\.io"/);
+ assert.ok(java.includes('interceptLearningPilotAsset'));
+ assert.ok(java.includes('BuildConfig.SAHMINO_LEARNING_PILOT'));
+ assert.ok(java.includes('"raminhashemi1.github.io"'));
  for(const path of ['/sahamban/','/sahamban/index.html','/sahamban/learning-v128.js','/sahamban/app.js','/sahamban/sw.js'])
   assert.ok(java.includes('"'+path+'"'),'missing exact education overlay path '+path);
- assert.match(java,/learningPilotNotFound\(\)/);
- assert.match(java,/if \(!BuildConfig\.SAHMINO_LEARNING_PILOT\) \{\\s*installBackupMessageListener\(\);\\s*installCodalMessageListener\(\);/);
+ assert.ok(java.includes('learningPilotNotFound()'));
+ assert.ok(java.includes('if (!BuildConfig.SAHMINO_LEARNING_PILOT) {\n            installBackupMessageListener();\n            installCodalMessageListener();\n        }'));
  const workflow=read('.github/workflows/android-pilot-debug.yml');
- assert.match(workflow,/sahminoDebugApplicationIdSuffix=\.learning/);
- assert.match(workflow,/sahminoLearningPilot=true/);
- assert.match(workflow,/educationSectionV128/);
- assert.match(workflow,/ir\.sahmino\.app\.learning/);
- assert.match(workflow,/sahmino-learning-education-debug-TEST-ONLY/);
- assert.match(workflow,/aapt dump badging/);
+ assert.ok(workflow.includes('sahminoDebugApplicationIdSuffix=.learning'));
+ assert.ok(workflow.includes('sahminoLearningPilot=true'));
+ assert.ok(workflow.includes('educationSectionV128'));
+ assert.ok(workflow.includes("package: name='ir.sahmino.app.learning'"));
+ assert.ok(workflow.includes('sahmino-learning-education-debug-TEST-ONLY'));
+ assert.ok(workflow.includes('aapt dump badging'));
 });
