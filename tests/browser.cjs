@@ -99,7 +99,7 @@ async function main(){
   await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
   assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
   assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری 123456789/);
-  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/اصل سند/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/فایل اصلی/);
 
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
