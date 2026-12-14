@@ -111,3 +111,17 @@ test('module 3 blocks a verifier rejection and never runs the holdout on rejecte
  assert.match(textOf(app.elements.get('decisionTableV129')),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
 });
+
+test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const policy=fs.readFileSync('MODULE-3-ADJUSTED-PRICE-BASIS-POLICY-2026-12-14.md','utf8');
+ assert.match(html,/تاریخچه تعدیل‌شده TSETMC با افزایش سرمایه و سود نقدی \(حالت ۱\)/);
+ assert.match(html,/اصل سند CODAL/);
+ assert.match(html,/تا تکمیل تطبیق و تأیید مستقل/);
+ assert.match(policy,/\`adjustPrices=1\`/);
+ assert.match(policy,/\`adjustPrices=0\`/);
+ assert.match(policy,/\`adjustPrices=2\`/);
+ assert.match(policy,/PRICE_BASIS_ATTESTED/);
+ assert.match(policy,/trust anchor/);
+ assert.match(policy,/entryEligible=false/);
+});
