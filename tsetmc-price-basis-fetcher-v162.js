@@ -61,10 +61,17 @@ function extractMode(result,mode,symbol){
  rows.sort((a,b)=>a.date.localeCompare(b.date));
  return {rows,adjustInfo:item.adjustInfo,mode};
 }
-function compareRows(left,right){
+function compareDateCoverage(left,right){
  if(left.length!==right.length)return {ok:false,reason:'PRICE_HISTORY_DATE_COVERAGE_MISMATCH',leftCount:left.length,rightCount:right.length};
  for(let i=0;i<left.length;i++){
   if(left[i].date!==right[i].date)return {ok:false,reason:'PRICE_HISTORY_DATE_ALIGNMENT_MISMATCH',index:i,leftDate:left[i].date,rightDate:right[i].date};
+ }
+ return {ok:true};
+}
+function compareRows(left,right){
+ const coverage=compareDateCoverage(left,right);
+ if(!coverage.ok)return coverage;
+ for(let i=0;i<left.length;i++){
   if(left[i].close!==right[i].close)return {ok:false,reason:'RAW_PRICE_HISTORY_VALUE_MISMATCH',date:left[i].date,rawClose:left[i].close,modeClose:right[i].close};
  }
  return {ok:true};
@@ -138,8 +145,8 @@ async function fetchTsetmcThreeModeEvidence({
   const rawModeCheck=compareRows(raw.rows,modes[0].rows);
   if(!rawModeCheck.ok)return fail(rawModeCheck.reason,rawModeCheck);
 
-  const aligned01=compareRows(modes[0].rows,modes[1].rows.map(x=>({date:x.date,close:x.close})));
-  const aligned02=compareRows(modes[0].rows,modes[2].rows.map(x=>({date:x.date,close:x.close})));
+  const aligned01=compareDateCoverage(modes[0].rows,modes[1].rows);
+  const aligned02=compareDateCoverage(modes[0].rows,modes[2].rows);
   if(!aligned01.ok||!aligned02.ok)return fail('ADJUSTED_MODE_DATE_COVERAGE_MISMATCH',{mode1:aligned01,mode2:aligned02});
 
   const priceAdjust=adjustmentPayload?.priceAdjust;
@@ -195,4 +202,4 @@ async function fetchTsetmcThreeModeEvidence({
  }
 }
 
-module.exports=Object.freeze({fetchTsetmcThreeModeEvidence,dateKey,compareRows,normalizeRawRows});
+module.exports=Object.freeze({fetchTsetmcThreeModeEvidence,dateKey,compareRows,compareDateCoverage,normalizeRawRows});
