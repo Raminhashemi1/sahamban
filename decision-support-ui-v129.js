@@ -15,7 +15,7 @@
  let holdout;
  try{
   if(!window.SahambanHoldoutV134?.evaluate)throw Error('ماژول ارزیابی خارج از نمونه در دسترس نیست.');
-  holdout=window.SahambanHoldoutV134.evaluate(quote);
+  holdout=window.SahambanHoldoutV134.evaluate(quote,{verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier});
   const n=holdout?.holdout?.count??0;
   if(!holdout.holdout.adequateSample){
    evidence.textContent='اعتبار مستقل پیشنهاد: اثبات‌نشده؛ دوره خارج از نمونه فقط '+fmt(n)+' رویداد قابل ارزیابی دارد (حداقل آزمایشی ۱۰ رویداد). امتیاز بالا مجوز خرید نیست.';
@@ -69,7 +69,7 @@
   if(!quotes.length){status.textContent='هنوز تاریخچه‌ای دریافت نشده است. به بخش «تحلیل تکنیکال تاریخی» بروید و «دریافت تاریخچه همه نمادها» را اجرا کنید؛ پس از دریافت نیز تا تأیید مستقل مبنای خام/تعدیل‌شده، تحلیل و سیگنال مسدود می‌ماند.';return;}
   reports=[];blockedReports=[];if(exportButton)exportButton.disabled=true;
   for(const q of quotes){
-   try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7}));}
+   try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7,verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier}));}
    catch(e){
     const raw=Array.isArray(q.history)?q.history:[];
     const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';

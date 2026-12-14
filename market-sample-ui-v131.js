@@ -10,10 +10,10 @@
   if(running)return;
   running=true;button.disabled=true;results.replaceChildren();status.textContent='در حال دریافت فهرست پربازدیدها؛ این نمونه کل بازار نیست...';
   try{
-   const out=await window.SahambanMarketSampleV131.sample({today:today(),limit:6,onProgress:(done,total)=>{status.textContent='اعتبارسنجی '+fmt(done)+' از '+fmt(total)+' نماد منتخب فهرست پربازدیدها...';}});
+   const out=await window.SahambanMarketSampleV131.sample({today:today(),limit:6,verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier,onProgress:(done,total)=>{status.textContent='اعتبارسنجی '+fmt(done)+' از '+fmt(total)+' نماد منتخب فهرست پربازدیدها...';}});
    const good=out.results.filter(x=>x.ok).sort((a,b)=>b.report.score-a.report.score),bad=out.results.filter(x=>!x.ok);
    const lead=document.createElement('p');lead.textContent='منبع: فهرست پربازدیدهای بازار؛ ردیف‌های بازگشتی: '+fmt(out.poolSize)+'؛ نمونه بررسی‌شده: '+fmt(out.sampled)+'؛ دارای مبنای قیمت تأییدشده و قابل تحلیل: '+fmt(good.length)+'. این فهرست رتبه‌بندی کل بازار یا فهرست بهترین سهم‌ها نیست.';results.append(lead);
-   const ranking=window.SahambanRankV133.rank(out.results);
+   const ranking=window.SahambanRankV133.rank(out.results,{verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier});
    const title=document.createElement('h4');title.textContent='فهرست اولویت بررسی نامزدهای ورود (فقط از همین نمونه محدود)';results.append(title);
    const context=document.createElement('p');context.textContent='قابل رتبه‌بندی: '+fmt(ranking.ranked.length)+' از '+fmt(out.sampled)+'. شرط ورود، پوشش حداقل ۱۵ جلسه از ۲۰ جلسه ارزش معاملات، و حد ضرر معتبر الزامی‌اند. رتبه احتمال سود نیست و بر پایه کل بورس محاسبه نشده است.';results.append(context);
    if(ranking.ranked.length){

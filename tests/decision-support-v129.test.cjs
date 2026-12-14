@@ -266,10 +266,12 @@ test('missing, unknown or self-asserted price basis cannot produce scores or tra
 test('decision UI never labels received history as independently verified',()=>{
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
- assert.match(html,/decision-support-ui-v129\.js\?v=129\.26/);
- assert.match(sw,/decision-support-ui-v129\.js\?v=129\.26/);
+ assert.match(html,/decision-support-ui-v129\.js\?v=129\.27/);
+ assert.match(sw,/decision-support-ui-v129\.js\?v=129\.27/);
  assert.doesNotMatch(ui,/تاریخچه تأییدشده/);
  assert.doesNotMatch(html,/تاریخچه تأییدشده/);
  assert.match(ui,/پس از دریافت نیز تا تأیید مستقل مبنای خام\/تعدیل‌شده/);
  assert.match(ui,/داده تاریخچه جدید دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود/);
+ assert.match(ui,/SahambanDecisionV129\.analyze\(q,\{today:dateTehran\(\),maxAgeDays:7,verifyHistoryPriceBasis:window\.SahambanHistoryPriceBasisVerifier\}\)/);
+ assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:window\.SahambanHistoryPriceBasisVerifier\}\)/);
 });

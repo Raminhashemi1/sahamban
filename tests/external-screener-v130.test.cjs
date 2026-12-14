@@ -142,3 +142,8 @@ test('progress reports completion for mixed successful and failed symbols',async
  assert.deepEqual(progress.map(x=>x[0]).sort((a,b)=>a-b),[1,2,3]);
  assert.ok(progress.every(x=>x[1]===3));
 });
+
+test('external screener UI forwards only the app-owned history-basis verifier',()=>{
+ const fs=require('node:fs'),ui=fs.readFileSync('external-screener-ui-v130.js','utf8');
+ assert.match(ui,/SahambanDiscoveryV130\.screen\(input\.value,\{today:dateTehran\(\),verifyHistoryPriceBasis:window\.SahambanHistoryPriceBasisVerifier,onProgress:/);
+});

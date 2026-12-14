@@ -1,5 +1,5 @@
 'use strict';
-/* v49 risk engine: read-only; never persists, changes or uploads holdings. */
+/* v49.3 risk engine: read-only; invalidates stale history-derived reports on refresh or basis rejection. */
 (()=>{
  const $=id=>document.getElementById(id);
  const digits=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬،]/g,'').replace(/٫/g,'.');
@@ -305,6 +305,21 @@
  });
 
  const scoreState={quotes:null,flows:null,sector:null};
+ const scorecardPanelIds=['riskScorecardV51','riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53'];
+ const historyPanelIds=['riskCorrelationV49','riskDrawdownV49','riskLiquidityV49',...scorecardPanelIds];
+ function clearPanels(ids){
+  for(const id of ids){const panel=$(id);if(!panel)continue;panel.replaceChildren();panel.textContent='';}
+ }
+ function clearScorecardPanels(){clearPanels(scorecardPanelIds);}
+ function clearHistoryPanels(){clearPanels(historyPanelIds);}
+ // A new/failed portfolio quote refresh invalidates every historical report from the prior snapshot.
+ window.addEventListener('sahamban:portfolio-refresh-status-v76',event=>{
+  const status=event?.detail?.status;
+  if(status==='started'||status==='failed'){
+   scoreState.quotes=null;scoreState.flows=null;scoreState.sector=null;
+   clearHistoryPanels();
+  }
+ });
  const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
  function renderScorecard(){
   const panel=$('riskScorecardV51');if(!panel||!scoreState.quotes)return;
@@ -415,9 +430,14 @@
     alerts.forEach(a=>{const tr=document.createElement('tr');[a.symbol,a.level,a.message].forEach(v=>{const td=document.createElement('td');td.textContent=v;td.style.cssText='padding:7px;text-align:right;border-bottom:1px solid #34546d';tr.append(td)});table.append(tr)});alertPanel.append(table);
     const disclaimer=document.createElement('p');disclaimer.textContent='این هشدارها صرفاً غربالگر داده‌محورند؛ ممکن است به‌علت تأخیر داده یا شرایط بازار کامل نباشند و توصیه معاملاتی محسوب نمی‌شوند.';alertPanel.append(disclaimer);
    }
-  }catch(e){panel.textContent='امتیازدهی انجام نشد: '+e.message+'؛ داده ناقص به‌عنوان امتیاز معتبر نمایش داده نمی‌شود.';}
+  }catch(e){clearScorecardPanels();panel.textContent='امتیازدهی انجام نشد: '+e.message+'؛ داده ناقص به‌عنوان امتیاز معتبر نمایش داده نمی‌شود.';}
  }
- window.addEventListener('sahamban:verified-historical-quotes-v50',event=>{scoreState.quotes=event?.detail?.quotes;renderScorecard();});
+ window.addEventListener('sahamban:verified-historical-quotes-v50',event=>{
+  // A new history snapshot must not inherit reports calculated from a previous snapshot.
+  clearScorecardPanels();
+  scoreState.quotes=event?.detail?.quotes??null;
+  renderScorecard();
+ });
  window.addEventListener('sahamban:verified-investor-flow-history-v50',event=>{scoreState.flows=event?.detail;renderScorecard();});
 
  window.addEventListener('sahamban:verified-portfolio-sectors-v50',event=>{scoreState.sectors=Array.isArray(event?.detail?.quotes)?event.detail.quotes:[];renderScorecard();});

@@ -4,7 +4,7 @@ const decisionApi=require('../decision-support-v129.js');
 // Exercise the real production gate; only this verifier is test-only for synthetic fixtures.
 const testOnlyBasisVerifier=()=>true;
 function makeWindow(listeners,withVerifier=true){const win={addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn),SahambanDecisionV129:decisionApi};if(withVerifier)win.SahambanHistoryPriceBasisVerifier=testOnlyBasisVerifier;return win;}
-test('v49 risk engine parses and is integrated into main page and offline cache',()=>{new vm.Script(js);assert.match(html,/id="professionalRiskV49"/);assert.match(html,/professional-risk-v49\.js\?v=49/);assert.match(sw,/professional-risk-v49\.js\?v=49/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);});
+test('v49 risk engine parses and is integrated into main page and offline cache',()=>{new vm.Script(js);assert.match(html,/id="professionalRiskV49"/);assert.match(html,/professional-risk-v49\.js\?v=49\.3/);assert.match(sw,/professional-risk-v49\.js\?v=49\.3/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);});
 test('v51 scorecard sorts by composite score and displays rank plus factor alignment',()=>{assert.ok(js.includes('rowsOut.sort((a,b)=>(b.score??-1)-(a.score??-1)'));assert.match(js,/هم‌جهت مثبت/);assert.match(js,/ریسک نقدشوندگی/);assert.ok(js.includes("'رتبه','نماد','امتیاز'"));});
 test('v52 daily report compares verified one-session and five-session price changes and shows flow dates',()=>{assert.match(js,/riskDailyReportV52/);assert.match(js,/تغییر ۵ جلسه‌ای/);assert.match(js,/flowDate/);assert.match(html,/id="riskDailyReportV52"/);});
 test('v53 alert panel uses explicit price, liquidity, technical and MAD outflow thresholds',()=>{assert.match(js,/riskAlertsV53/);assert.match(js,/dayChange<=-5/);assert.match(js,/flowZ<=-3\.5/);assert.match(js,/ضعف هم‌زمان تکنیکال و جریان پول/);assert.match(html,/id="riskAlertsV53"/);});
@@ -47,6 +47,20 @@ test('v50 historical investor flow requires five valid baseline sessions',()=>{c
 test('v51 scorecard is integrated and explicitly exposes missing-data coverage',()=>{new vm.Script(js);assert.match(html,/id="riskScorecardV51"/);assert.match(js,/coverage/);assert.match(js,/sahamban:verified-historical-quotes-v50/);assert.match(js,/sahamban:verified-investor-flow-history-v50/);assert.match(js,/وزن باقی‌مانده/);});
 test('v49 requires verified quote status and never writes or clears local storage',()=>{assert.match(js,/readVerifiedRows/);assert.match(js,/دریافت قیمت پایانی همه نمادها/);assert.doesNotMatch(js,/localStorage\.(?:setItem|removeItem|clear)\s*\(/);assert.doesNotMatch(js,/fetch\s*\(/);});
 test('v49 has bounded risk inputs and explicit downside scenarios',()=>{assert.match(html,/max="10"/);assert.match(html,/value="5"/);assert.match(html,/value="10"/);assert.match(html,/value="20"/);assert.match(html,/value="30"/);assert.match(js,/Number\.isSafeInteger/);assert.match(js,/شاخص تمرکز HHI/);});
+test('v49 clears stale history-derived risk outputs on refresh and after basis rejection',()=>{
+ const ids=['riskCorrelationV49','riskDrawdownV49','riskLiquidityV49','riskScorecardV51','riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53'];
+ const els=Object.fromEntries([...ids,'riskCalculateV49'].map(id=>[id,fakeElement(id)]));
+ const seed=()=>ids.forEach(id=>{els[id].children=[fakeElement('old','stale report')];els[id].textContent='stale report';});
+ const assertCleared=()=>ids.forEach(id=>{assert.equal(els[id].children.length,0,id+' retained stale child nodes');assert.equal(els[id].textContent,'',id+' retained stale text');});
+ const listeners={},win=makeWindow(listeners,false),document={getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)};
+ vm.runInNewContext(js,{document,window:win,Intl,Number,Math,String,Error});
+ const emit=(name,detail)=>(listeners[name]||[]).forEach(fn=>fn({detail}));
+ seed();emit('sahamban:portfolio-refresh-status-v76',{status:'started'});assertCleared();
+ seed();emit('sahamban:portfolio-refresh-status-v76',{status:'failed'});assertCleared();
+ seed();emit('sahamban:verified-historical-quotes-v50',{quotes:[{symbol:'الفا',history:[{date:'20261001',close:100}],historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}]});
+ assert.match(els.riskScorecardV51.textContent,/مرجع مستقل تأیید نشده/);
+ for(const id of ['riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53']){assert.equal(els[id].children.length,0,id+' retained stale history-derived content');assert.equal(els[id].textContent,'',id+' retained stale history-derived text');}
+});
 function fakeElement(id='',text=''){return {id,textContent:text,value:'',hidden:false,style:{},children:[],listeners:{},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=[...xs]},addEventListener(type,fn){this.listeners[type]=fn},querySelectorAll(sel){if(sel==='tr')return this.rows||[];if(sel==='td')return this.cells||[];return []}}}
 function harness(status,rows){const els={riskStatusV49:fakeElement('riskStatusV49'),riskSummaryV49:fakeElement('riskSummaryV49'),riskDetailsV49:fakeElement('riskDetailsV49'),riskCalculateV49:fakeElement('riskCalculateV49'),riskBudgetV49:fakeElement('riskBudgetV49'),riskShockV49:fakeElement('riskShockV49'),livePortfolioStatus:fakeElement('livePortfolioStatus',status),livePortfolioRows:fakeElement('livePortfolioRows')};els.riskBudgetV49.value='1';els.riskShockV49.value='10';els.livePortfolioRows.rows=rows.map(row=>{const tr=fakeElement();tr.querySelectorAll=sel=>sel==='td'?row.map(v=>fakeElement('',String(v))):[];return tr});const document={getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)};vm.runInNewContext(js,{document,window:{addEventListener(){}},Intl,Number,Math,String,Error});return {els,click:()=>els.riskCalculateV49.listeners.click()}}
 const verified='دریافت و اعتبارسنجی قیمت پایانی همه 2 نماد موفق بود';

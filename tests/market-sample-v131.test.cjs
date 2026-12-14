@@ -53,3 +53,9 @@ test('market sample does not publish signals or passive returns without price-ba
  const out=await market.sample({fetcher,today:'20261103',limit:1});
  assert.equal(out.results.length,1);assert.equal(out.results[0].ok,false);assert.match(out.results[0].error,/مبنای قیمت/);
 });
+
+test('market sample UI forwards the app-owned verifier to sampling and ranking',()=>{
+ const fs=require('node:fs'),ui=fs.readFileSync('market-sample-ui-v131.js','utf8');
+ assert.match(ui,/SahambanMarketSampleV131\.sample\(\{today:today\(\),limit:6,verifyHistoryPriceBasis:window\.SahambanHistoryPriceBasisVerifier,onProgress:/);
+ assert.match(ui,/SahambanRankV133\.rank\(out\.results,\{verifyHistoryPriceBasis:window\.SahambanHistoryPriceBasisVerifier\}\)/);
+});
