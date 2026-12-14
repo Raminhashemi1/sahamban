@@ -23,6 +23,6 @@ function save(status,details={}){
   const reason=String(error?.message??error);
   const network=/NETWORK|TIMEOUT|HTTP_|NON_JSON|FETCH|ABORT|GEO|403|429/i.test(reason);
   save(network?'UNVERIFIED_NETWORK_OR_SOURCE':'INSUFFICIENT_EVIDENCE',
-   {reason:reason.slice(0,300),errorType:error?.name??typeof error,stack:String(error?.stack??'').slice(0,500)});
+   {reason:reason.slice(0,300),details:error?.details??null,errorType:error?.name??typeof error,stack:String(error?.stack??'').slice(0,500)});
  }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>clearTimeout(hardTimeout));
