@@ -5,6 +5,14 @@
  const digits=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬،]/g,'').replace(/٫/g,'.');
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  function fail(s){$('riskStatusV49').textContent=s;$('riskSummaryV49').textContent='';$('riskDetailsV49').replaceChildren();}
+ function requireHistoryPriceBasis(quotes){
+  if(!Array.isArray(quotes)||!quotes.length)throw Error('فهرست تاریخچه معتبر نیست.');
+  const gate=window.SahambanDecisionV129?.requireHistoryPriceBasis;
+  if(typeof gate!=='function'){const error=new Error('موتور اعتبارسنجی مستقل مبنای قیمت تاریخچه در دسترس نیست؛ محاسبات مبتنی بر بازده تاریخی مسدود شد.');error.code='DATA_BASIS_UNVERIFIED';throw error;}
+  const verifier=window.SahambanHistoryPriceBasisVerifier;
+  for(const quote of quotes)gate(quote,verifier);
+  return true;
+ }
  function readVerifiedRows(){
   const status=$('livePortfolioStatus')?.textContent||'';
   // Accept both the legacy v50 quote status and the current v61 live-price status.
@@ -79,6 +87,7 @@
   const panel=$('riskCorrelationV49');if(!panel)return;
   const incoming=event?.detail?.quotes;
   if(!Array.isArray(incoming)){panel.textContent='داده تاریخچه ساختار معتبر ندارد؛ همبستگی محاسبه نشد.';return;}
+  try{requireHistoryPriceBasis(incoming);}catch(e){panel.textContent='همبستگی محاسبه نشد: '+e.message+'؛ مبنای قیمت تاریخچه باید مستقل تأیید شود.';return;}
   const returns=[];
   for(const quote of incoming){
    if(!quote||typeof quote.symbol!=='string'||!Array.isArray(quote.history))continue;
@@ -111,6 +120,7 @@
  });
 
  function portfolioDrawdown(historyQuotes){
+  requireHistoryPriceBasis(historyQuotes);
   const tableRows=[...($('livePortfolioRows')?.querySelectorAll('tr')||[])];
   if(!tableRows.length)throw Error('جدول دارایی فعلی در دسترس نیست.');
   const holdings=tableRows.map(tr=>{
@@ -299,8 +309,11 @@
  function renderScorecard(){
   const panel=$('riskScorecardV51');if(!panel||!scoreState.quotes)return;
   try{
-   const quotes=scoreState.quotes,rows=[...($('livePortfolioRows')?.querySelectorAll('tr')||[])];
-   if(!Array.isArray(quotes)||!rows.length||rows.length>100)throw Error('قیمت یا سبد معتبر در دسترس نیست.');
+   const quotes=scoreState.quotes;
+   if(!Array.isArray(quotes)||!quotes.length)throw Error('قیمت یا سبد معتبر در دسترس نیست.');
+   requireHistoryPriceBasis(quotes);
+   const rows=[...($('livePortfolioRows')?.querySelectorAll('tr')||[])];
+   if(!rows.length||rows.length>100)throw Error('قیمت یا سبد معتبر در دسترس نیست.');
    const holdings=rows.map(tr=>{const c=[...tr.querySelectorAll('td')],symbol=String(c[0]?.textContent||'').trim(),quantity=Number(digits(c[1]?.textContent)),value=Number(digits(c[4]?.textContent));if(!symbol||!Number.isSafeInteger(quantity)||quantity<=0||!Number.isFinite(value)||value<0)throw Error('اطلاعات دارایی نامعتبر است.');return {symbol,quantity,value};});
    const qmap=new Map(quotes.map(q=>[q?.symbol,q]));
    if(qmap.size!==holdings.length||holdings.some(h=>!qmap.has(h.symbol)))throw Error('تاریخچه با نمادهای سبد فعلی تطبیق کامل ندارد.');
@@ -411,6 +424,7 @@
  function renderStressReport(holdings,qmap,rowsOut,retMaps){
   const box=$('riskStressV54');if(!box)return;
   try{
+   requireHistoryPriceBasis([...qmap.values()]);
    const total=holdings.reduce((a,h)=>a+h.value,0);
    if(!(total>0))throw Error('ارزش کل سبد معتبر نیست.');
    const weights=holdings.map(h=>({h,w:h.value/total,q:qmap.get(h.symbol)}));
@@ -459,6 +473,7 @@
  function renderAllocationReport(holdings,qmap,retMaps){
   const box=$('riskAllocationV55');if(!box)return;
   try{
+   requireHistoryPriceBasis([...qmap.values()]);
    const total=holdings.reduce((a,h)=>a+h.value,0);if(!(total>0))throw Error('ارزش کل سبد معتبر نیست.');
    const eligible=holdings.map(h=>{
     const series=[...(retMaps.get(h.symbol)||new Map()).entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-61).map(x=>x[1]).filter(Number.isFinite);
