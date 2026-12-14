@@ -279,7 +279,6 @@
       const year=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
       if(!Number.isInteger(year)||year<1300||year>1499||!Number.isInteger(month)||!Number.isInteger(day))return null;
       const match=[null,String(year),String(month),String(day)];
-      const year=+match[1],month=+match[2],day=+match[3];
       if(month<1||month>12||day<1||day>(month<=6?31:month===12?30:30))return null;
       const offset=(month<=6?(month-1)*31:6*31+(month-7)*30)+(day-1);
       const start=Date.UTC(year+621,2,20);
