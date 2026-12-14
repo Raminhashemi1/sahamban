@@ -212,5 +212,5 @@
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
   const capitalInput=$('fundamentalCapitalActionsV150');if(capitalInput)capitalInput.value='';
   const valuationInput=$('fundamentalValuationSharesV150');if(valuationInput)valuationInput.value='';
-  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='داده تاریخچه جدید دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود. گزارش قبلی پاک شد؛ «تحلیل همه نمادها» را دوباره بزنید.';}});
+  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='داده تاریخچه جدید دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود. گزارش قبلی معتبر نیست و پاک شد؛ «تحلیل همه نمادها» را دوباره بزنید.';}});
 })();
