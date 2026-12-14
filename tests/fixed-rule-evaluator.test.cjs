@@ -8,7 +8,7 @@ const history=Array.from({length:60},(_,i)=>({
 history[59]={date:'20261104',close:159};
 test('backend computes exactly the checked-in v50/v129 rules, never browser-supplied decisions',()=>{
  const q={symbol:'AAA',history,code:'GUARANTEED_PROFIT',score:100};
- const r=fixed.evaluate(q,{today:'20261104',maxAgeDays:0});
+ const r=fixed.evaluate(q,{today:'20261104',maxAgeDays:0,verifyHistoryPriceBasis:()=>true});
  assert.equal(r.symbol,'AAA');assert.equal(r.marketDate,'20261104');
  assert.ok(['ENTRY_CANDIDATE','WAIT','AVOID','EXIT_REVIEW','RISK_EXIT'].includes(r.code));
  assert.notEqual(r.code,'GUARANTEED_PROFIT');assert.ok(r.score<=100);
@@ -23,6 +23,10 @@ test('version fingerprint covers both exact trusted source files',()=>{
  assert.equal(fixed.ruleVersion,'decision-support-v129-fixed');
 });
 test('invalid market dates or unknown histories fail without creating a signal',()=>{
- assert.throws(()=>fixed.evaluate({symbol:'AAA',history},{today:'20261105',maxAgeDays:0}),/قدیمی/);
- assert.throws(()=>fixed.evaluate({symbol:'AAA',history:[]},{today:'20261104'}),/حداقل/);
+ assert.throws(()=>fixed.evaluate({symbol:'AAA',history},{today:'20261105',maxAgeDays:0,verifyHistoryPriceBasis:()=>true}),/قدیمی/);
+ assert.throws(()=>fixed.evaluate({symbol:'AAA',history:[]},{today:'20261104',verifyHistoryPriceBasis:()=>true}),/حداقل/);
+});
+
+test('server fixed evaluator refuses to score without an explicit trusted basis verifier',()=>{
+ assert.throws(()=>fixed.evaluate({symbol:'AAA',history},{today:'20261104',maxAgeDays:0}),e=>e.code==='DATA_BASIS_UNVERIFIED');
 });
