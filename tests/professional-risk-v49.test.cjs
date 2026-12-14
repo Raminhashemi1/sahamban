@@ -1,9 +1,10 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
 const js=fs.readFileSync('professional-risk-v49.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
-// TEST-ONLY basis verifier. No equivalent verifier is installed in the production page.
-const testOnlyBasisGate={requireHistoryPriceBasis(quote,verifier){if(typeof verifier!=='function'||verifier(quote)!==true)throw Object.assign(new Error('مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده است.'),{code:'DATA_BASIS_UNVERIFIED'});return true;}};
+const decisionApi=require('../decision-support-v129.js');
+// Exercise the real production gate; only this verifier is test-only for synthetic fixtures.
 const testOnlyBasisVerifier=()=>true;
-function makeWindow(listeners,withVerifier=true){const win={addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn),SahambanDecisionV129:testOnlyBasisGate};if(withVerifier)win.SahambanHistoryPriceBasisVerifier=testOnlyBasisVerifier;return win;}
+const testOnlyBasisVerifier=()=>true;
+function makeWindow(listeners,withVerifier=true){const win={addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn),SahambanDecisionV129:decisionApi};if(withVerifier)win.SahambanHistoryPriceBasisVerifier=testOnlyBasisVerifier;return win;}
 test('v49 risk engine parses and is integrated into main page and offline cache',()=>{new vm.Script(js);assert.match(html,/id="professionalRiskV49"/);assert.match(html,/professional-risk-v49\.js\?v=49/);assert.match(sw,/professional-risk-v49\.js\?v=49/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);});
 test('v51 scorecard sorts by composite score and displays rank plus factor alignment',()=>{assert.ok(js.includes('rowsOut.sort((a,b)=>(b.score??-1)-(a.score??-1)'));assert.match(js,/هم‌جهت مثبت/);assert.match(js,/ریسک نقدشوندگی/);assert.ok(js.includes("'رتبه','نماد','امتیاز'"));});
 test('v52 daily report compares verified one-session and five-session price changes and shows flow dates',()=>{assert.match(js,/riskDailyReportV52/);assert.match(js,/تغییر ۵ جلسه‌ای/);assert.match(js,/flowDate/);assert.match(html,/id="riskDailyReportV52"/);});

@@ -4,8 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const api=require('../technical-indicators-v50.js');
-// TEST-ONLY verifier; production intentionally has no independent history-basis verifier yet.
-const testOnlyBasisGate={requireHistoryPriceBasis(quote,verifier){if(typeof verifier!=='function'||verifier(quote)!==true)throw Object.assign(new Error('مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده است.'),{code:'DATA_BASIS_UNVERIFIED'});return true;}};
+const decisionApi=require('../decision-support-v129.js');
+// Exercise the real production gate; this verifier only attests synthetic test fixtures.
+const testOnlyBasisVerifier=()=>true;
 const testOnlyBasisVerifier=()=>true;
 test('v50 parses and exposes a pure indicator API',()=>{new vm.Script(fs.readFileSync('technical-indicators-v50.js','utf8'));assert.equal(typeof api.sma,'function');assert.equal(typeof api.rsi,'function');assert.equal(typeof api.macd,'function');});
 test('SMA aligns outputs and uses a rolling window',()=>{assert.deepEqual(api.sma([1,2,3,4,5],3),[null,null,2,3,4]);});
@@ -32,7 +33,7 @@ test('technical selector activates from visible portfolio symbols without treati
  }
  const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
  const handlers={};
- const window={SahambanTechnicalV50:api,SahambanDecisionV129:testOnlyBasisGate,SahambanHistoryPriceBasisVerifier:testOnlyBasisVerifier,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+ const window={SahambanTechnicalV50:api,SahambanDecisionV129:decisionApi,SahambanHistoryPriceBasisVerifier:testOnlyBasisVerifier,addEventListener:(name,fn)=>{handlers[name]=fn;}};
  vm.runInNewContext(ui,{document,window,Intl,Number,Array,Map,String});
  const selector=elements.technicalSymbolV50,result=elements.technicalResultV50,status=elements.technicalStatusV50;
  selector.disabled=true; // Mirror the HTML's initial disabled attribute.
@@ -53,7 +54,7 @@ test('technical panel blocks indicator calculations when history basis has no in
  const elements={},handlers={};
  class Element{constructor(){this.disabled=false;this.value='';this.textContent='';this.children=[];}addEventListener(){}replaceChildren(){this.children=[];}append(child){this.children.push(child);}}
  const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
- const window={SahambanTechnicalV50:api,SahambanDecisionV129:testOnlyBasisGate,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+ const window={SahambanTechnicalV50:api,SahambanDecisionV129:decisionApi,addEventListener:(name,fn)=>{handlers[name]=fn;}};
  vm.runInNewContext(fs.readFileSync('technical-analysis-v50.js','utf8'),{document,window,Intl,Number,Array,Map,String});
  const history=Array.from({length:40},(_,i)=>({date:new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10).replaceAll('-',''),close:100+i}));
  handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[{symbol:'فولاد',marketDate:history.at(-1).date,history,historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}]}});
@@ -102,7 +103,7 @@ test('technical screen shows raw count and insufficient actual trading sessions 
  const elements={},handlers={};
  class Element{constructor(){this.disabled=false;this.value='';this.textContent='';this.children=[];}addEventListener(){}replaceChildren(){this.children=[];}append(child){this.children.push(child);}}
  const document={getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
- const window={SahambanTechnicalV50:api,SahambanDecisionV129:testOnlyBasisGate,SahambanHistoryPriceBasisVerifier:testOnlyBasisVerifier,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+ const window={SahambanTechnicalV50:api,SahambanDecisionV129:decisionApi,SahambanHistoryPriceBasisVerifier:testOnlyBasisVerifier,addEventListener:(name,fn)=>{handlers[name]=fn;}};
  vm.runInNewContext(fs.readFileSync('technical-analysis-v50.js','utf8'),{document,window,Intl,Number,Array,Map,String});
  const history=Array.from({length:32},(_,i)=>({date:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10).replaceAll('-',''),close:i<21?1000:3500+i,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
  handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[{symbol:'وملل',marketDate:history.at(-1).date,history}]}});
