@@ -469,8 +469,8 @@ function validatePayloadShape(payload) {
   const instrument = payload.instrument;
   assertExactKeys(instrument, ['insCode', 'symbol', 'issuerIdentity'], 'ATTESTATION_INSTRUMENT_INVALID');
   if (!isPlainObject(instrument) || !/^\d{8,25}$/.test(String(instrument.insCode ?? '')) ||
-      typeof instrument.symbol !== 'string' || !normalizeSymbol(instrument.symbol) ||
-      typeof instrument.issuerIdentity !== 'string' || !instrument.issuerIdentity.trim()) {
+      typeof instrument.symbol !== 'string' || !normalizeSymbol(instrument.symbol) || instrument.symbol.length > 64 ||
+      typeof instrument.issuerIdentity !== 'string' || !instrument.issuerIdentity.trim() || instrument.issuerIdentity.length > 160) {
     throw error('ATTESTATION_INSTRUMENT_INVALID');
   }
   const range = payload.historyRange;

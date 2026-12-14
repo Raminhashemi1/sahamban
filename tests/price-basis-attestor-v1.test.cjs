@@ -329,6 +329,14 @@ test('verification rejects expired, revoked, out-of-scope and unknown trust keys
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: unknown, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_FOUND');
 });
 
+test('schema length limits are enforced for instrument identity fields', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const oversized = structuredClone(envelope);
+  oversized.payload.instrument.symbol = 'x'.repeat(65);
+  assert.equal(attestor.verifyAttestation(oversized, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_INSTRUMENT_INVALID');
+});
+
 test('verification binds attestation to exact symbol, insCode and three price-series fingerprints', async () => {
   const keys = keyFixture();
   const envelope = await buildEnvelope({ privateKey: keys.privateKey });
