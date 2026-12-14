@@ -108,4 +108,24 @@ test("missing either corporate-action event stream fails closed",async()=>{
  await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CORPORATE_ACTION_EVENT_STREAM_EMPTY/);
 });
 
-test("pre-history corporate actions are retained as evidence but do not block or alter the requested date range",async()=>{\n const f=fixture();\n const original=f.fetchImpl;\n f.fetchImpl=async url=>{\n  const response=await original(url);\n  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[\n   {insCode,dEven:20130722,pClosing:869,pClosingNotAdjusted:1000},\n   {insCode,dEven:20130727,pClosing:743,pClosingNotAdjusted:1000}\n  ]})};\n  if(url.includes("/GetInstrumentShareChange/"))return {...response,json:async()=>({instrumentShareChange:[\n   {insCode,dEven:20130727,numberOfShareOld:25800000000,numberOfShareNew:36000000000}\n  ]})};\n  return response;\n };\n const q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});\n assert.equal(q.priceBasisStatus,"THREE_MODE_FETCHED_FOR_REVIEW");\n assert.equal(q.priceBasisEvidence.events.noEventsInRange,true);\n assert.equal(q.priceBasisEvidence.events.priceAdjustCount,2);\n assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);\n assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);\n});\n
+test("pre-history corporate actions are retained as evidence but do not block or alter the requested date range",async()=>{
+ const f=fixture();
+ const original=f.fetchImpl;
+ f.fetchImpl=async url=>{
+  const response=await original(url);
+  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[
+   {insCode,dEven:20130722,pClosing:869,pClosingNotAdjusted:1000},
+   {insCode,dEven:20130727,pClosing:743,pClosingNotAdjusted:1000}
+  ]})};
+  if(url.includes("/GetInstrumentShareChange/"))return {...response,json:async()=>({instrumentShareChange:[
+   {insCode,dEven:20130727,numberOfShareOld:25800000000,numberOfShareNew:36000000000}
+  ]})};
+  return response;
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
+ assert.equal(q.priceBasisStatus,"THREE_MODE_FETCHED_FOR_REVIEW");
+ assert.equal(q.priceBasisEvidence.events.noEventsInRange,true);
+ assert.equal(q.priceBasisEvidence.events.priceAdjustCount,2);
+ assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);
+ assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
+});
