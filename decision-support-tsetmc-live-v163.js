@@ -274,7 +274,7 @@
      const eventDates=[...(events?.priceAdjustmentsInRange||[]),...(events?.shareChangesInRange||[])].map(x=>x.date);
      const jalaliFormat=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
      const toGregorian=jalali=>{
-      const match=String(jalali||'').match(/^(13\d\d|14\d\d)[/-](\d\d?)[/-](\d\d?)/);
+      const parts=String(jalali||'').trim().split(/[/-]/);\n      if(parts.length<3||!/^1[34][0-9]{2}$/.test(parts[0])||!^[0-9]+$/.test(parts[1])||!^[0-9]+$/.test(parts[2]))return null;\n      const match=[null,parts[0],parts[1],parts[2]];
       if(!match)return null;
       const year=+match[1],month=+match[2],day=+match[3];
       if(month<1||month>12||day<1||day>(month<=6?31:month===12?30:30))return null;
@@ -305,7 +305,7 @@
        const label=root.document.createElement('span');
        label.textContent=String(item.published||'')+' — '+String(item.title||'')+' — شناسه رهگیری '+String(item.tracingNo||'');
        li.append(label);
-       if(item.originalUrl&&/^https:\/\/([a-z0-9-]+\.)?codal\.ir\//i.test(item.originalUrl)){
+       if(item.originalUrl&&(()=>{try{const u=new URL(item.originalUrl);return u.protocol==='https:'&&(u.hostname==='codal.ir'||u.hostname.endsWith('.codal.ir'));}catch{return false;}})()){
         const link=root.document.createElement('a');link.href=item.originalUrl;link.target='_blank';link.rel='noopener noreferrer';
         link.textContent=' مشاهده اطلاعیه اصلی';li.append(link);
        }
