@@ -38,9 +38,11 @@ async function main(){
   for(let i=0;i<15;i++){
    const chapter=tutorials.nth(i);
    assert.ok((await chapter.locator('summary').innerText()).trim().length>0,'chapter '+(i+1)+' needs a title');
-   assert.ok((await chapter.locator('p').first().innerText()).trim().length>0,'chapter '+(i+1)+' needs an introduction');
-   assert.ok(await chapter.locator('ol li').count()>=5,'chapter '+(i+1)+' needs at least five steps');
-   assert.ok(await chapter.locator('.sb128-notes li').count()>=3,'chapter '+(i+1)+' needs at least three safety/usage notes');
+   assert.ok(((await chapter.locator('p').first().textContent())||'').trim().length>0,'chapter '+(i+1)+' needs an introduction');
+   const steps=await chapter.locator('ol li').allTextContents();
+   const notes=await chapter.locator('.sb128-notes li').allTextContents();
+   assert.ok(steps.length>=5&&steps.every(text=>text.trim()),'chapter '+(i+1)+' needs at least five non-empty steps');
+   assert.ok(notes.length>=3&&notes.every(text=>text.trim()),'chapter '+(i+1)+' needs at least three non-empty safety/usage notes');
   }
   await page.locator('#sahambanLearningIndexV128 button').nth(2).focus();
   await page.keyboard.press('Enter');
