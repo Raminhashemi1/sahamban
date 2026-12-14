@@ -9,6 +9,16 @@
  const {safeReportUrl,normalizeSymbol,toAsciiDigits,validPublicationDate}=evidence;
 const ACTIONS=new Set(['BONUS_ISSUE','STOCK_SPLIT','REVERSE_SPLIT','RIGHTS_ISSUE']);
 function positiveSafeInteger(value){return Number.isSafeInteger(value)&&value>0;}
+function hasDuplicateActionSources(actions){
+ const seen=new Set();
+ for(const action of actions){
+  const source=action.source||{};
+  const key=[toAsciiDigits(source.tracingNo).trim(),String(source.row??'').normalize('NFKC').trim(),String(source.page??'')].join('\\u0000');
+  if(seen.has(key))return true;
+  seen.add(key);
+ }
+ return false;
+}
 function jalaliKey(value){
  const m=toAsciiDigits(value).trim().match(/^(13\d\d|14\d\d)[/-](\d{1,2})[/-](\d{1,2})$/);
  if(!m||!validPublicationDate(value))return null;
@@ -26,7 +36,12 @@ function calculateCapitalAdjustment(data,expectedSymbol){
  if(!url)errors.push('INVALID_REPORT_URL');
  else{
   const serial=new URL(url).searchParams.get('LetterSerial');
-  if(!serial||toAsciiDigits(serial).trim()!==tracing)errors.push('REPORT_TRACING_MISMATCH');
+  const declaredLetterSerial=toAsciiDigits(data.letter_serial).trim();
+  if(!serial)errors.push('REPORT_LETTER_SERIAL_MISSING');
+  if(declaredLetterSerial){
+   if(!/^\\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
+   else if(toAsciiDigits(serial).trim()!==declaredLetterSerial)errors.push('REPORT_LETTER_SERIAL_MISMATCH');
+  }
  }
  const effective=toAsciiDigits(data.effective_date).trim();
  if(!validPublicationDate(effective))errors.push('INVALID_EFFECTIVE_DATE');
@@ -100,6 +115,7 @@ function reconcileDividendRecordDateShares({symbol,expectedSymbol,openingShares,
    return fail('INVALID_DIVIDEND_ACTION_DATE_COUNTS_OR_PROVENANCE');
   actions.push({...a,ordinal});
  }
+ if(hasDuplicateActionSources(actions))return fail('DUPLICATE_CAPITAL_ACTION_SOURCE');
  actions.sort((a,b)=>a.ordinal-b.ordinal);
  const symbolKey=normalizeSymbol(expectedSymbol);
  if(actions.some(a=>normalizeSymbol(a.symbol)!==symbolKey))return fail('DIVIDEND_CAPITAL_ACTION_SYMBOL_MISMATCH');
@@ -181,6 +197,7 @@ function calculateMultiActionWeightedAverageShares(actionResults,{periodStart,pe
    return fail('INVALID_ACTION_DATE_SHARE_COUNTS_OR_PROVENANCE');
   actions.push({...a,ordinal});
  }
+ if(hasDuplicateActionSources(actions))return fail('DUPLICATE_CAPITAL_ACTION_SOURCE');
  const symbol=normalizeSymbol(actions[0].symbol);
  if(!symbol||actions.some(a=>normalizeSymbol(a.symbol)!==symbol))return fail('CAPITAL_ACTION_SYMBOL_MISMATCH');
  for(let i=1;i<actions.length;i++){
