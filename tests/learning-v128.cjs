@@ -44,8 +44,35 @@ async function main(){
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
   const valueChapter=page.locator('#sb128-sahminoValue');
   await valueChapter.locator('summary').click();
-  assert.match(await valueChapter.innerText(),/چه کمکی به مسیر سهامداری/);
-  assert.match(await valueChapter.innerText(),/کارگزاری یا سامانه سفارش‌گذاری نیست/);
+  const valueText=await valueChapter.innerText();
+  assert.match(valueText,/چه کمکی به مسیر سهامداری/);
+  assert.match(valueText,/کارگزاری یا سامانه سفارش‌گذاری نیست/);
+  assert.match(valueText,/سبد من/);
+  assert.match(valueText,/تحلیل تکنیکال تاریخی/);
+  assert.match(valueText,/بررسی بنیادی مستند/);
+  assert.match(valueText,/هر ۵ دقیقه/);
+  const watchChapter=page.locator('#sb128-watchlistSection');
+  await watchChapter.locator('summary').click();
+  const watchText=await watchChapter.innerText();
+  assert.match(watchText,/هر ۵ دقیقه/);
+  assert.match(watchText,/صفحه قابل مشاهده/);
+  const historyChapter=page.locator('#sb128-historicalSectionV87');
+  await historyChapter.locator('summary').click();
+  const historyText=await historyChapter.innerText();
+  assert.match(historyText,/فایل CSV/);
+  assert.match(historyText,/آفلاین/);
+  assert.match(historyText,/داده نمایشی/);
+  const decisionChapter=page.locator('#sb128-decisionSupportV129');
+  await decisionChapter.locator('summary').click();
+  const decisionText=await decisionChapter.innerText();
+  assert.match(decisionText,/۶۰ قیمت پایانی/);
+  assert.match(decisionText,/سود هر سهم مثبت/);
+  assert.match(decisionText,/اصالت گزارش/);
+  const externalChapter=page.locator('#sb128-externalScreenerV130');
+  await externalChapter.locator('summary').click();
+  const externalText=await externalChapter.innerText();
+  assert.match(externalText,/نمونه ۶ نماد پربازدید/);
+  assert.match(externalText,/بهترین سهم یا پیشنهاد خرید نیست/);
   const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
   assert.equal(valueLinks.length,11);
   for(const href of valueLinks)assert.equal(await page.locator(href).count(),1,"missing linked module "+href);
@@ -53,7 +80,7 @@ async function main(){
   await page.waitForFunction(()=>document.getElementById('livePortfolioSection')?.hidden===false);
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
-  console.log('PASS Persian tutorial: fifteen chapters, shareholder value guide, module links, keyboardable navigation, no holdings access');
+  console.log('PASS Persian tutorial: fifteen beginner chapters, cross-module workflows, accurate limitations, module links, keyboardable navigation, no holdings access');
   await context.close();
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
