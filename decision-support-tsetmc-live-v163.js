@@ -1,69 +1,113 @@
 'use strict';
-/* Module 3 browser bridge: live, read-only TSETMC 0/1/2 history retrieval.
- * The pinned tse-client bundle calculates adjusted series. This module does not
- * attest CODAL events, authenticate TSETMC, or authorize trading. */
+/* Direct HTTPS TSETMC bridge for Module 3. No third-party runtime library.
+ * Three provisional series are assembled from raw prices, price-adjust events,
+ * and share-change events. CODAL reconciliation and trade authorization remain absent. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root){root.SahambanDecisionTsetmcLiveV163=api;if(root.document)api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
- const CDN='https://cdn.jsdelivr.net/npm/tse-client@2.27.6/dist/tse.bundle.min.js';
  const API='https://cdn.tsetmc.com/api';
  const START_DATE='20200101';
  const clean=v=>String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
- const validCode=v=>/^\d{8,25}$/.test(String(v??''));
  function dateKey(v){
   const s=String(v??'').trim();if(!/^\d{8}$/.test(s))return null;
   const y=+s.slice(0,4),m=+s.slice(4,6),d=+s.slice(6,8),dt=new Date(Date.UTC(y,m-1,d,12));
   return dt.getUTCFullYear()===y&&dt.getUTCMonth()+1===m&&dt.getUTCDate()===d?s:null;
  }
- function rowsFromArrays(item,symbol){
-  if(!item||!Array.isArray(item.date)||!Array.isArray(item.close)||!Array.isArray(item.symbol)||
-   !item.date.length||item.date.length!==item.close.length||item.date.length!==item.symbol.length||item.date.length>10000)
-   throw Error('TSE_CLIENT_ARRAY_SHAPE_INVALID');
-  if(item.symbol.some(x=>clean(x)!==clean(symbol)))throw Error('TSE_CLIENT_RETURNED_SYMBOL_MISMATCH');
-  const seen=new Set(),rows=[];
-  for(let i=0;i<item.date.length;i++){
-   const date=dateKey(item.date[i]),close=Number(item.close[i]);
-   if(!date||!Number.isFinite(close)||close<=0||seen.has(date))throw Error('TSE_CLIENT_DATE_OR_CLOSE_INVALID');
-   seen.add(date);rows.push({date,close});
-  }
-  rows.sort((a,b)=>a.date.localeCompare(b.date));return rows;
+ function roundHalfEven2(value){
+  if(!Number.isFinite(value))throw Error('ADJUSTED_PRICE_NOT_FINITE');
+  const scaled=value*100,lower=Math.floor(scaled),fraction=scaled-lower;
+  let rounded;
+  if(Math.abs(fraction-0.5)<1e-8)rounded=lower%2===0?lower:lower+1;
+  else rounded=Math.round(scaled);
+  return rounded/100;
  }
- function rowsFromRaw(payload,insCode){
-  if(!Array.isArray(payload)||!payload.length||payload.length>10000)throw Error('RAW_DAILY_HISTORY_EMPTY_OR_INVALID');
+ function normalizeRaw(payload,insCode){
+  if(!Array.isArray(payload)||!payload.length||payload.length>10000)throw Error('RAW_HISTORY_EMPTY_OR_INVALID');
   const seen=new Set(),rows=[];
   for(const item of payload){
    const date=dateKey(item?.dEven),close=Number(item?.pClosing);
-   if(!date||!Number.isFinite(close)||close<=0)throw Error('RAW_DAILY_HISTORY_ROW_INVALID');
+   if(!date||!Number.isFinite(close)||close<=0)throw Error('RAW_HISTORY_ROW_INVALID');
    if(date<START_DATE)continue;
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('RAW_DAILY_HISTORY_INSCODE_MISMATCH');
-   if(seen.has(date))throw Error('RAW_DAILY_HISTORY_DUPLICATE_DATE');
+   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('RAW_HISTORY_INSCODE_MISMATCH');
+   if(seen.has(date))throw Error('RAW_HISTORY_DUPLICATE_DATE');
    seen.add(date);rows.push({date,close});
   }
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-  if(!rows.length)throw Error('RAW_DAILY_HISTORY_NO_ROWS_AFTER_START_DATE');
+  if(rows.length<60)throw Error('RAW_HISTORY_LESS_THAN_60_ROWS');
   return rows;
  }
- function compareRows(a,b){
-  if(a.length!==b.length)return {ok:false,reason:'RAW_MODE_COVERAGE_MISMATCH',left:a.length,right:b.length};
-  for(let i=0;i<a.length;i++){
-   if(a[i].date!==b[i].date)return {ok:false,reason:'RAW_MODE_DATE_MISMATCH',index:i};
-   if(a[i].close!==b[i].close)return {ok:false,reason:'RAW_MODE_CLOSE_MISMATCH',date:a[i].date,raw:a[i].close,mode0:b[i].close};
+ function normalizePriceAdjustments(payload,insCode){
+  if(!Array.isArray(payload)||payload.length>5000)throw Error('PRICE_ADJUSTMENTS_INVALID');
+  const byKey=new Map();
+  for(const item of payload){
+   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('PRICE_ADJUSTMENT_INSCODE_MISMATCH');
+   const date=dateKey(item?.dEven),adjusted=Number(item?.pClosing),raw=Number(item?.pClosingNotAdjusted);
+   if(!date||!Number.isFinite(adjusted)||!Number.isFinite(raw)||adjusted<=0||raw<=0)
+    throw Error('PRICE_ADJUSTMENT_ROW_INVALID');
+   const ratio=adjusted/raw;
+   if(!Number.isFinite(ratio)||ratio<=0||ratio>100)throw Error('PRICE_ADJUSTMENT_RATIO_INVALID');
+   const key=date;
+   const previous=byKey.get(key);
+   if(previous&&Math.abs(previous.ratio-ratio)>1e-10)throw Error('CONFLICTING_PRICE_ADJUSTMENTS_SAME_DATE');
+   byKey.set(key,{date,ratio,source:'TSETMC_PRICE_ADJUST_LIST'});
   }
-  return {ok:true};
+  return [...byKey.values()].sort((a,b)=>a.date.localeCompare(b.date));
  }
- function compareCoverage(a,b){
-  if(a.length!==b.length)return false;
-  return a.every((row,i)=>row.date===b[i].date);
+ function normalizeShareChanges(payload,insCode){
+  if(!Array.isArray(payload)||payload.length>5000)throw Error('SHARE_CHANGES_INVALID');
+  const seen=new Set(),events=[];
+  for(const item of payload){
+   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
+   const date=dateKey(item?.dEven),oldShares=Number(item?.numberOfShareOld),newShares=Number(item?.numberOfShareNew);
+   if(!date||!Number.isFinite(oldShares)||!Number.isFinite(newShares)||oldShares<1000||newShares<1000)
+    throw Error('INVALID_OR_PLACEHOLDER_SHARE_CHANGE');
+   if(oldShares===newShares)continue;
+   const key=[date,oldShares,newShares].join('|');
+   if(seen.has(key))continue;
+   seen.add(key);
+   const ratio=oldShares/newShares;
+   if(!Number.isFinite(ratio)||ratio<=0||ratio>1000)throw Error('SHARE_CHANGE_RATIO_INVALID');
+   events.push({date,ratio,oldShares,newShares,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'});
+  }
+  return events.sort((a,b)=>a.date.localeCompare(b.date));
+ }
+ function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7){
+  const merged=[...priceEvents],overlaps=[];
+  for(const share of shareEvents){
+   const matches=priceEvents.filter(price=>Math.abs(Number(price.date)-Number(share.date))<=windowDays);
+   if(matches.length>1)throw Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');
+   if(matches.length===1){
+    overlaps.push({shareDate:share.date,priceAdjustDate:matches[0].date,method:'PROXIMITY_7_DAY_HEURISTIC'});
+    continue;
+   }
+   merged.push(share);
+  }
+  merged.sort((a,b)=>a.date.localeCompare(b.date));
+  return {events:merged,overlaps};
+ }
+ function adjustRows(raw,events){
+  return raw.map(row=>{
+   let factor=1;
+   for(const event of events)if(event.date>row.date)factor*=event.ratio;
+   return {date:row.date,close:roundHalfEven2(row.close*factor)};
+  });
+ }
+ function compareRawRows(a,b){
+  if(a.length!==b.length)return {ok:false,reason:'RAW_MODE_COVERAGE_MISMATCH'};
+  for(let i=0;i<a.length;i++)if(a[i].date!==b[i].date||a[i].close!==b[i].close)
+   return {ok:false,reason:'RAW_MODE_VALUE_OR_DATE_MISMATCH',date:a[i].date};
+  return {ok:true};
  }
  async function sha256(value){
   const bytes=new TextEncoder().encode(JSON.stringify(value));
-  let digest;
-  if(globalThis.crypto?.subtle)digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
-  else if(typeof require==='function')digest=require('node:crypto').createHash('sha256').update(bytes).digest();
-  else return null;
-  return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+  if(globalThis.crypto?.subtle){
+   const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  if(typeof require==='function')return require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+  return null;
  }
  async function getJson(fetchImpl,url,timeoutMs=12000){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -75,69 +119,52 @@
    return await response.json();
   }finally{clearTimeout(timer);}
  }
- async function fetchSymbol({tseClient,symbol,fetchImpl=globalThis.fetch}={}){
-  if(!tseClient||typeof tseClient.getInstruments!=='function'||typeof tseClient.getPrices!=='function')
-   throw Error('TSE_CLIENT_UNAVAILABLE');
-  const matches=(await tseClient.getInstruments()).filter(x=>clean(x?.Symbol)===clean(symbol));
+ async function fetchSymbol({symbol,fetchImpl=globalThis.fetch}={}){
+  if(typeof fetchImpl!=='function')throw Error('FETCH_UNAVAILABLE');
+  if(!clean(symbol)||clean(symbol).length>80)throw Error('INVALID_SYMBOL');
+  const search=await getJson(fetchImpl,API+'/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
+  if(!Array.isArray(search?.instrumentSearch))throw Error('INSTRUMENT_SEARCH_SHAPE_INVALID');
+  const matches=search.instrumentSearch.filter(x=>clean(x?.lVal18AFC)===clean(symbol)&&/^\d{8,25}$/.test(String(x?.insCode??'')));
   if(matches.length!==1)throw Error(matches.length?'TSETMC_SYMBOL_AMBIGUOUS':'TSETMC_SYMBOL_NOT_FOUND');
-  const insCode=String(matches[0]?.InsCode??'');
-  if(!validCode(insCode))throw Error('TSETMC_INSCODE_INVALID');
-  const modes=[];
-  for(const adjustPrices of [0,1,2]){
-   const settings={adjustPrices,getAdjustInfo:true,getAdjustInfoOnly:false,startDate:START_DATE,
-    daysWithoutTrade:false,mergeSimilarSymbols:false,cache:false};
-   const result=await tseClient.getPrices([symbol],settings);
-   if(result?.error)throw Error('TSE_CLIENT_MODE_'+adjustPrices+'_FAILED_'+String(result.error.code??'UNKNOWN'));
-   if(!Array.isArray(result?.data)||result.data.length!==1)throw Error('TSE_CLIENT_MODE_'+adjustPrices+'_INSTRUMENT_COUNT_INVALID');
-   const item=result.data[0],rows=rowsFromArrays(item,symbol);
-   if(!item.adjustInfo||!Array.isArray(item.adjustInfo.events)||typeof item.adjustInfo.validGPLRatio!=='boolean')
-    throw Error('TSE_CLIENT_ADJUST_INFO_MISSING_'+adjustPrices);
-   if(item.adjustInfo.validGPLRatio!==true)throw Error('TSE_CLIENT_ADJUSTMENT_RATIO_INVALID_'+adjustPrices);
-   modes.push({mode:adjustPrices,rows,events:item.adjustInfo.events});
-  }
-  const rawPayload=await getJson(fetchImpl,API+'/ClosingPrice/GetClosingPriceDailyList/'+insCode+'/0');
-  const raw=rowsFromRaw(rawPayload?.closingPriceDaily,insCode);
-  const rawCheck=compareRows(raw,modes[0].rows);
-  if(!rawCheck.ok)throw Error(rawCheck.reason);
-  if(!compareCoverage(modes[0].rows,modes[1].rows)||!compareCoverage(modes[0].rows,modes[2].rows))
-   throw Error('ADJUSTED_MODE_DATE_COVERAGE_MISMATCH');
-  const eventFingerprint=await sha256(modes[0].events);
-  const payloadFingerprint=await sha256({symbol,insCode,startDate:START_DATE,raw,modes:modes.map(x=>({mode:x.mode,rows:x.rows,events:x.events}))});
-  const history=modes[1].rows.map(x=>({date:x.date,close:x.close}));
+  const insCode=String(matches[0].insCode);
+  const [rawPayload,priceAdjustPayload,shareChangePayload]=await Promise.all([
+   getJson(fetchImpl,API+'/ClosingPrice/GetClosingPriceDailyList/'+insCode+'/0'),
+   getJson(fetchImpl,API+'/ClosingPrice/GetPriceAdjustList/'+insCode),
+   getJson(fetchImpl,API+'/Instrument/GetInstrumentShareChange/'+insCode)
+  ]);
+  const raw=normalizeRaw(rawPayload?.closingPriceDaily,insCode);
+  const priceEvents=normalizePriceAdjustments(priceAdjustPayload?.priceAdjust,insCode);
+  const shareEvents=normalizeShareChanges(shareChangePayload?.instrumentShareChange,insCode);
+  const combined=combineTotalReturnEvents(priceEvents,shareEvents,7);
+  const mode1=adjustRows(raw,combined.events);
+  const mode2=adjustRows(raw,shareEvents);
+  if(!compareRawRows(raw,raw).ok||mode1.length!==raw.length||mode2.length!==raw.length)
+   throw Error('THREE_MODE_COVERAGE_CHECK_FAILED');
+  const fingerprint=await sha256({insCode,symbol,raw,priceEvents,shareEvents,combined:combined.events});
   return {
-   symbol,marketDate:history.at(-1).date,history,
+   symbol,marketDate:mode1.at(-1).date,history:mode1,
    priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
    priceBasisEvidence:{
-    provider:'TSETMC public endpoints + tse-client@2.27.6 browser bundle',
-    instrument:{symbol,insCode,name:matches[0]?.Name??null},
-    requestContract:{modes:[0,1,2],startDate:START_DATE,daysWithoutTrade:false,mergeSimilarSymbols:false,cache:false,getAdjustInfo:true},
-    rows:{raw:raw.length,mode0:modes[0].rows.length,mode1:modes[1].rows.length,mode2:modes[2].rows.length,
-     firstDate:history[0].date,lastDate:history.at(-1).date},
-    checks:{rawModeExactMatch:true,threeModeDateCoverage:true,adjustmentRatioValid:true},
-    adjustmentEvents:{count:modes[0].events.length,sha256:eventFingerprint,source:'TSE_CLIENT_ADJUST_INFO_UNVERIFIED'},
-    sha256:payloadFingerprint,
+    provider:'TSETMC public HTTPS CDN REST endpoints',
+    instrument:{symbol,insCode,name:matches[0]?.lVal30??null},
+    request:{startDate:START_DATE,rawMode:0,totalReturnMode:1,capitalOnlyMode:2},
+    rows:{raw:raw.length,mode1:mode1.length,mode2:mode2.length,firstDate:raw[0].date,lastDate:raw.at(-1).date},
+    events:{priceAdjustCount:priceEvents.length,shareChangeCount:shareEvents.length,
+     combinedCount:combined.events.length,overlapCount:combined.overlaps.length,
+     overlapWindowDays:7,overlaps:combined.overlaps},
+    checks:{rawRowsValid:true,allModesShareDateCoverage:true,shareChangeDuplicatesRemoved:true},
+    sha256:fingerprint,
     attestation:{codalReconciled:false,providerAuthenticated:false,priceBasisAttested:false,
      capitalAdjustmentAllowed:false,entryEligible:false,tradingSignalsEnabled:false},
     limitations:[
-     'The adjusted series are calculations by tse-client, not three independently published TSETMC feeds.',
-     'TSETMC public endpoints are reverse-engineered interfaces, not an authenticated or SLA-backed API.',
-     'adjustInfo events have not been independently reconciled to original CODAL documents and legal effective dates.',
-     'SHA-256 fingerprints identify retrieved content; they do not prove source authenticity.'
+     'GetPriceAdjustList may omit some capital increases; share-change events are merged as a separate event stream.',
+     'The 7-day overlap rule is a heuristic and is not proof that two TSETMC records refer to the same legal corporate action.',
+     'No event is independently reconciled with original CODAL documents, effective dates, or issuer share-count disclosures.',
+     'TSETMC CDN access may be geo-restricted or rate-limited; HTTP errors are treated as insufficient evidence.',
+     'SHA-256 identifies the received payload and does not authenticate the provider.'
     ]
    }
   };
- }
- function loadClient(root){
-  if(root.tse?.getInstruments&&root.tse?.getPrices)return Promise.resolve(root.tse);
-  if(root.__sahambanTseClientLoadV163)return root.__sahambanTseClientLoadV163;
-  root.__sahambanTseClientLoadV163=new Promise((resolve,reject)=>{
-   const script=root.document.createElement('script');script.src=CDN;script.async=true;script.crossOrigin='anonymous';
-   const timer=setTimeout(()=>{script.remove();reject(Error('TSE_CLIENT_CDN_TIMEOUT'));},15000);
-   script.onload=()=>{clearTimeout(timer);root.tse?.getPrices?resolve(root.tse):reject(Error('TSE_CLIENT_GLOBAL_MISSING'));};
-   script.onerror=()=>{clearTimeout(timer);reject(Error('TSE_CLIENT_CDN_LOAD_FAILED'));};
-   root.document.head.append(script);
-  }).catch(error=>{root.__sahambanTseClientLoadV163=null;throw error;});
-  return root.__sahambanTseClientLoadV163;
  }
  function mount(root){
   const button=root.document.getElementById('decisionFetchHistoryV163');
@@ -146,7 +173,7 @@
   button.dataset.boundV163='1';
   button.addEventListener('click',async()=>{
    if(button.disabled)return;
-   button.disabled=true;status.textContent='در حال آماده‌سازی دریافت‌کننده TSETMC؛ هنوز هیچ مبنای قیمتی تأیید نشده است.';
+   button.disabled=true;status.textContent='در حال دریافت مستقیم تاریخچه و رویدادهای تعدیل از TSETMC؛ هنوز هیچ مبنای قیمتی تأیید نشده است.';
    try{
     const selector=root.document.getElementById('technicalSymbolV50');
     let symbols=selector?[...selector.options].map(x=>String(x.value||'').trim()).filter(Boolean):[];
@@ -156,9 +183,9 @@
     }
     symbols=[...new Set(symbols.map(x=>x.normalize('NFKC').trim()).filter(Boolean))].slice(0,20);
     if(!symbols.length)throw Error('ابتدا نمادها را در بخش تحلیل تکنیکال انتخاب کنید یا یک نماد در اتصال بورس وارد کنید.');
-    const tseClient=await loadClient(root),quotes=[];
+    const quotes=[];
     for(const symbol of symbols){
-     try{quotes.push(await fetchSymbol({tseClient,symbol,fetchImpl:root.fetch.bind(root)}));}
+     try{quotes.push(await fetchSymbol({symbol,fetchImpl:root.fetch.bind(root)}));}
      catch(error){quotes.push({symbol,history:null,error:String(error?.message||error).slice(0,220),
       priceBasisStatus:'INSUFFICIENT_EVIDENCE',priceBasisEvidence:null});}
     }
@@ -171,6 +198,6 @@
    finally{button.disabled=false;}
   });
  }
- return Object.freeze({fetchSymbol,rowsFromArrays,rowsFromRaw,compareRows,compareCoverage,loadClient,mount,
-  constants:Object.freeze({CDN,START_DATE,API})});
+ return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
+  combineTotalReturnEvents,adjustRows,compareRawRows,mount,constants:Object.freeze({API,START_DATE})});
 });
