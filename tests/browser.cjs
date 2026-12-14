@@ -46,7 +46,7 @@ async function main(){
    const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
    const today=p.year+p.month+p.day,base=new Date(Date.UTC(+p.year,+p.month-1,+p.day));
    const history=Array.from({length:100},(_,i)=>{const d=new Date(base);d.setUTCDate(d.getUTCDate()-(99-i));return {date:d.toISOString().slice(0,10).replaceAll('-',''),close:1000+i*2+Math.sin(i*1.7)*18,tradedValue:100000+i*1000};});
-   window.dispatchEvent(new CustomEvent('sahamban:verified-historical-quotes-v50',{detail:{quotes:[{symbol:'آزمایشی',marketDate:today,history}]}}));
+   window.dispatchEvent(new CustomEvent('sahamban:three-mode-price-history-v163',{detail:{quotes:[{symbol:'آزمایشی',marketDate:today,history}]}}));
   });
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
