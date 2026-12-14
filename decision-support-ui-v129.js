@@ -66,7 +66,7 @@
  detail.append(conditional);
  if(r.stop!==null){const plan=document.createElement('p');plan.textContent='سطح ساختاری زیر نظر: '+fmt(r.stop)+' ریال (کمترین قیمت پایانی ۲۰ جلسه قبل) | هدف آموزشی با نسبت ۲ به ۱: '+fmt(r.target)+' ریال. این سطوح تضمین اجرا یا قیمت قابل معامله نیستند.';detail.append(plan);}else{const plan=document.createElement('p');plan.textContent='سطح حد ضرر ساختاری قابل اتکا از این داده استخراج نشد؛ اندازه موقعیت محاسبه نمی‌شود.';detail.append(plan);}}
  function run(){
-  if(!quotes.length){status.textContent='هنوز تاریخچه تأییدشده‌ای دریافت نشده است. به بخش «تحلیل تکنیکال تاریخی» بروید و «دریافت تاریخچه تأییدشده همه نمادها» را اجرا کنید؛ سپس به این ماژول برگردید.';return;}
+  if(!quotes.length){status.textContent='هنوز تاریخچه‌ای دریافت نشده است. به بخش «تحلیل تکنیکال تاریخی» بروید و «دریافت تاریخچه همه نمادها» را اجرا کنید؛ پس از دریافت نیز تا تأیید مستقل مبنای خام/تعدیل‌شده، تحلیل و سیگنال مسدود می‌ماند.';return;}
   reports=[];blockedReports=[];if(exportButton)exportButton.disabled=true;
   for(const q of quotes){
    try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7}));}
@@ -212,5 +212,5 @@
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
   const capitalInput=$('fundamentalCapitalActionsV150');if(capitalInput)capitalInput.value='';
   const valuationInput=$('fundamentalValuationSharesV150');if(valuationInput)valuationInput.value='';
-  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='تاریخچه تأییدشده جدید دریافت شد. گزارش قبلی معتبر نیست؛ «تحلیل همه نمادها» را دوباره بزنید.';}});
+  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='داده تاریخچه جدید دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود. گزارش قبلی پاک شد؛ «تحلیل همه نمادها» را دوباره بزنید.';}});
 })();
