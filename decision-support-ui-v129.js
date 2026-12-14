@@ -73,7 +73,8 @@
    catch(e){
     const raw=Array.isArray(q.history)?q.history:[];
     const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
-    blockedReports.push({symbol:q.symbol,code:'DATA_UNAVAILABLE',action:'داده ناکافی یا تأییدنشده',reason,marketDate:''});
+    const basisBlocked=e?.code==='DATA_BASIS_UNVERIFIED';
+    blockedReports.push({symbol:q.symbol,code:basisBlocked?'DATA_BASIS_UNVERIFIED':'DATA_UNAVAILABLE',action:basisBlocked?'مبنای قیمت تأییدنشده':'داده ناکافی یا تأییدنشده',reason,marketDate:''});
    }
   }
   reports.sort((a,b)=>b.score-a.score);select.replaceChildren();
@@ -81,7 +82,7 @@
   renderRows();if(exportButton)exportButton.disabled=reports.length===0;
   if(visibleReports().length){select.value=visibleReports()[0].symbol;showDetail();}
   summary.textContent='نمادهای دارای تاریخچه کافی و تازه: '+fmt(reports.length)+' از '+fmt(quotes.length)+'. نمادهای بدون تحلیل معتبر: '+fmt(blockedReports.length)+'. '+(blockedReports.length?'همه نمادها در جدول دیده می‌شوند؛ برای علت، ردیف نماد را انتخاب کنید. فایل خروجی فقط تحلیل‌های معتبر را شامل می‌شود.':'همه نمادهای بررسی‌شده داده معتبر داشتند.');
-  status.textContent='تحلیل انجام شد؛ فقط داده تاریخی تأییدشده همین نشست استفاده شد. هیچ سفارشی ارسال و هیچ دارایی ذخیره یا تغییر داده نشد.';
+  status.textContent=reports.length?'تحلیل انجام شد؛ فقط تاریخچه دارای تأیید مستقل مبنای قیمت تحلیل شد. هیچ سفارشی ارسال و هیچ دارایی ذخیره یا تغییر داده نشد.':'هیچ تحلیل یا سیگنال قابل اتکایی تولید نشد؛ مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده است. هیچ امتیاز، نامزد ورود، حد ضرر یا هدفی تولید نشد و هیچ دارایی تغییر نکرد.';
  }
  if(exportButton)exportButton.addEventListener('click',()=>{
   if(!reports.length){status.textContent='برای دریافت گزارش، ابتدا تحلیل نمادها را اجرا کنید.';return;}
