@@ -49,9 +49,9 @@ async function main(){
   const valueChapter=page.locator('#sb128-sahminoValue');
   await valueChapter.locator('summary').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await valueChapter.getAttribute('open'),null,'native chapter disclosure must close from keyboard');
-  await page.keyboard.press('Enter');
   assert.equal(await valueChapter.getAttribute('open'),'','native chapter disclosure must open from keyboard');
+  await page.keyboard.press('Enter');
+  assert.equal(await valueChapter.getAttribute('open'),null,'native chapter disclosure must close from keyboard');
   await page.locator('#sb128ExpandAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),15);
   await page.locator('#sb128CollapseAll').click();
