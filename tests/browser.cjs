@@ -56,24 +56,27 @@ async function main(){
   assert.equal(await page.locator('#decisionSymbolV129 option').count(),1);
   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('holdings'))),[]);
   console.log('PASS v129: decision assistant blocks synthetic history without price-basis attestation and preserves holdings');
-  // v163: live three-mode bridge is wired to module 3; use deterministic intercepted fixtures.
-  await page.route('https://cdn.jsdelivr.net/npm/tse-client@2.27.6/dist/tse.bundle.min.js',route=>route.fulfill({
-   status:200,contentType:'application/javascript',body:`window.tse={
-    getInstruments:async()=>[{InsCode:'12345678901234567',Symbol:'فولاد',Name:'آزمایشی'}],
-    getPrices:async(symbols,settings)=>{
-     const values={0:[1000,1010,1020],1:[900,910,920],2:[950,960,970]}[settings.adjustPrices];
-     return {data:[{symbol:[symbols[0],symbols[0],symbols[0]],date:[20200102,20200103,20200104],close:values,
-      adjustInfo:{validGPLRatio:true,events:[{date:'20200103',type:'capital increase'}]}}]};
-    }
-   };`
-  }));
-  await page.route('https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/**',route=>route.fulfill({
-   status:200,contentType:'application/json',body:JSON.stringify({closingPriceDaily:[
+  // v163: direct HTTPS TSETMC endpoints are intercepted with deterministic fixtures.
+  await page.route('https://cdn.tsetmc.com/api/**',async route=>{
+   const url=new URL(route.request().url()),p=url.pathname;
+   let body;
+   if(p.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
+    {insCode:'12345678901234567',lVal18AFC:'فولاد',lVal30:'آزمایشی'}
+   ]};
+   else if(p.includes('/ClosingPrice/GetClosingPriceDailyList/'))body={closingPriceDaily:[
     {insCode:'12345678901234567',dEven:20200102,pClosing:1000},
     {insCode:'12345678901234567',dEven:20200103,pClosing:1010},
     {insCode:'12345678901234567',dEven:20200104,pClosing:1020}
-   ]})
-  }));
+   ]};
+   else if(p.includes('/ClosingPrice/GetPriceAdjustList/'))body={priceAdjust:[
+    {insCode:'12345678901234567',dEven:20200104,pClosing:900,pClosingNotAdjusted:1000}
+   ]};
+   else if(p.includes('/Instrument/GetInstrumentShareChange/'))body={instrumentShareChange:[
+    {insCode:'12345678901234567',dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000}
+   ]};
+   else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  });
   await page.locator('#decisionFetchHistoryV163').click();
   await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای'));
   const liveBridgeStatus=await page.locator('#decisionFetchStatusV163').innerText();
@@ -83,7 +86,7 @@ async function main(){
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
   assert.match(await page.locator('#decisionDetailV129').innerText(),/سه حالت TSETMC دریافت و تطبیق خام\/حالت صفر انجام شد/);
   assert.match(await page.locator('#decisionDetailV129').innerText(),/مبنای قیمت تأییدنشده/);
-  console.log('PASS v163: live three-mode bridge fetches and cross-checks fixture data; decision gate remains closed without CODAL attestation');
+  console.log('PASS v163: direct TSETMC endpoints produce raw/total-return/capital-only fixture series; decision gate remains closed without CODAL attestation');
 
   await page.evaluate(()=>{location.hash='';});
   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
