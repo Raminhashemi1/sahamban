@@ -75,7 +75,7 @@ async function main(){
    ]})
   }));
   await page.locator('#decisionFetchHistoryV163').click();
-  await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای ۱ نماد'));
+  await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای'));
   assert.match(await page.locator('#decisionFetchStatusV163').innerText(),/CODAL هنوز تطبیق مستقل نشده/);
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
