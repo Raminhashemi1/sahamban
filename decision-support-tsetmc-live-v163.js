@@ -71,8 +71,11 @@
    events.push({date,ratio,oldShares,newShares,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'});
   }
   const dateCounts=new Map();
-  for(const event of events)dateCounts.set(event.date,(dateCounts.get(event.date)||0)+1);\n  if([...dateCounts.values()].some(count=>count>1))throw Error('MULTIPLE_SHARE_CHANGE_EVENTS_SAME_DATE');
-  return events.sort((a,b)=>a.date.localeCompare(b.date));\n }\n function dayDistance(left,right){
+  for(const event of events)dateCounts.set(event.date,(dateCounts.get(event.date)||0)+1);
+  if([...dateCounts.values()].some(count=>count>1))throw Error('MULTIPLE_SHARE_CHANGE_EVENTS_SAME_DATE');
+  return events.sort((a,b)=>a.date.localeCompare(b.date));
+ }
+ function dayDistance(left,right){
   const a=dateKey(left),b=dateKey(right);if(!a||!b)throw Error('EVENT_DATE_INVALID');
   const toUtc=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));
   return Math.abs(toUtc(a)-toUtc(b))/86400000;
@@ -142,7 +145,8 @@
   if(!priceEvents.length||!shareEvents.length)throw Error('CORPORATE_ACTION_EVENT_STREAM_EMPTY');
   const lastDate=raw.at(-1).date;
   if([...priceEvents,...shareEvents].some(event=>event.date>lastDate))throw Error('CORPORATE_ACTION_AFTER_LAST_PRICE_DATE');
-  const combined=combineTotalReturnEvents(priceEvents,shareEvents,7);\n  const mode1=adjustRows(raw,combined.events);
+  const combined=combineTotalReturnEvents(priceEvents,shareEvents,7);
+  const mode1=adjustRows(raw,combined.events);
   const mode2=adjustRows(raw,shareEvents);
   if(!compareRawRows(raw,raw).ok||mode1.length!==raw.length||mode2.length!==raw.length)
    throw Error('THREE_MODE_COVERAGE_CHECK_FAILED');
