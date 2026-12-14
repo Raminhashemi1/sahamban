@@ -33,7 +33,7 @@ test('production verifier remains closed until an owner-approved key is pinned',
  assert.equal(api.trustStatus,'TRUST_ANCHOR_NOT_CONFIGURED');
  assert.deepEqual(api.trustedKeyIds,[]);
  assert.equal((await api.verify(fixture())).ok,false);
- assert.equal((await api.verify(fixture())).reason,'ATTESTATION_KEY_OR_SIGNATURE_INVALID');
+ assert.equal((await api.verify(fixture())).reason,'TRUST_ANCHOR_NOT_CONFIGURED');
 });
 test('accepts a correctly signed attestation bound to exact symbol, instrument, date and history',async()=>{
  const result=await verifier().verify(fixture());
