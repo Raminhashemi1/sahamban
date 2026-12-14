@@ -89,9 +89,14 @@ test('rights issue at or above cum-rights fair value has no IAS 33 bonus element
  }
 });
 
-test('capital action refuses missing or mismatched CODAL evidence',()=>{
- const badSerial=sample();badSerial.report_url='https://www.codal.ir/Reports/Decision.aspx?LetterSerial=999';
- assert.ok(calculateCapitalAdjustment(badSerial,'ونوین').errors.includes('REPORT_TRACING_MISMATCH'));
+test('capital action keeps LetterSerial distinct from TracingNo and checks its own declaration',()=>{
+ const distinct=sample();distinct.tracing_no='۱۶۴۶۲۹۰';distinct.letter_serial='۹۹۹';
+ distinct.report_url='https://www.codal.ir/Reports/Decision.aspx?LetterSerial=999';
+ assert.equal(calculateCapitalAdjustment(distinct,'ونوین').status,'CAPITAL_ADJUSTMENT_READY_FOR_REVIEW');
+ const mismatch={...distinct,letter_serial:'۸۸۸'};
+ assert.ok(calculateCapitalAdjustment(mismatch,'ونوین').errors.includes('REPORT_LETTER_SERIAL_MISMATCH'));
+ const missing={...distinct,report_url:'https://www.codal.ir/Reports/Decision.aspx?OtherId=12345'};
+ assert.ok(calculateCapitalAdjustment(missing,'ونوین').errors.includes('REPORT_LETTER_SERIAL_MISSING'));
  const spoof=sample();spoof.report_url='https://codal.ir.attacker.test/Reports/Decision.aspx?LetterSerial=12345';
  assert.ok(calculateCapitalAdjustment(spoof,'ونوین').errors.includes('INVALID_REPORT_URL'));
  const noOriginal=sample();noOriginal.original_document_read=false;
@@ -263,4 +268,21 @@ test('rights issue rejects cum-rights prices dated on or after the effective dat
  assert.ok(calculateCapitalAdjustment(a,'ونوین').errors.includes('INVALID_OR_STALE_CUM_RIGHTS_PRICE_DATE'));
  a.cum_rights_price_date='۱۴۰۵/۰۸/۰۱';
  assert.ok(calculateCapitalAdjustment(a,'ونوین').errors.includes('INVALID_OR_STALE_CUM_RIGHTS_PRICE_DATE'));
+});
+
+test('multi-action and dividend reconciliation reject repeated CODAL source rows',()=>{
+ const first=sample();first.effective_date='۱۴۰۵/۰۴/۰۱';
+ const second=sample();second.effective_date='۱۴۰۵/۰۷/۰۱';second.pre_action_shares=1500000;second.post_action_shares=2000000;
+ const a=calculateCapitalAdjustment(first,'ونوین'),b=calculateCapitalAdjustment(second,'ونوین');
+ assert.equal(a.status,'CAPITAL_ADJUSTMENT_READY_FOR_REVIEW');
+ assert.equal(b.status,'CAPITAL_ADJUSTMENT_READY_FOR_REVIEW');
+ const multi=calculateMultiActionWeightedAverageShares([a,b],{periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۱۲/۲۹'});
+ assert.ok(multi.errors.includes('DUPLICATE_CAPITAL_ACTION_SOURCE'));
+ const {reconcileDividendRecordDateShares}=require('../capital-adjustments.js');
+ const dividend=reconcileDividendRecordDateShares({
+  symbol:'ونوین',expectedSymbol:'ونوین',openingShares:1000000,openingDate:'۱۴۰۵/۰۱/۰۱',
+  recordDate:'۱۴۰۵/۰۸/۰۱',openingSource:{row:'سهام در تاریخ مبنا',page:2},
+  capitalActionResults:[a,b],reportedEligibleShares:2000000
+ });
+ assert.ok(dividend.errors.includes('DUPLICATE_CAPITAL_ACTION_SOURCE'));
 });
