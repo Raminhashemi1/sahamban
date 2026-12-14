@@ -84,7 +84,7 @@
   const merged=[...priceEvents],overlaps=[];
   for(const share of shareEvents){
    const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
-   if(matches.length>1)throw Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');
+   if(matches.length>1){const error=Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:matches};throw error;}
    if(matches.length===1){
     overlaps.push({shareDate:share.date,priceAdjustDate:matches[0].date,method:'PROXIMITY_7_DAY_HEURISTIC'});
     continue;
