@@ -85,3 +85,17 @@ test('rejects tampered signature and unknown issuer key',async()=>{
  q2.historyPriceBasisAttestation.signature=sign(null,Buffer.from(api.canonicalize(q2.historyPriceBasisAttestation.payload)),privateKey).toString('base64url');
  assert.equal((await verifier().verify(q2)).reason,'ATTESTATION_KEY_OR_SIGNATURE_INVALID');
 });
+
+test('local attestation pack binds proofs to exact current symbol and InsCode without mutating quotes',()=>{
+ const quote=fixture(),before=JSON.stringify(quote);
+ const pack={schema:'sahamban.price-basis-attestation-pack.v1',attestations:[{
+  symbol:quote.symbol,insCode:quote.insCode,attestation:quote.historyPriceBasisAttestation
+ }]};
+ const attached=api.attachPack([quote],pack);
+ assert.notEqual(attached[0],quote);
+ assert.equal(attached[0].historyPriceBasis,'RAW_UNADJUSTED');
+ assert.equal(attached[0].historyPriceBasisAttestation,quote.historyPriceBasisAttestation);
+ assert.equal(JSON.stringify(quote),before);
+ assert.throws(()=>api.attachPack([quote],{...pack,attestations:[...pack.attestations,...pack.attestations]}),/ATTESTATION_PACK_DUPLICATE_ENTRY/);
+ assert.throws(()=>api.attachPack([quote],{...pack,attestations:[{...pack.attestations[0],insCode:'12345678901234568'}]}),/ATTESTATION_PACK_UNKNOWN_QUOTE/);
+});
