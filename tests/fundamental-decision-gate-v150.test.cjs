@@ -140,3 +140,35 @@ test('limited review and non-unmodified assurance conclusions block entry distin
  const unknown=sample();delete unknown.assurance_conclusion;assert.ok(evaluateFundamentalGate(unknown,'ونوین').reasons.includes('ASSURANCE_CONCLUSION_NOT_CONFIRMED'));
  const adverse=sample();adverse.assurance_conclusion='ADVERSE';assert.ok(evaluateFundamentalGate(adverse,'ونوین').reasons.includes('ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW'));
 });
+
+test('approved AGM DPS is blocked until record-date shares reconcile with capital actions',()=>{
+ const a=sample();
+ a.dividend_status='APPROVED_BY_AGM';a.dividend_record_date='۱۴۰۵/۰۸/۱۵';
+ a.dividend_approval_source_row='مصوبه سود نقدی';a.dividend_approval_source_page=8;
+ a.dividend_record_date_source_row='تاریخ ثبت';a.dividend_record_date_source_page=9;
+ a.fields.cash_dividend_approved_total={amount:1500,source_row:'مبلغ مصوب',source_page:8};
+ a.fields.dividend_eligible_shares={amount:1500000,unit:'SHARES',source_row:'سهام مشمول',source_page:9};
+ const missing=evaluateFundamentalGate(a,'ونوین');
+ assert.equal(missing.dpsStatus,'INSUFFICIENT_EVIDENCE');
+ assert.ok(missing.dpsErrors.includes('DIVIDEND_CAPITAL_ACTION_RECONCILIATION_REQUIRED'));
+
+ const action={symbol:'ونوین',tracing_no:'۱۲۳۴۵',
+  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
+  effective_date:'۱۴۰۵/۰۸/۱۲',document_sha256:'b'.repeat(64),original_document_read:true,
+  source_row:'مصوبه افزایش سرمایه',source_page:6,action_type:'BONUS_ISSUE',
+  pre_action_shares:1000000,post_action_shares:1500000};
+ const reconciliation={
+  openingShares:1000000,openingDate:'۱۴۰۵/۰۸/۰۱',openingSource:{row:'تعداد سهام در تاریخ مبنا',page:2},
+  capitalActions:[action],coverageEvidence:{completeThroughRecordDate:true,sourceRow:'فهرست رویدادهای سرمایه',sourcePage:5}
+ };
+ const matched=evaluateFundamentalGate(a,'ونوین',{dividendCapitalReconciliation:reconciliation});
+ assert.equal(matched.dpsStatus,'DPS_RECONCILED_FOR_REVIEW');
+ assert.equal(matched.dpsRialPerShare,1000);
+ assert.equal(matched.dpsCapitalReconciliation.comparison,'MATCH');
+
+ const wrong={...a,fields:{...a.fields,dividend_eligible_shares:{...a.fields.dividend_eligible_shares,amount:1400000}}};
+ const mismatch=evaluateFundamentalGate(wrong,'ونوین',{dividendCapitalReconciliation:reconciliation});
+ assert.equal(mismatch.dpsStatus,'INSUFFICIENT_EVIDENCE');
+ assert.ok(mismatch.dpsErrors.includes('DIVIDEND_SHARE_RECONCILIATION_REQUIRED'));
+ assert.equal(mismatch.dpsCapitalReconciliation.comparison,'MISMATCH');
+});
