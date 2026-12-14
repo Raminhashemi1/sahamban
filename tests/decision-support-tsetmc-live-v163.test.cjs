@@ -77,7 +77,7 @@ test('placeholder share counts fail closed instead of creating extreme adjustmen
  const f=fixture({invalidShare:true});
  await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/INVALID_OR_PLACEHOLDER_SHARE_CHANGE/);
 });
-test('ambiguous multi-event overlap within seven days fails closed',()=>{
+test('ambiguous multi-event overlap within seven days is retained for CODAL review',()=>{
  const priceEvents=[
   {date:'20200102',ratio:0.9,source:'TSETMC_PRICE_ADJUST_LIST'},
   {date:'20200104',ratio:0.8,source:'TSETMC_PRICE_ADJUST_LIST'}
