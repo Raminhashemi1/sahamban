@@ -43,6 +43,7 @@ test('direct HTTPS bridge merges price-adjust and share-change events into three
  assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
  assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,false);
  assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.equal(q.priceBasisEvidence.rows.mode1,0);
  assert.deepEqual(q.priceBasisSeries.raw.map(x=>x.close),[1000,1010,1020]);
  assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
  assert.equal(q.priceBasisEvidence.events.combined.length,2);
