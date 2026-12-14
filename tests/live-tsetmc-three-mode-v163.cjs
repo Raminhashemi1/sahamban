@@ -32,12 +32,12 @@ function save(status,details={}){
      capitalAdjustmentAllowed:false,entryEligible:false,tradingSignalsEnabled:false}});
    return;
   }
-  const reason=String(result.reason??'UNKNOWN');
+  const reason=typeof result.reason==='string'?result.reason:JSON.stringify(result.reason??result);
   const network=/NETWORK|TIMEOUT|HTTP_|NON_JSON|FETCH_FAILED|UNAVAILABLE|ABORT/i.test(reason);
-  save(network?'UNVERIFIED_NETWORK_OR_SOURCE':'INSUFFICIENT_EVIDENCE',{instrument:{symbol,insCode},reason,details:result.details??null});
+  save(network?'UNVERIFIED_NETWORK_OR_SOURCE':'INSUFFICIENT_EVIDENCE',{instrument:{symbol,insCode},reason,details:result.details??null,diagnostic:{status:result.status,providerAuthenticated:result.providerAuthenticated,corporateActionsVerified:result.corporateActionsVerified,priceBasisAttested:result.priceBasisAttested}});
  }catch(error){
   const reason=String(error?.message??error);
   save(/fetch|network|timeout|ECONN|ENOTFOUND|HTTP/i.test(reason)?'UNVERIFIED_NETWORK_OR_SOURCE':'INSUFFICIENT_EVIDENCE',
-   {reason:reason.slice(0,300)});
+   {reason:reason.slice(0,300),errorType:error?.name??typeof error,stack:String(error?.stack??'').slice(0,500)});
  }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>clearTimeout(hardTimeout));
