@@ -49,3 +49,17 @@ test('audit rejects a non-leap February 29 even when history remains ordered',()
 test('signal audit refuses unverified history before evaluating or publishing events',()=>{
  assert.throws(()=>audit.audit({symbol:'نماد',history:history()}),e=>e.code==='DATA_BASIS_UNVERIFIED');
 });
+
+test('signal audit derives only internally-created prefixes from the attested source quote',()=>{
+ const old=globalThis.SahambanDecisionV129;
+ globalThis.SahambanDecisionV129={
+  requireHistoryPriceBasis(q,verify){if(typeof verify!=='function'||verify(q)!==true)throw Object.assign(new Error('basis blocked'),{code:'DATA_BASIS_UNVERIFIED'});},
+  analyze(q,options){this.requireHistoryPriceBasis(q,options.verifyHistoryPriceBasis);return {code:'WAIT'};}
+ };
+ try{
+  const quote={symbol:'TEST',history:history()};
+  const result=audit.audit(quote,{verifyHistoryPriceBasis:q=>q===quote});
+  assert.ok(result.tested>0);
+  assert.equal(result.skipped,0);
+ }finally{globalThis.SahambanDecisionV129=old;}
+});
