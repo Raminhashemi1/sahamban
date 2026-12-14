@@ -92,11 +92,15 @@ async function main(){
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/سری کل‌بازده عددی نمایش داده نمی‌شود/);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/—/);
-  await page.evaluate(()=>{
-   const p='1398/10/14'; // 2020-01-04, matching the mocked TSETMC event date
+  const eventDateText=String(eventDate);
+  const eventDateUtc=new Date(Date.UTC(+eventDateText.slice(0,4),+eventDateText.slice(4,6)-1,+eventDateText.slice(6,8)));
+  const jalaliParts=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(eventDateUtc);
+  const jalaliFields=Object.fromEntries(jalaliParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  const codalEventDate=jalaliFields.year+'/'+jalaliFields.month+'/'+jalaliFields.day;
+  await page.evaluate(p=>{
    window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
     items:[{published:p+' 12:00:00',title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',tracingNo:'123456789',originalUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=123456789'}]})};
-  });
+  },codalEventDate);
   await page.locator('#decisionCodalSearchV163').click();
   await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
   assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
