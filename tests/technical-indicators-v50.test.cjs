@@ -7,7 +7,6 @@ const api=require('../technical-indicators-v50.js');
 const decisionApi=require('../decision-support-v129.js');
 // Exercise the real production gate; this verifier only attests synthetic test fixtures.
 const testOnlyBasisVerifier=()=>true;
-const testOnlyBasisVerifier=()=>true;
 test('v50 parses and exposes a pure indicator API',()=>{new vm.Script(fs.readFileSync('technical-indicators-v50.js','utf8'));assert.equal(typeof api.sma,'function');assert.equal(typeof api.rsi,'function');assert.equal(typeof api.macd,'function');});
 test('SMA aligns outputs and uses a rolling window',()=>{assert.deepEqual(api.sma([1,2,3,4,5],3),[null,null,2,3,4]);});
 test('EMA seeds with the initial simple average',()=>{assert.deepEqual(api.ema([1,2,3,4],3),[null,null,2,3]);});
