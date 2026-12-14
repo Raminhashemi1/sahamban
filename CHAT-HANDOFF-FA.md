@@ -239,3 +239,57 @@
 6. انتشار 1.0.5 / Code 6 فقط پس از بسته‌شدن تمام گیت‌ها و اجرای دستی workflow تولیدی توسط مالک.
 
 **وضعیت انتشار: NO-GO.**
+
+
+## آخرین نقطه ادامه — ۱۴ دسامبر ۲۰۲۶ (این بخش بر snapshotهای قبلی مقدم است)
+
+### وضعیت مخزن
+- Repository: Raminhashemi1/sahamban
+- Branch: main
+- HEAD: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf
+- PRهای #281، #282، #283، #285 و #287 ادغام شده‌اند.
+- PR #284 آموزش قبلاً ادغام و پذیرفته شده است.
+- PR #279 آزمون قدیمی حجم معامله به‌عنوان superseded بسته شده است.
+- PR #278 مستندات روی main جدید rebase شده و در حال آماده‌سازی نهایی است.
+
+### وضعیت ماژول سوم — بدون دوباره‌کاری
+- گیت fail-closed مبنای قیمت تاریخچه اکنون در main فعال است.
+- بدون verifier مستقل، هیچ score/candidate/stop/target/ranking یا بازده تاریخی تولید نمی‌شود.
+- آزمون‌های module 3 قبلاً در PR #287 با ۶۶/۶۶ موفق شدند.
+- در PR #283 فقط به دلیل integration غربالگر، مجموعه مشترک ۷۰/۷۰ اجرا شد؛ چهار آزمون جدید batch/network اضافه شدند.
+- آزمون‌های module 3 را دوباره اجرا نکن مگر تغییر مرتبط جدیدی رخ دهد.
+- هیچ verifier تولیدی یا مرجع کامل و مستقل هنوز انتخاب نشده است؛ قیمت TSETMC همچنان UNKNOWN_NOT_ATTESTED است.
+
+### اصلاحات انجام‌شده
+- PR #281: حجم معامله با BigInt/safe integer و watchlist sync ایمن؛ ۱۷ workflow / ۱۸ job موفق.
+- PR #282: parser سخت‌گیرانه CSV؛ ۱۲ workflow / ۱۲ job موفق.
+- PR #283: خطاهای HTTP/network، retry و batchهای غربالگر؛ ۱۶ workflow / ۱۷ job موفق؛ browser PASS.
+- PR #285: CODAL source identity و DPS reconciliation gate؛ ۱۱ workflow / ۱۲ job موفق.
+- PR #287: fail-closed price basis در تمام مسیرهای تصمیم‌یار؛ ۱۶ workflow موفق.
+- PR #284: آموزش پذیرفته شده؛ آزمون‌ها تکرار نشوند.
+
+### شواهد زنده و محدودیت‌ها
+- Market after-close: UNVERIFIED_HISTORY_NOT_PUBLISHED؛ quote 20261214 در برابر history 20261213.
+- TSE gateway: UNVERIFIED_NETWORK / UND_ERR_CONNECT_TIMEOUT.
+- CODAL direct browser-origin: DIRECT_CODAL_BROWSER_TIMEOUT.
+- CODAL browser fallback: UNVERIFIED_BROWSER_FALLBACK.
+- Worker/D1 offline dry-run و API regression tests موفق‌اند؛ این‌ها اثبات اتصال زنده نیستند.
+- PWA public deployment smoke موفق است؛ پذیرش گوشی واقعی هنوز لازم است.
+- Android APKهای CI فقط debug/test-only هستند؛ 1.0.5 امضاشده ساخته نشده است.
+
+### ادامه کار خودکار
+- فقط خطاها یا شکاف‌های مستقل و باز را بررسی کن.
+- هر تغییر روی branch مستقل باشد، فایل قبل از اصلاح بررسی شود و CI واقعی ثبت شود.
+- از fixture ساختگی به‌عنوان داده بازار استفاده نشود.
+- هر نماد واقعی جداگانه بررسی شود.
+- OCR از تأیید انسانی حسابرس تفکیک شود.
+- هیچ release workflow اجرا نشود تا گیت‌های واقعی بسته شوند.
+
+### فقط موارد نیازمند مالک
+1. بررسی انسانی اصل PDF و ارقام CODAL.
+2. تست واقعی هشدار، صدا، اعلان، دسترس‌پذیری و حفظ داده روی گوشی.
+3. تطبیق quote/history هر نماد واقعی.
+4. تأیید مرجع/سیاست مبنای قیمت فقط در صورت ارائه شواهد کامل و مستقل؛ تا آن زمان fail-closed باقی بماند.
+5. پس از بسته‌شدن تمام گیت‌ها، اجرای دستی workflow انتشار برای 1.0.5 / Version Code 6.
+
+**وضعیت انتشار: NO-GO.**
