@@ -380,7 +380,7 @@
     if(history.length<15||unique.size!==history.length)throw Error('کمتر از ۱۵ قیمت روزانه معتبر یا تاریخ‌های تکراری دریافت شد.');
     const historyStartDate=history[0].date,historyEndDate=history[history.length-1].date;
     const diagnosticCandidate={...enrichedCandidate,historyStartDate,historyEndDate,historyCount:history.length};
-    return {ok:true,quote:{symbol:holding.symbol,marketDate:historyEndDate,history:history.slice(-250),insCode},candidate:diagnosticCandidate};
+    return {ok:true,quote:{symbol:holding.symbol,marketDate:historyEndDate,history:history.slice(-250),insCode,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED',source:'TSETMC GetClosingPriceDailyList',field:'pClosing'}},candidate:diagnosticCandidate};
    }catch(e){const detail=e?.name==='AbortError'?'مهلت اتصال تمام شد':(typeof e==='string'?e:(e?.message||(()=>{try{return JSON.stringify(e)}catch(_){return String(e)}})()||'خطای بدون پیام از سرویس تاریخچه'));return {ok:false,insCode,error:detail,candidate:{...enrichedCandidate,historyError:detail}};}
   }));
   const valid=checks.filter(x=>x.ok);

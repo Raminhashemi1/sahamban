@@ -31,3 +31,6 @@ assert.ok(src.includes('(age<0||age>7||selected.quote.history.length<60)&&valid.
 assert.ok(src.includes('انتخاب قبلی خودکار تغییر نکرد'));
 assert.ok(src.includes('آخرین تاریخچه='));
 assert.ok(src.includes('تعداد رکورد='));
+
+assert.ok(src.includes("historyPriceBasis:'UNKNOWN_NOT_ATTESTED'"));
+assert.ok(src.includes("status:'NOT_ESTABLISHED'"));

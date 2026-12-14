@@ -24,6 +24,8 @@ function harness(){
  const options={marketDate:day,capturedAt:stamp,sourceId:'official-test-source',
   universe:['AAA','BBB','CCC'],snapshots:['AAA','BBB','CCC'].map(quote),
   verifyMarketData:async()=>true,
+  // TEST-ONLY verifier for synthetic fixture data; not a real source approval.
+  verifyPriceBasis:async()=>true,
   makeId:()=> 'run-1'};
  const count=t=>sql.prepare('SELECT count(*) n FROM '+t).get().n;
  return {sql,db,options,count};
@@ -33,7 +35,7 @@ test('all selected symbols including WAIT are recorded; changes and deletion ref
  assert.equal(r.ruleVersion,VERSION);assert.equal(r.evaluatedCount,3);
  assert.equal(r.predictiveSkillValidated,false);assert.equal(h.count('prospective_signal_events'),3);
  const rows=h.sql.prepare('SELECT signal_code,length(history_digest) n FROM prospective_signal_events ORDER BY symbol').all();
- const expected=fixed.evaluate(quote('AAA'),{today:day,maxAgeDays:0});
+ const expected=fixed.evaluate(quote('AAA'),{today:day,maxAgeDays:0,verifyHistoryPriceBasis:()=>true});
  assert.ok(rows.every(x=>x.signal_code===expected.code));
  assert.equal(h.sql.prepare('SELECT rule_source_digest FROM prospective_signal_runs').get().rule_source_digest,fixed.ruleSourceSha256);
  assert.ok(rows.every(x=>x.n===64));
@@ -51,6 +53,8 @@ test('untrusted source, incomplete universe, and next-day captures never write',
  for(const alter of [
   o=>({...o,verifyMarketData:async()=>false}),
   o=>({...o,verifyMarketData:null}),
+  o=>({...o,verifyPriceBasis:async()=>false}),
+  o=>({...o,verifyPriceBasis:null}),
   o=>({...o,capturedAt:'2026-11-05T11:00:00.000Z'}),
   o=>({...o,snapshots:o.snapshots.slice(1)}),
   o=>({...o,universe:['AAA','AAA','CCC']}),
@@ -83,4 +87,11 @@ test('failure within a batch rolls back all observations and parent record',asyn
  };
  await assert.rejects(record(h.db,h.options),/ATOMIC_PROSPECTIVE_RECORD_FAILED/);
  assert.equal(h.count('prospective_signal_runs'),0);assert.equal(h.count('prospective_signal_events'),0);
+});
+
+test('missing or rejected price-basis attestation never writes prospective signals',async()=>{
+ for(const alter of [o=>({...o,verifyPriceBasis:undefined}),o=>({...o,verifyPriceBasis:async()=>false})]){
+  const h=harness();await assert.rejects(record(h.db,alter(h.options)),/PRICE_BASIS/);
+  assert.equal(h.count('prospective_signal_runs'),0);assert.equal(h.count('prospective_signal_events'),0);
+ }
 });

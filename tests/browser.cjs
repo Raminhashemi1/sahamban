@@ -38,7 +38,7 @@ async function main(){
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'sb105MainContent');
   // Verify compact launcher and a beginner's guide before starting the existing workflows.
   assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),16);
-  // v129: synthetic verified history exercises the decision assistant without touching holdings.
+  // v129: synthetic history without an approved price-basis verifier must be blocked without touching holdings.
   assert.equal(await page.locator('#decisionSupportV129').count(),1);
   await page.locator('#sahambanModulesV87 a[href="#decisionSupportV129"]').click();
   await page.waitForFunction(()=>document.getElementById('decisionSupportV129')?.hidden===false);
@@ -51,9 +51,11 @@ async function main(){
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
   assert.match(await page.locator('#decisionSummaryV129').innerText(),/۱/);
+   assert.match(await page.locator('#decisionSummaryV129').innerText(),/۰/);
+   assert.match(await page.locator('#decisionDetailV129').innerText(),/مبنای قیمت/);
   assert.equal(await page.locator('#decisionSymbolV129 option').count(),1);
   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('holdings'))),[]);
-  console.log('PASS v129: decision assistant consumes synthetic verified history without holdings writes');
+  console.log('PASS v129: decision assistant blocks synthetic history without price-basis attestation and preserves holdings');
   await page.evaluate(()=>{location.hash='';});
   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
 

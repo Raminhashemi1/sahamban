@@ -31,7 +31,7 @@ function historyOf(q,day){
  return last===day?h.map(x=>[x.date,x.close]):null;
 }
 async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,capturedAt,
- verifyMarketData,makeId=randomUUID}={}){
+ verifyMarketData,verifyPriceBasis,makeId=randomUUID}={}){
  if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw Error('DB_UNAVAILABLE');
  if(!realDay(marketDate)||localDate(time(capturedAt))!==marketDate)throw Error('NOT_CAPTURED_ON_MARKET_DAY');
  if(typeof sourceId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(sourceId))throw Error('INVALID_SOURCE');
@@ -48,13 +48,19 @@ async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,c
  if(bySymbol.size!==universe.length||typeof verifyMarketData!=='function')throw Error('TRUSTED_PROVENANCE_REQUIRED');
  if(await verifyMarketData({marketDate,sourceId,universe:[...universe],snapshots})!==true)
   throw Error('MARKET_SOURCE_NOT_VERIFIED');
+ if(typeof verifyPriceBasis!=='function')throw Error('PRICE_BASIS_VERIFIER_REQUIRED');
+ if(await verifyPriceBasis({marketDate,sourceId,universe:[...universe],snapshots})!==true)
+  throw Error('PRICE_BASIS_NOT_VERIFIED');
+ // The asynchronous owner-approved verifier has accepted this exact snapshot set.
+ // Only these object identities receive the synchronous, one-run analysis capability.
+ const verifiedQuotes=new WeakSet(snapshots);
  const runId=makeId();
  if(typeof runId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(runId))throw Error('INVALID_RUN_ID');
  const rows=[];
  for(const symbol of universe){
   const q=bySymbol.get(symbol),hist=historyOf(q,marketDate);
   let r=null;
-  if(hist)try{r=fixed.evaluate(q,{today:marketDate,maxAgeDays:0});}catch(_){}
+  if(hist)try{r=fixed.evaluate(q,{today:marketDate,maxAgeDays:0,verifyHistoryPriceBasis:quote=>verifiedQuotes.has(quote)});}catch(_){}
   if(!hist||!r||r.symbol!==symbol||r.marketDate!==marketDate||
      !CODES.has(r.code)||!Number.isSafeInteger(r.score)||r.score<0||r.score>100||
      r.last!==hist.at(-1)[1]){

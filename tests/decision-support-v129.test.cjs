@@ -3,11 +3,14 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 globalThis.SahambanTechnicalV50=require('../technical-indicators-v50.js');
 const api=require('../decision-support-v129.js');
+// TEST-ONLY verifier: fixtures are synthetic and this does not attest real market data.
+const syntheticBasisVerifier=()=>true;
+function analyzeWithSyntheticBasis(q,options={}){return api.analyze(q,{...options,verifyHistoryPriceBasis:syntheticBasisVerifier});}
 function fundamentalReview(overrides={}){return {status:'FUNDAMENTAL_REVIEW_READY',symbol:'TEST',entryEligible:true,financialEvidence:'READY_FOR_REVIEW',auditStatus:'AUDITED',statementBasis:'CONSOLIDATED',periodEnd:'۱۴۰۵/۰۶/۳۱',epsStatus:'EPS_READY_FOR_REVIEW',epsRialPerShare:1250,dpsStatus:'DPS_READY_FOR_REVIEW',...overrides};}
 function history(n=100){const end=new Date(Date.UTC(2026,10,3));return Array.from({length:n},(_,i)=>{const d=new Date(end);d.setUTCDate(d.getUTCDate()-(n-1-i));const date=d.toISOString().slice(0,10).replaceAll('-','');const close=1000+i*2+Math.sin(i*1.7)*18;return {date,close,tradedValue:100000+i*1000};});}
-test('decision engine uses verified history and emits bounded, explainable scores',()=>{const q={symbol:'TEST',history:history()};const r=api.analyze(q,{today:'20261103'});assert.equal(r.symbol,'TEST');assert.ok(r.score>=0&&r.score<=100);assert.equal(r.reasons.length,5);assert.ok(['ENTRY_CANDIDATE','WAIT','AVOID','EXIT_REVIEW','RISK_EXIT'].includes(r.code));assert.ok(r.marketDate==='20261103');});
-test('decision engine rejects stale history instead of generating a signal',()=>{assert.throws(()=>api.analyze({symbol:'TEST',history:history().map(x=>({...x,date:new Date(Date.UTC(+x.date.slice(0,4),+x.date.slice(4,6)-1,+x.date.slice(6,8)-33)).toISOString().slice(0,10).replaceAll('-','')}))},{today:'20261103'}),/قدیمی/);});
-test('decision engine rejects insufficient history and invalid ordering',()=>{assert.throws(()=>api.analyze({symbol:'TEST',history:history(40)},{today:'20261103'}),/۶۰/);const h=history();h[20].date=h[19].date;assert.throws(()=>api.analyze({symbol:'TEST',history:h},{today:'20261103'}),/مرتب/);});
+test('decision engine uses test-attested synthetic history and emits bounded, explainable scores',()=>{const q={symbol:'TEST',history:history()};const r=analyzeWithSyntheticBasis(q,{today:'20261103'});assert.equal(r.symbol,'TEST');assert.ok(r.score>=0&&r.score<=100);assert.equal(r.reasons.length,5);assert.ok(['ENTRY_CANDIDATE','WAIT','AVOID','EXIT_REVIEW','RISK_EXIT'].includes(r.code));assert.ok(r.marketDate==='20261103');});
+test('decision engine rejects stale history instead of generating a signal',()=>{assert.throws(()=>analyzeWithSyntheticBasis({symbol:'TEST',history:history().map(x=>({...x,date:new Date(Date.UTC(+x.date.slice(0,4),+x.date.slice(4,6)-1,+x.date.slice(6,8)-33)).toISOString().slice(0,10).replaceAll('-','')}))},{today:'20261103'}),/قدیمی/);});
+test('decision engine rejects insufficient history and invalid ordering',()=>{assert.throws(()=>analyzeWithSyntheticBasis({symbol:'TEST',history:history(40)},{today:'20261103'}),/۶۰/);const h=history();h[20].date=h[19].date;assert.throws(()=>analyzeWithSyntheticBasis({symbol:'TEST',history:h},{today:'20261103'}),/مرتب/);});
 test('position sizing is risk-budget based and bounded to 5 percent',()=>{const x=api.sizePosition({capital:100000000,riskPercent:1,entry:1200,stop:1100});assert.equal(x.riskBudget,1000000);assert.equal(x.quantity,10000);assert.equal(x.quantity*(1200-1100),1000000);assert.throws(()=>api.sizePosition({capital:1e8,riskPercent:6,entry:1200,stop:1100}),/حداکثر/);assert.throws(()=>api.sizePosition({capital:1e8,riskPercent:1,entry:1000,stop:1100}),/حد ضرر/);});
 
 test('position size never requires more cash than available',()=>{
@@ -103,8 +106,8 @@ test('no entry explanation claims RSI alignment if rule permits an 80-point scor
 });
 
 test('local decision audit export contains evidence, all assessed symbols and no trade orders',()=>{
- const rows=[api.analyze({symbol:'آزمایشی۱',history:history()},{today:'20261103'}),
-             api.analyze({symbol:'آزمایشی۲',history:history()},{today:'20261103'})];
+ const rows=[analyzeWithSyntheticBasis({symbol:'آزمایشی۱',history:history()},{today:'20261103'}),
+             analyzeWithSyntheticBasis({symbol:'آزمایشی۲',history:history()},{today:'20261103'})];
  const out=api.exportAudit(rows,{generatedAt:'2026-11-04T17:00:00.000Z'});
  assert.equal(out.schema,'sahamban-decision-audit-v1');
  assert.equal(out.generatedAt,'2026-11-04T17:00:00.000Z');
@@ -116,7 +119,7 @@ test('local decision audit export contains evidence, all assessed symbols and no
  assert.equal(JSON.stringify(out).includes('brokerToken'),false);
 });
 test('local audit refuses malformed timestamps and forged analyses',()=>{
- const valid=api.analyze({symbol:'TEST',history:history()},{today:'20261103'});
+ const valid=analyzeWithSyntheticBasis({symbol:'TEST',history:history()},{today:'20261103'});
  assert.throws(()=>api.exportAudit([valid],{generatedAt:'not-a-date'}),/زمان/);
  assert.throws(()=>api.exportAudit([valid],{generatedAt:'2026-02-30T17:00:00Z'}),/زمان/);
  assert.throws(()=>api.exportAudit([valid],{generatedAt:'2026-11-04T17:00:00\\Z'}),/زمان/);
@@ -192,7 +195,7 @@ test('high score and breakout cannot bypass RSI confirmation',()=>{
  try{for(const rsi of [89.65,49,69,60]){
   globalThis.SahambanTechnicalV50={calculate:()=>({sma:[1300],rsi:[rsi],macd:{macd:[1],histogram:[1,2]}})};
   const h=history();h[h.length-1].close=1500;
-  const result=api.analyze({symbol:'TEST',history:h},{today:'20261103'});
+  const result=analyzeWithSyntheticBasis({symbol:'TEST',history:h},{today:'20261103'});
   assert.equal(result.code,rsi===60?'ENTRY_CANDIDATE':'WAIT');
   assert.equal(result.score,rsi===60?100:85);
  }}finally{globalThis.SahambanTechnicalV50=old;}
@@ -205,17 +208,17 @@ test('decision mobile panel bounds file controls and textareas',()=>{
 test('decision engine counts traded sessions, not placeholder daily records',()=>{
  const h=history(100).map((x,i)=>({...x,tradeActivity:i<41?'NO_TRADE':'TRADED'}));
  const before=JSON.stringify(h);
- assert.throws(()=>api.analyze({symbol:'وملل',history:h},{today:'20261103'}),/59 از 100/);
+ assert.throws(()=>analyzeWithSyntheticBasis({symbol:'وملل',history:h},{today:'20261103'}),/59 از 100/);
  h[40].tradeActivity='TRADED';
- const r=api.analyze({symbol:'وملل',history:h},{today:'20261103'});
+ const r=analyzeWithSyntheticBasis({symbol:'وملل',history:h},{today:'20261103'});
  assert.equal(r.marketDate,'20261103');
  h[40].tradeActivity='NO_TRADE';assert.equal(JSON.stringify(h),before);
  const sparse=history(32).map((x,i)=>({...x,tradeActivity:i<21?'NO_TRADE':'TRADED'}));
- assert.throws(()=>api.analyze({symbol:'وملل',history:sparse},{today:'20261103'}),/11 از 32/);
+ assert.throws(()=>analyzeWithSyntheticBasis({symbol:'وملل',history:sparse},{today:'20261103'}),/11 از 32/);
 });
 test('fresh non-trading rows do not refresh stale decision evidence',()=>{
  const h=history(100).map((x,i)=>({...x,tradeActivity:i>=90?'NO_TRADE':'TRADED'}));
- assert.throws(()=>api.analyze({symbol:'وملل',history:h},{today:'20261103'}),/قدیمی/);
+ assert.throws(()=>analyzeWithSyntheticBasis({symbol:'وملل',history:h},{today:'20261103'}),/قدیمی/);
 });
 
 test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',()=>{
@@ -247,9 +250,15 @@ test('Lakma-like history explains last actual trade, raw date, age and limit sep
  // Model the verified last-trade date and retain 177 traded sessions in the 250-row window.
  for(let i=177;i<240;i++)h[i].tradeActivity='NO_TRADE';
  h[176].tradeActivity='NO_TRADE';h[239].tradeActivity='TRADED';
- assert.throws(()=>api.analyze({symbol:'لکما',history:h},{today:'20261209'}),e=>/آخرین جلسه دارای معامله: 2026\/11\/29/.test(e.message)&&/آخرین رکورد خام: 2026\/12\/09/.test(e.message)&&/جلسات دارای معامله: 177 از 250/.test(e.message)&&/سن داده: 10 روز؛ حداکثر مجاز: 7 روز/.test(e.message));
+ assert.throws(()=>analyzeWithSyntheticBasis({symbol:'لکما',history:h},{today:'20261209'}),e=>/آخرین جلسه دارای معامله: 2026\/11\/29/.test(e.message)&&/آخرین رکورد خام: 2026\/12\/09/.test(e.message)&&/جلسات دارای معامله: 177 از 250/.test(e.message)&&/سن داده: 10 روز؛ حداکثر مجاز: 7 روز/.test(e.message));
 });
 test('future-dated last trade is distinguished from a stale trade',()=>{
  const h=history(100).map(x=>({...x,tradeActivity:'TRADED'}));
- assert.throws(()=>api.analyze({symbol:'TEST',history:h},{today:'20261102'}),e=>/تاریخ داده در آینده است \(1 روز\)/.test(e.message)&&!/قدیمی/.test(e.message));
+ assert.throws(()=>analyzeWithSyntheticBasis({symbol:'TEST',history:h},{today:'20261102'}),e=>/تاریخ داده در آینده است \(1 روز\)/.test(e.message)&&!/قدیمی/.test(e.message));
+});
+
+test('missing, unknown or self-asserted price basis cannot produce scores or trade levels',()=>{
+ const q={symbol:'TEST',history:history(),historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload-field'}};
+ assert.throws(()=>api.analyze(q,{today:'20261103'}),e=>e.code==='DATA_BASIS_UNVERIFIED');
+ assert.throws(()=>api.analyze({...q,historyPriceBasis:'UNKNOWN_NOT_ATTESTED'},{today:'20261103',verifyHistoryPriceBasis:()=>false}),e=>e.code==='DATA_BASIS_UNVERIFIED');
 });

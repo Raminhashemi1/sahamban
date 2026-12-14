@@ -12,7 +12,7 @@
   try{
    const out=await window.SahambanMarketSampleV131.sample({today:today(),limit:6,onProgress:(done,total)=>{status.textContent='اعتبارسنجی '+fmt(done)+' از '+fmt(total)+' نماد منتخب فهرست پربازدیدها...';}});
    const good=out.results.filter(x=>x.ok).sort((a,b)=>b.report.score-a.report.score),bad=out.results.filter(x=>!x.ok);
-   const lead=document.createElement('p');lead.textContent='منبع: فهرست پربازدیدهای بازار؛ ردیف‌های بازگشتی: '+fmt(out.poolSize)+'؛ نمونه بررسی‌شده: '+fmt(out.sampled)+'؛ قابل تحلیل: '+fmt(good.length)+'. این فهرست رتبه‌بندی کل بازار یا فهرست بهترین سهم‌ها نیست.';results.append(lead);
+   const lead=document.createElement('p');lead.textContent='منبع: فهرست پربازدیدهای بازار؛ ردیف‌های بازگشتی: '+fmt(out.poolSize)+'؛ نمونه بررسی‌شده: '+fmt(out.sampled)+'؛ دارای مبنای قیمت تأییدشده و قابل تحلیل: '+fmt(good.length)+'. این فهرست رتبه‌بندی کل بازار یا فهرست بهترین سهم‌ها نیست.';results.append(lead);
    const ranking=window.SahambanRankV133.rank(out.results);
    const title=document.createElement('h4');title.textContent='فهرست اولویت بررسی نامزدهای ورود (فقط از همین نمونه محدود)';results.append(title);
    const context=document.createElement('p');context.textContent='قابل رتبه‌بندی: '+fmt(ranking.ranked.length)+' از '+fmt(out.sampled)+'. شرط ورود، پوشش حداقل ۱۵ جلسه از ۲۰ جلسه ارزش معاملات، و حد ضرر معتبر الزامی‌اند. رتبه احتمال سود نیست و بر پایه کل بورس محاسبه نشده است.';results.append(context);
@@ -54,7 +54,7 @@
     const warning=document.createElement('p');warning.className='muted';warning.textContent='آزمون گذشته‌نگر فقط از قیمت‌های پایانی استفاده می‌کند: سیگنال در پایان روز، ورود فرضی در قیمت پایانی جلسه بعد و خروج فرضی پس از ۱۰ جلسه دیگر؛ هزینه رفت‌وبرگشت ۱٪ و سناریوی تنش ۲٪ صرفاً فرض‌های قابل‌تغییر برای حساسیت‌سنجی‌اند، نه تعرفه رسمی کارگزاری. صف، لغزش واقعی، توقف نماد، تعدیل افزایش سرمایه و تضمین اجرا شبیه‌سازی نشده‌اند. عملکرد گذشته قابل تعمیم به آینده نیست.';d.append(warning);results.append(d);
    }
    for(const x of bad){const p=document.createElement('p');p.className='notice';p.textContent=x.symbol+': داده معتبر نبود — '+x.error;results.append(p);}
-   status.textContent='بررسی نمونه پربازدیدها پایان یافت. '+fmt(good.length)+' نماد با داده قابل قبول؛ هیچ دارایی ذخیره یا تغییر نکرد.';
+   status.textContent='بررسی نمونه پربازدیدها پایان یافت. '+fmt(good.length)+' نماد با مبنای قیمت تأییدشده؛ هیچ دارایی ذخیره یا تغییر نکرد.';
   }catch(e){status.textContent='دریافت فهرست یا تاریخچه ممکن نشد: '+e.message+'. اطلاعات دارایی‌ها تغییری نکرد.';}
   finally{running=false;button.disabled=false;}
  });

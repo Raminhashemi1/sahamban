@@ -16,7 +16,7 @@
   try{
    const observations=await window.SahambanDiscoveryV130.screen(input.value,{today:dateTehran(),onProgress:(done,total)=>{status.textContent='بررسی نمادهای خارج از سبد: '+fmt(done)+' از '+fmt(total)+' انجام شد.';}});
    const valid=observations.filter(x=>x.ok).sort((a,b)=>b.report.score-a.report.score),invalid=observations.filter(x=>!x.ok);
-   const intro=document.createElement('p');intro.textContent='نتایج دارای تاریخچه معتبر: '+fmt(valid.length)+' از '+fmt(observations.length)+'. امتیاز فقط انطباق با قواعد است و احتمال سود یا سفارش خرید نیست.';results.append(intro);
+   const intro=document.createElement('p');intro.textContent='نمادهای دارای مبنای قیمت تأییدشده: '+fmt(valid.length)+' از '+fmt(observations.length)+'. امتیاز فقط انطباق با قواعد است و احتمال سود یا سفارش خرید نیست.';results.append(intro);
    for(const item of valid){
     const r=item.report,d=document.createElement('details'),heading=document.createElement('summary');heading.textContent=r.symbol+' — '+r.action+' — امتیاز '+fmt(r.score)+' از ۱۰۰';d.append(heading);
     const p=document.createElement('p');p.textContent='آخرین روز داده: '+r.marketDate+' | قیمت پایانی: '+fmt(r.last)+' ریال. '+r.reason;d.append(p);
@@ -25,7 +25,7 @@
     results.append(d);
    }
    for(const item of invalid){const p=document.createElement('p');p.className='notice';p.textContent=item.symbol+': تحلیل نشد — '+item.error;results.append(p);}
-   status.textContent='غربال محدود به پایان رسید. '+fmt(valid.length)+' نماد با داده کافی تحلیل شد؛ دارایی‌های شما تغییری نکرد.';
+   status.textContent='غربال محدود به پایان رسید. '+fmt(valid.length)+' نماد با مبنای قیمت تأییدشده تحلیل شد؛ دارایی‌های شما تغییری نکرد.';
   }catch(e){status.textContent='غربال انجام نشد: '+e.message;}
   finally{busy=false;button.disabled=false;}
  });

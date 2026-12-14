@@ -31,19 +31,19 @@
    return await r.json();
   }finally{clearTimeout(timer);}
  }
- async function sample({fetcher=fetch,today,onProgress,limit=6}={}){
+ async function sample({fetcher=fetch,today,onProgress,limit=6,verifyHistoryPriceBasis}={}){
   if(!/^\d{8}$/.test(String(today??'')))throw new Error('تاریخ مبنای بازار نامعتبر است.');
   const feed=await json(BASE+TOP,fetcher),list=candidates(feed,{limit}),results=[];
   for(const [idx,c] of list.entries()){
    try{
     const data=await json(BASE+'/ClosingPrice/GetClosingPriceDailyList/'+encodeURIComponent(c.insCode)+'/0',fetcher);
     const quote=globalThis.SahambanDiscoveryV130.parseHistory(data,c);
-    const report=globalThis.SahambanDecisionV129.analyze(quote,{today,maxAgeDays:7});
+    const report=globalThis.SahambanDecisionV129.analyze(quote,{today,maxAgeDays:7,verifyHistoryPriceBasis});
     let historical=null;
-    try{historical=globalThis.SahambanSignalAuditV132.audit(quote);}
+    try{historical=globalThis.SahambanSignalAuditV132.audit(quote,{verifyHistoryPriceBasis});}
     catch(e){historical={error:e.message};}
     let holdout=null;
-    try{holdout=globalThis.SahambanHoldoutV134.evaluate(quote);}
+    try{holdout=globalThis.SahambanHoldoutV134.evaluate(quote,{verifyHistoryPriceBasis});}
     catch(e){holdout={error:e.message};}
     results.push({symbol:c.symbol,ok:true,report,historical,holdout,quote});
    }catch(e){results.push({symbol:c.symbol,ok:false,error:e.name==='AbortError'?'مهلت اتصال به بورس پایان یافت':e.message});}

@@ -29,10 +29,12 @@
    evidenceStatus:n<10?'INSUFFICIENT_EVENTS':mean(net)<=0?'NONPOSITIVE_NET_RETURN':
     mean(stressNet)<=0?'FRAGILE_TO_COSTS':'DIAGNOSTIC_ONLY_NOT_VALIDATED'};
  };
- function evaluate(quote,{holdingDays=10,costPct=1,trainingShare=.6}={}){
+ function evaluate(quote,{holdingDays=10,costPct=1,trainingShare=.6,verifyHistoryPriceBasis}={}){
   if(holdingDays!==10||trainingShare!==.6)throw new RangeError('تقسیم زمانی ثابت ۶۰/۴۰ و افق ۱۰ جلسه قابل تغییر نیستند.');
   if(!Number.isFinite(costPct)||costPct<0||costPct>5)throw new RangeError('هزینه فرضی باید بین صفر تا ۵ درصد باشد.');
   if(!globalThis.SahambanDecisionV129?.analyze)throw new Error('موتور سیگنال در دسترس نیست.');
+  if(!globalThis.SahambanDecisionV129?.requireHistoryPriceBasis)throw new Error('دروازه تأیید مبنای قیمت در دسترس نیست.');
+  globalThis.SahambanDecisionV129.requireHistoryPriceBasis(quote,verifyHistoryPriceBasis);
   const raw=quote?.history;if(!Array.isArray(raw))throw new RangeError('برای جداسازی زمانی حداقل ۲۰۰ جلسه قیمت پایانی معتبر لازم است.');
   const rawDates=raw.map(x=>String(x?.date??'')),rawPrices=raw.map(x=>Number(x?.close));
   if(rawDates.some((d,i)=>!validDate(d)||(i&&d<=rawDates[i-1]))||rawPrices.some(p=>!Number.isFinite(p)||p<=0))throw new RangeError('داده تاریخی نامعتبر، تکراری یا نامرتب است.');
@@ -49,7 +51,7 @@
    // Crossing-window exclusion prevents contaminating training outcomes with holdout prices.
    if(i<cut&&exitIndex>=cut){excludedBoundary.push(dates[i]);continue;}
    const phase=i<cut?'training':'holdout';
-   let signal;try{signal=globalThis.SahambanDecisionV129.analyze({symbol:quote.symbol,history:h.slice(0,i+1)},{today:dates[i],maxAgeDays:0});}catch(e){skipped++;continue;}
+   let signal;try{signal=globalThis.SahambanDecisionV129.analyze({...quote,history:h.slice(0,i+1)},{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis});}catch(e){skipped++;continue;}
    evaluations[phase]++;
    if(signal.code!=='ENTRY_CANDIDATE')continue;
    const gross=(prices[exitIndex]/prices[entryIndex]-1)*100,event={signalDate:dates[i],entryDate:dates[entryIndex],exitDate:dates[exitIndex],signalIndex:i,entryIndex,exitIndex,grossReturnPct:gross,netReturnPct:gross-costPct,phase};

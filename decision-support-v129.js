@@ -5,8 +5,20 @@
  const dayNumber=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/86400000;
  const normalizeSymbol=s=>String(s??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
  const sma=(a,n)=>a.slice(-n).reduce((x,y)=>x+y,0)/n;
- function analyze(q,{today,maxAgeDays=7}={}){
+ function requireHistoryPriceBasis(quote,verifier){
+  // Production callers must inject only an app-owned verifier backed by an owner-approved trust policy.
+  // A market-payload flag or a caller-supplied boolean is not an attestation.
+  if(typeof verifier!=='function'){
+   const error=new Error('مبنای قیمت (خام/تعدیل‌شده) تاریخچه برای این نماد با مرجع مستقل تأیید نشده است؛ امتیاز، نامزد ورود، حد ضرر و هدف تولید نشد.');
+   error.code='DATA_BASIS_UNVERIFIED';throw error;
+  }
+  let verified=false;try{verified=verifier(quote)===true;}catch(_){verified=false;}
+  if(!verified){const error=new Error('اعتبارسنجی مستقل مبنای قیمت تاریخچه ناموفق بود؛ خروجی تصمیم‌یار مسدود شد.');error.code='DATA_BASIS_UNVERIFIED';throw error;}
+  return true;
+ }
+ function analyze(q,{today,maxAgeDays=7,verifyHistoryPriceBasis}={}){
   if(!q||typeof q.symbol!=='string'||!Array.isArray(q.history))throw new TypeError('نماد و تاریخچه معتبر لازم است.');
+  requireHistoryPriceBasis(q,verifyHistoryPriceBasis);
   const raw=q.history.map(x=>({...x,date:String(x?.date||''),close:Number(x?.close),tradedValue:x?.tradedValue==null?null:Number(x.tradedValue)}));
   if(raw.some(x=>!validDate(x.date)||!Number.isFinite(x.close)||x.close<=0)||raw.some((x,i)=>i&&x.date<=raw[i-1].date))throw new RangeError('تاریخچه باید معتبر، یکتا و از قدیم به جدید مرتب باشد.');
   const tagged=raw.some(x=>Object.hasOwn(x,'tradeActivity'));
@@ -121,5 +133,5 @@
    evidenceScope:'technical daily-close rule assessment; not an independent live quote, fundamental valuation or validated predictive recommendation',
    noTradingOrders:true,results};
  }
- return Object.freeze({analyze,sizePosition,decisionPlan,exportAudit});
+ return Object.freeze({analyze,sizePosition,decisionPlan,exportAudit,requireHistoryPriceBasis});
 });

@@ -5,17 +5,19 @@
  */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.SahambanSignalAuditV132=api;})(typeof globalThis!=='undefined'?globalThis:null,function(){
  function maxDrawdown(returns){let equity=1,peak=1,worst=0;for(const r of returns){equity*=1+r/100;peak=Math.max(peak,equity);worst=Math.min(worst,(equity/peak-1)*100);}return worst;}
- function audit(quote,{holdingDays=10,minHistory=110,roundTripCostPct=1}={}){
+ function audit(quote,{holdingDays=10,minHistory=110,roundTripCostPct=1,verifyHistoryPriceBasis}={}){
   if(!quote||!Array.isArray(quote.history)||quote.history.length<minHistory)throw new RangeError('برای آزمون تاریخی دست‌کم ۱۱۰ جلسه معتبر لازم است.');
   if(holdingDays!==10)throw new RangeError('در این نسخه افق محاسبه فقط ۱۰ جلسه معاملاتی است.');
   if(!Number.isFinite(roundTripCostPct)||roundTripCostPct<0||roundTripCostPct>5)throw new RangeError('هزینه فرضی رفت‌وبرگشت باید بین صفر تا ۵ درصد باشد.');
   if(!globalThis.SahambanDecisionV129?.analyze)throw new Error('موتور قواعد ورود بارگذاری نشده است.');
+  if(!globalThis.SahambanDecisionV129?.requireHistoryPriceBasis)throw new Error('دروازه تأیید مبنای قیمت در دسترس نیست.');
+  globalThis.SahambanDecisionV129.requireHistoryPriceBasis(quote,verifyHistoryPriceBasis);
   const dates=quote.history.map(x=>String(x?.date||'')),prices=quote.history.map(x=>Number(x?.close));
   const validDate=s=>/^\d{8}$/.test(s)&&(()=>{const y=Number(s.slice(0,4)),m=Number(s.slice(4,6)),d=Number(s.slice(6,8)),x=new Date(Date.UTC(y,m-1,d));return y>=1900&&x.getUTCFullYear()===y&&x.getUTCMonth()+1===m&&x.getUTCDate()===d;})();
   if(dates.some((d,i)=>!validDate(d)||(i>0&&d<=dates[i-1]))||prices.some(p=>!Number.isFinite(p)||p<=0))throw new RangeError('ترتیب تاریخ یا قیمت تاریخچه نامعتبر است.');
   const marks=[],firstSignal=59,lastSignal=quote.history.length-2-holdingDays;let tested=0,skipped=0;
   for(let i=firstSignal;i<=lastSignal;i++){
-   let r;try{r=globalThis.SahambanDecisionV129.analyze({symbol:quote.symbol,history:quote.history.slice(0,i+1)},{today:dates[i],maxAgeDays:0});}catch(e){skipped++;continue;}
+   let r;try{r=globalThis.SahambanDecisionV129.analyze({...quote,history:quote.history.slice(0,i+1)},{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis});}catch(e){skipped++;continue;}
    tested++;if(r.code!=='ENTRY_CANDIDATE')continue;
    const entryIndex=i+1,exitIndex=entryIndex+holdingDays,entry=prices[entryIndex],exit=prices[exitIndex],gross=(exit/entry-1)*100;
    marks.push({signalDate:dates[i],entryDate:dates[entryIndex],exitDate:dates[exitIndex],entry,exit,grossReturnPct:gross,returnPct:gross,netReturnPct:gross-roundTripCostPct,signalScore:r.score});

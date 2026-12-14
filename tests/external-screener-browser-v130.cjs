@@ -31,8 +31,10 @@ async function main(){
   await page.waitForFunction(()=>document.getElementById('externalScreenerV130')?.hidden===false);
   await page.locator('#externalNamesV130').fill('فولاد، شستا');
   await page.locator('#externalRunV130').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#externalResultsV130 details').length===2);
-  assert.match(await page.locator('#externalStatusV130').innerText(),/۲ نماد/);
+  await page.waitForFunction(()=>document.querySelectorAll('#externalResultsV130 .notice').length===2);
+  assert.match(await page.locator('#externalStatusV130').innerText(),/نماد با مبنای قیمت تأییدشده تحلیل شد/);
+  assert.match(await page.locator('#externalResultsV130').innerText(),/مبنای قیمت/);
+  assert.equal(await page.locator('#externalResultsV130 details').count(),0,'unattested price history must not display scored symbol details');
   assert.equal(calls.length,4);
   assert.equal(await page.evaluate(()=>localStorage.getItem('sahamban-broker-holdings-v1')),synthetic);
   await page.locator('#externalNamesV130').fill('فولاد، فولاد');
@@ -41,7 +43,7 @@ async function main(){
   assert.equal(calls.length,4,'Invalid input must not make requests');
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log('PASS v130: external candidates, strict request bound, no holdings mutation');
+  console.log('PASS v130: external symbols remain blocked without approved price-basis attestation; request bounds and holdings isolation preserved');
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
