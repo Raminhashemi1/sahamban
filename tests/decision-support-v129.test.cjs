@@ -37,7 +37,9 @@ test('rejects fractional rial amounts and unsafe precision',()=>{
 });
 
 test('decision UI never labels received history as independently verified',()=>{
- const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
+ const ui=fs.readFileSync('decision-support-ui-v129.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ assert.match(html,/decision-support-ui-v129\.js\?v=129\.26/);
+ assert.match(sw,/decision-support-ui-v129\.js\?v=129\.26/);
  assert.doesNotMatch(ui,/هنوز تاریخچه تأییدشده‌ای دریافت نشده است/);
  assert.doesNotMatch(ui,/تاریخچه تأییدشده جدید دریافت شد/);
  assert.match(ui,/پس از دریافت نیز تا تأیید مستقل مبنای خام\/تعدیل‌شده/);
