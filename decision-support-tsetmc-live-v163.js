@@ -152,7 +152,7 @@
    throw Error('THREE_MODE_COVERAGE_CHECK_FAILED');
   const fingerprint=await sha256({insCode,symbol,raw,priceEvents,shareEvents,combined:combined.events});
   return {
-   symbol,marketDate:mode1.at(-1).date,history:mode1,
+   symbol,marketDate:mode1.at(-1).date,history:mode1,priceBasisSeries:{raw,capitalOnlyAdjusted:mode2},
    priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
    priceBasisEvidence:{
     provider:'TSETMC public HTTPS CDN REST endpoints',
@@ -161,7 +161,7 @@
     rows:{raw:raw.length,mode1:mode1.length,mode2:mode2.length,firstDate:raw[0].date,lastDate:raw.at(-1).date},
     events:{priceAdjustCount:priceEvents.length,shareChangeCount:shareEvents.length,
      combinedCount:combined.events.length,overlapCount:combined.overlaps.length,
-     overlapWindowDays:7,overlaps:combined.overlaps},
+     overlapWindowDays:7,priceAdjustments:priceEvents,shareChanges:shareEvents,combined:combined.events,overlaps:combined.overlaps},
     checks:{rawRowsValid:true,allModesShareDateCoverage:true,shareChangeDuplicatesRemoved:true},
     sha256:fingerprint,
     attestation:{codalReconciled:false,providerAuthenticated:false,priceBasisAttested:false,
