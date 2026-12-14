@@ -105,6 +105,7 @@ test('one invalid or insufficient symbol does not suppress valid results from th
 test('HTTP, content-type, malformed JSON, network and abort failures fail closed per symbol',async()=>{
  const failures=[
   ['HTTP',async()=>({ok:false,status:503,headers:{get:()=> 'application/json'},json:async()=>({})}),/منبع اطلاعات بازار موقتاً پاسخ‌گو نیست/],
+  ['rate limit',async()=>({ok:false,status:429,headers:{get:()=> 'application/json'},json:async()=>({})}),/تعداد درخواست‌ها بیش از حد مجاز است/],
   ['content type',async()=>({ok:true,status:200,headers:{get:()=> 'text/html'},json:async()=>({})}),/JSON معتبر نیست/],
   ['malformed JSON',async()=>({ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>{throw new SyntaxError('invalid JSON');}}),/پاسخ دریافتی از منبع بازار قابل خواندن نیست/],
   ['network',async()=>{throw new Error('network unavailable');},/ارتباط با منبع اطلاعات بازار برقرار نشد/],
