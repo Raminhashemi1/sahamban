@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sahamban.example/schemas/price-basis-attestation-v1.schema.json",
+  "title": "Sahamban Price Basis Attestation v1",
+  "description": "Signed, source-bound evidence envelope. Schema validity is not proof of authenticity or permission to trade.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "algorithm", "keyId", "payload", "signature"],
+  "properties": {
+    "schema": { "const": "sahamban.price-basis-attestation.v1" },
+    "algorithm": { "const": "Ed25519" },
+    "keyId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "payload": { "$ref": "#/$defs/payload" },
+    "signature": { "type": "string", "contentEncoding": "base64", "minLength": 80, "maxLength": 128 }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "date": { "type": "string", "pattern": "^[0-9]{8}$" },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "attestationId", "issuer", "policyVersion", "issuedAt", "instrument", "historyRange", "priceBasis", "events", "sourceDocuments", "reconciliation", "review"],
+      "properties": {
+        "schema": { "const": "sahamban.price-basis-payload.v1" },
+        "attestationId": { "type": "string", "minLength": 12, "maxLength": 128 },
+        "issuer": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "policyVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "instrument": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["insCode", "symbol", "issuerIdentity"],
+          "properties": {
+            "insCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "issuerIdentity": { "type": "string", "minLength": 1, "maxLength": 160 }
+          }
+        },
+        "historyRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to", "rowCount", "rawSeriesSha256", "totalReturnSeriesSha256", "capitalOnlySeriesSha256"],
+          "properties": {
+            "from": { "$ref": "#/$defs/date" },
+            "to": { "$ref": "#/$defs/date" },
+            "rowCount": { "type": "integer", "minimum": 1 },
+            "rawSeriesSha256": { "$ref": "#/$defs/sha256" },
+            "totalReturnSeriesSha256": { "$ref": "#/$defs/sha256" },
+            "capitalOnlySeriesSha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "priceBasis": { "const": "TSETMC_ADJUSTED_PRICES_1" },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["eventId", "type", "effectiveDate", "codalTracingNo", "documentSha256", "pageReferences", "calculation"],
+            "properties": {
+              "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "type": { "enum": ["CAPITAL_INCREASE", "CASH_DIVIDEND", "OTHER_CORPORATE_ACTION"] },
+              "effectiveDate": { "$ref": "#/$defs/date" },
+              "codalTracingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "documentSha256": { "$ref": "#/$defs/sha256" },
+              "pageReferences": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+              "calculation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["method", "inputs", "outputRatio", "independentlyRecomputed"],
+                "properties": {
+                  "method": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "inputs": { "type": "object", "minProperties": 1 },
+                  "outputRatio": { "type": "number", "exclusiveMinimum": 0 },
+                  "independentlyRecomputed": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        "sourceDocuments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tracingNo", "originalUrl", "retrievedAt", "sha256", "originVerified"],
+            "properties": {
+              "tracingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "originalUrl": { "type": "string", "format": "uri", "pattern": "^https://([A-Za-z0-9-]+\\.)*codal\\.ir/" },
+              "retrievedAt": { "type": "string", "format": "date-time" },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "originVerified": { "const": true }
+            }
+          }
+        },
+        "reconciliation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allEventsCovered", "unresolvedOverlaps", "missingDocuments", "oracleVersion", "result"],
+          "properties": {
+            "allEventsCovered": { "const": true },
+            "unresolvedOverlaps": { "const": 0 },
+            "missingDocuments": { "const": 0 },
+            "oracleVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "result": { "const": "PRICE_BASIS_RECONCILED_FOR_REVIEW" }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reviewerIdentity", "independentOfDataProvider", "reviewedAt", "approved"],
+          "properties": {
+            "reviewerIdentity": { "type": "string", "minLength": 3, "maxLength": 160 },
+            "independentOfDataProvider": { "const": true },
+            "reviewedAt": { "type": "string", "format": "date-time" },
+            "approved": { "const": true }
+          }
+        }
+      }
+    }
+  }
+}
