@@ -148,13 +148,17 @@
   if(Boolean(priceEventsInRange.length)!==Boolean(shareEventsInRange.length))
    throw Error('ONE_CORPORATE_ACTION_STREAM_EMPTY_IN_RANGE');
   const combined=combineTotalReturnEvents(priceEventsInRange,shareEventsInRange,7);
-  const mode1=adjustRows(raw,combined.events);
+  const mode1Candidate=adjustRows(raw,combined.events);
+  const mode1Available=combined.overlaps.length===0;
+  // Do not publish a numeric total-return series when the event streams may
+  // describe the same legal action: applying both can double-adjust prices.
+  const mode1=mode1Available?mode1Candidate:null;
   const mode2=adjustRows(raw,shareEventsInRange);
-  if(!compareRawRows(raw,raw).ok||mode1.length!==raw.length||mode2.length!==raw.length)
+  if(!compareRawRows(raw,raw).ok||mode1Candidate.length!==raw.length||mode2.length!==raw.length)
    throw Error('THREE_MODE_COVERAGE_CHECK_FAILED');
   const fingerprint=await sha256({insCode,symbol,raw,priceEvents,shareEvents,combined:combined.events});
   return {
-   symbol,marketDate:mode1.at(-1).date,history:mode1,priceBasisSeries:{raw,capitalOnlyAdjusted:mode2},
+   symbol,marketDate:raw.at(-1).date,history:mode1||raw,priceBasisSeries:{raw,totalReturnCandidate:mode1,capitalOnlyAdjusted:mode2},
    priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
    priceBasisEvidence:{
     provider:'TSETMC public HTTPS CDN REST endpoints',
@@ -163,7 +167,7 @@
     rows:{raw:raw.length,mode1:mode1.length,mode2:mode2.length,firstDate,lastDate},
     events:{priceAdjustCount:priceEvents.length,shareChangeCount:shareEvents.length,
      priceAdjustInRangeCount:priceEventsInRange.length,shareChangeInRangeCount:shareEventsInRange.length,
-     noEventsInRange:priceEventsInRange.length===0&&shareEventsInRange.length===0,
+     noEventsInRange:priceEventsInRange.length===0&&shareEventsInRange.length===0,\n     totalReturnAvailable:mode1Available,totalReturnUnavailableReason:mode1Available?null:'UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL',
      combinedCount:combined.events.length,overlapCount:combined.overlaps.length,
      overlapWindowDays:7,priceAdjustments:priceEvents,shareChanges:shareEvents,
      priceAdjustmentsInRange:priceEventsInRange,shareChangesInRange:shareEventsInRange,
