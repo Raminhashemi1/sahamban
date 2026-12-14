@@ -62,7 +62,7 @@
   let digest;
   if(globalThis.crypto?.subtle)digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
   else if(typeof require==='function')digest=require('node:crypto').createHash('sha256').update(bytes).digest();
-  else throw Error('WEBCRYPTO_UNAVAILABLE');
+  else return null;
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  }
  async function getJson(fetchImpl,url,timeoutMs=12000){
