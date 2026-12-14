@@ -83,10 +83,20 @@
  function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7){
   const merged=[...priceEvents],overlaps=[];
   for(const share of shareEvents){
-   const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
-   if(matches.length>1){const error=Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:matches};throw error;}
-   if(matches.length===1){
-    overlaps.push({shareDate:share.date,priceAdjustDate:matches[0].date,method:'PROXIMITY_7_DAY_HEURISTIC'});
+   const exactMatches=priceEvents.filter(price=>price.date===share.date);
+   if(exactMatches.length>1){const error=Error('AMBIGUOUS_EXACT_DATE_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:exactMatches};throw error;}
+   if(exactMatches.length===1){
+    overlaps.push({shareDate:share.date,priceAdjustDate:exactMatches[0].date,method:'EXACT_DATE_MATCH'});
+    continue;
+   }
+   const nearby=priceEvents.map(price=>({price,distance:dayDistance(price.date,share.date)}))
+    .filter(item=>item.distance<=windowDays);
+   if(nearby.length){
+    const nearestDistance=Math.min(...nearby.map(item=>item.distance));
+    const nearest=nearby.filter(item=>item.distance===nearestDistance);
+    if(nearest.length!==1){const error=Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:nearby.map(item=>({...item.price,distance:item.distance}))};throw error;}
+    overlaps.push({shareDate:share.date,priceAdjustDate:nearest[0].price.date,
+     method:'NEAREST_DATE_WITHIN_7_DAY_HEURISTIC',distanceDays:nearestDistance});
     continue;
    }
    merged.push(share);
