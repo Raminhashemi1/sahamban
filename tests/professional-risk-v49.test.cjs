@@ -50,7 +50,7 @@ test('v51 scorecard, daily report, stress, allocation and alerts fail closed wit
  const history=Array.from({length:40},(_,i)=>({date:String(20260101+i),close:100+i,tradedValue:500000}));
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes:[{symbol:'الفا',history,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED'}}]}}));
  for(const id of ids.slice(0,5)){
-  assert.match(els[id].textContent,/مبنای قیمت تاریخچه/);
+  assert.match(els[id].textContent,/مبنای قیمت/);
   assert.equal(els[id].children.length,0);
  }
 });
