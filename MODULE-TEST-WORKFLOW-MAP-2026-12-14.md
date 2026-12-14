@@ -174,4 +174,4 @@
 - PR #288: ۱۴/۱۴ workflow runs روی شاخه PR موفق شدند؛ آزمون جدید تأیید کرد Gradle default start URL همان صفحه اصلی عمومی Sahmino است، MainActivity همان START_URL را بارگذاری می‌کند و primary APK build step مسیر SAF/CODAL diagnostic را به‌عنوان homepage override نمی‌کند.
 - ساخت APK در CI همچنان debug/test-only است؛ این نتیجه جای نصب و پذیرش واقعی روی گوشی مالک نیست.
 - گزارش release status و matrix به‌عنوان اسناد مرجع در PR #278 ادغام شده‌اند؛ این PR #289 فقط نقشه traceability و command inventory را اضافه می‌کند.
-- main push پس از PR #288 در زمان تهیه این appendix هنوز در حال اجرا بود؛ conclusion نهایی باید از run همان HEAD استخراج شود.
+- main push پس از PR #288 روی HEAD 6f00db3: ۱۲/۱۲ workflow SUCCESS؛ این نتیجه از اجرای commit-specific استخراج شده است.
