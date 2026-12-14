@@ -19,8 +19,8 @@ async function main(){
   assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest|sendBeacon/);
   const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   assert.match(html,/lang="fa"/);
-  assert.match(html,/learning-v128.js\?v=130\.1/);
-  assert.match(sw,/learning-v128.js\?v=130\.1/);
+  assert.match(html,/learning-v128.js\?v=130\.3/);
+  assert.match(sw,/learning-v128.js\?v=130\.3/);
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:790},locale:'fa-IR',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
@@ -33,21 +33,127 @@ async function main(){
   await link.click();
   await page.waitForFunction(()=>document.getElementById('educationSectionV128')&&!document.getElementById('educationSectionV128').hidden);
   const tutorials=page.locator('#sahambanLearningChaptersV128 details');
-  assert.equal(await tutorials.count(),14);
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),14);
-  await page.locator('#sahambanLearningIndexV128 button').nth(2).click();
-  assert.equal(await tutorials.nth(2).getAttribute('open'),'');
+  assert.equal(await tutorials.count(),15);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),15);
+  for(let i=0;i<15;i++){
+   const chapter=tutorials.nth(i);
+   assert.ok((await chapter.locator('summary').innerText()).trim().length>0,'chapter '+(i+1)+' needs a title');
+   assert.ok(((await chapter.locator('p').first().textContent())||'').trim().length>0,'chapter '+(i+1)+' needs an introduction');
+   const steps=await chapter.locator('ol li').allTextContents();
+   const notes=await chapter.locator('.sb128-notes li').allTextContents();
+   assert.ok(steps.length>=5&&steps.every(text=>text.trim()),'chapter '+(i+1)+' needs at least five non-empty steps');
+   assert.ok(notes.length>=3&&notes.every(text=>text.trim()),'chapter '+(i+1)+' needs at least three non-empty safety/usage notes');
+  }
+  await page.locator('#sahambanLearningIndexV128 button').nth(2).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await tutorials.nth(2).getAttribute('open'),'','chapter index must work with Enter');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
+  const chapterJumps=page.locator('#sahambanLearningIndexV128 button');
+  assert.equal(await chapterJumps.count(),15,'chapter index must contain all fifteen jump buttons');
+  for(let i=0;i<15;i++){
+   // Exercise every index mapping without re-running the separate disclosure open/close test.
+   await chapterJumps.nth(i).evaluate(button=>button.click());
+   assert.equal(await tutorials.nth(i).getAttribute('open'),'','chapter jump '+(i+1)+' must open its matching chapter');
+   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),1,'chapter jump '+(i+1)+' must leave only its target open');
+   assert.equal(await tutorials.nth(i).locator('summary').evaluate(el=>el===document.activeElement),true,'chapter jump '+(i+1)+' must focus its matching heading');
+  }
+  const valueChapter=page.locator('#sb128-sahminoValue');
+  await valueChapter.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await valueChapter.getAttribute('open'),'','native chapter disclosure must open from keyboard');
+  await page.keyboard.press('Enter');
+  assert.equal(await valueChapter.getAttribute('open'),null,'native chapter disclosure must close from keyboard');
   await page.locator('#sb128ExpandAll').click();
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),14);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),15);
   await page.locator('#sb128CollapseAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
-  await tutorials.nth(2).locator('summary').click();
-  await tutorials.nth(2).locator('a').click();
-  await page.waitForFunction(()=>document.getElementById('livePortfolioSection')?.hidden===false);
+  await valueChapter.locator('summary').click();
+  const valueText=await valueChapter.innerText();
+  assert.match(valueText,/چه کمکی به مسیر سهامداری/);
+  assert.match(valueText,/کارگزاری یا سامانه سفارش‌گذاری نیست/);
+  assert.match(valueText,/سبد من/);
+  assert.match(valueText,/تحلیل تکنیکال تاریخی/);
+  assert.match(valueText,/بررسی بنیادی مستند/);
+  assert.match(valueText,/هر ۵ دقیقه/);
+  assert.match(valueText,/OCR/);
+  const watchChapter=page.locator('#sb128-watchlistSection');
+  await watchChapter.locator('summary').click();
+  const watchText=await watchChapter.innerText();
+  assert.match(watchText,/هر ۵ دقیقه/);
+  assert.match(watchText,/صفحه قابل مشاهده/);
+  const historyChapter=page.locator('#sb128-historicalSectionV87');
+  await historyChapter.locator('summary').click();
+  const historyText=await historyChapter.innerText();
+  assert.match(historyText,/فایل CSV/);
+  assert.match(historyText,/آفلاین/);
+  assert.match(historyText,/داده نمایشی/);
+  const decisionChapter=page.locator('#sb128-decisionSupportV129');
+  await decisionChapter.locator('summary').click();
+  const decisionText=await decisionChapter.innerText();
+  assert.match(decisionText,/۶۰ قیمت پایانی/);
+  assert.match(decisionText,/سود هر سهم مثبت/);
+  assert.match(decisionText,/اصالت سند/);
+  assert.match(decisionText,/OCR/);
+  const externalChapter=page.locator('#sb128-externalScreenerV130');
+  await externalChapter.locator('summary').click();
+  const externalText=await externalChapter.innerText();
+  assert.match(externalText,/نمونه ۶ نماد پربازدید/);
+  assert.match(externalText,/بهترین سهم یا پیشنهاد خرید نیست/);
+  const chapterRoutes=[
+   ['brokerImportSection','brokerImportSection'],
+   ['livePortfolioSection','livePortfolioSection'],
+   ['portfolioSection','portfolioSection'],
+   ['technicalAnalysisV50','technicalAnalysisV50'],
+   ['marketSection','marketSection'],
+   ['positionSizeSectionV87','positionSizeSectionV87'],
+   ['watchlistSection','watchlistSection'],
+   ['manualAlertsSectionV87','manualAlertsSectionV87'],
+   ['professionalRiskV49','professionalRiskV49'],
+   ['historicalSectionV87','historicalSectionV87'],
+   ['decisionSupportV129','decisionSupportV129'],
+   ['externalScreenerV130','externalScreenerV130']
+  ];
+  for(const [chapterId,targetId] of chapterRoutes){
+   const route=page.locator('#sb128-'+chapterId+' a.sb128-open[href="#'+targetId+'"]');
+   assert.equal(await route.count(),1,'missing direct module route from chapter '+chapterId);
+  }
+  const valueLinks=await valueChapter.locator('a.sb128-open').evaluateAll(nodes=>nodes.map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()})));
+  assert.equal(valueLinks.length,11);
+  assert.equal(new Set(valueLinks.map(x=>x.href)).size,11,'the eleven module links must have unique targets');
+  const homeControl=page.locator('#sahambanHomeControlV87');
+  for(const item of valueLinks){
+   const targetId=item.href.slice(1);
+   assert.ok(item.label.length>0,'module link needs a visible label');
+   assert.equal(await page.locator(item.href).count(),1,'missing linked module '+item.href);
+   await valueChapter.locator('a[href="'+item.href+'"]').click();
+   await page.waitForFunction(id=>{
+    const target=document.getElementById(id),section=target?.closest('section.card');
+    return !!section&&section.id===id&&!section.hidden;
+   },targetId);
+   assert.equal(await page.locator('#sahambanHubV87').isHidden(),true);
+   assert.equal(await page.locator('#educationSectionV128').isHidden(),true);
+   assert.equal(await page.evaluate(id=>document.getElementById(id)?.closest('section.card')?.id,targetId),targetId);
+   await homeControl.click();
+   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+   await page.locator('#sahambanModulesV87 a[href="#educationSectionV128"]').click();
+   await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
+  }
+  const brokerChapter=page.locator('#sb128-brokerImportSection');
+  await brokerChapter.locator('summary').click();
+  await brokerChapter.locator('a.sb128-open').click();
+  await page.waitForFunction(()=>document.getElementById('brokerImportSection')?.hidden===false);
+  await homeControl.click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+  await page.locator('#sahambanModulesV87 a[href="#educationSectionV128"]').click();
+  await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
+  for(const width of [320,390,768]){
+   await page.setViewportSize({width,height:790});
+   const size=await page.locator('#educationSectionV128').evaluate(el=>({scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
+   assert.ok(size.scrollWidth<=size.clientWidth+1,'education content overflows horizontally at '+width+'px: '+JSON.stringify(size));
+  }
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
-  console.log('PASS Persian tutorial: twelve chapters, keyboardable navigation, links, no holdings access');
+  console.log('PASS Persian tutorial: 15 complete chapters, keyboard navigation, 13 chapter routes, 11 cross-module routes, responsive mobile/tablet layout, audit/OCR safeguards, no holdings mutation');
   await context.close();
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }

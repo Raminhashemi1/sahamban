@@ -15,12 +15,18 @@ def requestedVersionCode = providers.gradleProperty('sahminoVersionCode').getOrE
 def requestedVersionName = providers.gradleProperty('sahminoVersionName').getOrElse('0.1.0-pilot')
 def pilotStartUrl = providers.gradleProperty('sahminoStartUrl').getOrElse('https://raminhashemi1.github.io/sahamban/')
 def debugApplicationIdSuffix = providers.gradleProperty('sahminoDebugApplicationIdSuffix').getOrElse('.pilot')
+def learningPilot = providers.gradleProperty('sahminoLearningPilot').getOrElse('false').toBoolean()
 if (!(debugApplicationIdSuffix ==~ /\.[A-Za-z][A-Za-z0-9_.]*/)) throw new GradleException('Debug application ID suffix must be a dot-prefixed package suffix.')
 if (!pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')) throw new GradleException('Pilot start URL must stay on the trusted Sahmino HTTPS path.')
 
 android {
     buildFeatures {
         buildConfig true
+    }
+    sourceSets {
+        main {
+            assets.srcDir("$buildDir/generated/learningPilotAssets")
+        }
     }
     // Keep the source/resource namespace stable; applicationId is the store identity.
     namespace 'ir.sahamban.pilot'
@@ -34,6 +40,7 @@ android {
         versionCode requestedVersionCode
         versionName requestedVersionName
         buildConfigField 'String', 'SAHMINO_START_URL', '\"' + pilotStartUrl + '\"'
+        buildConfigField 'boolean', 'SAHMINO_LEARNING_PILOT', learningPilot.toString()
     }
 
     compileOptions {
@@ -72,4 +79,31 @@ android {
 dependencies {
     // Origin-scoped WebMessageListener; no general-purpose addJavascriptInterface bridge.
     implementation 'androidx.webkit:webkit:1.18.0'
+}
+
+tasks.register('prepareLearningPilotAssets') {
+    onlyIf { learningPilot }
+    def sourceIndex = rootProject.file('../index.html')
+    def sourceGuide = rootProject.file('../learning-v128.js')
+    def sourceApp = rootProject.file('../app.js')
+    def generatedDir = layout.buildDirectory.dir('generated/learningPilotAssets/learning-pilot')
+    inputs.files(sourceIndex, sourceGuide, sourceApp)
+    outputs.dir(generatedDir)
+    doLast {
+        def outputDir = generatedDir.get().asFile
+        outputDir.mkdirs()
+        project.copy { from sourceIndex; into outputDir; rename { 'index.html' } }
+        project.copy { from sourceGuide; into outputDir; rename { 'learning-v128.js' } }
+        def appJs = sourceApp.getText('UTF-8')
+        def swRegistration = "if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));"
+        if (appJs.indexOf(swRegistration) < 0 || appJs.indexOf(swRegistration) != appJs.lastIndexOf(swRegistration)) {
+            throw new GradleException('Expected exactly one Service Worker registration in app.js; refusing to build the isolated learning pilot.')
+        }
+        new File(outputDir, 'app.js').setText(
+            appJs.replace(swRegistration, '/* Service Worker disabled in isolated learning pilot. */'), 'UTF-8')
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('prepareLearningPilotAssets'))
 }

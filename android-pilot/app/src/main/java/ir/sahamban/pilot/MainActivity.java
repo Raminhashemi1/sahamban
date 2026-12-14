@@ -11,6 +11,7 @@ import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -24,11 +25,15 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -61,10 +66,12 @@ public final class MainActivity extends Activity {
         webView = new WebView(this);
         android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
         layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        android.widget.Button probe = new android.widget.Button(this);
-        probe.setText("آزمون مستقیم کدال رسمی");
-        probe.setOnClickListener(v -> runCodalProbe(probe));
-        layout.addView(probe);
+        if (!BuildConfig.SAHMINO_LEARNING_PILOT) {
+            android.widget.Button probe = new android.widget.Button(this);
+            probe.setText("آزمون مستقیم کدال رسمی");
+            probe.setOnClickListener(v -> runCodalProbe(probe));
+            layout.addView(probe);
+        }
         layout.addView(webView, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(layout);
         WebSettings settings = webView.getSettings();
@@ -77,10 +84,18 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
 
-        installBackupMessageListener();
-        installCodalMessageListener();
+        if (!BuildConfig.SAHMINO_LEARNING_PILOT) {
+            installBackupMessageListener();
+            installCodalMessageListener();
+        }
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse local = interceptLearningPilotAsset(request);
+                return local != null ? local : super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
@@ -123,6 +138,55 @@ public final class MainActivity extends Activity {
             }
         });
         webView.loadUrl(START_URL);
+    }
+
+    private WebResourceResponse interceptLearningPilotAsset(WebResourceRequest request) {
+        if (!BuildConfig.SAHMINO_LEARNING_PILOT ||
+            !"GET".equalsIgnoreCase(request.getMethod())) return null;
+        Uri target = request.getUrl();
+        if (!"https".equalsIgnoreCase(target.getScheme()) ||
+            !"raminhashemi1.github.io".equalsIgnoreCase(target.getHost()) ||
+            (target.getPort() != -1 && target.getPort() != 443) ||
+            target.getUserInfo() != null) return null;
+
+        String path = target.getPath();
+        String assetName;
+        String mimeType;
+        if ("/sahamban/".equals(path) || "/sahamban/index.html".equals(path)) {
+            if (!request.isForMainFrame()) return null;
+            assetName = "learning-pilot/index.html";
+            mimeType = "text/html";
+        } else if ("/sahamban/learning-v128.js".equals(path)) {
+            if (request.isForMainFrame()) return null;
+            assetName = "learning-pilot/learning-v128.js";
+            mimeType = "application/javascript";
+        } else if ("/sahamban/app.js".equals(path)) {
+            if (request.isForMainFrame()) return null;
+            assetName = "learning-pilot/app.js";
+            mimeType = "application/javascript";
+        } else if ("/sahamban/sw.js".equals(path)) {
+            // This side-by-side APK tests the pinned education code, not PWA cache deployment.
+            return learningPilotNotFound();
+        } else {
+            return null;
+        }
+
+        try {
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-store");
+            headers.put("X-Content-Type-Options", "nosniff");
+            return new WebResourceResponse(
+                mimeType, "UTF-8", 200, "OK", headers, getAssets().open(assetName));
+        } catch (IOException error) {
+            return learningPilotNotFound();
+        }
+    }
+
+    private WebResourceResponse learningPilotNotFound() {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        return new WebResourceResponse(
+            "text/plain", "UTF-8", 404, "Not Found", headers, new ByteArrayInputStream(new byte[0]));
     }
 
     private void runCodalProbe(android.widget.Button button) {
