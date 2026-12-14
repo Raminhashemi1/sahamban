@@ -238,3 +238,17 @@
 - Browser/runtime scripts: browser.cjs، codal-mobile-intake-v153.cjs، field-alert-talkback-v126.cjs، learning-v128.cjs، external-screener-browser-v130.cjs، market-sample-browser-v131.cjs، holdings-ui-matrix-v117.cjs، portfolio-v61-candidate-failclosed.cjs، portfolio-axe-v118.cjs، pwa-install-v119.cjs، android-lowend-v110.cjs.
 
 **مهم:** این inventory فرمان‌ها را از YAML ثبت می‌کند؛ برای هر فایل، PASS فقط وقتی معتبر است که همان فرمان در log یک run مشخص با همان HEAD واقعاً اجرا و موفق شده باشد. تست‌های داخل یک فرمان چندفایلی نیز باید از log همان فرمان شمارش شوند، نه از تعداد فایل‌ها.
+
+
+---
+
+## ۹. یافته تکمیلی پس از ممیزی اولیه — PR #290
+
+بازبینی مصرف‌کنندگان تاریخچه نشان داد گیت مستقل مبنای قیمت در v129 هنوز در دو بخش دیگر اعمال نشده بود:
+
+1. `technical-analysis-v50.js` می‌توانست SMA20، RSI14 و MACD را از تاریخچه `pClosing` با `UNKNOWN_NOT_ATTESTED` محاسبه و نمایش دهد.
+2. `professional-risk-v49.js` می‌توانست correlation، maximum drawdown، scorecard، daily price return، stress/Monte Carlo، allocation weights و هشدارهای وابسته به بازده تاریخی را بدون attestation محاسبه کند.
+
+PR #290 این مصرف‌کنندگان را به `SahambanDecisionV129.requireHistoryPriceBasis` متصل می‌کند. در production verifier وجود ندارد؛ بنابراین خروجی‌های قیمت‌محور تا تعیین trust anchor مستقل مسدود می‌شوند. آزمون‌های مثبت صرفاً از verifier ساختگی مخصوص fixture استفاده می‌کنند و به هیچ‌وجه verifier تولیدی ایجاد نمی‌کنند.
+
+**وضعیت هنگام نگارش:** PR #290 باز است؛ تا سبزشدن همه suiteها و ادغام آن، رفع نقص را قطعی ندانید. محاسبات صرفاً مبتنی بر `qTotCap` به‌دلیل مستقل بودن از مبنای `pClosing` مسدود نمی‌شوند.
