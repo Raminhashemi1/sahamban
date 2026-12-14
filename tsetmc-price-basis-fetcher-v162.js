@@ -160,7 +160,7 @@ async function fetchTsetmcThreeModeEvidence({
   }
   const normalized=buildTseClientThreeModeSeries({
    insCode,symbol,startDate,daysWithoutTrade,
-   dailyHistory:rawPayload.closingPriceDaily,
+   dailyHistory:raw.rows.map(row=>({dEven:row.date,pClosing:row.close})),
    noneResult:{request:{adjustPrices:0,symbol,insCode,cache:false,mergeSimilarSymbols:false,startDate,daysWithoutTrade},
     data:[{symbol:modes[0].rows.map(()=>symbol),date:modes[0].rows.map(x=>x.date),close:modes[0].rows.map(x=>x.close)}]},
    capitalPlusDividendsResult:{request:{adjustPrices:1,symbol,insCode,cache:false,mergeSimilarSymbols:false,startDate,daysWithoutTrade},
