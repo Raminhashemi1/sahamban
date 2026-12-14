@@ -20,6 +20,21 @@ test('SAF acceptance debug pilot is isolated from production data and uses the t
  assert.ok(workflow.includes('saf-acceptance-test.html'));
 });
 
+test('primary Android debug APK defaults to the public Sahmino homepage, not a test route',()=>{
+ const gradle=read('android-pilot/app/build.gradle');
+ const defaultUrl=gradle.match(/providers\\.gradleProperty\\('sahminoStartUrl'\\)\\.getOrElse\\('([^']+)'\\)/)?.[1];
+ assert.equal(defaultUrl,'https://raminhashemi1.github.io/sahamban/');
+ const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ assert.ok(java.includes('webView.loadUrl(START_URL)'));
+ const workflow=read('.github/workflows/android-pilot-debug.yml');
+ const start=workflow.indexOf('name: Build TEST-ONLY debug APK');
+ const end=workflow.indexOf('name: Verify primary Sahmino homepage APK',start);
+ assert.ok(start>=0&&end>start,'primary APK build step must be identifiable');
+ const primaryStep=workflow.slice(start,end);
+ assert.ok(primaryStep.includes('-PsahminoDebugApplicationIdSuffix=.codal2'));
+ assert.doesNotMatch(primaryStep,/sahminoStartUrl|saf-acceptance-test\\.html|codal-mobile-origin-test\\.html/);
+});
+
 test('Android pilot allows internet only; forbids local-file, HTTP and automatic backup',()=>{
  const m=read('android-pilot/app/src/main/AndroidManifest.xml');
  assert.match(m,/android\.permission\.INTERNET/);
