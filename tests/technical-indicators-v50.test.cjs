@@ -40,7 +40,7 @@ test('technical selector activates from visible portfolio symbols without treati
  handlers['sahamban:portfolio-symbols-v50']({detail:{symbols:['فولاد','خودرو','فولاد']}});
  assert.equal(selector.disabled,false);
  assert.deepEqual(selector.children.map(x=>x.value),['فولاد','خودرو']);
- assert.match(selector.children[0].textContent,/تاریخچه تأییدشده دریافت نشده/);
+ assert.match(selector.children[0].textContent,/تاریخچه دریافت نشده/);
  assert.match(result.textContent,/تاریخچه معتبر/);
  assert.match(status.textContent,/هنوز تاریخچه/);
  handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes:[withTestBasis({symbol:'فولاد',marketDate:'20260101',history:Array.from({length:40},(_,i)=>({date:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10).replace(/-/g,''),close:100+i}))})]}});
