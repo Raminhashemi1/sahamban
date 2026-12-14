@@ -56,7 +56,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   const declaredLetterSerial=toAsciiDigits(data.letter_serial).trim();
   if(!reportSerial)errors.push('REPORT_LETTER_SERIAL_MISSING');
   if(declaredLetterSerial){
-   if(!/^\\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
+   if(!/^\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
    else if(toAsciiDigits(reportSerial).trim()!==declaredLetterSerial)errors.push('REPORT_LETTER_SERIAL_MISMATCH');
   }
  }
