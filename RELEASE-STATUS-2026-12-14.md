@@ -269,3 +269,36 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 5. پس از بسته‌شدن گیت‌ها، اجرای دستی workflow تولیدی برای 1.0.5 / Code 6.
 
 **تصمیم فعلی انتشار: NO-GO.**
+
+
+---
+
+## ۱۳. Snapshot پس از ادغام مستندات و تکمیل فهرست‌برداری اولیه — ۱۴ دسامبر ۲۰۲۶
+
+این بخش بر snapshotهای قبلی این فایل مقدم است؛ بخش‌های پیشین سوابق تاریخی همان commitها باقی می‌مانند.
+
+### وضعیت جاری مخزن
+- آخرین `main`: `08192dd224524b414afe55e4c70e6fce97efdeb5`.
+- آخرین commit کد: `1fd7ee8679af8efe40120e4df864bc9ebea49bbf`.
+- PR #278 (راهبرد آمادگی انتشار و برنامه ممیزی) در commit `08192dd2` ادغام شده است.
+- PRهای #281، #282، #283، #285 و #287 نیز ادغام شده‌اند؛ اصلاحات حجم معامله، CSV، غربالگر، CODAL safety و fail-closed history در main قرار دارند.
+- درخت جاری: ۴۱۲ فایل؛ ۱۷۰ ورودی در `tests/` شامل ۱۶۷ فایل آزمون/اسکریپت و ۳ fixture؛ ۲۸ workflow.
+- `module-hub-v87.js` دقیقاً ۱۶ کارت ماژول تعریف می‌کند. Browser روی commit کد، لینک‌های هر ۱۶ ماژول را ثبت کرده است.
+- ماتریس اولیه فایل‌های آزمون/Workflow و وضعیت ۱۶ ماژول در `MODULE-TEST-WORKFLOW-MAP-2026-12-14.md` ثبت شده است. این ماتریس، فهرست‌برداری اولیه و نگاشت اصلی است؛ traceability تک‌تک ۱۶۷ فایل آزمون به command واقعی workflow هنوز باید کامل شود.
+
+### CI commit-specific
+- روی commit کد `1fd7ee8`، اجرای push برابر **۱۶/۱۶ workflow SUCCESS** بود.
+- روی commit مستندات `08192dd`، ۱۱ workflow به علت trigger/path filter اجرا شدند و **۱۱/۱۱ SUCCESS** ثبت شد.
+- این دو مجموعه مربوط به commitهای متفاوت‌اند؛ با هم جمع نمی‌شوند و تعداد ۲۸ workflow موجود در مخزن نیز به معنی اجرای ۲۸ workflow روی هر commit نیست.
+
+### آخرین شواهد زنده
+- Market after-close run `49278749283`: `UNVERIFIED_HISTORY_NOT_PUBLISHED`؛ quote برابر 20261214 و history برابر 20261213؛ WebGW رسمی `UNVERIFIED_NETWORK` با `UND_ERR_CONNECT_TIMEOUT`.
+- CODAL monitor run `49278749430`: اتصال سند و transport با `UNVERIFIED_NETWORK` و DNS `EAI_AGAIN`؛ final acceptance برابر `BLOCKED_EXTERNAL_EVIDENCE`.
+- CODAL Worker run `49278749441`: آزمون‌های API موفق، اما transport رسمی `UNVERIFIED_NETWORK`؛ direct browser برابر `DIRECT_CODAL_BROWSER_TIMEOUT` و fallback مرورگر `UNVERIFIED_BROWSER_FALLBACK`.
+- سبز بودن diagnostic workflow فقط اجرای آزمون و ذخیره شواهد را نشان می‌دهد؛ اتصال زنده، اصالت اصل سند یا صحت رقم مالی را تأیید نمی‌کند.
+
+### تصمیم انتشار
+- آخرین نسخه امضاشده تولیدی همچنان **1.0.4 / Version Code 5** است.
+- نسخه هدف **1.0.5 / Version Code 6** هنوز build/sign نشده و `android-release.yml` برای آن اجرا نشده است.
+- گیت مبنای قیمت تاریخچه، تأیید منشأ/اصل CODAL، reconciliation سهام روز ثبت برای DPS، تطبیق quote/history و پذیرش Release روی دستگاه واقعی همچنان بازند.
+- **NO-GO** پابرجاست. هیچ release dispatch یا ارسال فروشگاهی انجام نشود تا گیت‌های بالا بسته شوند.
