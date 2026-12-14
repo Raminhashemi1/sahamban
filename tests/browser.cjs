@@ -57,6 +57,7 @@ async function main(){
   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('holdings'))),[]);
   console.log('PASS v129: decision assistant blocks synthetic history without price-basis attestation and preserves holdings');
   // v163: direct HTTPS TSETMC endpoints are intercepted with deterministic fixtures.
+  let fixtureEventDate=null;
   await page.route('https://cdn.tsetmc.com/api/**',async route=>{
    const url=new URL(route.request().url()),p=url.pathname;
    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
@@ -66,6 +67,7 @@ async function main(){
     return {insCode:'12345678901234567',dEven:Number(date.toISOString().slice(0,10).replaceAll('-','')),pClosing:1000+i*10};
    });
    const eventDate=raw.at(-1).dEven;
+   fixtureEventDate=eventDate;
    let body;
    if(p.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
     {insCode:'12345678901234567',lVal18AFC:'فولاد',lVal30:'آزمایشی'}
@@ -92,7 +94,8 @@ async function main(){
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/سری کل‌بازده عددی نمایش داده نمی‌شود/);
   assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/—/);
-  const eventDateText=String(eventDate);
+  assert.ok(Number.isInteger(fixtureEventDate),'mocked TSETMC event date must be available to the CODAL fixture');
+  const eventDateText=String(fixtureEventDate);
   const eventDateUtc=new Date(Date.UTC(+eventDateText.slice(0,4),+eventDateText.slice(4,6)-1,+eventDateText.slice(6,8)));
   const jalaliParts=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(eventDateUtc);
   const jalaliFields=Object.fromEntries(jalaliParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
