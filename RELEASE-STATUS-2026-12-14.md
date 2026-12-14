@@ -8,7 +8,7 @@
 
 - مخزن: `Raminhashemi1/sahamban`
 - شاخه اصلی: `main`
-- آخرین HEAD مشاهده‌شده main: 9b14b3eb8206ba011483173db90ab96c54950517.
+- آخرین HEAD مشاهده‌شده main: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
 - شاخه مستندات: `docs/release-readiness-strategy-v1`، PR #278
 - پوشه آزمون در main: ۱۶۵ فایل مستقیم + ۳ فایل fixture = ۱۶۸ ورودی؛ ۲۷ فایل workflow در `.github/workflows`.
 - اصلاحات ضروری در PRهای #281، #282، #285 و #287 به main ادغام شده‌اند؛ هیچ بسته امضاشده تولیدی یا workflow انتشار 1.0.5 اجرا نشده است.
@@ -19,18 +19,18 @@
 |---|---|---|---|
 | #281 — ایمنی حجم معامله و همگام‌سازی هشدار | 08d2bd1b | MERGED؛ commit 9b14b3eb | ۱۷ workflow / ۱۸ job، همگی SUCCESS؛ position-size: ۱۶/۱۶؛ watchlist runtime: ۱۹/۱۹ |
 | #282 — parser سخت‌گیرانه CSV | b33dcdc0 | MERGED؛ commit 1adb665e | ۱۲ workflow / ۱۲ job، همگی SUCCESS؛ parser: ۸/۸ |
-| #283 — پیام‌های جست‌وجوی نماد | 117415bf | OPEN / DRAFT؛ rebase شده روی main، CI در حال اجرا | آزمون‌های ۱/۲/۸ نمادی، خطاهای HTTP/network و retry اضافه شده؛ نتیجه HEAD جدید هنوز در انتظار CI |
+| #283 — پیام‌های جست‌وجوی نماد | 117415bf | MERGED؛ commit 1fd7ee86 | ۱۶ workflow / ۱۷ job، همگی SUCCESS؛ شش suite مرتبط ۷۰/۷۰؛ browser PASS |
 | #284 — محتوای آموزش نسخه اول | f4de3056 | MERGED؛ پذیرش آموزشی ثبت شده | ۱۵ workflow / ۱۶ job موفق در اجرای PR؛ پذیرش مالک ثبت شده |
 | #285 — ایمنی شواهد بنیادی CODAL | ed1e738d | MERGED؛ commit fd44fdf7 | ۱۱ workflow / ۱۲ job، همگی SUCCESS؛ UI هنوز DPS reconciliation کامل را تأمین نمی‌کند |
 | #287 — گیت fail-closed مبنای قیمت تاریخچه | a2fd4012 | MERGED؛ commit 0c9cbb22 | ۱۶ workflow / ۱۶ workflow SUCCESS؛ شش suite مرتبط ۶۶/۶۶؛ verifier تولیدی هنوز تعیین نشده |
-| #278 — مستندات آمادگی انتشار | همین شاخه مستندات | OPEN / DRAFT؛ در حال rebase روی main جاری | مستندات از نو بر پایه main ساخته شده‌اند؛ پس از تکمیل CI PR #283 به‌روزرسانی نهایی می‌شوند |
-| #279 — آزمون قدیمی حجم معامله | 561b75c3 | OPEN / DRAFT؛ تکراری با PR #281 | آزمون v87 توسط suite جدید v280 و workflow اختصاصی PR #281 پوشش داده شده؛ برای بستن به‌عنوان superseded آماده است |
+| #278 — مستندات آمادگی انتشار | همین شاخه مستندات | OPEN / DRAFT؛ rebase نهایی روی main 1fd7ee86 در حال آماده‌سازی |
+| #279 — آزمون قدیمی حجم معامله | 561b75c3 | CLOSED؛ superseded by PR #281 |
 
 ### جزئیات آزمون‌های اصلی
 
 - **PR #281:** پس از rebase روی main جاری، ۱۷ workflow / ۱۸ job موفق؛ position-size ۱۶/۱۶؛ watchlist runtime ۱۹/۱۹؛ Android debug build و WebKit proxy موفق. APKها debug/test-only هستند.
 - **PR #282:** ۱۲ workflow / ۱۲ job موفق پیش از ادغام؛ parser CSV برابر ۸/۸، امنیت ورود کارگزاری ۶/۶ و race condition برابر ۱۱/۱۱.
-- **PR #283:** CI قدیمی ۱۱ workflow / ۱۲ job موفق بود؛ نسخه rebased جدید اکنون batchهای ۱/۲/۸، mixed failures، HTTP 429/5xx، network error و retry را با گیت fail-closed ادغام می‌کند. CI جدید هنوز در حال اجراست.
+- **PR #283:** پس از rebase روی main جاری، ۱۶ workflow / ۱۷ job موفق؛ شش suite مرتبط ۷۰/۷۰؛ مرورگر 1/2/8-symbol، mixed failures، HTTP/network، retry، price-basis fail-closed و عدم تغییر holdings PASS. سپس در main ادغام شد.
 - **PR #284:** آزمون smoke برابر ۴۷۱/۴۷۱ در ۴۵ suite. مرورگر ۱۵ فصل آموزش، ۱۳ مسیر فصل، ۱۱ لینک بین‌ماژولی، باز و بسته‌شدن با صفحه‌کلید و چیدمان ۳۲۰/۳۹۰/۷۶۸ پیکسل را تأیید کرد؛ localStorage و سبد تغییر نکردند.
 - suiteهای مستقل دیگر شامل ریسک حرفه‌ای ۱۵۱ آزمون، تصمیم‌یار ۶۰، اندیکاتورها ۱۸، پل انتخاب تاریخچه تکنیکال ۲۰، OCR محلی ۲۴، findings حسابرسی CODAL برابر ۳۲، تاریخچه بازار ۷ و تاریخ تهران ۳ آزمون موفق بوده‌اند.
 - **PR #287:** پیش از ادغام ۱۶/۱۶ workflow موفق؛ شش suite مرتبط ۶۶/۶۶، server ledger و fixed evaluator، مرورگر تصمیم‌یار/غربالگر/نمونه بازار، PWA install، axe و Android low-end proxy PASS. این گیت اکنون در main فعال است.
@@ -41,7 +41,7 @@
 
 | # | ماژول | شواهد خودکار | وضعیت و محدودیت فعلی |
 |---|---|---|---|
-| ۱ | جست‌وجوی نمادهای جدید | PR #283 rebased: batchهای ۱/۲/۸، mixed failures، retry و network diagnostics؛ CI جدید در حال اجرا | پذیرش واقعی مالک فقط برای فولاد در یک تاریخ ثبت شده است؛ به نمادهای دیگر تعمیم داده نشود. تا پایان CI و بررسی اتصال زنده، پذیرش کامل نیست. |
+| ۱ | جست‌وجوی نمادهای جدید | PR #283 در main؛ ۱۶ workflow / ۱۷ job؛ شش suite مرتبط ۷۰/۷۰؛ browser batch/retry PASS | پذیرش واقعی مالک فقط برای فولاد در یک تاریخ ثبت شده است؛ به نمادهای دیگر تعمیم داده نشود. شبکه و داده زنده همچنان نیازمند بررسی جداگانه است. |
 | ۲ | آموزش | PR #284: ۱۵ فصل، مسیرهای فصل و بین‌ماژولی، صفحه‌کلید و responsive | آزمون خودکار موفق؛ پذیرش فناوری‌های کمکی بومی روی دستگاه هنوز انجام نشده است. |
 | ۳ | دستیار تصمیم‌گیری | PR #287 در main: ۶۶/۶۶ آزمون مرتبط و ۱۶/۱۶ workflow؛ server ledger و fixed evaluator نیز PASS | رفتار fail-closed در main فعال است. بدون verifier مستقل، هیچ score/candidate/stop/target یا بازده تاریخی تولید نمی‌شود. verifier تولیدی/مرجع معتبر هنوز وجود ندارد؛ ماژول برای تولید سیگنال NO-GO است. |
 | ۴ | سبد من / پرتفوی | چرخه‌های ۲۰ و ۱۰۰ دارایی، ویرایش، حذف، undo، backup و عدم اختلاط داده آزمایشی | آزمون مصنوعی موفق؛ پذیرش نهایی روی دستگاه مالک و هم‌ترازی داده زنده باقی است. |
@@ -225,20 +225,21 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 ## ۱۲. Snapshot پس از ادغام اصلاحات — ۱۴ دسامبر ۲۰۲۶
 
 ### وضعیت main
-- HEAD: 9b14b3eb8206ba011483173db90ab96c54950517.
-- PR #281 (حجم معامله/همگام‌سازی)، #282 (CSV)، #285 (CODAL safety) و #287 (fail-closed price basis) ادغام شده‌اند.
-- پس از ادغام PR #287، ۱۶/۱۶ workflow روی main موفق شدند.
-- پس از ادغام PR #281، ۱۶/۱۶ workflow روی main موفق شدند.
-- PR #284 آموزش قبلاً ادغام شده و پذیرش آن بسته است.
-- PR #283 روی main جدید rebase شده و CI آن در حال اجراست؛ تا نتیجه CI ادغام نمی‌شود.
-- PR #278 مستندات روی main جدید rebase شده و به‌روزرسانی می‌شود.
+- HEAD: 1fd7ee8679af8efe40120e4df864bc9ebea49bbf.
+- PR #281 (حجم معامله/همگام‌سازی)، #282 (CSV)، #283 (غربالگر)، #285 (CODAL safety) و #287 (fail-closed price basis) ادغام شده‌اند.
+- PR #284 آموزش نیز قبلاً ادغام شده و پذیرش آن بسته است.
+- PR #279 به‌عنوان آزمون قدیمی و superseded توسط PR #281 بسته شد.
+- PR #278 مستندات روی همین HEAD rebase می‌شود.
+- پس از ادغام PR #287، ۱۶/۱۶ workflow روی main موفق شدند؛ پس از ادغام PR #281 نیز ۱۶/۱۶ workflow موفق شدند.
+- پس از ادغام PR #283، ۱۶ workflow / ۱۷ job در اجرای PR موفق شدند؛ اجرای push روی HEAD جدید در حال تکمیل است.
 
-### وضعیت ماژول سوم
-- گیت fail-closed اکنون در main فعال است.
-- شش suite مرتبط در PR #287: ۶۶/۶۶ PASS؛ ۱۶ workflow موفق؛ server ledger و fixed evaluator و browser acceptance نیز موفق.
-- بدون verifier مستقل، score، candidate، stop/target، ranking و بازده تاریخی تولید نمی‌شود.
-- داده‌های مثبت آزمون فقط fixture ساختگی با verifier آزمایشی‌اند و attestation واقعی نیستند.
-- تکرار آزمون‌های module 3 بدون تغییر کد ممنوع است؛ فقط آزمون integration جدیدی که به‌دلیل تغییرات هم‌زمان در screener لازم شده، جداگانه اجرا می‌شود.
+### شواهد ماژول‌های اصلاح‌شده
+- ماژول ۱ غربالگر: ۱۶ workflow / ۱۷ job؛ ۷۰/۷۰ آزمون در شش suite مرتبط؛ browser PASS برای ۱/۲/۸ نماد، mixed failure، HTTP/network errors، retry، عدم تغییر holdings و حفظ fail-closed basis.
+- ماژول ۳ تصمیم‌یار: گیت fail-closed در main فعال؛ ۶۶/۶۶ آزمون مرتبط در PR #287؛ server ledger و fixed evaluator نیز PASS. آزمون‌های مثبت فقط از verifier ساختگی در fixture استفاده می‌کنند.
+- ماژول ۵ ورود CSV: PR #282 merged؛ parser ۸/۸، security ۶/۶، race ۱۱/۱۱.
+- ماژول ۸ CODAL: PR #285 merged؛ LetterSerial/TracingNo تفکیک، duplicate-source block و DPS reconciliation gate. UI هنوز evidence کامل reconciliation را فراهم نمی‌کند.
+- ماژول ۱۲ حجم معامله: PR #281 merged؛ ۱۶/۱۶ position-size tests، exact BigInt reference model.
+- ماژول ۱۳ watchlist: PR #281 merged؛ ۱۹/۱۹ runtime suite، helperها ۷/۷؛ پذیرش دستگاه واقعی هنوز لازم است.
 
 ### وضعیت بازار و CODAL
 - Market after-close run 49276422361: UNVERIFIED_HISTORY_NOT_PUBLISHED؛ quote روز 20261214 جدیدتر از آخرین history روز 20261213 است.
@@ -250,9 +251,9 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 
 ### تصمیم درباره مرجع مبنای قیمت
 - مستندات فنی عمومی TSETMC endpoint GetPriceAdjustList و فیلدهای pClosing و pClosingNotAdjusted را نشان می‌دهند.
-- با این حال، بررسی مستقل فنی گزارش می‌کند که پوشش رویدادهای تعدیل این endpoint کامل و certified نیست و بخشی از رویدادها ممکن است جا بیفتد.
-- بنابراین این endpoint به‌تنهایی trust anchor کافی نیست؛ استفاده از آن بدون cross-check با رویدادهای افزایش سرمایه، سود نقدی و داده رسمی ناشر قابل قبول نیست.
-- تصمیم محافظه‌کارانه: هیچ verifier تولیدی را حدس نمی‌زنیم؛ گیت fail-closed حفظ می‌شود. این انتخاب از انتشار سیگنال تأییدنشده جلوگیری می‌کند.
+- بررسی فنی مستقل، پوشش رویدادهای تعدیل این endpoint را کامل و certified نمی‌داند؛ بخشی از رویدادها ممکن است جا بیفتد.
+- این endpoint به‌تنهایی trust anchor کافی نیست؛ باید با رویدادهای افزایش سرمایه، سود نقدی و داده رسمی ناشر cross-check شود.
+- تصمیم محافظه‌کارانه: هیچ verifier تولیدی را حدس نمی‌زنیم؛ گیت fail-closed حفظ می‌شود.
 
 ### بسته انتشار
 - آخرین نسخه امضاشده: 1.0.4 / Version Code 5.
@@ -262,9 +263,9 @@ PR #285 با commit fd44fdf7e810af3edd45663015c9b91d638046f3 در main ادغا�
 
 ### کارهای باز مالک
 1. تأیید و بررسی انسانی اسناد CODAL و ارقام مالی؛ OCR به‌تنهایی کافی نیست.
-2. پذیرش واقعی روی گوشی: هشدار چندنماد، صدای هشدار، اعلان‌ها، دسترس‌پذیری و حفظ داده.
+2. پذیرش واقعی روی گوشی: همگام‌سازی هشدار، صدای هشدار، اعلان‌ها، دسترس‌پذیری و حفظ داده.
 3. تطبیق quote/history برای هر نماد واقعی، جداگانه.
-4. تعیین مرجع و سیاست مبنای قیمت فقط در صورت ارائه شواهد کامل و مستقل؛ تا آن زمان موتور بسته می‌ماند.
+4. ارائه/تأیید مرجع مبنای قیمت فقط در صورت شواهد کامل و مستقل؛ تا آن زمان موتور بسته می‌ماند.
 5. پس از بسته‌شدن گیت‌ها، اجرای دستی workflow تولیدی برای 1.0.5 / Code 6.
 
 **تصمیم فعلی انتشار: NO-GO.**
