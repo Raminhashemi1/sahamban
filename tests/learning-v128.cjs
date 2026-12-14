@@ -83,7 +83,7 @@ async function main(){
   const decisionText=await decisionChapter.innerText();
   assert.match(decisionText,/۶۰ قیمت پایانی/);
   assert.match(decisionText,/سود هر سهم مثبت/);
-  assert.match(decisionText,/اصالت گزارش/);
+  assert.match(decisionText,/اصالت سند/);
   assert.match(decisionText,/OCR/);
   const externalChapter=page.locator('#sb128-externalScreenerV130');
   await externalChapter.locator('summary').click();
