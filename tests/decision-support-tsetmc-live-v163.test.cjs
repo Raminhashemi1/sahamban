@@ -41,6 +41,9 @@ test('direct HTTPS bridge merges price-adjust and share-change events into three
  const f=fixture(),q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
  assert.equal(q.priceBasisStatus,'THREE_MODE_FETCHED_FOR_REVIEW');
  assert.deepEqual(q.history.map(x=>x.close),[900,909,1020]);
+ assert.deepEqual(q.priceBasisSeries.raw.map(x=>x.close),[1000,1010,1020]);
+ assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
+ assert.equal(q.priceBasisEvidence.events.combined.length,1);
  assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
  assert.deepEqual(q.priceBasisEvidence.events,{priceAdjustCount:1,shareChangeCount:1,combinedCount:1,overlapCount:1,
   overlapWindowDays:7,overlaps:[{shareDate:'20200104',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]});
