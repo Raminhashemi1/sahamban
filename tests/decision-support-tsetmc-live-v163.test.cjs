@@ -40,19 +40,21 @@ function fixture({ambiguous=false,rawMismatch=false,invalidShare=false,conflicti
 test('direct HTTPS bridge merges price-adjust and share-change events into three review-only series',async()=>{
  const f=fixture(),q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
  assert.equal(q.priceBasisStatus,'THREE_MODE_FETCHED_FOR_REVIEW');
- assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);\n assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,false);\n assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
+ assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,false);
+ assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
  assert.deepEqual(q.priceBasisSeries.raw.map(x=>x.close),[1000,1010,1020]);
  assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
  assert.equal(q.priceBasisEvidence.events.combined.length,2);
  assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
  assert.equal(q.priceBasisEvidence.events.priceAdjustCount,1);
  assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);
- assert.equal(q.priceBasisEvidence.events.combinedCount,1);
+ assert.equal(q.priceBasisEvidence.events.combinedCount,2);
  assert.equal(q.priceBasisEvidence.events.overlapCount,1);
  assert.equal(q.priceBasisEvidence.events.overlapWindowDays,7);
  assert.equal(q.priceBasisEvidence.events.priceAdjustments.length,1);
  assert.equal(q.priceBasisEvidence.events.shareChanges.length,1);
- assert.equal(q.priceBasisEvidence.events.combined.length,1);
+ assert.equal(q.priceBasisEvidence.events.combined.length,2);
  assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'}]);
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
@@ -152,5 +154,7 @@ test("nearest unique event is selected when no exact-date match exists",()=>{
  ];
  const shares=[{date:"20200103",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
  const result=live.combineTotalReturnEvents(prices,shares,7);
- assert.equal(result.overlaps.length,1);\n assert.equal(result.overlaps[0].matchCount,2);\n assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
 });
