@@ -36,6 +36,13 @@ test('rejects fractional rial amounts and unsafe precision',()=>{
  assert.throws(()=>api.sizePosition({capital:100000,riskPercent:1,entry:9007199254740992,stop:1}),/دقت امن/);
 });
 
+test('decision UI never labels received history as independently verified',()=>{
+ const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
+ assert.doesNotMatch(ui,/هنوز تاریخچه تأییدشده‌ای دریافت نشده است/);
+ assert.doesNotMatch(ui,/تاریخچه تأییدشده جدید دریافت شد/);
+ assert.match(ui,/پس از دریافت نیز تا تأیید مستقل مبنای خام\/تعدیل‌شده/);
+ assert.match(ui,/داده تاریخچه جدید دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود/);
+});
 test('decision UI distinguishes historical diagnostic from proven buy/sell skill',()=>{
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
