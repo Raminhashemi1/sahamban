@@ -66,7 +66,7 @@ test('history failure reasons are visible in both selector labels and status det
  assert.match(tech,/q\.error\?'\\n\\nگزارش کامل سرویس و مشخصات شناسه‌ها:/);
  assert.match(tech,/const failed=quotes\.filter/);
  assert.match(tech,/q\.error\|\|basisError\(q\)\|\|'تاریخچه دریافت نشده است\.'/);
- assert.match(tech,/تأیید نشد.*q\.error\.slice/);
+ assert.match(tech,/تاریخچه دریافت نشد.*q\.error\.slice/);
 });
 
 test('candidate diagnostics label cIsin and instrumentID as their exact API fields',()=>{
