@@ -101,7 +101,7 @@ test("seven-day overlap uses calendar dates across month boundaries",()=>{
  assert.equal(live.dayDistance("20200201","20200208"),7);
 });
 
-test("missing either corporate-action event stream fails closed",async()=>{
+test("one missing in-range corporate-action stream fails closed",async()=>{
  const f=fixture();
  const original=f.fetchImpl;
  f.fetchImpl=async url=>{
@@ -109,7 +109,7 @@ test("missing either corporate-action event stream fails closed",async()=>{
   if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[]})};
   return response;
  };
- await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CORPORATE_ACTION_EVENT_STREAM_EMPTY/);
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/ONE_CORPORATE_ACTION_STREAM_EMPTY_IN_RANGE/);
 });
 
 test("pre-history corporate actions are retained as evidence but do not block or alter the requested date range",async()=>{
