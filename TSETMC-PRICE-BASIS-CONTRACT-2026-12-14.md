@@ -75,3 +75,23 @@ TSETMC منبع اصلی/مرجع بازار انتخاب‌شده است؛ ام
 - مرجع endpointهای GetPriceAdjustList و daily history: https://github.com/m-ahmadi/exref/blob/master/tse/urls.txt
 
 این منابع، مستندات رسمی منتشرشده از سوی TSETMC نیستند؛ برای شناخت فنی endpointها استفاده می‌شوند، نه اثبات تضمین سرویس یا اصالت هر پاسخ.
+
+
+## پیاده‌سازی مرحله‌ای v162 — دریافت زنده فقط‌خواندنی
+
+در شاخه PR #292، ماژول `tsetmc-price-basis-fetcher-v162.js` اضافه شده است. این ماژول:
+
+- هویت نماد را از `tseClient.getInstruments()` به‌صورت تطبیق دقیق و یکتا با `Symbol` و `InsCode` کنترل می‌کند.
+- سه بار `getPrices` را به‌صورت ترتیبی و با تنظیمات یکسان اجرا می‌کند؛ تنها تفاوت `adjustPrices=0/1/2` است. در هر سه درخواست `cache=false`، `mergeSimilarSymbols=false`، `getAdjustInfo=true` و تاریخ شروع/روزهای بدون معامله ثابت هستند.
+- تاریخچه خام روزانه را مستقیماً از `GetClosingPriceDailyList/{insCode}/0` و فهرست عمومی تعدیل را از `GetPriceAdjustList/{insCode}` دریافت می‌کند.
+- تاریخچه خام مستقیم را با حالت صفر کتابخانه از نظر تاریخ و مقدار پایانی دقیقاً تطبیق می‌دهد؛ سه حالت را نیز از نظر پوشش تاریخ کنترل می‌کند.
+- fingerprint مبتنی بر SHA-256 برای تاریخچه و metadata رویدادها ثبت می‌کند؛ این hash فقط شناسه محتوای دریافتی است و امضای دیجیتال یا اثبات اصالت نیست.
+- هر خطای شبکه، پاسخ غیر JSON، هویت مبهم، mismatch یا داده ناقص را fail-closed رد می‌کند.
+
+### محدودیت صریح v162
+
+این ماژول هنوز **verifier نهایی نیست**. کتابخانه `tse-client` تاریخچه‌های تعدیل‌شده را محاسبه می‌کند؛ سه سری، سه feed مستقل منتشرشده توسط TSETMC نیستند. `GetPriceAdjustList` ممکن است خالی باشد و خالی بودن آن اثبات نبود اقدام شرکتی نیست. داده `adjustInfo` و فهرست عمومی رویدادها هنوز با اسناد اصلی CODAL و تاریخ مؤثر/ضریب هر رویداد تطبیق مستقل نشده‌اند.
+
+بنابراین وضعیت موفق ماژول فقط `THREE_MODE_FETCHED_FOR_REVIEW` است. تمام خروجی‌های `providerAuthenticated`، `corporateActionsVerified`، `priceBasisAttested`، `capitalAdjustmentAllowed`، `entryEligible` و `tradingSignalsEnabled` همچنان false هستند. ماژول هیچ داده سبد یا تاریخچه‌ای را تغییر نمی‌دهد.
+
+آزمون‌های `tests/tsetmc-price-basis-fetcher-v162.test.cjs` برای تنظیمات سه حالت، تطبیق خام، اختلاف مجاز قیمت‌های تعدیل‌شده، هویت تکراری، خطای upstream و داده خالی اضافه شده و به smoke workflow متصل شده‌اند. نتیجه CI باید جداگانه بررسی شود؛ افزودن تست‌ها به‌تنهایی به معنی PASS نیست.
