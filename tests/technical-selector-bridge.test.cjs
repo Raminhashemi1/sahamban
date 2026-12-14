@@ -32,6 +32,11 @@ test('HTML and service worker load cache-busted selector and broker scripts',()=
  assert.match(sw,/technical-analysis-v50\.js\?v=50\.24/);
 });
 
+test('technical UI does not label received history as verified before the independent basis gate',()=>{
+ assert.match(html,/دریافت تاریخچه همه نمادها/);
+ assert.doesNotMatch(html,/دریافت تاریخچه تأییدشده همه نمادها/);
+ assert.match(html,/مبنای خام یا تعدیل‌شده قیمت پایانی تاریخچه هنوز با مرجع مستقل تأیید نشده است/);
+});
 test('technical UI requires the app-owned history-basis verifier and labels unverified history as blocked',()=>{
  assert.match(tech,/window\.SahambanDecisionV129/);
  assert.match(tech,/requireHistoryPriceBasis/);
