@@ -65,6 +65,31 @@
  }catch(e){conditional.textContent='برنامه اجرایی تأیید نشده: '+e.message;}
  detail.append(conditional);
  if(r.stop!==null){const plan=document.createElement('p');plan.textContent='سطح ساختاری زیر نظر: '+fmt(r.stop)+' ریال (کمترین قیمت پایانی ۲۰ جلسه قبل) | هدف آموزشی با نسبت ۲ به ۱: '+fmt(r.target)+' ریال. این سطوح تضمین اجرا یا قیمت قابل معامله نیستند.';detail.append(plan);}else{const plan=document.createElement('p');plan.textContent='سطح حد ضرر ساختاری قابل اتکا از این داده استخراج نشد؛ اندازه موقعیت محاسبه نمی‌شود.';detail.append(plan);}}
+ async function importPriceBasisPack(){
+  const input=$('decisionPriceBasisAttestationFileV1'),file=input?.files?.[0];
+  if(!file){status.textContent='ابتدا بسته گواهی امضاشده را انتخاب کنید.';return;}
+  if(file.size<=0||file.size>256*1024){status.textContent='حجم بسته گواهی باید بین ۱ بایت تا ۲۵۶ کیلوبایت باشد.';input.value='';return;}
+  const revision=++analysisRevision;
+  try{
+   if(!quotes.length)throw Error('ابتدا تاریخچه نمادها را دریافت کنید؛ سپس بسته گواهی را وارد کنید.');
+   const raw=await file.text();
+   if(revision!==analysisRevision)return;
+   const pack=JSON.parse(raw),attestor=window.SahambanPriceBasisV1;
+   if(!attestor||typeof attestor.attachPack!=='function')throw Error('ماژول ورود بسته گواهی در دسترس نیست.');
+   const attached=attestor.attachPack(quotes,pack);
+   if(revision!==analysisRevision)return;
+   quotes=attached;reports=[];blockedReports=[];verifiedQuotes=new WeakSet();
+   fundamentalRevision++;fundamentalReviews.clear();
+   table.replaceChildren();detail.replaceChildren();select.replaceChildren();
+   if(exportButton)exportButton.disabled=true;
+   summary.textContent='بسته گواهی به تاریخچه نمادهای منطبق متصل شد؛ امضای آن هنوز بررسی نشده است.';
+   status.textContent='بسته فقط در حافظه همین نشست متصل شد. برای بررسی امضا، پوشش تاریخچه و اقدامات شرکتی، «تحلیل همه نمادها» را اجرا کنید. هیچ داده‌ای ذخیره یا ارسال نشد.';
+  }catch(error){
+   if(revision!==analysisRevision)return;
+   input.value='';
+   status.textContent='بسته گواهی وارد نشد: '+String(error?.message||error);
+  }
+ }
  async function run(){
   const revision=++analysisRevision;
   if(!quotes.length){status.textContent='هنوز تاریخچه‌ای دریافت نشده است. ابتدا تاریخچه را از بخش تحلیل تکنیکال دریافت کنید.';return;}
@@ -218,8 +243,9 @@
  attestation?.addEventListener('change',()=>{if(!attestation.checked)invalidateFundamentalReview('تأیید اصل اسناد برداشته شد؛ دروازه بنیادی مسدود است.');});
  $('fundamentalReviewRunV150')?.addEventListener('click',runFundamentalReview);
  $('fundamentalReviewClearV150')?.addEventListener('click',clearFundamentalReview);
+ $('decisionPriceBasisAttestationFileV1')?.addEventListener('change',importPriceBasisPack);
  $('decisionRunV129').addEventListener('click',run);select.addEventListener('change',showDetail);$('decisionSizeV129').addEventListener('click',()=>{const r=reports.find(x=>x.symbol===select.value),out=$('decisionSizeResultV129');if(!r||r.code!=='ENTRY_CANDIDATE'||r.stop===null){out.textContent='محاسبه حجم فقط برای نامزد ورود با حد ضرر معتبر فعال است؛ ابتدا شروط ورود را بررسی کنید.';return;}try{const capital=Number($('decisionCapitalV129').value),riskPercent=Number($('decisionRiskV129').value),x=window.SahambanDecisionV129.sizePosition({capital,riskPercent,entry:r.last,stop:r.stop});out.textContent='بودجه ریسک: '+fmt(x.riskBudget)+' ریال | حداکثر تعداد قابل تأمین از سرمایه و بودجه ریسک: '+fmt(x.quantity)+' سهم | ارزش خرید نظری: '+fmt(x.estimatedCost)+' ریال | زیان نظری تا حد ضرر: '+fmt(x.maxLoss)+' ریال | محدودکننده: '+(x.limitedBy==='BOTH_LIMITS'?'سرمایه و بودجه ریسک به‌طور هم‌زمان':x.limitedBy==='AVAILABLE_CASH'?'سرمایه در دسترس':'بودجه ریسک')+'. این محاسبه پیش از کارمزد است و لغزش، صف و محدودیت نقدشوندگی لحاظ نشده‌اند؛ خرید خودکار انجام نمی‌شود.';}catch(e){out.textContent=e.message;}});
- window.addEventListener('sahamban:verified-historical-quotes-v50',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){analysisRevision++;verifiedQuotes=new WeakSet();fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
+ window.addEventListener('sahamban:verified-historical-quotes-v50',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){analysisRevision++;verifiedQuotes=new WeakSet();fundamentalRevision++;const basisFile=$('decisionPriceBasisAttestationFileV1');if(basisFile)basisFile.value='';quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
   const sizeResult=$('decisionSizeResultV129');if(sizeResult)sizeResult.textContent='داده جدید دریافت شد؛ محاسبه قبلی معتبر نیست.';
   const evidenceFile=$('fundamentalEvidenceFileV150');if(evidenceFile)evidenceFile.value='';
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
