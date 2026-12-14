@@ -5,6 +5,7 @@ const {fetchTsetmcThreeModeEvidence}=require('../tsetmc-price-basis-fetcher-v162
 
 const symbol='غشهداب',insCode='12345678901234567',startDate='20200301';
 const raw=[
+ {insCode,dEven:20200228,pClosing:300000},
  {insCode,dEven:20200303,pClosing:338000},
  {insCode,dEven:20200304,pClosing:340076}
 ];
