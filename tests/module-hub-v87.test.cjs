@@ -39,12 +39,17 @@ test('v87 shows contextual guidance, step list, and a link to selected module',(
  assert.equal(a.ids.sahambanGuideOpenV87.href,'#livePortfolioSection');
  assert.match(a.ids.sahambanGuideTitleV87.textContent,/سبد من/);
 });
+test('v87 guidance discloses the independent history-basis gate',()=>{
+ assert.match(src,/مبنای خام\/تعدیل‌شده باید مستقل تأیید شود/);
+ assert.match(src,/تا تأیید مستقل مبنای خام\/تعدیل‌شده، شاخص‌ها نمایش داده نمی‌شوند/);
+ assert.match(src,/از این داده برای سیگنال یا مقایسه بازده استفاده نکنید/);
+});
 test('v87 supports deep links directly and all module ids are backed by HTML',()=>{
  const a=boot('#professionalRiskV49');assert.equal(a.ids.professionalRiskV49.hidden,false);
  assert.match(html,/id="sahambanHubV87"/);assert.match(html,/id="sahambanModulesV87"/);
- assert.match(html,/module-hub-v87\.js\?v=130\.3/);
+ assert.match(html,/module-hub-v87\.js\?v=130\.4/);
  for(const id of ['livePortfolioSection','brokerImportSection','portfolioSection','technicalAnalysisV50','marketSection','watchlistSection','professionalRiskV49'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(sw,/module-hub-v87\.js\?v=130\.3/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
+ assert.match(sw,/module-hub-v87\.js\?v=130\.4/);assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
 });
 
 test('CODAL lookup and original intake are independently accessible from home',()=>{
