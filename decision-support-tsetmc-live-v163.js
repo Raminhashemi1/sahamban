@@ -81,28 +81,17 @@
   return Math.abs(toUtc(a)-toUtc(b))/86400000;
  }
  function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7){
-  const merged=[...priceEvents],overlaps=[];
+  const overlaps=[];
   for(const share of shareEvents){
-   const exactMatches=priceEvents.filter(price=>price.date===share.date);
-   if(exactMatches.length>1){const error=Error('AMBIGUOUS_EXACT_DATE_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:exactMatches};throw error;}
-   if(exactMatches.length===1){
-    overlaps.push({shareDate:share.date,priceAdjustDate:exactMatches[0].date,method:'EXACT_DATE_MATCH'});
-    continue;
-   }
-   const nearby=priceEvents.map(price=>({price,distance:dayDistance(price.date,share.date)}))
-    .filter(item=>item.distance<=windowDays);
-   if(nearby.length){
-    const nearestDistance=Math.min(...nearby.map(item=>item.distance));
-    const nearest=nearby.filter(item=>item.distance===nearestDistance);
-    if(nearest.length!==1){const error=Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');error.details={shareChange:share,matchingPriceAdjustments:nearby.map(item=>({...item.price,distance:item.distance}))};throw error;}
-    overlaps.push({shareDate:share.date,priceAdjustDate:nearest[0].price.date,
-     method:'NEAREST_DATE_WITHIN_7_DAY_HEURISTIC',distanceDays:nearestDistance});
-    continue;
-   }
-   merged.push(share);
+   const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
+   if(matches.length)overlaps.push({
+    shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
+    matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'
+   });
   }
-  merged.sort((a,b)=>a.date.localeCompare(b.date));
-  return {events:merged,overlaps};
+  const events=[...priceEvents,...shareEvents].sort((a,b)=>a.date.localeCompare(b.date)||
+   String(a.source).localeCompare(String(b.source)));
+  return {events,overlaps};
  }
  function adjustRows(raw,events){
   return raw.map(row=>{
