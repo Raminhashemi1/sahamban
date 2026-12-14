@@ -228,7 +228,7 @@
      const tbody=root.document.createElement('tbody');
      const number=value=>Number.isFinite(Number(value))?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(Number(value)):'—';
      for(const q of quotes){
-      const raw=q.priceBasisSeries?.raw||[],total=q.history||[],capital=q.priceBasisSeries?.capitalOnlyAdjusted||[];
+      const raw=q.priceBasisSeries?.raw||[],total=q.priceBasisSeries?.totalReturnCandidate||[],capital=q.priceBasisSeries?.capitalOnlyAdjusted||[];
       const events=q.priceBasisEvidence?.events||{};
       const values=[q.symbol,q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'?'دریافت برای بررسی':'نامعتبر',
        number(raw.length),number(raw.at(-1)?.close),number(total.at(-1)?.close),number(capital.at(-1)?.close),
