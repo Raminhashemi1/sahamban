@@ -53,7 +53,12 @@ function checkFinancialEvidence(data,expectedSymbol){
  if(!url)errors.push('INVALID_REPORT_URL');
  else {
   const reportSerial=new URL(url).searchParams.get('LetterSerial');
-  if(!reportSerial||toAsciiDigits(reportSerial).trim()!==tracing)errors.push('REPORT_TRACING_MISMATCH');
+  const declaredLetterSerial=toAsciiDigits(data.letter_serial).trim();
+  if(!reportSerial)errors.push('REPORT_LETTER_SERIAL_MISSING');
+  if(declaredLetterSerial){
+   if(!/^\\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
+   else if(toAsciiDigits(reportSerial).trim()!==declaredLetterSerial)errors.push('REPORT_LETTER_SERIAL_MISMATCH');
+  }
  }
  const pub=day(data.publication_date),end=day(data.period_end);
  if(!pub||!end)errors.push('INVALID_DATES');
