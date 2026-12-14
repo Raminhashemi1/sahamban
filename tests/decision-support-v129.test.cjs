@@ -242,7 +242,7 @@ test('decision UI retains blocked symbols without scores, trade plans or fabrica
  elements.decisionSizeV129.listeners.click();assert.match(elements.decisionSizeResultV129.textContent,/فقط برای نامزد ورود/);
  elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');assert.match(elements.decisionStatusV129.textContent,/برای دانلود آماده شد/);
  emit([{symbol:'وملل',history:[]}]);assert.equal(elements.decisionSymbolV129.children.length,0);
- elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
+ await elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
 });
 
 test('Lakma-like history explains last actual trade, raw date, age and limit separately',()=>{
@@ -266,12 +266,13 @@ test('missing, unknown or self-asserted price basis cannot produce scores or tra
 test('decision UI uses only the app-owned signed attestation verifier and passes its capability to holdout',()=>{
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
+ const engine=fs.readFileSync('decision-support-v129.js','utf8');
  const html=fs.readFileSync('index.html','utf8');
  assert.match(html,/price-basis-attestation-v1\.js/);
  assert.match(ui,/await attestor\.verify\(q\)/);
  assert.match(ui,/verifyHistoryPriceBasis:quote=>verifiedQuotes\.has\(quote\)/);
  assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:q=>verifiedQuotes\.has\(q\)\}\)/);
- assert.match(ui,/priceBasisAttestation/);
+ assert.match(engine,/priceBasisAttestation/);
 });
 
 test('decision report and local audit export preserve the exact signed price-basis attestation',()=>{
