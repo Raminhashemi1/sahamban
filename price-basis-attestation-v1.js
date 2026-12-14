@@ -129,10 +129,41 @@
   }
   return Object.freeze({verify});
  }
+ function attachPack(quotes,pack){
+  if(!Array.isArray(quotes)||quotes.length>100||!plain(pack)||
+     pack.schema!=='sahamban.price-basis-attestation-pack.v1'||
+     !Array.isArray(pack.attestations)||!pack.attestations.length||pack.attestations.length>100)
+   throw Error('ATTESTATION_PACK_SCHEMA_INVALID');
+  const available=new Map();
+  for(const quote of quotes){
+   if(!plain(quote)||typeof quote.symbol!=='string'||typeof quote.insCode!=='string')throw Error('QUOTE_IDENTITY_INVALID');
+   const key=quote.symbol+'\\0'+quote.insCode;
+   if(available.has(key))throw Error('QUOTE_IDENTITY_DUPLICATE');
+   available.set(key,quote);
+  }
+  const supplied=new Map();
+  for(const item of pack.attestations){
+   if(!plain(item)||typeof item.symbol!=='string'||!/^\\d{8,25}$/.test(String(item.insCode??''))||
+      !plain(item.attestation)||!plain(item.attestation.payload)||typeof item.attestation.signature!=='string')
+    throw Error('ATTESTATION_PACK_ENTRY_INVALID');
+   const key=item.symbol+'\\0'+item.insCode;
+   if(supplied.has(key))throw Error('ATTESTATION_PACK_DUPLICATE_ENTRY');
+   if(!available.has(key))throw Error('ATTESTATION_PACK_UNKNOWN_QUOTE');
+   if(item.attestation.payload.symbol!==item.symbol||String(item.attestation.payload.insCode)!==item.insCode)
+    throw Error('ATTESTATION_PACK_IDENTITY_MISMATCH');
+   supplied.set(key,item.attestation);
+  }
+  return quotes.map(quote=>{
+   const attestation=supplied.get(quote.symbol+'\\0'+quote.insCode);
+   if(!attestation)return quote;
+   return {...quote,historyPriceBasis:attestation.payload.priceBasis,
+    historyPriceBasisAttestation:attestation};
+  });
+ }
  const production=createVerifier({trustedKeys:TRUSTED_KEYS});
  return Object.freeze({
   schema:SCHEMA,policyVersion:POLICY,trustStatus:Object.keys(TRUSTED_KEYS).length?'CONFIGURED':'TRUST_ANCHOR_NOT_CONFIGURED',
-  trustedKeyIds:Object.freeze(Object.keys(TRUSTED_KEYS)),verify:production.verify,createVerifier,
+  trustedKeyIds:Object.freeze(Object.keys(TRUSTED_KEYS)),verify:production.verify,createVerifier,attachPack,
   canonicalize,normalizeHistory
  });
 });
