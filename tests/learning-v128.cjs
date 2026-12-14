@@ -99,7 +99,6 @@ async function main(){
    ['manualAlertsSectionV87','manualAlertsSectionV87'],
    ['professionalRiskV49','professionalRiskV49'],
    ['historicalSectionV87','historicalSectionV87'],
-   ['safety','brokerImportSection'],
    ['decisionSupportV129','decisionSupportV129'],
    ['externalScreenerV130','externalScreenerV130']
   ];
