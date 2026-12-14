@@ -27,5 +27,5 @@ test('v91 includes responsive, keyboard-accessible guides and is loaded offline'
  assert.ok(html.indexOf('module-hub-v87.js')<html.indexOf('module-guidance-v91.js'));
  assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.match(sw,/mobile-guidance-v91\.css\?v=91\.0/);
- assert.match(sw,/module-guidance-v91\.js\?v=91\.0/);
+ assert.match(sw,/module-guidance-v91\.js\?v=91\.1/);
 });
