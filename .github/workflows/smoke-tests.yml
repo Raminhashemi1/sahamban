@@ -149,3 +149,24 @@ jobs:
           path: test-artifacts/
           if-no-files-found: ignore
           retention-days: 7
+
+  module-3-live-three-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false tse-client@2.27.6
+      - run: node tests/live-tsetmc-three-mode-v163.cjs
+      - name: Preserve Module 3 live TSETMC three-mode outcome
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-module-3-live-three-mode-v163
+          path: test-artifacts/module-3-live-three-mode-v163.json
+          if-no-files-found: warn
+          retention-days: 14
