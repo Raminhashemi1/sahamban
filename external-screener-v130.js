@@ -31,10 +31,21 @@
  }
  async function getJson(path,{fetcher=fetch,timeoutMs=15000}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-  try{const response=await fetcher(BASE+path,{method:'GET',cache:'no-store',headers:{Accept:'application/json'},signal:controller.signal});
-   if(!response.ok)throw new Error('خطای HTTP '+response.status);
+  try{
+   const response=await fetcher(BASE+path,{method:'GET',cache:'no-store',headers:{Accept:'application/json'},signal:controller.signal});
+   if(!response.ok){
+    if(response.status===429)throw new Error('تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.');
+    if(response.status>=500)throw new Error('منبع اطلاعات بازار موقتاً پاسخ‌گو نیست. لطفاً کمی بعد دوباره تلاش کنید.');
+    throw new Error('دریافت اطلاعات از منبع بازار با خطا روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.');
+   }
    if(!String(response.headers.get('content-type')||'').toLowerCase().includes('json'))throw new Error('پاسخ بازار JSON معتبر نیست.');
    return await response.json();
+  }catch(error){
+   const message=String(error?.message||'');
+   if(error?.name==='AbortError')throw new Error('زمان دریافت اطلاعات بازار به پایان رسید. لطفاً دوباره تلاش کنید.');
+   if(/failed to fetch|networkerror|network request failed|load failed|network unavailable|fetch failed/i.test(message))throw new Error('ارتباط با منبع اطلاعات بازار برقرار نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.');
+   if(error instanceof SyntaxError)throw new Error('پاسخ دریافتی از منبع بازار قابل خواندن نیست. لطفاً کمی بعد دوباره تلاش کنید.');
+   throw error;
   }finally{clearTimeout(timer);}
  }
  async function discoverOne(name,opts={}){
