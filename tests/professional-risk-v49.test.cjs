@@ -15,7 +15,7 @@ test('v49 correlation analysis uses overlapping returns only after test-only bas
 test('v49 correlation fails closed when historical price basis has no independent verifier',()=>{
  const els={riskCorrelationV49:fakeElement('riskCorrelationV49')},listeners={};
  const win={SahambanDecisionV129:decisionApi,addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn)};
- vm.runInNewContext(js,{document:{getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
+ vm.runInNewContext(js,{document:{getElementById:id=>els[id]||(els[id]=fakeElement(id)),createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
  const history=Array.from({length:18},(_,i)=>({date:String(20260101+i),close:100+i}));
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes:[{symbol:'الفا',history,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED'}},{symbol:'بتا',history,historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}]}}));
  assert.match(els.riskCorrelationV49.textContent,/مبنای قیمت/);
@@ -28,7 +28,7 @@ test('v49 maximum drawdown fails closed when historical price basis is unverifie
  const els={riskDrawdownV49:fakeElement('riskDrawdownV49'),livePortfolioRows:fakeElement('livePortfolioRows')},listeners={};
  const row=fakeElement();row.querySelectorAll=sel=>sel==='td'?[fakeElement('','الفا'),fakeElement('','2')]:[];els.livePortfolioRows.rows=[row];
  const win={SahambanDecisionV129:decisionApi,addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn)};
- vm.runInNewContext(js,{document:{getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
+ vm.runInNewContext(js,{document:{getElementById:id=>els[id]||(els[id]=fakeElement(id)),createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
  const history=Array.from({length:16},(_,i)=>({date:String(20260101+i),close:100+i}));
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes:[{symbol:'الفا',history,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED'}}]}}));
  assert.match(els.riskDrawdownV49.textContent,/مبنای قیمت/);
@@ -46,7 +46,7 @@ test('v51 scorecard, daily report, stress, allocation and alerts fail closed wit
  const els=Object.fromEntries(ids.map(id=>[id,fakeElement(id)])),listeners={};
  const row=fakeElement();row.querySelectorAll=sel=>sel==='td'?[fakeElement('','الفا'),fakeElement('','10'),fakeElement('','90'),fakeElement('','100'),fakeElement('','1000')]:[];els.livePortfolioRows.rows=[row];
  const win={SahambanDecisionV129:decisionApi,addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn)};
- vm.runInNewContext(js,{document:{getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
+ vm.runInNewContext(js,{document:{getElementById:id=>els[id]||(els[id]=fakeElement(id)),createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
  const history=Array.from({length:40},(_,i)=>({date:String(20260101+i),close:100+i,tradedValue:500000}));
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes:[{symbol:'الفا',history,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED'}}]}}));
  for(const id of ids.slice(0,5)){
