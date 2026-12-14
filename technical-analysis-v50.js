@@ -1,5 +1,5 @@
 'use strict';
-/* v50.23 UI exposes per-symbol history validation failures and includes a DOM-table fallback. */
+/* v50.24 UI requires independent price-basis attestation before displaying historical indicators. */
 (()=>{
  const $=id=>document.getElementById(id);
  const selector=$('technicalSymbolV50'),result=$('technicalResultV50'),status=$('technicalStatusV50'),copyDiagnostics=$('technicalCopyDiagnosticsV50');
@@ -8,12 +8,20 @@
  let quotes=[];
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:4}).format(n);
  const latest=values=>{for(let i=values.length-1;i>=0;i--)if(values[i]!==null&&Number.isFinite(values[i]))return values[i];return null;};
- const diagnostics=()=>{const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length);return ['سهمینو — گزارش تشخیصی تاریخچه نمادها','نسخه گزارش: تحلیل ۵۰.۲۳ | تطبیق‌گر ۴۹.۴','تعداد نمادها: '+fmt(quotes.length),'تعداد موفق: '+fmt(quotes.length-failed.length),'تعداد ناموفق: '+fmt(failed.length),'',...failed.flatMap(q=>['نماد: '+q.symbol,'علت و مشخصات شناسه‌های کاندیدا: '+(q.error||'سرویس علت مشخصی گزارش نکرده است.'),''])].join('\n');};
+ const basisError=q=>{
+  const api=window.SahambanDecisionV129;
+  if(!api||typeof api.requireHistoryPriceBasis!=='function')return 'گیت مستقل مبنای قیمت در دسترس نیست.';
+  try{api.requireHistoryPriceBasis(q,window.SahambanHistoryPriceBasisVerifier);return '';}
+  catch(e){return e?.message||'مبنای قیمت تاریخچه تأیید مستقل نشده است.';}
+ };
+ const diagnostics=()=>{const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length||basisError(q));return ['سهمینو — گزارش تشخیصی تاریخچه نمادها','نسخه گزارش: تحلیل ۵۰.۲۴ | تطبیق‌گر ۴۹.۴','تعداد نمادها: '+fmt(quotes.length),'دارای تاریخچه و مبنای قیمت تأییدشده: '+fmt(quotes.length-failed.length),'مسدود/ناموفق: '+fmt(failed.length),'',...failed.flatMap(q=>['نماد: '+q.symbol,'علت: '+(q.error||basisError(q)||'تاریخچه دریافت نشده است.'),''])].join('\n');};
  if(copyDiagnostics)copyDiagnostics.addEventListener('click',async()=>{const report=diagnostics();try{await navigator.clipboard.writeText(report);status.textContent='گزارش کامل خطاها و شناسه‌های کاندیدا کپی شد؛ آن را همین‌جا جای‌گذاری کن.';}catch(e){const area=document.createElement('textarea');area.value=report;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();status.textContent=ok?'گزارش کامل کپی شد؛ آن را همین‌جا جای‌گذاری کن.':'کپی خودکار ممکن نشد؛ متن گزارش خطاها را از بخش نتیجه انتخاب و کپی کن.';}});
  function show(){
   const q=quotes.find(x=>x.symbol===selector.value);
   if(!q){result.textContent='برای نمایش تحلیل، ابتدا دریافت و اعتبارسنجی قیمت پایانی همه نمادها را با موفقیت اجرا کنید.';return;}
   if(!Array.isArray(q.history)||!q.history.length){result.textContent='تاریخچه معتبر برای این نماد دریافت نشد؛ هیچ عددی حدس زده نمی‌شود.'+(q.error?'\n\nگزارش کامل سرویس و مشخصات شناسه‌ها:\n'+q.error:'\nعلت دقیق از پاسخ سرویس در دسترس نیست.');return;}
+  const basisFailure=basisError(q);
+  if(basisFailure){result.textContent='مبنای قیمت تاریخچه (خام/تعدیل‌شده) برای این نماد مستقلاً تأیید نشده است. تا تأیید مرجع مستقل، SMA20، RSI14، MACD و سایر محاسبات تاریخی نمایش داده نمی‌شوند.\n\n'+basisFailure;status.textContent='تاریخچه دریافت شد، اما محاسبه اندیکاتورها به‌دلیل مبنای قیمت تأییدنشده مسدود است.';return;}
   if(!window.SahambanTechnicalV50){result.textContent='نماد دریافت شد، اما کتابخانه اندیکاتورها بارگذاری نشده است. صفحه را دوباره باز کنید؛ فهرست نمادها فعال می‌ماند.';return;}
   try{
    const selection=window.SahambanTechnicalV50.selectTradingHistory(q.history);
@@ -44,7 +52,7 @@
    const line=(label,value,suffix='')=>label+': '+(value===null?'تاریخچه کافی نیست':fmt(value)+suffix);
    result.textContent=[
     'نماد: '+q.symbol,
-    'آخرین تاریخ بازار تأییدشده: '+String(q.marketDate||'نامشخص').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+    'آخرین تاریخ رکورد دریافتی: '+String(q.marketDate||'نامشخص').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
     activityNote,
     ...(selection.tagged?['مبنای اندیکاتورها: فقط جلسات دارای معامله؛ آخرین جلسه دارای معامله: '+selection.history.at(-1).date]:[]),
     'تعداد نقاط تاریخی معتبر: '+fmt(indicators.count),
@@ -66,7 +74,7 @@
       ? 'خط MACD محاسبه‌پذیر است؛ برای خط سیگنال ۹ دوره‌ای و هیستوگرام حداقل ۳۴ قیمت پایانی معتبر لازم است؛ اکنون '+fmt(indicators.count)+' رکورد موجود است.'
       : 'تعداد رکوردها برای محاسبه MACD و خط سیگنال کافی است.'
    ].join('\n');
-   status.textContent='تحلیل فقط از تاریخچه قیمت پایانی معتبرِ دریافت‌شده در همین نشست محاسبه شد؛ اطلاعات سبد ذخیره یا ارسال نشده است.';
+   status.textContent='تحلیل فقط از تاریخچه دارای مبنای قیمتِ مستقل تأییدشده محاسبه شد؛ اطلاعات سبد ذخیره یا ارسال نشده است.';
   }catch(e){result.textContent='تحلیل محاسبه نشد: '+e.message;}
  }
  window.addEventListener('sahamban:portfolio-symbols-v50',event=>{
@@ -80,12 +88,12 @@
   for(const symbol of symbols){
    const option=document.createElement('option');
    option.value=symbol;
-   option.textContent=symbol+' — تاریخچه تأییدشده دریافت نشده';
+   option.textContent=symbol+' — تاریخچه دریافت نشده';
    selector.append(option);
   }
   selector.disabled=false;
   selector.value=symbols[0];
-  status.textContent='فهرست نمادهای سبد فعال شد؛ برای محاسبه اندیکاتورها هنوز تاریخچه قیمت پایانی تأییدشده لازم است.';
+  status.textContent='فهرست نمادهای سبد فعال شد؛ برای محاسبه اندیکاتورها تاریخچه با مبنای قیمتِ مستقلاً تأییدشده لازم است.';
   show();
  });
 
@@ -102,12 +110,12 @@
    for(const symbol of symbols){
     const option=document.createElement('option');
     option.value=symbol;
-    option.textContent=symbol+' — تاریخچه تأییدشده دریافت نشده';
+    option.textContent=symbol+' — تاریخچه دریافت نشده';
     selector.append(option);
    }
    selector.disabled=false;
    selector.value=symbols[0];
-   status.textContent='فهرست نمادها از جدول قیمت‌های تأییدشده فعال شد؛ برای اندیکاتورها تاریخچه معتبر لازم است.';
+   status.textContent='فهرست نمادها از جدول قیمت فعال شد؛ برای اندیکاتورها تاریخچه با مبنای قیمتِ مستقلاً تأییدشده لازم است.';
    show();
   };
   new MutationObserver(activateFromVisibleRows).observe(portfolioRows,{childList:true,subtree:true});
@@ -119,24 +127,24 @@
  window.addEventListener('sahamban:verified-historical-quotes-v50',event=>{
   const incoming=event?.detail?.quotes;
   if(!Array.isArray(incoming)){status.textContent='داده تاریخی دریافت‌شده ساختار معتبر ندارد.';return;}
-  status.textContent='داده قیمت تأییدشده دریافت شد؛ فهرست نمادها در حال به‌روزرسانی است.';
+  status.textContent='داده تاریخچه دریافت شد؛ مبنای قیمت هر نماد جداگانه بررسی می‌شود.';
   quotes=[...new Map(incoming.filter(q=>q&&typeof q.symbol==='string'&&q.symbol.trim()).map(q=>[q.symbol,q])).values()];
   selector.replaceChildren();
   for(const q of quotes){
    const option=document.createElement('option');
    option.value=q.symbol;
-   option.textContent=q.symbol+(Array.isArray(q.history)&&q.history.length?'':' — تأیید نشد'+(q.error?'؛ علت: '+q.error.slice(0,110):''));
+   option.textContent=q.symbol+(!Array.isArray(q.history)||!q.history.length?' — تاریخچه دریافت نشد'+(q.error?'؛ علت: '+q.error.slice(0,110):''):basisError(q)?' — مبنای قیمت تأییدنشده':'');
    selector.append(option);
   }
   selector.disabled=quotes.length===0;
-  const withHistory=quotes.filter(q=>Array.isArray(q.history)&&q.history.length>0).length;
+  const withHistory=quotes.filter(q=>Array.isArray(q.history)&&q.history.length>0&&!basisError(q)).length;
   if(quotes.length){
    selector.value=quotes[0].symbol;
-   const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length);
-   status.textContent='تاریخچه قابل استفاده برای '+fmt(withHistory)+' نماد از '+fmt(quotes.length)+' نماد دریافت شد.'+(failed.length?'؛ برای دیدن و کپی گزارش کامل شناسه‌های کاندیدا، نماد ناموفق را انتخاب کن و دکمه کپی گزارش را بزن.':' همه نمادها موفق بودند.');
+   const failed=quotes.filter(q=>!Array.isArray(q.history)||!q.history.length||basisError(q));
+   status.textContent='تاریخچه با مبنای قیمتِ مستقلاً تأییدشده برای '+fmt(withHistory)+' نماد از '+fmt(quotes.length)+' نماد در دسترس است.'+(failed.length?'؛ برای دیدن و کپی گزارش کامل شناسه‌های کاندیدا، نماد ناموفق را انتخاب کن و دکمه کپی گزارش را بزن.':' همه نمادها موفق بودند.');
    show();
   }else{
-   result.textContent='هیچ نماد تأییدشده‌ای به بخش تکنیکال نرسید. دریافت قیمت پایانی همه نمادها را دوباره اجرا کنید و پیام وضعیت بخش کارگزاری را بررسی کنید.';
+   result.textContent='هیچ نمادی با مبنای قیمتِ مستقلاً تأییدشده به بخش تکنیکال نرسید. دریافت تاریخچه را بررسی کنید؛ تا تأیید مبنای قیمت هیچ اندیکاتوری نمایش داده نمی‌شود.';
    status.textContent='داده قیمت تأییدشده به بخش تحلیل نرسیده است.';
   }
  });
