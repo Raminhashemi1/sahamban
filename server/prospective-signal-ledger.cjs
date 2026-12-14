@@ -5,6 +5,7 @@
  */
 const {createHash,randomUUID}=require('node:crypto');
 const fixed=require('./fixed-rule-evaluator.cjs');
+const priceBasis=require('../price-basis-attestation-v1.js');
 const VERSION='decision-support-v129-fixed';
 const CODES=new Set(['ENTRY_CANDIDATE','WAIT','AVOID','EXIT_REVIEW','RISK_EXIT']);
 const SYMBOL=/^[\p{L}\p{N}_ .-]{1,35}$/u;
@@ -30,8 +31,16 @@ function historyOf(q,day){
  }
  return last===day?h.map(x=>[x.date,x.close]):null;
 }
+async function verifySignedPriceBasis({snapshots}={}){
+ if(!Array.isArray(snapshots)||!snapshots.length)return false;
+ for(const quote of snapshots){
+  const result=await priceBasis.verify(quote);
+  if(result?.ok!==true)return false;
+ }
+ return true;
+}
 async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,capturedAt,
- verifyMarketData,verifyPriceBasis,makeId=randomUUID}={}){
+ verifyMarketData,verifyPriceBasis=verifySignedPriceBasis,makeId=randomUUID}={}){
  if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw Error('DB_UNAVAILABLE');
  if(!realDay(marketDate)||localDate(time(capturedAt))!==marketDate)throw Error('NOT_CAPTURED_ON_MARKET_DAY');
  if(typeof sourceId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(sourceId))throw Error('INVALID_SOURCE');
@@ -84,4 +93,4 @@ async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,c
   evaluatedCount:universe.length-unavailable,unavailableCount:unavailable,
   predictiveSkillValidated:false});
 }
-module.exports=Object.freeze({recordProspectiveRun,VERSION});
+module.exports=Object.freeze({recordProspectiveRun,verifySignedPriceBasis,VERSION});
