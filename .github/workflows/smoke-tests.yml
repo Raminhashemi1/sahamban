@@ -160,7 +160,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: npm install --no-save --package-lock=false tse-client@2.27.6
       - run: node tests/live-tsetmc-three-mode-v163.cjs
       - name: Preserve Module 3 live TSETMC three-mode outcome
         if: always()
