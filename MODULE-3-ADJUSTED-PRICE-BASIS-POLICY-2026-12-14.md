@@ -80,3 +80,10 @@
 این مسیر فقط `THREE_MODE_FETCHED_FOR_REVIEW` تولید می‌کند. هیچ رویدادی هنوز با اصل اطلاعیه CODAL، شماره رهگیری، تاریخ مؤثر، نسبت مصوب و زنجیره تعداد سهام تطبیق مستقل نشده است. خطای شبکه، پاسخ غیر JSON، شناسه مبهم، رویداد نامعتبر، نسبت نامعتبر، هم‌پوشانی نامعتبر یا ناهماهنگی دو stream به `INSUFFICIENT_EVIDENCE` منجر می‌شود. overlapهای قابل‌محاسبه حفظ و علامت‌گذاری می‌شوند، اما بدون تطبیق CODAL attestation نمی‌گیرند. در نتیجه، موتور تصمیم‌یار و holdout بدون verifier مستقل همچنان fail-closed هستند؛ امتیاز، سیگنال، stop، target و خروجی معامله تولید نمی‌شوند.
 
 آزمون‌های Node و Chromium، دریافت چهار endpoint، ترکیب دو stream، حذف duplicateهای دقیق، علامت‌گذاری overlap بدون dedupe، placeholder shares و حفظ گیت fail-closed را با fixture بررسی می‌کنند. آزمون زنده GitHub Actions جداگانه نتیجه شبکه را ثبت می‌کند؛ fixtureهای CI جایگزین پذیرش زنده روی شبکه کاربر نیستند.
+
+
+## جست‌وجوی metadata در CODAL از رابط ماژول
+
+دکمه «جست‌وجوی اسناد CODAL برای نماد» از رابط ماژول، تابع `SahambanCodalV137.search` را صدا می‌زند و metadata اطلاعیه‌های نزدیک به تاریخ رویدادهای TSETMC را نمایش می‌دهد. اگر پاسخ Worker از CODAL مستقیم با `directCodal=true` و `originVerified=true` باشد، منشأ metadata به همین صورت نمایش داده می‌شود؛ اگر fallback به آینه باشد، نتیجه صریحاً unverified نشان داده می‌شود. در هر دو حالت، metadata جای فایل اصلی، بررسی صفحه/ردیف، hash فایل اصلی و تطبیق عددی را نمی‌گیرد.
+
+در اجرای GitHub Actions، درخواست CODAL search از origin runner با `ORIGIN_NOT_ALLOWED` رد شد؛ این محدودیت سیاست مجازمبدأ Worker است، نه اثبات نبود اطلاعیه. بنابراین آزمون مرورگر فقط مسیر UI را با fixture کنترل‌شده می‌آزماید و جست‌وجوی واقعی CODAL باید از origin مجاز برنامه اجرا شود. تا آن زمان هیچ CODAL event attestation صادر نمی‌شود.
