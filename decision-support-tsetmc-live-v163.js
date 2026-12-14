@@ -72,10 +72,15 @@
   }
   return events.sort((a,b)=>a.date.localeCompare(b.date));
  }
+ function dayDistance(left,right){
+  const a=dateKey(left),b=dateKey(right);if(!a||!b)throw Error('EVENT_DATE_INVALID');
+  const toUtc=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));
+  return Math.abs(toUtc(a)-toUtc(b))/86400000;
+ }
  function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7){
   const merged=[...priceEvents],overlaps=[];
   for(const share of shareEvents){
-   const matches=priceEvents.filter(price=>Math.abs(Number(price.date)-Number(share.date))<=windowDays);
+   const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
    if(matches.length>1)throw Error('AMBIGUOUS_PRICE_ADJUSTMENT_SHARE_CHANGE_OVERLAP');
    if(matches.length===1){
     overlaps.push({shareDate:share.date,priceAdjustDate:matches[0].date,method:'PROXIMITY_7_DAY_HEURISTIC'});
@@ -199,5 +204,5 @@
   });
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
-  combineTotalReturnEvents,adjustRows,compareRawRows,mount,constants:Object.freeze({API,START_DATE})});
+  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,mount,constants:Object.freeze({API,START_DATE})});
 });
