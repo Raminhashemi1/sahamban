@@ -76,7 +76,9 @@ async function main(){
   }));
   await page.locator('#decisionFetchHistoryV163').click();
   await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای'));
-  assert.match(await page.locator('#decisionFetchStatusV163').innerText(),/CODAL هنوز تطبیق مستقل نشده/);
+  const liveBridgeStatus=await page.locator('#decisionFetchStatusV163').innerText();
+  assert.match(liveBridgeStatus,/دریافت سه‌حالته برای ۱ نماد/,liveBridgeStatus);
+  assert.match(liveBridgeStatus,/CODAL هنوز تطبیق مستقل نشده/);
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
   assert.match(await page.locator('#decisionDetailV129').innerText(),/سه حالت TSETMC دریافت و تطبیق خام\/حالت صفر انجام شد/);
