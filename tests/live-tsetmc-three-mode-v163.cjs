@@ -5,12 +5,18 @@ const fs=require('node:fs');
 const path=require('node:path');
 const tse=require('tse-client');
 const {fetchTsetmcThreeModeEvidence}=require('../tsetmc-price-basis-fetcher-v162.js');
-const symbol='فولاد';\ntse.UPDATE_INTERVAL=0;\ntse.PRICES_UPDATE_RETRY_COUNT=0;\ntse.PRICES_UPDATE_RETRY_DELAY=0;\ntse.PRICES_UPDATE_CHUNK_DELAY=0;\nconst hardTimeout=setTimeout(()=>{save('UNVERIFIED_NETWORK_TIMEOUT',{reason:'live TSETMC probe exceeded 60 seconds'});process.exit(0);},60000);
+const symbol='فولاد';
+tse.UPDATE_INTERVAL=0;
+tse.PRICES_UPDATE_RETRY_COUNT=0;
+tse.PRICES_UPDATE_RETRY_DELAY=0;
+tse.PRICES_UPDATE_CHUNK_DELAY=0;
+const hardTimeout=setTimeout(()=>{save('UNVERIFIED_NETWORK_TIMEOUT',{reason:'live TSETMC probe exceeded 60 seconds'});process.exit(0);},60000);
 function save(status,details={}){
  const report={schema:'sahamban.module3.live-three-mode.v163',checkedAt:new Date().toISOString(),
   symbol,status,scope:'Single public instrument, read-only TSETMC three-mode fetch and raw/mode-0 consistency probe. No CODAL attestation or trade authorization.',...details};
  fs.mkdirSync(path.join(__dirname,'..','test-artifacts'),{recursive:true});
- fs.writeFileSync(path.join(__dirname,'..','test-artifacts','module-3-live-three-mode-v163.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(path.join(__dirname,'..','test-artifacts','module-3-live-three-mode-v163.json'),JSON.stringify(report,null,2)+'
+');
  console.log('MODULE_3_LIVE_THREE_MODE_STATUS: '+status);
 }
 (async()=>{
