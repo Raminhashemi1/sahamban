@@ -15,13 +15,56 @@ function num(v){
  const s=String(v??'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,\s]/g,'').replace(/٫/g,'.');
  return s===''?NaN:Number(s);
 }
-function csv(text){
- const out=[];let row=[],cell='',quote=false;
+function detectCsvDelimiter(text){
+ const delimiters=[',',';','\t'],counts=new Map(delimiters.map(value=>[value,0]));
+ let quote=false,recordHasContent=false;
  for(let i=0;i<text.length;i++){
-  const c=text[i];if(c==='"'){if(quote&&text[i+1]==='"'){cell+='"';i++;}else quote=!quote;}
-  else if(!quote&&(c===','||c===';'||c==='\t')){row.push(cell);cell='';}
-  else if(!quote&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))out.push(row);row=[];cell='';}
-  else cell+=c;
+  const c=text[i];
+  if(quote){
+   if(c==='"'&&text[i+1]==='"'){i++;continue;}
+   if(c==='"')quote=false;
+   continue;
+  }
+  if(c==='"'){quote=true;recordHasContent=true;continue;}
+  if(c==='\n'||c==='\r'){
+   if(recordHasContent||[...counts.values()].some(Boolean))break;
+   for(const delimiter of delimiters)counts.set(delimiter,0);
+   if(c==='\r'&&text[i+1]==='\n')i++;
+   continue;
+  }
+  if(counts.has(c))counts.set(c,counts.get(c)+1);
+  if(!/\s/.test(c))recordHasContent=true;
+ }
+ const delimiter=delimiters.reduce((best,value)=>counts.get(value)>counts.get(best)?value:best,',');
+ return counts.get(delimiter)>0?delimiter:',';
+}
+function csv(text){
+ const delimiter=detectCsvDelimiter(text);
+ const out=[];let row=[],cell='',quote=false,afterQuote=false;
+ const pushCell=()=>{row.push(cell);cell='';afterQuote=false;};
+ const pushRow=()=>{pushCell();if(row.some(x=>x.trim()))out.push(row);row=[];};
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(quote){
+   if(c==='"'){
+    if(text[i+1]==='"'){cell+='"';i++;}
+    else{quote=false;afterQuote=true;}
+   }else cell+=c;
+   continue;
+  }
+  if(afterQuote){
+   if(c===delimiter){pushCell();continue;}
+   if(c===' '||c==='\t')continue;
+   if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue;}
+   throw Error('ساختار نقل‌قول در CSV نامعتبر است.');
+  }
+  if(c===delimiter){pushCell();continue;}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue;}
+  if(c==='"'){
+   if(cell.trim()!=='')throw Error('نقل‌قول در محل نامعتبر CSV.');
+   cell='';quote=true;continue;
+  }
+  cell+=c;
  }
  if(quote)throw Error('نقل‌قول ناقص در CSV');
  row.push(cell);if(row.some(x=>x.trim()))out.push(row);
@@ -239,7 +282,6 @@ el('brokerFile').addEventListener('change',async()=>{
    const data=await f.text();
    if(stamp!==importGeneration)return;
    incoming=csv(data.replace(/^\uFEFF/,''));
-   if(incoming[0]?.length===1&&data.includes(';'))incoming=csv(data.replace(/;/g,','));
   }else if(/\.xlsx$/i.test(f.name)){
    incoming=await unzipXlsx(f);
   }else throw Error('فقط فایل Excel یا CSV انتخاب کنید.');
