@@ -32,9 +32,16 @@ test('HTML and service worker load cache-busted selector and broker scripts',()=
  assert.match(sw,/technical-analysis-v50\.js\?v=50\.23/);
 });
 
+test('technical UI requires the app-owned history-basis verifier and labels unverified history as blocked',()=>{
+ assert.match(tech,/window\.SahambanDecisionV129/);
+ assert.match(tech,/requireHistoryPriceBasis/);
+ assert.match(tech,/window\.SahambanHistoryPriceBasisVerifier/);
+ assert.match(tech,/مبنای قیمت تأییدنشده/);
+ assert.match(tech,/نمایش داده نمی‌شوند/);
+});
 test('diagnostic report version matches the cache-busted technical-analysis asset',()=>{
- assert.ok(tech.includes('v50.23 UI'));
- assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۳ | تطبیق‌گر ۴۹.۴'));
+ assert.ok(tech.includes('v50.24 UI'));
+ assert.ok(tech.includes('نسخه گزارش: تحلیل ۵۰.۲۴ | تطبیق‌گر ۴۹.۴'));
 });
 
 test('v50 selector can request real history for every portfolio symbol without fabricated data',()=>{
