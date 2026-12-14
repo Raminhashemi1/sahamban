@@ -1,0 +1,63 @@
+name: Sahamban Module 3 decision assistant
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'decision-support-v129.js'
+      - 'decision-support-ui-v129.js'
+      - 'price-basis-attestation-v1.js'
+      - 'server/prospective-signal-ledger.cjs'
+      - 'server/fixed-rule-evaluator.cjs'
+      - 'technical-indicators-v50.js'
+      - 'index.html'
+      - 'tests/decision-support-v129.test.cjs'
+      - 'tests/price-basis-attestation-v1.test.cjs'
+      - 'tests/prospective-signal-ledger.test.cjs'
+      - 'tests/fixed-rule-evaluator.test.cjs'
+      - 'tests/signal-audit-v132.test.cjs'
+      - 'tests/candidate-ranking-v133.test.cjs'
+      - 'tests/temporal-holdout-v134.test.cjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'decision-support-v129.js'
+      - 'decision-support-ui-v129.js'
+      - 'price-basis-attestation-v1.js'
+      - 'server/prospective-signal-ledger.cjs'
+      - 'server/fixed-rule-evaluator.cjs'
+      - 'technical-indicators-v50.js'
+      - 'index.html'
+      - 'tests/decision-support-v129.test.cjs'
+      - 'tests/price-basis-attestation-v1.test.cjs'
+      - 'tests/prospective-signal-ledger.test.cjs'
+      - 'tests/fixed-rule-evaluator.test.cjs'
+      - 'tests/signal-audit-v132.test.cjs'
+      - 'tests/candidate-ranking-v133.test.cjs'
+      - 'tests/temporal-holdout-v134.test.cjs'
+jobs:
+  module3:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Module 3 regression suite
+        run: >-
+          node --test
+          tests/decision-support-v129.test.cjs
+          tests/price-basis-attestation-v1.test.cjs
+          tests/prospective-signal-ledger.test.cjs
+          tests/fixed-rule-evaluator.test.cjs
+          tests/signal-audit-v132.test.cjs
+          tests/candidate-ranking-v133.test.cjs
+          tests/temporal-holdout-v134.test.cjs
+      - name: Syntax validation
+        run: |
+          node --check decision-support-v129.js
+          node --check decision-support-ui-v129.js
+          node --check price-basis-attestation-v1.js
+          node --check server/prospective-signal-ledger.cjs
+          node --check server/fixed-rule-evaluator.cjs

@@ -12,12 +12,14 @@
   if(!globalThis.SahambanDecisionV129?.analyze)throw new Error('موتور قواعد ورود بارگذاری نشده است.');
   if(!globalThis.SahambanDecisionV129?.requireHistoryPriceBasis)throw new Error('دروازه تأیید مبنای قیمت در دسترس نیست.');
   globalThis.SahambanDecisionV129.requireHistoryPriceBasis(quote,verifyHistoryPriceBasis);
+  // Only internally-created prefixes of this already-attested immutable snapshot inherit the capability.
+  const verifiedPrefixes=new WeakSet();
   const dates=quote.history.map(x=>String(x?.date||'')),prices=quote.history.map(x=>Number(x?.close));
   const validDate=s=>/^\d{8}$/.test(s)&&(()=>{const y=Number(s.slice(0,4)),m=Number(s.slice(4,6)),d=Number(s.slice(6,8)),x=new Date(Date.UTC(y,m-1,d));return y>=1900&&x.getUTCFullYear()===y&&x.getUTCMonth()+1===m&&x.getUTCDate()===d;})();
   if(dates.some((d,i)=>!validDate(d)||(i>0&&d<=dates[i-1]))||prices.some(p=>!Number.isFinite(p)||p<=0))throw new RangeError('ترتیب تاریخ یا قیمت تاریخچه نامعتبر است.');
   const marks=[],firstSignal=59,lastSignal=quote.history.length-2-holdingDays;let tested=0,skipped=0;
   for(let i=firstSignal;i<=lastSignal;i++){
-   let r;try{r=globalThis.SahambanDecisionV129.analyze({...quote,history:quote.history.slice(0,i+1)},{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis});}catch(e){skipped++;continue;}
+   let r;try{const prefix={...quote,history:quote.history.slice(0,i+1)};verifiedPrefixes.add(prefix);r=globalThis.SahambanDecisionV129.analyze(prefix,{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis:candidate=>verifiedPrefixes.has(candidate)});}catch(e){skipped++;continue;}
    tested++;if(r.code!=='ENTRY_CANDIDATE')continue;
    const entryIndex=i+1,exitIndex=entryIndex+holdingDays,entry=prices[entryIndex],exit=prices[exitIndex],gross=(exit/entry-1)*100;
    marks.push({signalDate:dates[i],entryDate:dates[entryIndex],exitDate:dates[exitIndex],entry,exit,grossReturnPct:gross,returnPct:gross,netReturnPct:gross-roundTripCostPct,signalScore:r.score});

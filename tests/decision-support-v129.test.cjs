@@ -221,28 +221,28 @@ test('fresh non-trading rows do not refresh stale decision evidence',()=>{
  assert.throws(()=>analyzeWithSyntheticBasis({symbol:'وملل',history:h},{today:'20261103'}),/قدیمی/);
 });
 
-test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',()=>{
+test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',async()=>{
  const fs=require('node:fs'),vm=require('node:vm'),elements={},handlers={};
  class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(...nodes){this.children.push(...nodes);}setAttribute(){}click(){}remove(){}}
  const document={body:new Element(),getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
  const good={symbol:'TEST',code:'WAIT',action:'صبر',score:40,last:1000,marketDate:'20261209',reason:'آزمایشی',reasons:[],stop:null,sma20:1000,sma50:1000,rsi:50,hist:0,momentum:0};
  let exported=null;
- const window={addEventListener:(name,fn)=>{handlers[name]=fn;},SahambanDecisionV129:{analyze(q){if(q.symbol==='TEST')return good;throw Error('11 از 32 رکورد قابل استفاده است');},exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}}};
+ const window={addEventListener:(name,fn)=>{handlers[name]=fn;},SahambanPriceBasisV1:{async verify(q){return q.symbol==='TEST'?{ok:true}:{ok:false,reason:'TEST_ONLY_UNTRUSTED'};}},SahambanDecisionV129:{analyze(q){if(q.symbol==='TEST')return good;throw Error('11 از 32 رکورد قابل استفاده است');},exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}}};
  vm.runInNewContext(fs.readFileSync('decision-support-ui-v129.js','utf8'),{document,window,Intl,Number,String,Map,Date,Object,Blob:class{},URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout(){}});
  const emit=quotes=>handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes}});
  const textOf=e=>e.textContent+' '+e.children.map(textOf).join(' ');
  emit([{symbol:'TEST',history:[]},{symbol:'وملل',history:[]},{symbol:'خطا',history:null,error:'شبکه ناموفق'}]);
- elements.decisionRunV129.listeners.click();
+ await elements.decisionRunV129.listeners.click();
  assert.deepEqual(elements.decisionSymbolV129.children.map(x=>x.value),['TEST','وملل','خطا']);
- assert.match(textOf(elements.decisionTableV129),/وملل.*—.*داده ناکافی یا تأییدنشده.*—/);
+ assert.match(textOf(elements.decisionTableV129),/وملل.*—.*مبنای قیمت تأییدنشده.*—/);
  assert.equal(elements.decisionExportV129.disabled,false);
  elements.decisionSymbolV129.value='وملل';elements.decisionSymbolV129.listeners.change();
- assert.match(textOf(elements.decisionDetailV129),/11 از 32/);assert.match(textOf(elements.decisionDetailV129),/محاسبه نشده‌اند/);
+ assert.match(textOf(elements.decisionDetailV129),/مبنای قیمت تأییدنشده/);assert.match(textOf(elements.decisionDetailV129),/محاسبه نشده‌اند/);
  assert.doesNotMatch(textOf(elements.decisionDetailV129),/SMA20|برنامه مشروط/);
  elements.decisionSizeV129.listeners.click();assert.match(elements.decisionSizeResultV129.textContent,/فقط برای نامزد ورود/);
  elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');assert.match(elements.decisionStatusV129.textContent,/برای دانلود آماده شد/);
  emit([{symbol:'وملل',history:[]}]);assert.equal(elements.decisionSymbolV129.children.length,0);
- elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
+ await elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
 });
 
 test('Lakma-like history explains last actual trade, raw date, age and limit separately',()=>{
@@ -261,4 +261,31 @@ test('missing, unknown or self-asserted price basis cannot produce scores or tra
  const q={symbol:'TEST',history:history(),historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload-field'}};
  assert.throws(()=>api.analyze(q,{today:'20261103'}),e=>e.code==='DATA_BASIS_UNVERIFIED');
  assert.throws(()=>api.analyze({...q,historyPriceBasis:'UNKNOWN_NOT_ATTESTED'},{today:'20261103',verifyHistoryPriceBasis:()=>false}),e=>e.code==='DATA_BASIS_UNVERIFIED');
+});
+
+test('decision UI uses only the app-owned signed attestation verifier and passes its capability to holdout',()=>{
+ const fs=require('node:fs');
+ const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
+ const engine=fs.readFileSync('decision-support-v129.js','utf8');
+ const html=fs.readFileSync('index.html','utf8');
+ assert.match(html,/price-basis-attestation-v1\.js/);
+ assert.match(html,/decisionPriceBasisAttestationFileV1/);
+ assert.match(ui,/attestor\.attachPack\(quotes,pack\)/);
+ assert.match(ui,/بسته فقط در حافظه همین نشست متصل شد/);
+ assert.match(ui,/await attestor\.verify\(q\)/);
+ assert.match(ui,/verifyHistoryPriceBasis:quote=>verifiedQuotes\.has\(quote\)/);
+ assert.match(ui,/SahambanHoldoutV134\.evaluate\(quote,\{verifyHistoryPriceBasis:q=>verifiedQuotes\.has\(q\)\}\)/);
+ assert.match(engine,/priceBasisAttestation/);
+ assert.match(ui,/مبنای قیمت آن تا تأیید گواهی مستقل مشخص نیست/);
+});
+
+test('decision report and local audit export preserve the exact signed price-basis attestation',()=>{
+ const proof={payload:{schema:'sahamban.price-basis-attestation.v1',keyId:'fixture-only'},signature:'fixture-signature'};
+ const quote={symbol:'TEST',history:history(),historyPriceBasis:'RAW_UNADJUSTED',historyPriceBasisAttestation:proof};
+ const report=analyzeWithSyntheticBasis(quote,{today:'20261103'});
+ assert.equal(report.priceBasis,'RAW_UNADJUSTED');
+ assert.equal(report.priceBasisAttestation,proof);
+ const audit=api.exportAudit([report],{generatedAt:'2026-11-04T17:00:00.000Z'});
+ assert.equal(audit.results[0].priceBasis,'RAW_UNADJUSTED');
+ assert.deepEqual(audit.results[0].priceBasisAttestation,proof);
 });
