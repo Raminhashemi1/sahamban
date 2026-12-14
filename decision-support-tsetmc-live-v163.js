@@ -35,7 +35,6 @@
    seen.add(date);rows.push({date,close});
   }
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-  if(rows.length<60)throw Error('RAW_HISTORY_LESS_THAN_60_ROWS');
   return rows;
  }
  function normalizePriceAdjustments(payload,insCode){
@@ -135,6 +134,7 @@
   const raw=normalizeRaw(rawPayload?.closingPriceDaily,insCode);
   const priceEvents=normalizePriceAdjustments(priceAdjustPayload?.priceAdjust,insCode);
   const shareEvents=normalizeShareChanges(shareChangePayload?.instrumentShareChange,insCode);
+  if(!priceEvents.length||!shareEvents.length)throw Error('CORPORATE_ACTION_EVENT_STREAM_EMPTY');
   const combined=combineTotalReturnEvents(priceEvents,shareEvents,7);
   const mode1=adjustRows(raw,combined.events);
   const mode2=adjustRows(raw,shareEvents);
