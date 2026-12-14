@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://sahamban.example/schemas/price-basis-attestation-v1.schema.json",
+  "$id": "urn:sahamban:schema:price-basis-attestation:v1",
   "title": "Sahamban Price Basis Attestation v1",
   "description": "Signed, source-bound evidence envelope. Schema validity is not proof of authenticity or permission to trade.",
   "type": "object",
