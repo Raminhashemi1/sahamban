@@ -241,7 +241,7 @@
      table.append(tbody);evidencePanel.append(table);
      const overlapText=quotes.flatMap(q=>(q.priceBasisEvidence?.events?.overlaps||[]).map(o=>q.symbol+': '+o.shareDate+' ↔ '+(o.matchingPriceAdjustments||[]).join(', '))).join('؛ ');
      if(overlapText){const note=root.document.createElement('p');note.className='small';note.textContent='هم‌پوشانی‌های نیازمند تطبیق CODAL: '+overlapText;evidencePanel.append(note);}
-     const warning=root.document.createElement('p');warning.className='small';warning.textContent='هیچ overlapی خودکار حذف نشده است. تا تأیید اصل اسناد CODAL، امتیاز و سیگنال خرید/فروش مجاز نیست.';evidencePanel.append(warning);
+     const warning=root.document.createElement('p');warning.className='small';warning.textContent='هیچ overlapی خودکار حذف نشده است. اگر حتی یک overlap حل‌نشده وجود داشته باشد، سری کل‌بازده عددی نمایش داده نمی‌شود تا از تعدیل دوگانه جلوگیری شود. تا تأیید اصل اسناد CODAL، امتیاز و سیگنال خرید/فروش مجاز نیست.';evidencePanel.append(warning);
     }
     const passed=quotes.filter(q=>q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW').length;
     const faNumber=value=>new Intl.NumberFormat('fa-IR').format(value);
