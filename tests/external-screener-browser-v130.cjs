@@ -32,7 +32,7 @@ async function main(){
   await page.locator('#externalNamesV130').fill('فولاد، شستا');
   await page.locator('#externalRunV130').click();
   await page.waitForFunction(()=>document.querySelectorAll('#externalResultsV130 .notice').length===2);
-  assert.match(await page.locator('#externalStatusV130').innerText(),/نماد با داده کافی تحلیل شد/);
+  assert.match(await page.locator('#externalStatusV130').innerText(),/نماد با مبنای قیمت تأییدشده تحلیل شد/);
   assert.match(await page.locator('#externalResultsV130').innerText(),/مبنای قیمت/);
   assert.equal(await page.locator('#externalResultsV130 details').count(),0,'unattested price history must not display scored symbol details');
   assert.equal(calls.length,4);
