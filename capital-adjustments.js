@@ -13,7 +13,7 @@ function hasDuplicateActionSources(actions){
  const seen=new Set();
  for(const action of actions){
   const source=action.source||{};
-  const key=[toAsciiDigits(source.tracingNo).trim(),String(source.row??'').normalize('NFKC').trim(),String(source.page??'')].join('\\u0000');
+  const key=[toAsciiDigits(source.tracingNo).trim(),String(source.row??'').normalize('NFKC').trim(),String(source.page??'')].join('\u0000');
   if(seen.has(key))return true;
   seen.add(key);
  }
@@ -39,7 +39,7 @@ function calculateCapitalAdjustment(data,expectedSymbol){
   const declaredLetterSerial=toAsciiDigits(data.letter_serial).trim();
   if(!serial)errors.push('REPORT_LETTER_SERIAL_MISSING');
   if(declaredLetterSerial){
-   if(!/^\\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
+   if(!/^\d{1,20}$/.test(declaredLetterSerial)||BigInt(declaredLetterSerial)<=0n)errors.push('INVALID_LETTER_SERIAL');
    else if(toAsciiDigits(serial).trim()!==declaredLetterSerial)errors.push('REPORT_LETTER_SERIAL_MISMATCH');
   }
  }
