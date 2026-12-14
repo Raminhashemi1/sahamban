@@ -4,10 +4,25 @@ const n = id => Number(String($(id).value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶
 const fmt = value => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(value);
 $('calculate').addEventListener('click',()=>{
  const [capital,risk,entry,stop,target,budget]=['capital','risk','entry','stop','target','budget'].map(n);
- if(![capital,risk,entry,stop,target,budget].every(Number.isFinite)||capital<=0||risk<=0||risk>100||entry<=0||stop<0||stop>=entry||target<=entry||budget<=0){$('calcResult').textContent='مقادیر معتبر وارد کنید: حد ضرر کمتر از قیمت ورود و حد سود بیشتر از آن باشد.';return;}
- const allowed=capital*risk/100, qty=Math.max(0,Math.floor(Math.min(allowed/(entry-stop),Math.min(budget,capital)/entry)));
- const loss=qty*(entry-stop),gain=qty*(target-entry);
- $('calcResult').textContent=`سقف خرید محاسباتی: ${fmt(qty)} سهم | ارزش خرید: ${fmt(qty*entry)} ریال | زیان نظری تا حد ضرر: ${fmt(loss)} ریال | سود نظری تا حد سود: ${fmt(gain)} ریال | نسبت سود به زیان: ${fmt((target-entry)/(entry-stop))}`;
+ const fail=message=>{$('calcResult').textContent=message;};
+ const riskText=String($('risk').value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').trim();
+ const riskMatch=riskText.match(/^(?:(\d+)(?:\.(\d*))?|\.(\d+))$/);
+ if(!Number.isFinite(risk)||risk<=0||risk>100||!riskMatch)return fail('درصد ریسک باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
+ if(![capital,entry,stop,target,budget].every(Number.isSafeInteger))return fail('مبالغ ریالی باید عدد صحیح در محدوده دقیق محاسبات باشند.');
+ if(capital<=0||budget<=0||entry<=0)return fail('سرمایه، بودجه و قیمت ورود باید مثبت باشند.');
+ if(stop<0||stop>=entry)return fail('حد ضرر باید نامنفی و کمتر از قیمت ورود باشد.');
+ if(target<=entry)return fail('حد سود باید بیشتر از قیمت ورود باشد.');
+ const riskWhole=riskMatch[1]??'0',riskFraction=riskMatch[2]??riskMatch[3]??'';
+ const riskScale=10n**BigInt(riskFraction.length),riskNumerator=BigInt(riskWhole+riskFraction);
+ if(riskNumerator<=0n||riskNumerator>100n*riskScale)return fail('درصد ریسک باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
+ // Floor the monetary risk allowance exactly; do not let binary floating-point rounding add one rial.
+ const allowed=Number((BigInt(capital)*riskNumerator)/(100n*riskScale)),delta=entry-stop,limit=Math.min(budget,capital);
+ let qty=Math.max(0,Math.floor(Math.min(allowed/delta,limit/entry)));
+ if(!Number.isSafeInteger(qty)||!Number.isFinite(allowed))return fail('تعداد سهام خارج از محدوده دقیق محاسبات است.');
+ if(qty*delta>allowed||qty*entry>limit)qty--;
+ const loss=qty*delta,gain=qty*(target-entry),value=qty*entry,ratio=(target-entry)/delta;
+ if(![qty,loss,gain,value].every(Number.isSafeInteger)||!Number.isFinite(ratio)||qty<0||loss>allowed||value>limit)return fail('نتیجه خارج از محدوده دقیق محاسبات است.');
+ $('calcResult').textContent=`سقف خرید محاسباتی: ${fmt(qty)} سهم | ارزش خرید: ${fmt(value)} ریال | زیان نظری تا حد ضرر: ${fmt(loss)} ریال | سود نظری تا حد سود: ${fmt(gain)} ریال | نسبت سود به زیان: ${fmt(ratio)}`;
 });
 function playBeep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();c.resume().then(()=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.3;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.45);o.onended=()=>c.close()}).catch(()=>{})}catch(e){}}
 function speak(s){
@@ -642,10 +657,11 @@ async function verifyWatchQuote(code,info,price){
 const WATCH_KEY='sahamban-watchlist-v6';
 let watchlist=[];let watchBusy=false;let watchSyncBusy=false;
 function watchHasValidLimits(item){const noStop=item.stop===null||item.stop===undefined||item.stop==='';const noTarget=item.target===null||item.target===undefined||item.target==='';if(noStop&&noTarget)return true;if(noStop||noTarget)return false;return Number.isFinite(item.stop)&&Number.isFinite(item.target)&&item.stop>0&&item.target>item.stop;}
+function watchHasConfiguredLimits(item){return watchHasValidLimits(item)&&item.stop!==null&&item.stop!==undefined&&item.stop!==''&&item.target!==null&&item.target!==undefined&&item.target!=='';}
 try { const value=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');if(Array.isArray(value))watchlist=value.filter(x=>x&&typeof x==='object'&&/^[0-9]{8,25}$/.test(String(x.code))&&typeof x.name==='string'&&x.name.trim().length>0&&x.name.length<=35&&watchHasValidLimits(x)).slice(0,20); }catch(e){}
 function watchSave(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchlist));}catch(e){$('watchStatus').textContent='ذخیره فهرست در مرورگر ممکن نشد.';}}
 function watchRender(){const node=$('watchTable');node.replaceChildren();if(!watchlist.length){node.textContent='هنوز نمادی ثبت نشده است.';return;}
- for(const [i,x] of watchlist.entries()){const row=document.createElement('div');row.style='padding:8px 0;border-bottom:1px solid #33516b';const hasLimits=watchHasValidLimits(x)&&x.stop!==null&&x.stop!==undefined;const label=document.createElement('span');label.textContent=hasLimits?`${x.name} | ${x.code} | پایین: ${fmt(x.stop)} ریال | بالا: ${fmt(x.target)} ریال `:`${x.name} | ${x.code} | حدود: تعیین نشده؛ هشدار غیرفعال `;row.appendChild(label);const btn=document.createElement('button');btn.className='secondary';btn.textContent='حذف';btn.setAttribute('aria-label','حذف '+x.name);btn.addEventListener('click',()=>{if(watchBusy||watchSyncBusy)return;watchlist.splice(i,1);watchSave();watchRender();});row.appendChild(btn);const limits=document.createElement('div');limits.className='row';limits.style.marginTop='7px';const stopInput=document.createElement('input');stopInput.type='number';stopInput.min='1';stopInput.placeholder='حد ضرر واقعی (ریال)';stopInput.setAttribute('aria-label','حد ضرر واقعی '+x.name);stopInput.value=hasLimits?String(x.stop):'';const targetInput=document.createElement('input');targetInput.type='number';targetInput.min='1';targetInput.placeholder='حد سود واقعی (ریال)';targetInput.setAttribute('aria-label','حد سود واقعی '+x.name);targetInput.value=hasLimits?String(x.target):'';const saveLimits=document.createElement('button');saveLimits.className='secondary';saveLimits.textContent='ثبت حدود';saveLimits.addEventListener('click',()=>{if(watchBusy||watchSyncBusy)return;const stop=Number(stopInput.value),target=Number(targetInput.value);if(!stopInput.value.trim()||!targetInput.value.trim()||!Number.isFinite(stop)||!Number.isFinite(target)||stop<=0||target<=stop){$('watchStatus').textContent='برای '+x.name+' حد ضرر و حد سود واقعی و معتبر وارد کنید؛ حد سود باید بالاتر از حد ضرر باشد.';return;}watchlist[i]={...watchlist[i],stop,target};watchSave();watchRender();$('watchStatus').textContent='حدود واقعی '+x.name+' ذخیره شد؛ اکنون بررسی هشدار برای این نماد فعال است.';});limits.append(stopInput,targetInput,saveLimits);row.appendChild(limits);const res=document.createElement('div');res.id='watch-result-'+i;res.className='muted';res.textContent='هنوز بررسی نشده است.';row.appendChild(res);node.appendChild(row);}}
+ for(const [i,x] of watchlist.entries()){const row=document.createElement('div');row.style='padding:8px 0;border-bottom:1px solid #33516b';const hasLimits=watchHasConfiguredLimits(x);const label=document.createElement('span');label.textContent=hasLimits?`${x.name} | ${x.code} | پایین: ${fmt(x.stop)} ریال | بالا: ${fmt(x.target)} ریال `:`${x.name} | ${x.code} | حدود: تعیین نشده؛ هشدار غیرفعال `;row.appendChild(label);const btn=document.createElement('button');btn.className='secondary';btn.textContent='حذف';btn.setAttribute('aria-label','حذف '+x.name);btn.addEventListener('click',()=>{if(watchBusy||watchSyncBusy)return;watchlist.splice(i,1);watchSave();watchRender();});row.appendChild(btn);const limits=document.createElement('div');limits.className='row';limits.style.marginTop='7px';const stopInput=document.createElement('input');stopInput.type='number';stopInput.min='1';stopInput.placeholder='حد ضرر واقعی (ریال)';stopInput.setAttribute('aria-label','حد ضرر واقعی '+x.name);stopInput.value=hasLimits?String(x.stop):'';const targetInput=document.createElement('input');targetInput.type='number';targetInput.min='1';targetInput.placeholder='حد سود واقعی (ریال)';targetInput.setAttribute('aria-label','حد سود واقعی '+x.name);targetInput.value=hasLimits?String(x.target):'';const saveLimits=document.createElement('button');saveLimits.className='secondary';saveLimits.textContent='ثبت حدود';saveLimits.addEventListener('click',()=>{if(watchBusy||watchSyncBusy)return;const stop=Number(stopInput.value),target=Number(targetInput.value);if(!stopInput.value.trim()||!targetInput.value.trim()||!Number.isFinite(stop)||!Number.isFinite(target)||stop<=0||target<=stop){$('watchStatus').textContent='برای '+x.name+' حد ضرر و حد سود واقعی و معتبر وارد کنید؛ حد سود باید بالاتر از حد ضرر باشد.';return;}watchlist[i]={...watchlist[i],stop,target};watchSave();watchRender();$('watchStatus').textContent='حدود واقعی '+x.name+' ذخیره شد؛ اکنون بررسی هشدار برای این نماد فعال است.';});limits.append(stopInput,targetInput,saveLimits);row.appendChild(limits);const res=document.createElement('div');res.id='watch-result-'+i;res.className='muted';res.textContent='هنوز بررسی نشده است.';row.appendChild(res);node.appendChild(row);}}
 $('watchFromSelected').addEventListener('click',()=>{$('watchName').value=$('marketSymbol').value.trim();$('watchCode').value=$('marketCode').value.trim();$('watchStop').value=$('liveStop').value;$('watchTarget').value=$('liveTarget').value;});
 $('watchAdd').addEventListener('click',()=>{if(watchBusy)return;const name=$('watchName').value.trim().slice(0,35),code=$('watchCode').value.trim(),stop=Number($('watchStop').value),target=Number($('watchTarget').value);if(!name||!/^[0-9]{8,25}$/.test(code)||!Number.isFinite(stop)||!Number.isFinite(target)||stop<=0||target<=stop){$('watchStatus').textContent='نام، شناسه ۸ تا ۲۵ رقمی و دو حد معتبر به ریال وارد کنید.';return;}if(watchlist.some(x=>x.code===code)){$('watchStatus').textContent='این شناسه قبلاً ثبت شده است؛ برای تغییر، مورد قبلی را حذف کنید.';return;}if(watchlist.length>=20){$('watchStatus').textContent='حداکثر ۲۰ نماد در این نسخه پشتیبانی می‌شود.';return;}watchlist.push({name,code,stop,target});watchSave();watchRender();$('watchStatus').textContent='نماد ثبت شد. برای بررسی قیمت باید دکمه «بررسی همه» را بزنید.';});
 // Import the user's existing risk portfolio into the independent multi-symbol alert list.
@@ -669,6 +685,38 @@ function readBrokerHoldingsForWatchSync(){
   });
   return holdings;
  }catch(error){throw Error('پیش‌بررسی دارایی‌های کارگزاری ناموفق است: '+error.message);}
+}
+function portfolioSyncFingerprint(data){
+ try{
+  return parsePortfolio(data).map(position=>JSON.stringify([normalizeWatchSymbol(position.symbol),position.qty,position.buy,position.current,position.stop,position.target])).sort().join('\n');
+ }catch(e){return null;}
+}
+function chooseWatchSyncSource(currentData,savedData,brokerHoldingsOrReader,demoData){
+ const demoFingerprint=portfolioSyncFingerprint(demoData);
+ const isRealPortfolio=data=>typeof data==='string'&&data.trim().length>0&&portfolioSyncFingerprint(data)!==demoFingerprint;
+ if(isRealPortfolio(currentData))return {type:'portfolio-current',data:currentData.trim()};
+ if(isRealPortfolio(savedData))return {type:'portfolio-saved',data:savedData.trim()};
+ // Broker storage is only a fallback. Do not let corrupt unused broker data block a valid risk portfolio.
+ const brokerHoldings=typeof brokerHoldingsOrReader==='function'?brokerHoldingsOrReader():brokerHoldingsOrReader;
+ if(Array.isArray(brokerHoldings)&&brokerHoldings.length)return {type:'broker',holdings:brokerHoldings};
+ throw Error('سبد واقعی یا دارایی کارگزاری برای همگام‌سازی پیدا نشد؛ اطلاعات نمونه به فهرست هشدار منتقل نمی‌شود.');
+}
+function mergeWatchSyncItems(existing,resolved){
+ const next=existing.map(item=>({...item}));let added=0,preserved=0,updated=0;const unresolved=[];
+ for(const item of resolved){
+  const sameCode=next.find(value=>String(value.code)===String(item.code));
+  const sameName=next.find(value=>normalizeWatchSymbol(value.name)===normalizeWatchSymbol(item.name));
+  if(sameName&&String(sameName.code)!==String(item.code)){unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;}
+  if(sameCode){
+   const existingHasLimits=watchHasConfiguredLimits(sameCode);
+   const incomingHasLimits=watchHasConfiguredLimits(item);
+   if(!existingHasLimits&&incomingHasLimits){sameCode.name=item.name;sameCode.stop=item.stop;sameCode.target=item.target;updated++;}
+   else preserved++;
+   continue;
+  }
+  next.push({...item});added++;
+ }
+ return {next,added,preserved,updated,unresolved};
 }
 function readSavedWatchMappings(){
  try{
@@ -717,10 +765,13 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
  if(watchBusy||watchSyncBusy)return;
  watchSyncBusy=true;const button=$('watchSyncPortfolio');button.disabled=true;
  try{
-  const brokerHoldings=readBrokerHoldingsForWatchSync();let candidates,sourceLabel;
-  if(brokerHoldings&&brokerHoldings.length){candidates=brokerHoldings.map(item=>({symbol:item.symbol,stop:null,target:null}));sourceLabel='دارایی‌های کارگزاری';}
-  else{let raw=$('portfolioData').value.trim();if(!raw)raw=portfolioSavedState().data;const positions=parsePortfolio(raw);candidates=positions.map(position=>({symbol:position.symbol,stop:position.stop,target:position.target}));sourceLabel='سبد تحلیل ریسک';}
-  if(!candidates.length)throw Error('هیچ نمادی برای همگام‌سازی پیدا نشد؛ ابتدا دارایی‌های کارگزاری را وارد کنید.');
+  let savedData='';
+  try{savedData=portfolioSavedState().data;}catch(e){}
+  const source=chooseWatchSyncSource($('portfolioData').value,savedData,readBrokerHoldingsForWatchSync,portfolioDemo);
+  let candidates,sourceLabel;
+  if(source.type==='broker'){candidates=source.holdings.map(item=>({symbol:item.symbol,stop:null,target:null}));sourceLabel='دارایی‌های کارگزاری';}
+  else{const positions=parsePortfolio(source.data);candidates=positions.map(position=>({symbol:position.symbol,stop:position.stop,target:position.target}));sourceLabel=source.type==='portfolio-saved'?'سبد ذخیره‌شده تحلیل ریسک':'سبد تحلیل ریسک';}
+  if(!candidates.length)throw Error('هیچ نمادی برای همگام‌سازی پیدا نشد.');
   if(candidates.length>20)throw Error('هشدار چندنماد حداکثر ۲۰ نماد را پشتیبانی می‌کند؛ تعداد نمادهای منبع '+candidates.length+' است.');
   const mappings=readSavedWatchMappings(),resolved=[],unresolved=[],ambiguous=[];
   $('watchSyncStatus').textContent='در حال تطبیق شناسه بورسی '+candidates.length+' نماد از '+sourceLabel+'؛ برای نمادهای فاقد حدود، هیچ حدی ساخته نمی‌شود.';
@@ -729,19 +780,18 @@ $('watchSyncPortfolio').addEventListener('click',async()=>{
    try{const code=await resolveWatchInstrumentCode(position,mappings);resolved.push({name:position.symbol,code,stop:position.stop??null,target:position.target??null});}
    catch(error){const message=error?.message||String(error);if(message.includes('چند شناسه هم‌نام')){try{const options=await getWatchInstrumentCandidates(position.symbol);ambiguous.push({symbol:position.symbol,options});}catch(candidateError){unresolved.push(position.symbol+': '+candidateError.message);}}else unresolved.push(position.symbol+': '+message);}
   }
-  const next=[...watchlist];let added=0,preserved=0;
-  for(const item of resolved){const sameCode=next.find(existing=>String(existing.code)===item.code);const sameName=next.find(existing=>normalizeWatchSymbol(existing.name)===normalizeWatchSymbol(item.name));if(sameName&&String(sameName.code)!==item.code){unresolved.push(item.name+': از قبل با شناسه متفاوت در فهرست هشدار ثبت شده است؛ مورد قبلی حفظ شد.');continue;}if(sameCode){preserved++;continue;}next.push(item);added++;}
+  const merged=mergeWatchSyncItems(watchlist,resolved),next=merged.next,added=merged.added,preserved=merged.preserved,updated=merged.updated;unresolved.push(...merged.unresolved);
   if(next.length>20)throw Error('با افزودن نمادهای معتبر، تعداد فهرست از سقف ۲۰ بیشتر می‌شود. هیچ تغییری ذخیره نشد. ابتدا چند نماد را از فهرست هشدار حذف کنید.');
   const serialized=JSON.stringify(next);localStorage.setItem(WATCH_KEY,serialized);if(localStorage.getItem(WATCH_KEY)!==serialized)throw Error('ذخیره فهرست هشدار روی همین گوشی تأیید نشد.');
-  watchlist=next;watchRender();const withoutLimits=resolved.filter(item=>item.stop===null||item.target===null).length;
-  const summary='همگام‌سازی پایان یافت: '+candidates.length+' نماد از '+sourceLabel+' بررسی شد؛ '+added+' نماد جدید اضافه شد؛ '+preserved+' نماد قبلی حفظ شد؛ '+withoutLimits+' نماد بدون حدود ریسک ثبت شد؛ '+unresolved.length+' نماد نیازمند بررسی است؛ مجموع فهرست هشدار '+next.length+' نماد است.';
+  watchlist=next;watchRender();const withoutLimits=resolved.filter(item=>!watchHasConfiguredLimits(item)).length;
+  const summary='همگام‌سازی پایان یافت: '+candidates.length+' نماد از '+sourceLabel+' بررسی شد؛ '+added+' نماد جدید اضافه شد؛ '+preserved+' نماد قبلی حفظ شد؛ '+updated+' نماد با حدود ریسک موجود تکمیل شد؛ '+withoutLimits+' نماد بدون حدود ریسک ثبت شد؛ '+unresolved.length+' نماد نیازمند بررسی است؛ مجموع فهرست هشدار '+next.length+' نماد است.';
   if(ambiguous.length){$('watchSyncStatus').style.whiteSpace='normal';$('watchSyncStatus').textContent=summary+' برای تکمیل، شناسه‌های مبهم را در فرم گروهی زیر انتخاب کنید.';renderWatchInstrumentResolution(ambiguous);}else{$('watchSyncStatus').style.whiteSpace='pre-line';$('watchSyncStatus').textContent=summary+(unresolved.length?'\\nموارد ناموفق یا حل‌نشده:\\n'+unresolved.map((v,i)=>(i+1)+') '+v).join('\\n'):' همه نمادهای قابل تطبیق ثبت شدند.')+' برای فعال‌سازی هشدار هر نماد، حد ضرر و حد سود واقعی را در همان ردیف وارد و «ثبت حدود» را بزنید.';}
   $('watchStatus').textContent='فهرست هشدار به‌روزرسانی شد؛ دارایی‌های کارگزاری و سبد ریسک تغییر نکردند. نمادهای بدون حدود فقط ثبت می‌شوند و هشدار صوتی ندارند.';
  }catch(error){$('watchSyncStatus').textContent='همگام‌سازی انجام نشد و فهرست هشدار تغییر نکرد: '+(error?.message||String(error));}
  finally{watchSyncBusy=false;button.disabled=false;}
 });
 $('watchCheck').addEventListener('click',async()=>{if(watchBusy||!watchlist.length)return;watchBusy=true;$('watchCheck').disabled=true;$('watchAdd').disabled=true;watchRender();let triggered=0,failed=0,checked=0;const triggeredItems=[],inRangeItems=[],unverifiedItems=[],unconfiguredItems=[],failedItems=[],newAlertNames=[];let priorKeys=[];try{priorKeys=JSON.parse(localStorage.getItem('sahamban-active-alerts-v1')||'[]');if(!Array.isArray(priorKeys))priorKeys=[];}catch(e){priorKeys=[];}const nextKeys=new Set(priorKeys);const checkedAt=new Date().toLocaleString('fa-IR');$('watchReport').textContent='در حال بررسی؛ گزارش نهایی پس از دریافت همه قیمت‌ها نمایش داده می‌شود.';$('watchStatus').textContent='در حال دریافت جداگانه قیمت نمادها؛ نتیجه پیشین معتبر نیست.';
- try{for(const [i,x] of watchlist.entries()){const row=$('watch-result-'+i);row.textContent='در حال دریافت قیمت...';try{const data=await tseFetch('/ClosingPrice/GetClosingPriceInfo/'+x.code);const info=data.closingPriceInfo;const price=Number(info?.pClosing??info?.pc);if(!Number.isFinite(price)||price<=0)throw Error('قیمت پایانی معتبر وجود ندارد');checked++;if(!watchHasValidLimits(x)||x.stop===null||x.stop===undefined){unconfiguredItems.push(x.name+': قیمت پایانی '+fmt(price)+' ریال؛ حد ضرر و حد سود تعیین نشده‌اند.');row.textContent='قیمت پایانی: '+fmt(price)+' ریال | حدود تعیین نشده؛ هشدار صادر نمی‌شود.';row.classList.remove('alarm');nextKeys.delete(String(x.code)+':low');nextKeys.delete(String(x.code)+':high');continue;}const verification=await verifyWatchQuote(x.code,info,price);const signal=price<=x.stop?'عبور از حد پایین':price>=x.target?'عبور از حد بالا':'در محدوده تعریف‌شده';const detail=`${x.name}: ${signal}؛ قیمت پایانی ${fmt(price)} ریال؛ حد پایین ${fmt(x.stop)}؛ حد بالا ${fmt(x.target)} ریال`;row.textContent=`وضعیت: ${verification.state} | قیمت پایانی: ${fmt(price)} ریال | ${signal} | ${verification.note}${verification.ok?'':' | هشدار صوتی غیرفعال'}`;if(!verification.ok){unverifiedItems.push(`${x.name}: ${verification.state}؛ ${verification.note}`);}else if(price<=x.stop||price>=x.target){triggered++;row.classList.add('alarm');triggeredItems.push(detail);const side=price<=x.stop?'low':'high',key=String(x.code)+':'+side;if(!nextKeys.has(key)){newAlertNames.push(x.name);nextKeys.add(key);}}else{inRangeItems.push(detail);nextKeys.delete(String(x.code)+':low');nextKeys.delete(String(x.code)+':high');}}catch(e){failed++;const msg=`${x.name}: دریافت ناموفق؛ ${e.name==='AbortError'?'اتمام مهلت درخواست':e.message}`;failedItems.push(msg);row.textContent=msg;}}
+ try{for(const [i,x] of watchlist.entries()){const row=$('watch-result-'+i);row.textContent='در حال دریافت قیمت...';try{const data=await tseFetch('/ClosingPrice/GetClosingPriceInfo/'+x.code);const info=data.closingPriceInfo;const price=Number(info?.pClosing??info?.pc);if(!Number.isFinite(price)||price<=0)throw Error('قیمت پایانی معتبر وجود ندارد');checked++;if(!watchHasConfiguredLimits(x)){unconfiguredItems.push(x.name+': قیمت پایانی '+fmt(price)+' ریال؛ حد ضرر و حد سود تعیین نشده‌اند.');row.textContent='قیمت پایانی: '+fmt(price)+' ریال | حدود تعیین نشده؛ هشدار صادر نمی‌شود.';row.classList.remove('alarm');nextKeys.delete(String(x.code)+':low');nextKeys.delete(String(x.code)+':high');continue;}const verification=await verifyWatchQuote(x.code,info,price);const signal=price<=x.stop?'عبور از حد پایین':price>=x.target?'عبور از حد بالا':'در محدوده تعریف‌شده';const detail=`${x.name}: ${signal}؛ قیمت پایانی ${fmt(price)} ریال؛ حد پایین ${fmt(x.stop)}؛ حد بالا ${fmt(x.target)} ریال`;row.textContent=`وضعیت: ${verification.state} | قیمت پایانی: ${fmt(price)} ریال | ${signal} | ${verification.note}${verification.ok?'':' | هشدار صوتی غیرفعال'}`;if(!verification.ok){unverifiedItems.push(`${x.name}: ${verification.state}؛ ${verification.note}`);}else if(price<=x.stop||price>=x.target){triggered++;row.classList.add('alarm');triggeredItems.push(detail);const side=price<=x.stop?'low':'high',key=String(x.code)+':'+side;if(!nextKeys.has(key)){newAlertNames.push(x.name);nextKeys.add(key);}}else{inRangeItems.push(detail);nextKeys.delete(String(x.code)+':low');nextKeys.delete(String(x.code)+':high');}}catch(e){failed++;const msg=`${x.name}: دریافت ناموفق؛ ${e.name==='AbortError'?'اتمام مهلت درخواست':e.message}`;failedItems.push(msg);row.textContent=msg;}}
  try{localStorage.setItem('sahamban-active-alerts-v1',JSON.stringify([...nextKeys]));}catch(e){}const reportLines=[`گزارش بررسی: ${checkedAt}`,`تعداد نمادهای ثبت‌شده: ${watchlist.length}`,`قیمت‌های دریافت‌شده: ${checked}`,`هشدارهای تأییدشده: ${triggered}`, `نمادهای در محدوده: ${inRangeItems.length}`,`نمادهای بدون حدود ریسک: ${unconfiguredItems.length}`,`درخواست‌های ناموفق: ${failed}`,...(unconfiguredItems.length?['--- نمادهای بدون حدود؛ بدون هشدار صوتی ---',...unconfiguredItems]:[]),...(triggeredItems.length?['--- جزئیات هشدارها ---',...triggeredItems.map((v,i)=>`${i+1}) ${v}`)]:[]),...(inRangeItems.length?['--- نمادهای بدون هشدار ---',...inRangeItems]:[]),...(unverifiedItems.length?['--- قیمت‌های دریافت‌شده ولی تأییدنشده؛ بدون هشدار صوتی ---',...unverifiedItems]:[]),...(failedItems.length?['--- نمادهای با خطای دریافت ---',...failedItems]:[])];$('watchReport').textContent=reportLines.join('\n');$('watchStatus').textContent=`بررسی دستی پایان یافت: ${checked} قیمت دریافت شد؛ ${triggered} هشدار تأییدشده؛ ${inRangeItems.length} نماد در محدوده؛ ${unconfiguredItems.length} نماد بدون حدود؛ ${unverifiedItems.length} مورد تأییدنشده؛ ${failed} درخواست ناموفق. فقط هشدارهای تأییدشده صوت دارند. نتیجه لحظه‌ای نیست و اعلان پس‌زمینه وجود ندارد.`;if(newAlertNames.length)speak('هشدار جدید سهمینو برای '+newAlertNames.join('، '));}finally{watchBusy=false;$('watchCheck').disabled=false;$('watchAdd').disabled=false;} });
 // پایش دوره‌ای فقط تا وقتی صفحه باز و قابل مشاهده است؛ برای پس‌زمینه به Push/سرور نیاز است.
 let watchAutoTimer=null;
