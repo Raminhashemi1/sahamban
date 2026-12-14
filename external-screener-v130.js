@@ -27,7 +27,7 @@
   if(new Set(hist.map(x=>x.date)).size!==hist.length)throw new Error('تاریخچه دارای تاریخ تکراری است؛ تحلیل متوقف شد.');
   if(hist.length>12000)throw new Error('حجم تاریخچه خارج از محدوده امن است.');
   const history=hist.slice(-250);
-  return {symbol:identity.symbol,insCode:identity.insCode,marketDate:history.at(-1).date,history};
+  return {symbol:identity.symbol,insCode:identity.insCode,marketDate:history.at(-1).date,history,historyPriceBasis:'UNKNOWN_NOT_ATTESTED',historyPriceBasisEvidence:{status:'NOT_ESTABLISHED',source:'TSETMC GetClosingPriceDailyList',field:'pClosing'}};
  }
  async function getJson(path,{fetcher=fetch,timeoutMs=15000}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -43,10 +43,10 @@
   const quote=parseHistory(await getJson('/ClosingPrice/GetClosingPriceDailyList/'+encodeURIComponent(found.insCode)+'/0',opts),found);
   return quote;
  }
- async function screen(raw,{fetcher,today,onProgress}={}){
+ async function screen(raw,{fetcher,today,onProgress,verifyHistoryPriceBasis}={}){
   const names=parseNames(raw),results=new Array(names.length);let next=0,done=0;
   if(!/^[0-9]{8}$/.test(String(today??'')))throw new Error('تاریخ مبنای بازار مشخص نیست.');
-  async function worker(){while(next<names.length){const i=next++;try{const quote=await discoverOne(names[i],{fetcher});const report=globalThis.SahambanDecisionV129.analyze(quote,{today,maxAgeDays:7});results[i]={symbol:names[i].symbol,ok:true,report};}catch(e){results[i]={symbol:names[i].symbol,ok:false,error:e.name==='AbortError'?'مهلت اتصال به منبع بازار تمام شد':e.message};}done++;onProgress?.(done,names.length);}}
+  async function worker(){while(next<names.length){const i=next++;try{const quote=await discoverOne(names[i],{fetcher});const report=globalThis.SahambanDecisionV129.analyze(quote,{today,maxAgeDays:7,verifyHistoryPriceBasis});results[i]={symbol:names[i].symbol,ok:true,report};}catch(e){results[i]={symbol:names[i].symbol,ok:false,code:e.code??'SCREEN_FAILED',error:e.name==='AbortError'?'مهلت اتصال به منبع بازار تمام شد':e.message};}done++;onProgress?.(done,names.length);}}
   await Promise.all(Array.from({length:Math.min(2,names.length)},()=>worker()));
   return results;
  }
