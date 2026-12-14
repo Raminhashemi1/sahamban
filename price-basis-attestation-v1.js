@@ -91,6 +91,7 @@
  function createVerifier({trustedKeys=TRUSTED_KEYS,subtle=globalThis.crypto?.subtle,now=()=>Date.now()}={}){
   async function verify(quote){
    try{
+    if(!Object.keys(trustedKeys||{}).length)return fail('TRUST_ANCHOR_NOT_CONFIGURED');
     if(!subtle||typeof subtle.importKey!=='function'||typeof subtle.verify!=='function')return fail('WEBCRYPTO_UNAVAILABLE');
     if(!plain(quote)||typeof quote.symbol!=='string'||!quote.symbol.trim()||
        !/^\\d{8,25}$/.test(String(quote.insCode??''))||!validDay(quote.marketDate))return fail('QUOTE_IDENTITY_INVALID');
