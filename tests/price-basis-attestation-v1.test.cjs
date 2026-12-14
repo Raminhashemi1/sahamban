@@ -56,7 +56,7 @@ test('rejects quote identity, date and basis substitution',async()=>{
  for(const alter of [
   q=>{q.symbol='OTHER';},
   q=>{q.insCode='12345678901234568';},
-  q=>{q.marketDate='20260301';},
+  q=>{q.marketDate='20260228';},
   q=>{q.historyPriceBasis='ADJUSTED_CAPITAL_ONLY';}
  ]){
   const q=fixture();alter(q);
