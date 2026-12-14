@@ -131,3 +131,37 @@ test('support form uses main-frame navigation and external HTTPS browser policy'
  assert.ok(java.includes('Intent.ACTION_VIEW, target'));
  assert.ok(java.includes('Intent.CATEGORY_BROWSABLE'));
 });
+
+test('education-only Android pilot pins PR learning assets without deploying or exposing native bridges',()=>{
+ const gradle=read('android-pilot/app/build.gradle');
+ assert.match(gradle,/sahminoLearningPilot/);
+ assert.match(gradle,/buildConfigField 'boolean', 'SAHMINO_LEARNING_PILOT'/);
+ assert.match(gradle,/prepareLearningPilotAssets/);
+ assert.match(gradle,/rootProject\.file\('\.\.\/index\.html'\)/);
+ assert.match(gradle,/rootProject\.file\('\.\.\/learning-v128\.js'\)/);
+ assert.match(gradle,/rootProject\.file\('\.\.\/app\.js'\)/);
+ assert.match(gradle,/Expected exactly one Service Worker registration/);
+ const html=read('index.html');
+ const guide=read('learning-v128.js');
+ assert.match(html,/learning-v128\.js\?v=130\.3/);
+ assert.match(html,/\.sb128-actions/);
+ assert.doesNotMatch(guide,/localStorage|sessionStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest|sendBeacon/);
+ const app=read('app.js');
+ const swRegistration="if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));";
+ assert.equal(app.split(swRegistration).length-1,1,'test asset generation must find exactly one Service Worker registration to remove');
+ const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
+ assert.match(java,/interceptLearningPilotAsset/);
+ assert.match(java,/BuildConfig\.SAHMINO_LEARNING_PILOT/);
+ assert.match(java,/"raminhashemi1\\.github\\.io"/);
+ for(const path of ['/sahamban/','/sahamban/index.html','/sahamban/learning-v128.js','/sahamban/app.js','/sahamban/sw.js'])
+  assert.ok(java.includes('"'+path+'"'),'missing exact education overlay path '+path);
+ assert.match(java,/learningPilotNotFound\(\)/);
+ assert.match(java,/if \(!BuildConfig\.SAHMINO_LEARNING_PILOT\) \{\\s*installBackupMessageListener\(\);\\s*installCodalMessageListener\(\);/);
+ const workflow=read('.github/workflows/android-pilot-debug.yml');
+ assert.match(workflow,/sahminoDebugApplicationIdSuffix=\.learning/);
+ assert.match(workflow,/sahminoLearningPilot=true/);
+ assert.match(workflow,/educationSectionV128/);
+ assert.match(workflow,/ir\.sahmino\.app\.learning/);
+ assert.match(workflow,/sahmino-learning-education-debug-TEST-ONLY/);
+ assert.match(workflow,/aapt dump badging/);
+});
