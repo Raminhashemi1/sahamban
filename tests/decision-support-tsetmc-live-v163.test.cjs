@@ -13,8 +13,8 @@ const priceAdjust=[
  {insCode,dEven:20200104,pClosing:900,pClosingNotAdjusted:1000}
 ];
 const shareChanges=[
- {insCode,dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000},
- {insCode,dEven:20200103,numberOfShareOld:1000,numberOfShareNew:2000}
+ {insCode,dEven:20200104,numberOfShareOld:1000,numberOfShareNew:2000},
+ {insCode,dEven:20200104,numberOfShareOld:1000,numberOfShareNew:2000}
 ];
 function fixture({ambiguous=false,rawMismatch=false,invalidShare=false,conflictingAdjust=false}={}){
  const calls=[];
@@ -43,7 +43,7 @@ test('direct HTTPS bridge merges price-adjust and share-change events into three
  assert.deepEqual(q.history.map(x=>x.close),[900,909,1020]);
  assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
  assert.deepEqual(q.priceBasisEvidence.events,{priceAdjustCount:1,shareChangeCount:1,combinedCount:1,overlapCount:1,
-  overlapWindowDays:7,overlaps:[{shareDate:'20200103',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]});
+  overlapWindowDays:7,overlaps:[{shareDate:'20200104',priceAdjustDate:'20200104',method:'PROXIMITY_7_DAY_HEURISTIC'}]});
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
  assert.equal(f.calls.length,4);
