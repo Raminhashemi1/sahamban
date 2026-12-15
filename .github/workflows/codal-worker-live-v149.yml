@@ -7,6 +7,8 @@ on:
       - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-original-candidate-probe-v1.cjs'
       - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
+      - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
@@ -78,6 +80,21 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test TSETMC Codal mirror historical candidate discovery and attachment capture
+        run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
+      - name: Probe TSETMC Codal mirror for two historical Folad filing candidates (read-only)
+        continue-on-error: true
+        run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
+      - name: Preserve TSETMC mirror candidate metadata and captured files
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-tsetmc-mirror-candidate-probe-v1
+          path: |
+            test-artifacts/codal-tsetmc-mirror-candidate-probe-v1.json
+            test-artifacts/codal-tsetmc-mirror-candidates-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
       - name: Test direct historical CODAL original-document candidate probe
         run: node --test tests/codal-original-candidate-probe-v1.test.cjs
       - name: Probe only the two identified historical CODAL filing URLs (read-only, no retries)
