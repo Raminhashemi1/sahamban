@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: '22'
       - name: Require explicit approval and pre-created Iran-region Docker app
+        id: approval
         shell: bash
         run: |
           set -euo pipefail
@@ -38,8 +39,12 @@ jobs:
           [[ "$LIARA_APP_NAME" =~ ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$ ]] || {
             echo "LIARA_APP_NAME is missing or invalid"; exit 1;
           }
+          echo "approved=true" >> "$GITHUB_OUTPUT"
       - name: Run relay security and schema tests
         run: npm --prefix codal-iran-relay test
+      - name: Start the pre-created temporary app
+        shell: bash
+        run: npx --yes @liara/cli@4.0.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Set the private relay token in Liara
         shell: bash
         run: |
@@ -99,7 +104,7 @@ jobs:
           });
           NODE
       - name: Stop the temporary app after the egress test to prevent ongoing usage
-        if: always() && env.LIARA_API_TOKEN != '' && env.LIARA_APP_NAME != ''
+        if: always() && steps.approval.outputs.approved == 'true'
         continue-on-error: true
         shell: bash
         run: |
