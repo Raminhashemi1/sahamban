@@ -96,7 +96,14 @@ async function fetchDirectCodalPage(pageNumber, window = {}) {
       code: 'CODAL_WORKER_HTTP_' + response.status + '_' + String(envelope?.error || 'INVALID_RESPONSE'),
       httpStatus: response.status,
       networkCategory: typeof envelope?.networkCategory === 'string' ? envelope.networkCategory : null,
-      upstreamStatus: Number.isSafeInteger(envelope?.upstreamStatus) ? envelope.upstreamStatus : null
+      upstreamStatus: Number.isSafeInteger(envelope?.upstreamStatus) ? envelope.upstreamStatus : null,
+      networkDiagnostic: envelope && typeof envelope === 'object' ? {
+        networkCategory: typeof envelope.networkCategory === 'string' ? envelope.networkCategory : 'UNKNOWN',
+        errorName: typeof envelope.errorName === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(envelope.errorName) ? envelope.errorName : null,
+        errorCode: typeof envelope.errorCode === 'string' && /^[A-Z0-9_]{1,64}$/.test(envelope.errorCode) ? envelope.errorCode : null,
+        causeName: typeof envelope.causeName === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(envelope.causeName) ? envelope.causeName : null,
+        causeCode: typeof envelope.causeCode === 'string' && /^[A-Z0-9_]{1,64}$/.test(envelope.causeCode) ? envelope.causeCode : null
+      } : null
     });
   }
   if (!envelope || envelope.source !== 'CODAL_DIRECT' ||
