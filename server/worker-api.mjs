@@ -522,6 +522,7 @@ export default {
     'Cache-Control':'no-store, max-age=0',
     'X-Content-Type-Options':'nosniff',
     'Vary':'Origin',
+    'Access-Control-Expose-Headers':'Content-Disposition, X-Sahamban-Source, X-Sahamban-Origin-Verified, X-Sahamban-Original-URL, X-Sahamban-Document-Format, X-Sahamban-Document-SHA256',
     'X-Sahamban-Source':'CODAL_DIRECT',
     'X-Sahamban-Origin-Verified':'true',
     'X-Sahamban-Original-URL':originalUrl,
