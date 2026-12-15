@@ -456,7 +456,7 @@ test('historical CODAL event search rejects invalid dates, reversed windows and 
   {pageNumber:1,fromDate:'1405/13/01',toDate:'1405/13/02'},
   {pageNumber:1,fromDate:'1405/03/09',toDate:'1405/03/08'},
   {pageNumber:11,fromDate:'1404/07/09',toDate:'1405/03/08'},
-  {pageNumber:1,fromDate:'1404/02/30',toDate:'1405/03/08'},
+  {pageNumber:1,fromDate:'1404/07/31',toDate:'1405/03/08'},
   {pageNumber:1,fromDate:'1404/07/09',toDate:'1405/03/08',extra:'bad'}
  ]){
   const result=await proxyOfficialCodalEventSearch('فولاد',query,fetcher);
@@ -538,7 +538,7 @@ test('official CODAL document proxy rejects unsafe hosts, redirects and non-docu
   'http://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
   'https://www.codal.ir/Reports/Attachment.aspx',
   'https://www.codal.ir.evil.example/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
-  'https://www.codal.ir:443/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  'https://www.codal.ir:444/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
   'https://excel.codal.ir/service/Excel/GetAll/ABCDEFGH/0?x=1'
  ]){
   const result=await proxyOfficialCodalDocument(url,fetcher);

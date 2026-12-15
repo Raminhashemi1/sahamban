@@ -131,7 +131,8 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch,searchOptions={})
 }
 async function proxyOfficialCodalEventSearch(symbol,query,fetchImpl=fetch){
  const options=query&&typeof query==='object'?query:{};
- if(!Number.isSafeInteger(options.pageNumber)||options.pageNumber<1||options.pageNumber>10||
+ if(Object.keys(options).some(key=>!['pageNumber','fromDate','toDate'].includes(key))||
+    !Number.isSafeInteger(options.pageNumber)||options.pageNumber<1||options.pageNumber>10||
     !validJalaliSearchDate(options.fromDate)||!validJalaliSearchDate(options.toDate)||
     String(options.fromDate)>String(options.toDate)){
   return {status:400,body:{error:'INVALID_CODAL_EVENT_SEARCH_QUERY'}};
