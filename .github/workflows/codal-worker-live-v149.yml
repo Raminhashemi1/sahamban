@@ -193,7 +193,9 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare token in cloudflare-pilot environment'; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID in cloudflare-pilot environment'; exit 1; }
           echo "WORKER_NAME=sahamban-codal-probe-${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
-          echo "PROBE_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          probe_token="$(openssl rand -hex 32)"
+          echo "::add-mask::${probe_token}"
+          echo "PROBE_TOKEN=${probe_token}" >> "$GITHUB_ENV"
           npm install --no-save wrangler@4.102.0
       - name: Deploy isolated temporary Worker (no D1, KV, routes or production Worker)
         id: deploy
