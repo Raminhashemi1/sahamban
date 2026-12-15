@@ -67,10 +67,20 @@ jobs:
             const app = process.env.LIARA_APP_NAME;
             const token = process.env.CODAL_RELAY_TOKEN;
             const root = 'https://' + app + '.liara.run';
-            const health = await fetch(root + '/healthz', { signal: AbortSignal.timeout(12000) });
-            const healthBody = await health.json().catch(() => null);
-            if (!health.ok || healthBody?.service !== 'sahamban-codal-iran-relay')
-              throw new Error('Iran relay health check failed');
+            const healthDeadline = Date.now() + 90000;
+            let healthy = false;
+            while (Date.now() < healthDeadline) {
+              try {
+                const health = await fetch(root + '/healthz', { signal: AbortSignal.timeout(8000) });
+                const healthBody = await health.json().catch(() => null);
+                if (health.ok && healthBody?.service === 'sahamban-codal-iran-relay') {
+                  healthy = true;
+                  break;
+                }
+              } catch {}
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            if (!healthy) throw new Error('Iran relay did not become healthy within 90 seconds');
             const url = root + '/v1/codal/search?symbol=' + encodeURIComponent('فولاد');
             const response = await fetch(url, {
               headers: { Authorization: 'Bearer ' + token, Accept: 'application/json, application/xml' },
