@@ -94,7 +94,9 @@ async function fetchDirectCodalPage(pageNumber, window = {}) {
     throw Object.assign(new Error('CODAL_WORKER_HTTP_' + response.status + '_' +
       String(envelope?.error || 'INVALID_RESPONSE')), {
       code: 'CODAL_WORKER_HTTP_' + response.status + '_' + String(envelope?.error || 'INVALID_RESPONSE'),
-      httpStatus: response.status
+      httpStatus: response.status,
+      networkCategory: typeof envelope?.networkCategory === 'string' ? envelope.networkCategory : null,
+      upstreamStatus: Number.isSafeInteger(envelope?.upstreamStatus) ? envelope.upstreamStatus : null
     });
   }
   if (!envelope || envelope.source !== 'CODAL_DIRECT' ||
