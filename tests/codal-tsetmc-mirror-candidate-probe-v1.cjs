@@ -10,6 +10,10 @@ const CANDIDATES = Object.freeze([
   { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' }
 ]);
 const API_HOSTS = Object.freeze(['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);
+const EVENT_DATES = Object.freeze([{"date":"20200112","type":"SHARE_CHANGE"},{"date":"20200805","type":"PRICE_ADJUSTMENT"},{"date":"20210524","type":"SHARE_CHANGE"},{"date":"20210803","type":"PRICE_ADJUSTMENT"},{"date":"20220803","type":"PRICE_ADJUSTMENT"},{"date":"20220809","type":"SHARE_CHANGE"},{"date":"20230319","type":"SHARE_CHANGE"},{"date":"20230722","type":"PRICE_ADJUSTMENT"},{"date":"20240227","type":"SHARE_CHANGE"},{"date":"20240721","type":"PRICE_ADJUSTMENT"},{"date":"20250312","type":"SHARE_CHANGE"},{"date":"20250804","type":"PRICE_ADJUSTMENT"},{"date":"20260330","type":"SHARE_CHANGE"},{"date":"20260803","type":"PRICE_ADJUSTMENT"}]);
+const EVENT_LOOKBACK_DAYS = 180;
+const EVENT_LOOKAHEAD_DAYS = 60;
+const MAX_WINDOW_CANDIDATES = 12;
 const MAX_METADATA_BYTES = 12 * 1024 * 1024;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_ATTACHMENTS_PER_CANDIDATE = 2;
@@ -135,6 +139,90 @@ function normalizePreparedRow(row) {
   };
 }
 
+
+function shiftDate(value, days) {
+  if (!/^\\d{8}$/.test(String(value))) throw new Error('TSETMC_EVENT_DATE_INVALID');
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(4, 6));
+  const day = Number(value.slice(6, 8));
+  const date = new Date(Date.UTC(year, month - 1, day, 12));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day) {
+    throw new Error('TSETMC_EVENT_DATE_INVALID');
+  }
+  date.setUTCDate(date.getUTCDate() + days);
+  return String(date.getUTCFullYear()).padStart(4, '0') +
+    String(date.getUTCMonth() + 1).padStart(2, '0') +
+    String(date.getUTCDate()).padStart(2, '0');
+}
+
+function dateKeyFromPublished(value) {
+  const raw = String(value ?? '').trim();
+  const match = raw.match(/^(\\d{4})[-/]?(\\d{2})[-/]?(\\d{2})/);
+  if (!match) return null;
+  const key = match.slice(1).join('');
+  try { shiftDate(key, 0); return key; } catch { return null; }
+}
+
+function normalizeSymbol(value) {
+  return String(value ?? '').normalize('NFKC')
+    .replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g, '')
+    .replace(/ي/g, 'ی').replace(/ك/g, 'ک').toUpperCase();
+}
+
+function discoverEventWindowCandidates(preparedRows, {
+  events = EVENT_DATES,
+  lookbackDays = EVENT_LOOKBACK_DAYS,
+  lookaheadDays = EVENT_LOOKAHEAD_DAYS,
+  maxCandidates = MAX_WINDOW_CANDIDATES
+} = {}) {
+  if (!Array.isArray(preparedRows) || !Array.isArray(events) ||
+      !Number.isInteger(lookbackDays) || lookbackDays < 0 || lookbackDays > 730 ||
+      !Number.isInteger(lookaheadDays) || lookaheadDays < 0 || lookaheadDays > 365 ||
+      !Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > 50) {
+    throw new Error('TSETMC_EVENT_DISCOVERY_INPUT_INVALID');
+  }
+  const exactIssuer = preparedRows.filter(row => normalizeSymbol(row?.symbol) === normalizeSymbol(INSTRUMENT.symbol));
+  const windows = events.map(event => {
+    const eventDate = String(event?.date ?? '');
+    const fromDate = shiftDate(eventDate, -lookbackDays);
+    const toDate = shiftDate(eventDate, lookaheadDays);
+    const type = String(event?.type ?? '');
+    if (!['SHARE_CHANGE', 'PRICE_ADJUSTMENT'].includes(type)) throw new Error('TSETMC_EVENT_TYPE_INVALID');
+    const titlePattern = type === 'SHARE_CHANGE'
+      ? /افزایش\\s*سرمایه|ثبت.{0,16}سرمایه|تصمیمات.{0,40}مجمع.{0,20}فوق|مجمع.{0,20}فوق/i
+      : /سود.{0,12}(?:نقدی|تقسیمی)|تقسیم.{0,12}سود|پرداخت.{0,12}سود|تصمیمات.{0,40}مجمع.{0,20}عادی|مجمع.{0,20}عادی.{0,20}سالیانه/i;
+    const matches = exactIssuer.map(row => {
+      const publishedDate = dateKeyFromPublished(row.publishDateTimeGregorian);
+      if (!publishedDate || publishedDate < fromDate || publishedDate > toDate ||
+          !titlePattern.test(row.title)) return null;
+      const distanceDays = Math.abs((Date.UTC(+publishedDate.slice(0,4),+publishedDate.slice(4,6)-1,+publishedDate.slice(6,8)) -
+        Date.UTC(+eventDate.slice(0,4),+eventDate.slice(4,6)-1,+eventDate.slice(6,8))) / 86400000);
+      return {
+        tracingNo: row.tracingNo, symbol: row.symbol, title: row.title,
+        publishedDate, distanceDays,
+        hasPdf: row.hasPdf, hasExcel: row.hasExcel, hasHtml: row.hasHtml,
+        evidenceStatus: 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'
+      };
+    }).filter(Boolean).sort((a,b) => a.distanceDays-b.distanceDays || a.publishedDate.localeCompare(b.publishedDate));
+    return {
+      eventDate, eventType: type, fromDate, toDate,
+      candidateCount: matches.length,
+      candidates: matches.slice(0, maxCandidates)
+    };
+  });
+  const uniqueTracingNos = [...new Set(windows.flatMap(w => w.candidates.map(c => c.tracingNo)))].sort();
+  return {
+    source: 'TSETMC_CODAL_MIRROR',
+    issuerFilteredRows: exactIssuer.length,
+    eventWindowCount: windows.length,
+    windows,
+    uniqueCandidateTracingNos: uniqueTracingNos,
+    uniqueCandidateCount: uniqueTracingNos.length,
+    officialCodalOriginVerified: false,
+    legalEventVerified: false
+  };
+}
+
 function normalizeAttachments(body, tracingNo) {
   const rows = body?.fileAttachment;
   if (!Array.isArray(rows) || rows.length > 100) throw new Error('TSETMC_ATTACHMENT_SCHEMA_INVALID');
@@ -167,6 +255,8 @@ async function run({
       preparedRows = preparedResult.body.preparedData.map(normalizePreparedRow).filter(Boolean);
     }
   }
+
+  const eventWindowDiscovery = discoverEventWindowCandidates(preparedRows);
 
   const documents = [];
   for (const candidate of CANDIDATES) {
@@ -229,6 +319,7 @@ async function run({
     sourceHosts: API_HOSTS,
     preparedDataStatus: preparedStatus,
     preparedDataRows: preparedRows.length,
+    eventWindowDiscovery,
     candidateCount: CANDIDATES.length,
     documents,
     directCodal: false,
@@ -243,6 +334,9 @@ async function run({
   console.log('CODAL_TSETMC_MIRROR_CANDIDATE_SUMMARY: ' + JSON.stringify({
     preparedDataStatus: preparedStatus,
     preparedDataRows: preparedRows.length,
+    eventWindowCount: eventWindowDiscovery.eventWindowCount,
+    eventWindowsWithCandidates: eventWindowDiscovery.windows.filter(w => w.candidateCount > 0).length,
+    uniqueEventWindowCandidateCount: eventWindowDiscovery.uniqueCandidateCount,
     candidates: documents.map(x => ({
       tracingNo: x.tracingNo,
       metadataFound: Boolean(x.preparedDataMatch),
@@ -262,7 +356,9 @@ if (require.main === module) {
 }
 
 module.exports = Object.freeze({
-  INSTRUMENT, CANDIDATES, API_HOSTS, MAX_METADATA_BYTES, MAX_FILE_BYTES,
+  INSTRUMENT, CANDIDATES, EVENT_DATES, EVENT_LOOKBACK_DAYS, EVENT_LOOKAHEAD_DAYS,
+  API_HOSTS, MAX_METADATA_BYTES, MAX_FILE_BYTES,
   MAX_ATTACHMENTS_PER_CANDIDATE, networkCategory, safePath, readBounded,
-  request, normalizePreparedRow, normalizeAttachments, run
+  request, normalizePreparedRow, normalizeAttachments, shiftDate,
+  dateKeyFromPublished, discoverEventWindowCandidates, run
 });

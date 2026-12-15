@@ -4,8 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {
-  INSTRUMENT, CANDIDATES, API_HOSTS, MAX_FILE_BYTES,
-  safePath, normalizePreparedRow, normalizeAttachments, request
+  INSTRUMENT, CANDIDATES, EVENT_DATES, API_HOSTS, MAX_FILE_BYTES,
+  safePath, normalizePreparedRow, normalizeAttachments, request,
+  shiftDate, dateKeyFromPublished, discoverEventWindowCandidates
 } = require('./codal-tsetmc-mirror-candidate-probe-v1.cjs');
 
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -134,4 +135,49 @@ test('oversized response is rejected before file bytes can be retained', async (
   });
   assert.equal(result.status, 'RESPONSE_SIZE_LIMIT');
   assert.equal(result.bytes, undefined);
+});
+
+test('event windows use the required 180-day lookback and 60-day lookahead', () => {
+  assert.equal(shiftDate('20220803', -180), '20220204');
+  assert.equal(shiftDate('20220803', 60), '20221002');
+  assert.equal(EVENT_DATES.length, 14);
+  assert.throws(() => shiftDate('20220230', 0), /DATE_INVALID/);
+});
+
+test('published Gregorian dates are parsed strictly', () => {
+  assert.equal(dateKeyFromPublished('2022-08-03T16:09:21'), '20220803');
+  assert.equal(dateKeyFromPublished('20220803'), '20220803');
+  assert.equal(dateKeyFromPublished('not-a-date'), null);
+  assert.equal(dateKeyFromPublished('20220230'), null);
+});
+
+test('event-window discovery links the two mirror documents to distinct event types without claiming legal verification', () => {
+  const rows = [
+    { tracingNo: '921899', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTimeGregorian: '2022-08-02T23:06:36', hasPdf: true },
+    { tracingNo: '922050', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTimeGregorian: '2022-08-03T16:09:21', hasPdf: true },
+    { tracingNo: '123456', symbol: 'فولاد', title: 'گزارش فعالیت ماهانه', publishDateTimeGregorian: '2022-08-03T12:00:00', hasPdf: true },
+    { tracingNo: '654321', symbol: 'فولادخوزستان', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTimeGregorian: '2022-08-02T12:00:00', hasPdf: true }
+  ];
+  const result = discoverEventWindowCandidates(rows, {
+    events: [{ date: '20220803', type: 'PRICE_ADJUSTMENT' }, { date: '20220809', type: 'SHARE_CHANGE' }]
+  });
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.windows[0].candidates[0].tracingNo, '922050');
+  assert.equal(result.windows[1].candidates[0].tracingNo, '921899');
+  assert.deepEqual(result.uniqueCandidateTracingNos, ['921899', '922050']);
+  assert.equal(result.officialCodalOriginVerified, false);
+  assert.equal(result.legalEventVerified, false);
+  assert.equal(result.windows[0].candidates[0].evidenceStatus, 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY');
+});
+
+test('event-window discovery rejects wrong issuer, irrelevant titles and invalid input', () => {
+  const rows = [
+    { tracingNo: '1', symbol: 'فولادخوزستان', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTimeGregorian: '2022-08-03' },
+    { tracingNo: '2', symbol: 'فولاد', title: 'گزارش فعالیت ماهانه', publishDateTimeGregorian: '2022-08-03' },
+    { tracingNo: '3', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTimeGregorian: '2024-01-01' }
+  ];
+  const result = discoverEventWindowCandidates(rows, { events: [{ date: '20220803', type: 'PRICE_ADJUSTMENT' }] });
+  assert.equal(result.issuerFilteredRows, 2);
+  assert.equal(result.windows[0].candidateCount, 0);
+  assert.throws(() => discoverEventWindowCandidates(rows, { events: [{ date: '20220803', type: 'UNKNOWN' }] }), /TYPE_INVALID/);
 });
