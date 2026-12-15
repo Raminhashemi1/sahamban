@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { createHandler, buildSearchUrl, officialDocumentUrl } from './server.mjs';
+import { verifyIranDockerApp } from './liara-preflight.mjs';
 
 const TOKEN = 'test-relay-token-0123456789-abcdef';
 
@@ -197,4 +198,22 @@ test('rejects oversized official documents before buffering the body', async () 
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), { error: 'CODAL_DOCUMENT_SIZE_INVALID' });
   });
+});
+
+
+test('Liara preflight accepts only the exact Docker app on an available Iran plan', () => {
+  const app = { Name: 'sahamban-codal-relay', Platform: 'docker', Plan: 'g2-small', Scale: 0 };
+  const plans = [{ Plan: 'g2-small' }, { Plan: 'g2-medium' }];
+  assert.deepEqual(verifyIranDockerApp([app], plans, 'sahamban-codal-relay'), {
+    name: 'sahamban-codal-relay', plan: 'g2-small', scale: 0
+  });
+});
+
+test('Liara preflight fails closed for missing, ambiguous, non-Docker or non-Iran apps', () => {
+  const app = { Name: 'sahamban-codal-relay', Platform: 'docker', Plan: 'g2-small' };
+  const iranPlans = [{ Plan: 'g2-small' }];
+  assert.throws(() => verifyIranDockerApp([], iranPlans, app.Name), /LIARA_APP_NOT_FOUND/);
+  assert.throws(() => verifyIranDockerApp([app, app], iranPlans, app.Name), /LIARA_APP_NOT_FOUND/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Platform: 'node' }], iranPlans, app.Name), /LIARA_APP_PLATFORM_NOT_DOCKER/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'g2-germany' }], iranPlans, app.Name), /LIARA_APP_PLAN_NOT_VERIFIED_AS_IRAN/);
 });
