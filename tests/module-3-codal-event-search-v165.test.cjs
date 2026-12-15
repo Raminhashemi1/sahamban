@@ -9,6 +9,31 @@ const events = [
   { eventId: 'TSETMC_PRICE_ADJUST_LIST:20260803', date: '20260803' }
 ];
 
+test('minimum-interval gate serializes concurrent CODAL requests', async () => {
+  let clock = 0;
+  const waits = [];
+  const gate = search.createMinimumIntervalGate({
+    minimumIntervalMs: 2200,
+    now: () => clock,
+    sleep: async milliseconds => {
+      waits.push(milliseconds);
+      clock += milliseconds;
+    }
+  });
+  await Promise.all([gate(), gate(), gate()]);
+  assert.deepEqual(waits, [2200, 2200]);
+  assert.equal(clock, 4400);
+});
+
+test('minimum-interval gate rejects invalid timing dependencies', () => {
+  assert.throws(() => search.createMinimumIntervalGate({ minimumIntervalMs: -1 }), {
+    message: 'CODAL_REQUEST_INTERVAL_INVALID'
+  });
+  assert.throws(() => search.createMinimumIntervalGate({ now: 1 }), {
+    message: 'CODAL_REQUEST_INTERVAL_INVALID'
+  });
+});
+
 function filing(tracingNo, title, published = '1405/01/10') {
   return {
     symbol: 'فولاد',
