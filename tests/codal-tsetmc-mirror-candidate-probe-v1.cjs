@@ -7,7 +7,8 @@ const path = require('node:path');
 const INSTRUMENT = Object.freeze({ symbol: 'فولاد', insCode: '46348559193224090' });
 const CANDIDATES = Object.freeze([
   { tracingNo: '921899', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
-  { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' }
+  { tracingNo: '921904', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL' },
+  { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' }
 ]);
 const API_HOSTS = Object.freeze(['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);
 const EVENT_DATES = Object.freeze([{"date":"20200112","type":"SHARE_CHANGE"},{"date":"20200805","type":"PRICE_ADJUSTMENT"},{"date":"20210524","type":"SHARE_CHANGE"},{"date":"20210803","type":"PRICE_ADJUSTMENT"},{"date":"20220803","type":"PRICE_ADJUSTMENT"},{"date":"20220809","type":"SHARE_CHANGE"},{"date":"20230319","type":"SHARE_CHANGE"},{"date":"20230722","type":"PRICE_ADJUSTMENT"},{"date":"20240227","type":"SHARE_CHANGE"},{"date":"20240721","type":"PRICE_ADJUSTMENT"},{"date":"20250312","type":"SHARE_CHANGE"},{"date":"20250804","type":"PRICE_ADJUSTMENT"},{"date":"20260330","type":"SHARE_CHANGE"},{"date":"20260803","type":"PRICE_ADJUSTMENT"}]);
@@ -313,7 +314,7 @@ async function run({
   const report = {
     schema: 'sahamban.module3.codal-tsetmc-mirror-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Read-only TSETMC CDN Codal mirror discovery for two fixed CODAL tracing numbers; no authentication, no CAPTCHA interaction, no retries, bounded responses and file count.',
+    scope: 'Read-only TSETMC CDN Codal mirror discovery for three fixed CODAL tracing numbers, including the original and corrected annual-general-meeting filings; no authentication, no CAPTCHA interaction, no retries, bounded responses and file count.',
     instrument: INSTRUMENT,
     source: 'TSETMC_CODAL_MIRROR',
     sourceHosts: API_HOSTS,

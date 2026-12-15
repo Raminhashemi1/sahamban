@@ -16,7 +16,12 @@ const pdfBytes = Buffer.from('%PDF-1.7\nmirror fixture');
 
 test('fixed instrument and candidate tracing numbers are explicit', () => {
   assert.equal(INSTRUMENT.insCode, '46348559193224090');
-  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '922050']);
+  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
+  assert.deepEqual(CANDIDATES.map(x => x.expectedLetterType), [
+    'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
+    'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL',
+    'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION'
+  ]);
   assert.deepEqual(API_HOSTS, ['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);
 });
 
