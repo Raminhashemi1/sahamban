@@ -174,6 +174,9 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
           return json(res, upstream.status, { error: 'CODAL_ACCESS_DENIED', upstreamStatus: upstream.status }, common);
         }
         if (upstream.status === 429) return json(res, 429, { error: 'CODAL_RATE_LIMITED' }, common);
+        if (upstream.redirected === true || (upstream.url && upstream.url !== upstreamUrl.href)) {
+          return json(res, 502, { error: 'CODAL_UPSTREAM_REDIRECT_REJECTED' }, common);
+        }
         if (!upstream.ok) return json(res, 502, {
           error: 'CODAL_UPSTREAM_HTTP_ERROR', upstreamStatus: upstream.status
         }, common);
