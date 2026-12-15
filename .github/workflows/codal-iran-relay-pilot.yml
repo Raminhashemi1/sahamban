@@ -103,4 +103,4 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          npx --yes @liara/cli@4.0.0 app stop --app "$LIARA_APP_NAME" --region iran --api-token "$LIARA_API_TOKEN"
+          npx --yes @liara/cli@4.0.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
