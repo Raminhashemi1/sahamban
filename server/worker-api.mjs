@@ -43,6 +43,36 @@ function codalNetworkCategory(error){
  }
  visit(error);return found;
 }
+function codalNetworkDiagnostics(error){
+ const entries=[],visited=new Set();
+ function visit(value,depth=0){
+  if(!value||typeof value!=='object'||depth>4||visited.has(value)||entries.length>=8)return;
+  visited.add(value);
+  const name=typeof value.name==='string'&&/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(value.name)?value.name:null;
+  const code=typeof value.code==='string'&&/^[A-Z0-9_]{1,64}$/.test(value.code)?value.code:null;
+  const message=typeof value.message==='string'?value.message.toLowerCase():'';
+  let messageCategory=null;
+  if(/dns|name resolution|resolve.{0,30}host/.test(message))messageCategory='DNS';
+  else if(/connect.{0,20}timeout|connection.{0,20}timeout|timed out/.test(message))messageCategory='CONNECT_TIMEOUT';
+  else if(/tls|ssl|certificate/.test(message))messageCategory='TLS';
+  else if(/connection refused/.test(message))messageCategory='CONNECT_REFUSED';
+  else if(/connection reset|socket/.test(message))messageCategory='CONNECTION_RESET';
+  else if(/fetch failed/.test(message))messageCategory='FETCH_FAILED_UNCLASSIFIED';
+  entries.push({name,code,messageCategory});
+  visit(value.cause,depth+1);
+  if(Array.isArray(value.errors))for(const nested of value.errors.slice(0,8))visit(nested,depth+1);
+ }
+ visit(error);
+ const knownCategory=codalNetworkCategory(error);
+ const networkCategory=knownCategory||entries.find(item=>item.messageCategory)?.messageCategory||'UNKNOWN';
+ return {
+  networkCategory,
+  errorName:entries[0]?.name||null,
+  errorCode:entries[0]?.code||null,
+  causeName:entries[1]?.name||null,
+  causeCode:entries[1]?.code||null
+ };
+}
 function codalNormalizeSymbol(value){
  return String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
 }
@@ -138,8 +168,11 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch,searchOptions={})
  }catch(error){
   if(error?.name==='AbortError')
    return {status:504,body:{error:'CODAL_TIMEOUT',retryable:true}};
-  const networkCategory=codalNetworkCategory(error);
-  return {status:502,body:{error:'CODAL_NETWORK_ERROR',retryable:true,...(networkCategory?{networkCategory}:{})}};
+  const diagnostics=codalNetworkDiagnostics(error);
+  return {status:502,body:{
+   error:'CODAL_NETWORK_ERROR',retryable:true,
+   ...diagnostics
+  }};
  }finally{clearTimeout(timer);}
 }
 async function proxyOfficialCodalEventSearch(symbol,query,fetchImpl=fetch){
