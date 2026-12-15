@@ -79,6 +79,13 @@ async function main(){
    else if(p.includes('/Instrument/GetInstrumentShareChange/'))body={instrumentShareChange:[
     {insCode:'12345678901234567',dEven:eventDate,numberOfShareOld:1000,numberOfShareNew:2000}
    ]};
+   else if(p.includes('/Codal/GetPreparedDataByInsCode/')){
+    const dateText=String(eventDate),published=dateText.slice(0,4)+'-'+dateText.slice(4,6)+'-'+dateText.slice(6,8)+'T12:00:00';
+    body={preparedData:[
+     {tracingNo:'1234567890',symbol:'فولاد',title:'تصمیمات مجمع عمومی عادی سالیانه',publishDateTime_Gregorian:published,hasPDFReport:1},
+     {tracingNo:'1234567891',symbol:'فولاد',title:'تصمیمات مجمع عمومی فوق العاده',publishDateTime_Gregorian:published,hasPDFReport:1}
+    ]};
+   }
    else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
@@ -126,6 +133,10 @@ async function main(){
   assert.match(codalWindowText,/CODAL مستقیم/);
   assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹/);
   assert.match(codalWindowText,/انتخاب برای بررسی اصل سند/);
+  assert.match(codalWindowText,/آینه TSETMC/);
+  assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۰/);
+  assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۱/);
+  assert.match(codalWindowText,/منشأ رسمی تأیید نشده است/);
   assert.match(await page.locator('#decisionCodalStatusV163').innerText(),/۱\/۱ پنجره کامل/);
 
   await page.locator('#decisionRunV129').click();
