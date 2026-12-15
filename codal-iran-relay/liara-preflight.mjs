@@ -12,11 +12,13 @@ export function verifyIranDockerApp(apps, iranPlans, expectedName) {
   if (!plan || !iranPlans.some(item => String(item?.Plan ?? item?.plan ?? '') === plan)) {
     throw new Error('LIARA_APP_PLAN_NOT_VERIFIED_AS_IRAN');
   }
-  return {
-    name: expectedName,
-    plan,
-    scale: Number.isFinite(Number(app.Scale ?? app.scale)) ? Number(app.Scale ?? app.scale) : null
-  };
+  const rawScale = app.Scale ?? app.scale;
+  const scale = Number(rawScale);
+  if (rawScale === undefined || rawScale === null || rawScale === '' ||
+      !Number.isFinite(scale) || scale !== 0) {
+    throw new Error('LIARA_APP_MUST_BE_STOPPED_BEFORE_PILOT');
+  }
+  return { name: expectedName, plan, scale };
 }
 export function verifyLiaraAppStopped(apps, expectedName) {
   if (!Array.isArray(apps) || typeof expectedName !== 'string' || !expectedName) {
