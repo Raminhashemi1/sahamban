@@ -116,8 +116,8 @@ test('browser script parses, is before CODAL discovery and cached',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalOriginalV138','codalOriginalFileV138','codalOriginalCheckV138','codalOriginalStatusV138','codalOriginalSelectedV138'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.4')<html.indexOf('codal-disclosure-v137.js?v=163.1'));
- assert.ok(sw.includes('codal-original-intake-v138.js?v=138.4'));
+ assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.5')<html.indexOf('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(sw.includes('codal-original-intake-v138.js?v=138.5'));
  assert.ok(sw.includes('codal-disclosure-v137.js?v=163.1'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon/);
 });
