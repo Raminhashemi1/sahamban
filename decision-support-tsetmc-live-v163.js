@@ -482,8 +482,10 @@
        for(const item of mirrorResult.eventCandidates.slice(0,100)){
         const li=root.document.createElement('li'),label=root.document.createElement('span');
         const faTracing=String(item.tracingNo).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        const linkedDates=(item.candidateWindowIds||[]).map(id=>String(id).split(':').at(-1)).join('، ')||'نامشخص';
         label.textContent=String(item.published||'')+' — '+String(item.title||'')+
-         ' — شناسه رهگیری '+faTracing+' — PDF در metadata: '+(item.hasPdf?'بله':'خیر')+
+         ' — شناسه رهگیری '+faTracing+' — فاصله تا رویداد: '+faCount(item.candidateDistanceDays)+' روز'+
+         ' — پنجره‌های مرتبط: '+linkedDates+' — PDF در metadata: '+(item.hasPdf?'بله':'خیر')+
          ' — انتساب حقوقی تأیید نشده است.';
         li.append(label);
         if(root.SahambanCodalIntakeV138?.select){

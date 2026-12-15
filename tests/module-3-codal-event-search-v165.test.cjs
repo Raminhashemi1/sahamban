@@ -327,6 +327,7 @@ test('TSETMC mirror event-window discovery returns clearly unverified candidates
     } else if (url.pathname.includes('/Codal/GetPreparedDataByInsCode/')) {
       body = { preparedData: [
         { tracingNo: '921899', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T23:06:36', hasPDFReport: 1 },
+        { tracingNo: '921904', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTime_Gregorian: '2022-08-02T23:06:36', hasPDFReport: 1 },
         { tracingNo: '922050', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTime_Gregorian: '2022-08-03T16:09:21', hasPDFReport: 1 },
         { tracingNo: '999999', symbol: 'فولادخوزستان', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T12:00:00', hasPDFReport: 1 },
         { tracingNo: '888888', symbol: 'فولاد', title: 'گزارش فعالیت ماهانه', publishDateTime_Gregorian: '2022-08-03T12:00:00', hasPDFReport: 1 }
@@ -344,12 +345,18 @@ test('TSETMC mirror event-window discovery returns clearly unverified candidates
   assert.equal(result.originalReportVerified, false);
   assert.equal(result.legalEventVerified, false);
   assert.equal(result.attestationIssued, false);
-  assert.equal(result.preparedDataRows, 4);
-  assert.equal(result.exactIssuerRows, 3);
+  assert.equal(result.preparedDataRows, 5);
+  assert.equal(result.exactIssuerRows, 4);
   assert.equal(result.eventWindowCount, 2);
   assert.equal(result.eventWindows[0].candidateTracingNos[0], '922050');
   assert.equal(result.eventWindows[1].candidateTracingNos[0], '921899');
-  assert.deepEqual(result.eventCandidates.map(item => item.tracingNo).sort(), ['921899', '922050']);
+  assert.deepEqual(result.eventCandidates.map(item => item.tracingNo).sort(), ['921899', '921904', '922050']);
+  assert.equal(result.eventCandidates[0].tracingNo, '922050');
+  assert.equal(result.eventCandidates[0].candidateDistanceDays, 0);
+  assert.deepEqual(result.eventCandidates.find(item => item.tracingNo === '921904').candidateEventIds,
+    ['TSETMC_PRICE_ADJUST_LIST:20220803']);
+  assert.deepEqual(result.eventCandidates.find(item => item.tracingNo === '921899').candidateEventIds,
+    ['TSETMC_INSTRUMENT_SHARE_CHANGE:20220809']);
   assert.ok(result.eventCandidates.every(item => item.metadataSource === 'TSETMC_CODAL_MIRROR'));
   assert.ok(result.eventCandidates.every(item => item.candidateAssociationStatus === 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'));
   assert.ok(result.eventCandidates.every(item => item.originalUrl === null && item.excelUrl === null));

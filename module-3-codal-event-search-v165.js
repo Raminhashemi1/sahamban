@@ -415,6 +415,7 @@
             metadataSourceUrl: preparedResult.sourceUrl,
             candidateEventIds: [],
             candidateWindowIds: [],
+            candidateDistanceDays: dayDistance(item.publishedGregorian, window.eventDate),
             candidateAssociationStatus: 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY',
             evidenceStatus: 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'
           });
@@ -422,6 +423,8 @@
         const candidate = candidates.get(item.tracingNo);
         candidate.candidateEventIds = [...new Set([...candidate.candidateEventIds, ...window.eventIds])].sort();
         candidate.candidateWindowIds = [...new Set([...candidate.candidateWindowIds, window.windowId])].sort();
+        candidate.candidateDistanceDays = Math.min(candidate.candidateDistanceDays,
+          dayDistance(item.publishedGregorian, window.eventDate));
       }
       windowResults.push({
         ...window,
@@ -435,6 +438,8 @@
       });
     }
     const eventCandidates = [...candidates.values()].sort((a, b) =>
+      a.candidateDistanceDays - b.candidateDistanceDays ||
+      candidatePriority(a.title) - candidatePriority(b.title) ||
       a.publishedGregorian.localeCompare(b.publishedGregorian) || a.tracingNo.localeCompare(b.tracingNo));
     const complete = !preparedDataTruncated && rejectedRows === 0 &&
       windowResults.length === windows.length && windowResults.every(item => item.complete);

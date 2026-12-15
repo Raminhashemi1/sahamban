@@ -88,7 +88,7 @@ function save(status,details={}){
      candidateCount:mirror.eventCandidateCount,
      windows:mirror.eventWindows.map(item=>({date:item.eventDate,status:item.status,candidateCount:item.candidateCount,complete:item.complete})),
      candidates:mirror.eventCandidates.slice(0,30).map(item=>({tracingNo:item.tracingNo,title:item.title,
-      published:item.published,metadataSource:item.metadataSource,originalUrl:item.originalUrl}))
+      published:item.published,candidateDistanceDays:item.candidateDistanceDays,candidateWindowIds:item.candidateWindowIds,metadataSource:item.metadataSource,originalUrl:item.originalUrl}))
     }:{status:'UNAVAILABLE',reason:String(mirrorSettled.reason?.code||mirrorSettled.reason?.message||mirrorSettled.reason).slice(0,250)}
    };
   }
