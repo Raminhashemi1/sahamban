@@ -171,13 +171,13 @@ jobs:
             '',
             '| Evidence | Result | Detail |',
             '|---|---|---|',
-            ...checks.map(x => '| ' + x.name + ' | ' + (x.ok ? 'PASS' : 'BLOCKED') + ' | ' + x.detail.replace(/\\|/g, '/') + ' |'),
+            ...checks.map(x => '| ' + x.name + ' | ' + (x.ok ? 'PASS' : 'BLOCKED') + ' | ' + x.detail.replaceAll('|', '/') + ' |'),
             '',
             report ? '**Attestation:** ' + String(report.attestation?.status || 'NOT_ISSUED') : '**Attestation:** evidence file unavailable',
             '',
             failures.length ? '**Verdict: BLOCKED.** Live evidence is incomplete; no price-basis attestation or trading authorization is permitted.' :
               '**Verdict: evidence checks passed.** Independent review and trust-anchor requirements remain separate gates.'
-          ].join('\\n') + '\\n';
+          ].join(String.fromCharCode(10)) + String.fromCharCode(10);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
           if (failures.length) {
             console.error('Manual live evidence gate failed: ' + failures.join(' | '));
