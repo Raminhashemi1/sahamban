@@ -5,7 +5,8 @@ const crypto=require('node:crypto');
 const {chromium}=require('playwright');
 const PAGE='https://raminhashemi1.github.io/sahamban/codal-mobile-origin-test.html';
 const WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev';
-const report={checkedAt:new Date().toISOString(),page:PAGE,viewport:{width:390,height:844,isMobile:true,hasTouch:true},
+const SYMBOL='فولاد';
+const report={checkedAt:new Date().toISOString(),page:PAGE,symbol:SYMBOL,viewport:{width:390,height:844,isMobile:true,hasTouch:true},
  scope:'Inject the candidate CODAL browser module into the published exact GitHub Pages origin. Force only the Worker request to return a simulated upstream 502, then validate real browser CORS reads to fixed TSETMC mirror endpoints and one real attachment. Public issuer data only; no user or portfolio data.'};
 function finish(status,extra={}){
  Object.assign(report,extra);report.status=status;
@@ -26,7 +27,7 @@ function finish(status,extra={}){
   await page.addScriptTag({path:'codal-disclosure-v137.js'});
   await page.addScriptTag({path:'codal-pdf-preview-v155.js'});
   await page.addScriptTag({path:'codal-pdf-ocr-v156.js'});
-  const result=await page.evaluate(async({workerRoot})=>{
+  const result=await page.evaluate(async({workerRoot,symbol})=>{
    const api=window.SahambanCodalV137;
    if(!api||typeof api.search!=='function'||typeof api.listAttachments!=='function'||typeof api.downloadAttachment!=='function')
     throw new Error('CANDIDATE_CODAL_MODULE_NOT_LOADED');
@@ -34,7 +35,7 @@ function finish(status,extra={}){
    let officialProbe={status:'UNVERIFIED',httpStatus:null,contentType:null,letters:null,error:null};
    try{
     const officialUrl=new URL('https://search.codal.ir/api/search/v2/q');
-    officialUrl.search=new URLSearchParams({Symbol:'ونوین',PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
+    officialUrl.search=new URLSearchParams({Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'}).toString();
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
     try{
      const response=await nativeFetch(officialUrl.toString(),{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
@@ -49,7 +50,7 @@ function finish(status,extra={}){
       const raw=await response.text();
       if(raw.length>1048576)throw new Error('CODAL_RESPONSE_TOO_LARGE');
       const parsed=api.parsePayload(raw,officialProbe.contentType);
-      const reviewed=api.review(parsed,'ونوین');
+      const reviewed=api.review(parsed,symbol);
       officialProbe.letters=reviewed.items.length;
       officialProbe.status=reviewed.status==='SEARCH_METADATA_VALIDATED'?'DIRECT_CODAL_BROWSER_METADATA_VALIDATED':
        reviewed.status==='UNVERIFIED_EMPTY_SEARCH'?'DIRECT_CODAL_BROWSER_VALID_EMPTY':'DIRECT_CODAL_BROWSER_SCHEMA_UNVERIFIED';
@@ -71,7 +72,7 @@ function finish(status,extra={}){
     }
     return nativeFetch(url,options);
    };
-   const search=await api.search('ونوین',{fetchImpl});
+   const search=await api.search(symbol,{fetchImpl});
    if(search.status!=='SEARCH_METADATA_VALIDATED'||search.source!=='TSETMC_CODAL_MIRROR'||search.directCodal!==false||!search.items.length)
     throw new Error('BROWSER_MIRROR_SEARCH_NOT_VALIDATED');
    const filingCandidates=search.items.map(x=>({tracingNo:x.tracingNo,title:x.title,published:x.published,hasPdf:x.hasPdf,hasExcel:x.hasExcel}));
@@ -120,7 +121,7 @@ function finish(status,extra={}){
     };
    }catch(error){localOcr={status:'LOCAL_OCR_ATTEMPT_FAILED',reason:String(error?.message||error).slice(0,180)};}
    return {
-    searchStatus:search.status,source:search.source,directCodal:search.directCodal,
+    symbol,searchStatus:search.status,source:search.source,directCodal:search.directCodal,
     originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
     filingCount:search.items.length,filingCandidates,tracingNo:filing.tracingNo,filingTitle:filing.title,
     attachmentCount:metadata.attachments.length,rowOrder:attachment.rowOrder,
@@ -131,7 +132,7 @@ function finish(status,extra={}){
     mirrorHosts:Array.from(new Set(calls.map(x=>{try{return new URL(x.url).origin}catch{return ''}}).filter(x=>x.includes('tsetmc.com'))))
     ,officialProbe
    };
-  },{workerRoot:WORKER});
+  },{workerRoot:WORKER,symbol:SYMBOL});
   // Preserve the actual public mirror PDF, not only its JSON metadata. The
   // artifact name is generated from the validated tracing number, never from
   // an untrusted path supplied by the remote filing.
