@@ -270,12 +270,16 @@ async function fetchOriginalDocuments(eventCandidates) {
 }
 
 async function main() {
+  let liveQuote = null;
+  let reviewPacket = null;
+  let reviewPacketError = null;
   let tsetmc = { status: 'NOT_RUN' };
   let codalSearch = { status: 'NOT_RUN', directCodal: false, originVerified: false };
   let documents = { candidateCount: 0, attemptedCount: 0, complete: false, results: [] };
 
   try {
     const quote = await live.fetchSymbol({ symbol: SYMBOL, fetchImpl: globalThis.fetch });
+    liveQuote = quote;
     const series = quote.priceBasisSeries || {};
     const events = quote.priceBasisEvidence?.events || {};
     const raw = Array.isArray(series.raw) ? series.raw : [];
@@ -320,6 +324,14 @@ async function main() {
     };
   }
 
+  if (liveQuote) {
+    try {
+      reviewPacket = attestor.buildCodalReviewPacket(liveQuote);
+    } catch (error) {
+      reviewPacketError = String(error?.code || error?.message || 'REVIEW_PACKET_BUILD_FAILED').slice(0, 200);
+    }
+  }
+
   try {
     codalSearch = await searchDirectCodal();
     documents = await fetchOriginalDocuments(codalSearch.eventCandidates);
@@ -344,6 +356,7 @@ async function main() {
     blockers.push('APPROVED_ED25519_PUBLIC_KEY_NOT_CONFIGURED');
   }
   blockers.push('INDEPENDENT_DOCUMENT_AND_RATIO_REVIEW_NOT_SUPPLIED');
+  if (reviewPacket) blockers.push('CODAL_REVIEW_PACKET_REQUIRES_INDEPENDENT_COMPLETION');
   blockers.push('ED25519_PRIVATE_KEY_NOT_PROVIDED_TO_CI');
 
   let status = 'NOT_READY_FOR_ATTESTATION';
@@ -354,6 +367,8 @@ async function main() {
 
   save(status, {
     tsetmc,
+    reviewPacket,
+    reviewPacketError,
     codalSearch,
     originalDocuments: documents,
     trustRegistryStatus: trustRegistry.status,

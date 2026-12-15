@@ -223,6 +223,188 @@ function calculateDocumentedRatio(calculation) {
   return ratio;
 }
 
+function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() } = {}) {
+  if (!isPlainObject(quote) || quote.priceBasisStatus !== 'THREE_MODE_FETCHED_FOR_REVIEW' ||
+      !isPlainObject(quote.priceBasisEvidence) || !isPlainObject(quote.priceBasisEvidence.instrument) ||
+      !isPlainObject(quote.priceBasisEvidence.events) || !isPlainObject(quote.priceBasisSeries)) {
+    throw error('TSETMC_REVIEW_PACKET_QUOTE_INVALID');
+  }
+  if (!validDateTime(generatedAt)) throw error('TSETMC_REVIEW_PACKET_TIME_INVALID');
+
+  const instrument = quote.priceBasisEvidence.instrument;
+  const symbol = String(instrument.symbol ?? quote.symbol ?? '').trim();
+  const insCode = String(instrument.insCode ?? '').trim();
+  const issuerIdentity = String(instrument.name ?? instrument.issuerIdentity ?? '').trim();
+  if (!normalizeSymbol(symbol) || normalizeSymbol(symbol) !== normalizeSymbol(quote.symbol) ||
+      !/^\d{8,25}$/.test(insCode) || !issuerIdentity) {
+    throw error('TSETMC_REVIEW_PACKET_INSTRUMENT_INVALID');
+  }
+
+  const series = quote.priceBasisSeries;
+  const raw = series.raw;
+  const total = Array.isArray(series.totalReturnCandidate) ? series.totalReturnCandidate : null;
+  const capital = series.capitalOnlyAdjusted;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 10000 ||
+      !Array.isArray(capital) || capital.length !== raw.length ||
+      (total && total.length !== raw.length)) {
+    throw error('TSETMC_REVIEW_PACKET_SERIES_INVALID');
+  }
+  const dates = raw.map(row => row?.date);
+  if (dates.some((date, index) => !validDate(date) || (index > 0 && date <= dates[index - 1]))) {
+    throw error('TSETMC_REVIEW_PACKET_RAW_DATES_INVALID');
+  }
+  for (const list of [capital, ...(total ? [total] : [])]) {
+    if (list.some((row, index) => row?.date !== dates[index] ||
+        !Number.isFinite(row?.close) || row.close <= 0)) {
+      throw error('TSETMC_REVIEW_PACKET_SERIES_COVERAGE_MISMATCH');
+    }
+  }
+  if (raw.some(row => !Number.isFinite(row?.close) || row.close <= 0)) {
+    throw error('TSETMC_REVIEW_PACKET_RAW_VALUE_INVALID');
+  }
+
+  const streams = quote.priceBasisEvidence.events;
+  if (!Array.isArray(streams.priceAdjustmentsInRange) || !Array.isArray(streams.shareChangesInRange) ||
+      !Array.isArray(streams.overlaps)) {
+    throw error('TSETMC_REVIEW_PACKET_EVENT_STREAMS_MISSING');
+  }
+
+  const contextAround = (rows, date) => {
+    let onOrBefore = null;
+    let next = null;
+    for (const row of rows) {
+      if (row.date <= date) onOrBefore = row;
+      else { next = row; break; }
+    }
+    const pick = row => row ? { date: row.date, close: row.close } : null;
+    return { onOrBefore: pick(onOrBefore), next: pick(next) };
+  };
+
+  const normalizeStream = (list, source) => {
+    const seen = new Set();
+    return list.map(item => {
+      if (!isPlainObject(item) || !validDate(item.date) ||
+          !Number.isFinite(item.ratio) || item.ratio <= 0 || item.ratio > 1000 ||
+          (item.source && item.source !== source) || seen.has(item.date)) {
+        throw error('TSETMC_REVIEW_PACKET_EVENT_INVALID');
+      }
+      seen.add(item.date);
+      const oldShares = item.oldShares == null ? null : Number(item.oldShares);
+      const newShares = item.newShares == null ? null : Number(item.newShares);
+      if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' &&
+          (!Number.isFinite(oldShares) || oldShares <= 0 || !Number.isFinite(newShares) || newShares <= 0)) {
+        throw error('TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID');
+      }
+      return {
+        eventId: source + ':' + item.date,
+        tsetmc: {
+          source,
+          eventDate: item.date,
+          reportedRatio: item.ratio,
+          oldShares,
+          newShares
+        },
+        codal: {
+          tracingNo: null,
+          eventType: null,
+          publishedDate: null,
+          effectiveDate: null,
+          originalDocumentUrl: null,
+          documentSha256: null,
+          pageReferences: []
+        },
+        independentCalculation: {
+          method: null,
+          numerator: null,
+          denominator: null,
+          ratio: null,
+          evidence: null,
+          reviewerIdentity: null,
+          reviewedAt: null,
+          approved: false
+        },
+        priceComparison: {
+          status: 'PENDING_INDEPENDENT_COMPARISON',
+          seriesFingerprints: {
+            raw: sha256(raw),
+            totalReturnCandidate: total ? sha256(total) : null,
+            capitalOnlyAdjusted: sha256(capital)
+          },
+          context: {
+            raw: contextAround(raw, item.date),
+            totalReturnCandidate: total ? contextAround(total, item.date) : null,
+            capitalOnlyAdjusted: contextAround(capital, item.date)
+          }
+        },
+        reviewStatus: 'PENDING_CODAL_REVIEW'
+      };
+    });
+  };
+
+  const priceEvents = normalizeStream(streams.priceAdjustmentsInRange, 'TSETMC_PRICE_ADJUST_LIST');
+  const shareEvents = normalizeStream(streams.shareChangesInRange, 'TSETMC_INSTRUMENT_SHARE_CHANGE');
+  const overlapCount = Number(streams.overlapCount ?? streams.overlaps.length);
+  if (!Number.isSafeInteger(overlapCount) || overlapCount < 0 || overlapCount !== streams.overlaps.length) {
+    throw error('TSETMC_REVIEW_PACKET_OVERLAP_COUNT_MISMATCH');
+  }
+  const priceDates = new Set(priceEvents.map(item => item.tsetmc.eventDate));
+  const shareDates = new Set(shareEvents.map(item => item.tsetmc.eventDate));
+  const overlaps = streams.overlaps.map(item => {
+    if (!isPlainObject(item) || !validDate(item.shareDate) || !shareDates.has(item.shareDate) ||
+        !Array.isArray(item.matchingPriceAdjustments) ||
+        item.matchingPriceAdjustments.some(date => !validDate(date) || !priceDates.has(date))) {
+      throw error('TSETMC_REVIEW_PACKET_OVERLAP_INVALID');
+    }
+    return {
+      shareDate: item.shareDate,
+      matchingPriceAdjustments: [...item.matchingPriceAdjustments],
+      matchCount: Number(item.matchCount ?? item.matchingPriceAdjustments.length),
+      resolutionStatus: 'PENDING_CODAL_DOCUMENT_REVIEW'
+    };
+  });
+
+  const events = [...priceEvents, ...shareEvents].sort((a, b) =>
+    a.tsetmc.eventDate.localeCompare(b.tsetmc.eventDate) ||
+    a.tsetmc.source.localeCompare(b.tsetmc.source));
+  const totalReturnAvailable = streams.totalReturnAvailable === true && total !== null;
+  const blockers = [];
+  if (overlapCount > 0) blockers.push('UNRESOLVED_TSETMC_EVENT_OVERLAP');
+  if (!totalReturnAvailable) blockers.push('TOTAL_RETURN_SERIES_UNAVAILABLE');
+  if (events.length === 0) blockers.push('NO_TSETMC_CORPORATE_ACTION_EVENTS');
+  blockers.push('CODAL_DOCUMENT_IDENTITIES_AND_EVENT_TYPES_PENDING');
+  blockers.push('INDEPENDENT_EVENT_RATIO_CALCULATIONS_PENDING');
+  blockers.push('THREE_MODE_PRICE_COMPARISON_PENDING');
+  blockers.push('INDEPENDENT_REVIEW_APPROVAL_PENDING');
+  blockers.push('APPROVED_ED25519_TRUST_ANCHOR_REQUIRED');
+
+  return {
+    schema: 'sahamban.module3.codal-review-packet.v1',
+    generatedAt,
+    status: 'REVIEW_REQUIRED',
+    instrument: { symbol, insCode, issuerIdentity },
+    historyRange: { from: dates[0], to: dates.at(-1), rowCount: raw.length },
+    seriesFingerprints: {
+      raw: sha256(raw),
+      totalReturnCandidate: total ? sha256(total) : null,
+      capitalOnlyAdjusted: sha256(capital)
+    },
+    eventCounts: {
+      priceAdjustments: priceEvents.length,
+      shareChanges: shareEvents.length,
+      total: events.length,
+      unresolvedOverlaps: overlapCount
+    },
+    events,
+    overlaps,
+    attestation: {
+      issued: false,
+      status: 'NOT_ISSUED',
+      attestationAllowed: false,
+      blockers
+    }
+  };
+}
+
 function validateSeries(quote) {
   if (!quote || quote.priceBasisStatus !== 'THREE_MODE_FETCHED_FOR_REVIEW' ||
       !isPlainObject(quote.priceBasisEvidence) || !isPlainObject(quote.priceBasisEvidence.instrument) ||
@@ -610,6 +792,7 @@ module.exports = Object.freeze({
   detectDocumentFormat,
   fetchOfficialCodalDocument,
   calculateDocumentedRatio,
+  buildCodalReviewPacket,
   validateSeries,
   reconcileEvents,
   buildAttestationPayload,

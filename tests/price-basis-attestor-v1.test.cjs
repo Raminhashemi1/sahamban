@@ -404,3 +404,64 @@ test('quote verifier adapter is false unless the full signature and quote verifi
   const notConfigured = attestor.createQuoteVerifier({ trustRegistry: { schema: attestor.TRUST_SCHEMA, status: 'NOT_CONFIGURED', algorithm: 'Ed25519', keys: [] }, envelope, now: NOW });
   assert.equal(notConfigured(quoteFixture()), false);
 });
+
+
+test('review packet preserves TSETMC streams without inventing CODAL facts or an independent ratio', () => {
+  const quote = quoteFixture();
+  quote.priceBasisEvidence.events.shareChangesInRange = [{
+    date: '20200104', ratio: 0.5, oldShares: 1000, newShares: 2000,
+    source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  quote.priceBasisEvidence.events.overlaps = [{
+    shareDate: '20200104', matchingPriceAdjustments: ['20200104'], matchCount: 1
+  }];
+  quote.priceBasisEvidence.events.overlapCount = 1;
+  quote.priceBasisEvidence.events.totalReturnAvailable = false;
+  quote.priceBasisSeries.totalReturnCandidate = null;
+
+  const packet = attestor.buildCodalReviewPacket(quote, { generatedAt: NOW });
+  assert.equal(packet.status, 'REVIEW_REQUIRED');
+  assert.equal(packet.instrument.insCode, INSCODE);
+  assert.equal(packet.eventCounts.priceAdjustments, 1);
+  assert.equal(packet.eventCounts.shareChanges, 1);
+  assert.equal(packet.eventCounts.unresolvedOverlaps, 1);
+  assert.equal(packet.events.length, 2);
+  assert.deepEqual(packet.events.map(event => event.tsetmc.source), [
+    'TSETMC_PRICE_ADJUST_LIST', 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  ]);
+  for (const event of packet.events) {
+    assert.equal(event.codal.tracingNo, null);
+    assert.equal(event.codal.eventType, null);
+    assert.equal(event.codal.effectiveDate, null);
+    assert.equal(event.codal.documentSha256, null);
+    assert.equal(event.independentCalculation.numerator, null);
+    assert.equal(event.independentCalculation.denominator, null);
+    assert.equal(event.independentCalculation.ratio, null);
+    assert.equal(event.independentCalculation.approved, false);
+    assert.equal(event.reviewStatus, 'PENDING_CODAL_REVIEW');
+    assert.equal(event.priceComparison.status, 'PENDING_INDEPENDENT_COMPARISON');
+    assert.equal(event.priceComparison.seriesFingerprints.totalReturnCandidate, null);
+    assert.equal(event.priceComparison.context.totalReturnCandidate, null);
+  }
+  assert.equal(packet.overlaps[0].resolutionStatus, 'PENDING_CODAL_DOCUMENT_REVIEW');
+  assert.equal(packet.attestation.issued, false);
+  assert.equal(packet.attestation.attestationAllowed, false);
+  assert.ok(packet.attestation.blockers.includes('UNRESOLVED_TSETMC_EVENT_OVERLAP'));
+});
+
+test('review packet rejects malformed TSETMC event rows and inconsistent overlap references', () => {
+  const malformed = quoteFixture();
+  malformed.priceBasisEvidence.events.priceAdjustmentsInRange[0].ratio = 0;
+  assert.throws(() => attestor.buildCodalReviewPacket(malformed), {
+    code: 'TSETMC_REVIEW_PACKET_EVENT_INVALID'
+  });
+
+  const inconsistent = quoteFixture();
+  inconsistent.priceBasisEvidence.events.overlaps = [{
+    shareDate: '20200104', matchingPriceAdjustments: ['20200103'], matchCount: 1
+  }];
+  inconsistent.priceBasisEvidence.events.overlapCount = 1;
+  assert.throws(() => attestor.buildCodalReviewPacket(inconsistent), {
+    code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
+  });
+});
