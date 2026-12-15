@@ -135,7 +135,7 @@ function finish(status,extra={}){
   // Preserve the actual public mirror PDF, not only its JSON metadata. The
   // artifact name is generated from the validated tracing number, never from
   // an untrusted path supplied by the remote filing.
-  const pdfName='codal-tsetmc-mirror-'+String(result.tracingNo).replace(/\\D/g,'')+'.pdf';
+  const pdfName='codal-tsetmc-mirror-'+String(result.tracingNo).replace(/[^0-9]/g,'')+'.pdf';
   fs.mkdirSync('test-artifacts',{recursive:true});
   const [pdfDownload]=await Promise.all([
    page.waitForEvent('download',{timeout:30000}),
