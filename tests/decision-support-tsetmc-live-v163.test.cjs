@@ -268,7 +268,7 @@ test('Module 3 UI event search queries each TSETMC event window through the stri
   })};
  };
  const result=await live.searchCodalEventWindows({
-  symbol,events,fetchImpl,codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,
+  symbol,events,fetchImpl,codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
   onProgress:item=>progress.push(item)
  });
  assert.equal(result.status,'DIRECT_CODAL_EVENT_WINDOWS_COMPLETE');
@@ -289,7 +289,7 @@ test('Module 3 UI event search queries each TSETMC event window through the stri
 test('Module 3 event search refuses mirror provenance and never falls back to generic mirror metadata',async()=>{
  const result=await live.searchCodalEventWindows({
   symbol,events:[{eventId:'price:20220803',date:'20220803'}],
-  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,
+  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
   fetchImpl:async()=>({ok:true,status:200,redirected:false,json:async()=>({
    source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/'+insCode,
    contentType:'application/json',raw:JSON.stringify({Total:0,Page:1,Letters:[]}),

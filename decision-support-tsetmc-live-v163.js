@@ -205,6 +205,7 @@
  }
  const CODAL_EVENT_WORKER_ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
  const CODAL_EVENT_WORKER_PATH='/api/v1/public/codal-event-search';
+ const CODAL_MIN_REQUEST_INTERVAL_MS=2200;
  function codalEventError(code,status=0,details={}){
   const error=new Error(code);error.code=code;
   if(Number.isSafeInteger(status)&&status>0)error.status=status;
@@ -259,14 +260,20 @@
  async function searchCodalEventWindows({
   symbol,events,fetchImpl=globalThis.fetch,codalApi=globalThis.SahambanCodalV137,
   eventSearchApi=globalThis.SahambanCodalEventSearchV165,workerRoot=CODAL_EVENT_WORKER_ROOT,
-  maxPagesPerWindow=3,onProgress
+  maxPagesPerWindow=3,minimumIntervalMs=CODAL_MIN_REQUEST_INTERVAL_MS,onProgress
  }={}){
   if(!eventSearchApi||typeof eventSearchApi.searchEventWindows!=='function')
    throw codalEventError('CODAL_EVENT_SEARCH_MODULE_UNAVAILABLE');
   if(!Array.isArray(events)||!events.length)throw codalEventError('TSETMC_CORPORATE_ACTION_EVENTS_UNAVAILABLE');
+  if(typeof eventSearchApi.createMinimumIntervalGate!=='function')
+   throw codalEventError('CODAL_EVENT_REQUEST_GATE_UNAVAILABLE');
+  const waitForRequest=eventSearchApi.createMinimumIntervalGate({minimumIntervalMs});
   return eventSearchApi.searchEventWindows({
    symbol,events,maxPagesPerWindow,onProgress,
-   fetchPage:args=>fetchCodalEventPage({...args,fetchImpl,codalApi,workerRoot})
+   fetchPage:async args=>{
+    await waitForRequest();
+    return fetchCodalEventPage({...args,fetchImpl,codalApi,workerRoot});
+   }
   });
  }
  function mount(root){
@@ -436,5 +443,5 @@
   }
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
-  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH})});
+  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
 });
