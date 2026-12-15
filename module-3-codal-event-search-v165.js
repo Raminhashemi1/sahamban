@@ -191,6 +191,7 @@
     for (const window of windows) {
       const pageResults = [];
       let windowError = null;
+      let windowNetworkCategory = null;
       try {
         pageResults.push(validatePage(await fetchPage({
           symbol, pageNumber: 1, fromDate: window.fromDate, toDate: window.toDate,
@@ -198,6 +199,7 @@
         }), 1));
       } catch (error) {
         windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
+        windowNetworkCategory = typeof error?.networkCategory === 'string' ? error.networkCategory : null;
         firstFailure ||= windowError;
       }
 
@@ -206,6 +208,7 @@
           ...window,
           status: 'WINDOW_FETCH_FAILED',
           error: windowError,
+          networkCategory: windowNetworkCategory,
           totalResults: null,
           pageCount: null,
           pagesFetched: 0,
@@ -229,6 +232,7 @@
           }), pageNumber));
         } catch (error) {
           windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
+          windowNetworkCategory = typeof error?.networkCategory === 'string' ? error.networkCategory : null;
           firstFailure ||= windowError;
           break;
         }
@@ -283,6 +287,7 @@
         ...window,
         status: complete ? 'DIRECT_CODAL_WINDOW_COMPLETE' : 'DIRECT_CODAL_WINDOW_PARTIAL',
         error: windowError,
+        networkCategory: windowNetworkCategory,
         totalResults: first.total,
         pageCount,
         pagesFetched: pageResults.length,
@@ -323,6 +328,7 @@
       complete,
       failedWindowCount: results.filter(item => !item.complete).length,
       firstFailure,
+      networkCategories: [...new Set(results.map(item => item.networkCategory).filter(Boolean))],
       eventWindows: results,
       eventCandidateCount: eventCandidates.length,
       eventCandidates
