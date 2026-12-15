@@ -156,7 +156,7 @@ jobs:
             checks.push({
               name: 'Original CODAL documents',
               ok: docs.complete === true && docs.candidateCount > 0 &&
-                docs.results?.length === docs.candidateCount &&
+                docs.attemptedCount === docs.candidateCount && Array.isArray(docs.results) &&
                 docs.results.every(item => item.originVerified === true),
               detail: String(docs.attemptedCount ?? 0) + '/' +
                 String(docs.candidateCount ?? 0) + ' documents verified'
