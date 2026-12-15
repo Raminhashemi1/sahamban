@@ -20,7 +20,9 @@ const PWA_ORIGIN = 'https://raminhashemi1.github.io';
 const MAX_PAGES_PER_EVENT_WINDOW = 3;
 const MAX_DOCUMENTS = 14;
 const CODAL_MIN_REQUEST_INTERVAL_MS = 2200;
-let lastCodalRequestAt = 0;
+const waitForCodalRequest = codalEventSearch.createMinimumIntervalGate({
+  minimumIntervalMs: CODAL_MIN_REQUEST_INTERVAL_MS
+});
 const MAX_METADATA_BYTES = 1024 * 1024;
 const EVENT_TITLE = /افزایش\s*سرمایه|سود\s*نقدی|مجمع/i;
 
@@ -71,6 +73,7 @@ async function readBoundedText(response, maxBytes) {
 }
 
 async function fetchDirectCodalPage(pageNumber, window = {}) {
+  await waitForCodalRequest();
   const url = new URL('/api/v1/public/codal-event-search', CODAL_WORKER_BASE_URL);
   url.search = new URLSearchParams({
     symbol: SYMBOL,
@@ -178,6 +181,7 @@ async function searchDirectCodal(events) {
 }
 
 async function fetchOfficialCodalDocumentViaWorker(originalUrl, options = {}) {
+  await waitForCodalRequest();
   const endpoint = new URL('/api/v1/public/codal-document', CODAL_WORKER_BASE_URL);
   endpoint.searchParams.set('url', originalUrl);
   const response = await fetch(endpoint.toString(), {
