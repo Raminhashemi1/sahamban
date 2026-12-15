@@ -5,6 +5,8 @@ on:
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-event-worker-live-v166.cjs'
+      - 'tests/codal-original-candidate-probe-v1.cjs'
+      - 'tests/codal-original-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
@@ -75,6 +77,21 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test direct historical CODAL original-document candidate probe
+        run: node --test tests/codal-original-candidate-probe-v1.test.cjs
+      - name: Probe only the two identified historical CODAL filing URLs (read-only, no retries)
+        continue-on-error: true
+        run: node tests/codal-original-candidate-probe-v1.cjs
+      - name: Preserve direct historical CODAL candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-original-candidate-probe-v1
+          path: |
+            test-artifacts/codal-original-candidate-probe-v1.json
+            test-artifacts/codal-original-candidates-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
       - name: Test three-mode TSETMC event normalization and overlap diagnostics
         run: node --test tests/decision-support-tsetmc-live-v163.test.cjs
       - run: node --check decision-support-tsetmc-live-v163.js
