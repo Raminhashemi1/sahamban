@@ -111,11 +111,12 @@ export function createCodalProbeWorker({ fetchImpl = fetch } = {}) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
-      if (url.pathname !== '/probe') return new Response(null, { status: 404 });
+      if (url.pathname !== '/probe' && url.pathname !== '/ready') return new Response(null, { status: 404 });
       if (request.method !== 'GET') return new Response(null, { status: 405 });
       const token = typeof env?.PROBE_TOKEN === 'string' ? env.PROBE_TOKEN : '';
       const authorization = request.headers.get('Authorization') || '';
       if (!token || !constantTimeEqual(authorization, 'Bearer ' + token)) return new Response(null, { status: 404 });
+      if (url.pathname === '/ready') return jsonResponse({ status: 'READY' });
 
       const endpoint = new URL(CODAL_ENDPOINT);
       endpoint.search = new URLSearchParams({
