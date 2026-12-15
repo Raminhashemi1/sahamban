@@ -1,0 +1,354 @@
+{
+  "schema": "sahamban.module3.folad.mirror-evidence-reconciliation.v1",
+  "generatedAt": "2026-12-15T15:39:29.676Z",
+  "instrument": {
+    "symbol": "فولاد",
+    "insCode": "46348559193224090"
+  },
+  "source": {
+    "provider": "TSETMC_CODAL_MIRROR",
+    "hosts": [
+      "https://cdn.tsetmc.com",
+      "https://cdn10.tsetmc.com"
+    ],
+    "directCodal": false,
+    "officialCodalOriginVerified": false,
+    "originalReportVerified": false
+  },
+  "discovery": {
+    "preparedDataRows": 1353,
+    "eventWindows": 14,
+    "eventWindowsWithCandidates": 14,
+    "uniqueCandidateTracingNumbers": 119,
+    "selectedCandidateTracingNumbers": 30,
+    "pdfFilesCaptured": 28,
+    "pdfLessCandidateTracingNumbers": [
+      "1221663",
+      "1222184"
+    ],
+    "uniquePdfHashes": 26,
+    "substantivePdfHashesAfterBlankPageExclusion": 25
+  },
+  "tsetmc": {
+    "historyRange": {
+      "from": "20200101",
+      "to": "20261214",
+      "rows": 1667,
+      "rawSha256": "4048df18f772495a455bbe5388eb1864698f0ac57152686ab7d31f25cd88a509",
+      "capitalOnlySha256": "f860a9065b44a0e2dae41f55ae58c7aacba68620c784c6380fb0a4a2e4018214"
+    },
+    "capitalEvents": [
+      {
+        "date": "20200112",
+        "tracingNo": "599752",
+        "oldShares": 130000000000,
+        "newShares": 209000000000,
+        "tsetmcRatio": 0.6220095693779905,
+        "publishedAt": "2020-01-11T10:40:18Z",
+        "capitalBeforeBillionRial": 130000,
+        "capitalAfterBillionRial": 209000,
+        "capitalIncreasePercent": 60.769230769230774,
+        "pdf": "codal-mirror-599752-row-1.pdf",
+        "pdfBytes": 681393,
+        "pdfPages": 2,
+        "pdfSha256": "5cb8a8474b3c3bead5ef20b0bf096b6fe39faa33d1f4995b12efc30ad4f3db5f",
+        "reviewedPages": [
+          1,
+          2
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 130,000 to 209,000 billion rials."
+      },
+      {
+        "date": "20210524",
+        "tracingNo": "749046",
+        "oldShares": 209000000000,
+        "newShares": 293000000000,
+        "tsetmcRatio": 0.7133105802047781,
+        "publishedAt": "2021-05-22T13:57:53Z",
+        "capitalBeforeBillionRial": 209000,
+        "capitalAfterBillionRial": 293000,
+        "capitalIncreasePercent": 40.191387559808625,
+        "pdf": "codal-mirror-749046-row-1.pdf",
+        "pdfBytes": 321973,
+        "pdfPages": 1,
+        "pdfSha256": "7deb49d1015fb1e8afcee8b4845719ace9403ac1d09c8a3b40b4ee8396813404",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "BOARD_CAPITAL_INCREASE_DECISIONS",
+        "reviewedValue": "Capital increased from 209,000 to 293,000 billion rials; financing included retained earnings and other reserves."
+      },
+      {
+        "date": "20220809",
+        "tracingNo": "921899",
+        "oldShares": 293000000000,
+        "newShares": 530000000000,
+        "tsetmcRatio": 0.5528301886792453,
+        "publishedAt": "2022-08-02T23:06:36Z",
+        "capitalBeforeBillionRial": 293000,
+        "capitalAfterBillionRial": 530000,
+        "capitalIncreasePercent": 80.88737201365188,
+        "pdf": "codal-mirror-921899-row-1.pdf",
+        "pdfBytes": 1202066,
+        "pdfPages": 3,
+        "pdfSha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 293,000 to 530,000 billion rials; 237,000 billion rials from retained earnings."
+      },
+      {
+        "date": "20230319",
+        "tracingNo": "1003037",
+        "oldShares": 530000000000,
+        "newShares": 800000000000,
+        "tsetmcRatio": 0.6625,
+        "publishedAt": "2023-03-15T10:46:31Z",
+        "capitalBeforeBillionRial": 530000,
+        "capitalAfterBillionRial": 800000,
+        "capitalIncreasePercent": 50.9433962264151,
+        "pdf": "codal-mirror-1003037-row-1.pdf",
+        "pdfBytes": 1240378,
+        "pdfPages": 2,
+        "pdfSha256": "343341a1a3ad9ad3633b383f3cadc13cfda018ec1087a4aa5a0fdec07fa74c13",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 530,000 to 800,000 billion rials; 270,000 billion rials from retained earnings."
+      },
+      {
+        "date": "20240227",
+        "tracingNo": "1154650",
+        "oldShares": 800000000000,
+        "newShares": 1080000000000,
+        "tsetmcRatio": 0.7407407407407407,
+        "publishedAt": "2024-02-21T18:07:50Z",
+        "capitalBeforeBillionRial": 800000,
+        "capitalAfterBillionRial": 1080000,
+        "capitalIncreasePercent": 35,
+        "pdf": "codal-mirror-1154650-row-1.pdf",
+        "pdfBytes": 482698,
+        "pdfPages": 2,
+        "pdfSha256": "e65a249887e047fdf0e94cbf6635ba0a7df1967524aad3a93155a14e21afac7b",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 800,000 to 1,080,000 billion rials; 280,000 billion rials from retained earnings."
+      },
+      {
+        "date": "20250312",
+        "tracingNo": "1314193",
+        "oldShares": 1080000000000,
+        "newShares": 1500000000000,
+        "tsetmcRatio": 0.72,
+        "publishedAt": "2025-03-09T13:15:53Z",
+        "capitalBeforeBillionRial": 1080000,
+        "capitalAfterBillionRial": 1500000,
+        "capitalIncreasePercent": 38.888888888888886,
+        "pdf": "codal-mirror-1314193-row-1.pdf",
+        "pdfBytes": 745889,
+        "pdfPages": 2,
+        "pdfSha256": "15e2c5b02e5d7248db924c07257cc9cfdf59e1571644eaa401b8ca46a92fbff8",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 1,080,000 to 1,500,000 billion rials; 420,000 billion rials from retained earnings."
+      },
+      {
+        "date": "20260330",
+        "tracingNo": "1502445",
+        "oldShares": 1500000000000,
+        "newShares": 1935000000000,
+        "tsetmcRatio": 0.7751937984496124,
+        "publishedAt": "2026-03-15T10:15:14Z",
+        "capitalBeforeBillionRial": 1500000,
+        "capitalAfterBillionRial": 1935000,
+        "capitalIncreasePercent": 29,
+        "pdf": "codal-mirror-1502445-row-1.pdf",
+        "pdfBytes": 717183,
+        "pdfPages": 2,
+        "pdfSha256": "b2c7845e34525eb5cdadb1f8b09636d2e587a4046d169ac167bb15f56e8fff3d",
+        "reviewedPages": [
+          1
+        ],
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedValue": "Capital increased from 1,500,000 to 1,935,000 billion rials; 435,000 billion rials from retained earnings."
+      }
+    ],
+    "dividendEvents": [
+      {
+        "date": "20200805",
+        "tracingNo": "662313",
+        "dividendRialPerShare": 225,
+        "tsetmcRatio": 0.9892575793745524,
+        "rawClose": 20940,
+        "nextClose": 20720,
+        "publishedAt": "2020-08-05T16:52:55Z",
+        "pdf": "codal-mirror-662313-row-1.pdf",
+        "pdfBytes": 664326,
+        "pdfPages": 2,
+        "pdfSha256": "be987356a46803bed444297095d7722d94543ab8ec1eeb827109bebd77ce1104",
+        "reviewedPages": [
+          2
+        ]
+      },
+      {
+        "date": "20210803",
+        "tracingNo": "779976",
+        "dividendRialPerShare": 400,
+        "tsetmcRatio": 0.9634703196347032,
+        "rawClose": 10950,
+        "nextClose": 10550,
+        "publishedAt": "2021-08-02T22:03:28Z",
+        "pdf": "codal-mirror-779976-row-1.pdf",
+        "pdfBytes": 1007079,
+        "pdfPages": 3,
+        "pdfSha256": "0d1d08344df1c8657bc5df294b8803ca247a810076ec989cb8d80ed41634498a",
+        "reviewedPages": [
+          2
+        ]
+      },
+      {
+        "date": "20220803",
+        "tracingNo": "921904",
+        "dividendRialPerShare": 1700,
+        "tsetmcRatio": 0.8478066248880931,
+        "rawClose": 11170,
+        "nextClose": 9470,
+        "publishedAt": "2022-08-02T23:35:49Z",
+        "pdf": "codal-mirror-921904-row-1.pdf",
+        "pdfBytes": 977483,
+        "pdfPages": 3,
+        "pdfSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "reviewedPages": [
+          2
+        ]
+      },
+      {
+        "date": "20230722",
+        "tracingNo": "1059109",
+        "dividendRialPerShare": 500,
+        "tsetmcRatio": 0.9084249084249084,
+        "rawClose": 5460,
+        "nextClose": 4960,
+        "publishedAt": "2023-07-20T20:16:13Z",
+        "pdf": "codal-mirror-1059109-row-1.pdf",
+        "pdfBytes": 1007956,
+        "pdfPages": 3,
+        "pdfSha256": "f9d2105cb3fa8a30ab009c7286dccb5886aa35d88619fa8b151c6495d76c4666",
+        "reviewedPages": [
+          2
+        ]
+      },
+      {
+        "date": "20240721",
+        "tracingNo": "1215186",
+        "dividendRialPerShare": 400,
+        "tsetmcRatio": 0.9230769230769231,
+        "rawClose": 5200,
+        "nextClose": 4738,
+        "publishedAt": "2024-07-23T13:08:20Z",
+        "pdf": "codal-mirror-1215186-row-1.pdf",
+        "pdfBytes": 970490,
+        "pdfPages": 3,
+        "pdfSha256": "1d5aaae5cda5ef5d618a1a3d550759e41679b20ac8483e86ef9254532cdd4e09",
+        "reviewedPages": [
+          2
+        ]
+      },
+      {
+        "date": "20250804",
+        "tracingNo": "1388394",
+        "dividendRialPerShare": 280,
+        "tsetmcRatio": 0.9020979020979021,
+        "rawClose": 2860,
+        "nextClose": 2580,
+        "publishedAt": "2025-08-04T21:22:15Z",
+        "pdf": "codal-mirror-1388394-row-1.pdf",
+        "pdfBytes": 3770178,
+        "pdfPages": 5,
+        "pdfSha256": "e045aafe15abaef989377dd00740ed850be68f020496800af47cd3a4d34c9cc4",
+        "reviewedPages": [
+          3
+        ]
+      },
+      {
+        "date": "20260803",
+        "tracingNo": "1582657",
+        "dividendRialPerShare": 55,
+        "tsetmcRatio": 0.9788786482334869,
+        "rawClose": 2604,
+        "nextClose": 2549,
+        "publishedAt": "2026-08-16T14:55:26Z",
+        "pdf": "codal-mirror-1582657-row-1.pdf",
+        "pdfBytes": 1773038,
+        "pdfPages": 3,
+        "pdfSha256": "b3b6afb110e062d50b6a7601134ce245111d16e95be494676187191c1abbd0a8",
+        "reviewedPages": [
+          2
+        ],
+        "documentType": "ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION"
+      }
+    ]
+  },
+  "overlap2022": {
+    "priceEventDate": "20220803",
+    "shareEventDate": "20220809",
+    "distanceCalendarDays": 6,
+    "priceEventTracingNo": "921904",
+    "shareEventTracingNo": "921899",
+    "cashDividendRialPerShare": 1700,
+    "oldShares": 293000000000,
+    "newShares": 530000000000,
+    "priceRatio": 0.8478066248880931,
+    "shareRatio": 0.5528301886792453,
+    "priceRatioExplanation": "(11170 - 1700) / 11170 = 9470 / 11170",
+    "shareRatioExplanation": "293000000000 / 530000000000",
+    "candidateCombinedFactor": 0.46869309640039863,
+    "interpretation": "MIRROR_DOCUMENT_CONTENT_SUPPORTS_TWO_DISTINCT_CORPORATE_ACTIONS",
+    "officialCodalOriginVerified": false
+  },
+  "attachmentAnomalies": {
+    "duplicateHashPairs": [
+      {
+        "tracingNumbers": [
+          "921904",
+          "922050"
+        ],
+        "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "meaning": "The annual-general-meeting original and correction metadata rows returned byte-identical PDF attachments."
+      },
+      {
+        "tracingNumbers": [
+          "749046",
+          "751160"
+        ],
+        "sha256": "7deb49d1015fb1e8afcee8b4845719ace9403ac1d09c8a3b40b4ee8396813404",
+        "meaning": "The board capital-increase original and correction metadata rows returned byte-identical PDF attachments."
+      }
+    ],
+    "blankPdf": {
+      "tracingNo": "1580625",
+      "sha256": "3f0b3eafc3607d666beb52770768147e616e878cc633084a1aef31bb2dda0d94",
+      "pages": 1,
+      "reviewStatus": "VISUALLY_BLANK_PAGE"
+    },
+    "noPdfAttachments": [
+      "1221663",
+      "1222184"
+    ]
+  },
+  "disposition": {
+    "totalReturnSeriesAvailable": false,
+    "totalReturnCandidate": null,
+    "capitalAdjustmentAllowed": false,
+    "attestationIssued": false,
+    "trustRegistry": "NOT_CONFIGURED",
+    "reason": "Mirror evidence supports event reconciliation but does not establish official CODAL origin; direct CODAL reads previously timed out. No production attestation or price-basis publication is authorized."
+  }
+}

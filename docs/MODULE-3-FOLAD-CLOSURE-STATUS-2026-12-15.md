@@ -171,3 +171,22 @@ Repeated live network probes are now opt-in rather than part of every pull-reque
 - Default `SKIP` performs no live upstream diagnostics.
 This prevents repeated CODAL/TSETMC timeouts on every code change while preserving an explicit, auditable re-test path.
 
+
+
+## Post-snapshot update — TSETMC mirror evidence reconciliation (15 December 2026, 15:39 UTC)
+
+A bounded read-only TSETMC Codal-mirror probe has now returned 1,353 issuer-filtered prepared-data rows. All 14 event windows had candidates; 119 unique tracing numbers were discovered, 30 were selected, and 28 PDF attachments were captured. Two selected filings had no PDF attachment.
+
+Manual page review and SHA-256 verification of the selected mirror PDFs produced:
+- Seven capital-increase documents whose before/after share counts reproduce all seven TSETMC share-change ratios exactly.
+- Seven annual-general-meeting documents whose declared cash dividends reproduce all seven TSETMC price-adjustment ratios within 0.06 rial; six are exact using the displayed pre-event close.
+- The 2022 overlap is semantically supported as two separate corporate actions: the 921904 AGM minute records 1,700 rial cash dividend per share (page 2), while 921899 extraordinary-meeting minutes record capital increasing from 293,000 to 530,000 billion rial (page 1). The corresponding TSETMC events are six calendar days apart and their independent ratios match the mirror-document amounts.
+
+This materially improves the historical reconciliation but does not close the official evidence gate:
+- Source is TSETMC_CODAL_MIRROR, not direct CODAL.
+- officialCodalOriginVerified=false; the prior direct-CODAL requests timed out.
+- Two original/correction pairs returned byte-identical attachments: 921904/922050 and 749046/751160.
+- The 1580625 original AGM PDF is a visually blank one-page PDF; the 55-rial dividend was reviewed in correction 1582657.
+- The trust registry remains NOT_CONFIGURED.
+
+Updated disposition: event economics reconciled provisionally; official provenance and attestation remain BLOCKED. The total-return series remains unavailable, totalReturnCandidate=null, capital adjustment remains disallowed, and no trading authorization is issued. See the overlap investigation and the deterministic fixture/test pair for the full event-by-event values and hashes.
