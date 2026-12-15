@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes @liara/cli@4.0.0 deploy --platform docker --port 8080 --region iran \
+          npx --yes @liara/cli@4.0.0 deploy --platform docker --port 8080 --build-location iran \
             --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
       - name: Verify the service and one official CODAL search
         shell: bash
