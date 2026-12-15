@@ -266,3 +266,73 @@ At commit `144fa545b6729871169f6c0a9f407d08f9daa5db`, all **17/17 pull-request w
 
 This is engineering closure for independent event-window discovery and UI provenance handling only. It is **not** official evidence closure: direct CODAL remains unreachable from the tested runner path, mirror results remain partial, no document attestation was issued, total-return remains unavailable, capital adjustment remains disallowed, and trading signals remain disabled. No Production deployment or operational Worker change was made.
 
+
+
+## Independent local replay of the 14 selected mirror PDFs and supplied page — 15 December 2026
+
+This replay was performed against the downloaded workflow artifact, not by repeating the already-failed CODAL network probes.
+
+### Artifact integrity
+
+- Workflow artifact: run `49591322117`, artifact `16905471832`.
+- Downloaded ZIP SHA-256: `e1588c346eff8813239f36a3570eef1d77caa8828fc4c496e32d624281fcb219` — matches the hash retained in the direct-access evidence fixture.
+- Extracted probe JSON SHA-256: `6926677cade5460689ab06c278449d7ea19460cd50997bbf300743b0804f82ea` — matches the fixture.
+- The 14 primary event PDFs were checked locally. All 14 byte counts and SHA-256 values match their respective artifact-manifest entries; the selected PDFs total 15,562,130 bytes and 36 pages.
+- This verifies integrity relative to the downloaded TSETMC artifact manifest. It does not establish that TSETMC's mirror files originated from CODAL.
+
+### Selected-page OCR replay
+
+Tesseract 5.5.0 with Persian and English language data (`fas+eng`) was run locally on the event pages already identified in the reconciliation fixture. The extracted key values agree with the existing mirror-evidence fixture:
+
+**Capital-increase documents (billion rials):**
+
+| Tracing number | Reviewed page | Capital before | Capital after |
+|---|---:|---:|---:|
+| 599752 | 2 | 130,000 | 209,000 |
+| 749046 | 1 | 209,000 | 293,000 |
+| 921899 | 1 | 293,000 | 530,000 |
+| 1003037 | 1 | 530,000 | 800,000 |
+| 1154650 | 1 | 800,000 | 1,080,000 |
+| 1314193 | 1 | 1,080,000 | 1,500,000 |
+| 1502445 | 1 | 1,500,000 | 1,935,000 |
+
+**Cash-dividend documents (rial per share):**
+
+| Tracing number | Reviewed page | Extracted dividend |
+|---|---:|---:|
+| 662313 | 2 | 225 |
+| 779976 | 2 | 400 |
+| 921904 | 2 | 1,700 |
+| 1059109 | 2 | 500 |
+| 1215186 | 2 | 400 |
+| 1388394 | 3 | 280 |
+| 1582657 | 2 | 55 |
+
+These are OCR-assisted content cross-checks against the existing reviewed fixture and TSETMC ratios. They are not a new legal opinion, and OCR output alone is not accepted as a verified financial figure.
+
+### Supplied image cross-check for 921904
+
+The page image supplied in this conversation (`921904-2.png`) was compared with page 2 rendered from `codal-mirror-921904-row-1.pdf` in artifact `16905471832`.
+
+- Supplied image SHA-256: `d13140c626d7b22ec060f5b6b79c9e17c9884dbbe6ade7b982b3022b9de050cd`.
+- Mirror PDF SHA-256: `dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803`.
+- Supplied image dimensions: 992 × 1,404; rendered PDF page: 1,060 × 1,500.
+- After grayscale resizing for comparison: correlation `0.93345697`, mean absolute pixel difference `4.5072`, and SSIM `0.95255212`. This is strong visual correspondence, not byte identity.
+- The page identifies فولاد مبارکه اصفهان and the financial year ended 1400/12/29. Item 4 visibly states a cash dividend of **1,700 rial per share**, with the balance transferred to retained earnings.
+- The page itself does not visibly print tracing number 921904; the association with that tracing number is supplied by the TSETMC mirror metadata and attachment mapping, not by the page image alone.
+
+**OCR disagreement retained:** Tesseract PSM 6 read 1,700 on the supplied image but misread the PDF-rendered copy as 18,700. Visual inspection of both corresponding page images reads 1,700. The fixture's 1,700 value is retained, but this discrepancy is an explicit reason not to accept OCR without visual review.
+
+### Updated disposition
+
+The selected mirror artifacts and the supplied 921904 page are now cross-checked locally; the two 2022 economic amounts remain consistent with the TSETMC price and share-change ratios. The provenance boundary is unchanged:
+
+- Source: `TSETMC_CODAL_MIRROR`.
+- `officialCodalOriginVerified=false`.
+- `originalReportVerified=false`.
+- `legalEventVerified=false`.
+- `priceAdjustmentAllowed=false`.
+- `totalReturnCandidate=null`.
+- `attestationIssued=false`.
+
+No formula, production data, trust key, or deployment was changed. The remaining blocker is still official-source retrieval and independent attestation, not OCR implementation or the arithmetic reconciliation.
