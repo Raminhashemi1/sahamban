@@ -10,6 +10,28 @@
   const MAX_EVENTS = 100;
   const MAX_PAGES_PER_WINDOW = 10;
 
+  function createMinimumIntervalGate({
+    minimumIntervalMs = 2200,
+    now = Date.now,
+    sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
+  } = {}) {
+    if (!Number.isSafeInteger(minimumIntervalMs) || minimumIntervalMs < 0 ||
+        typeof now !== 'function' || typeof sleep !== 'function') {
+      throw new Error('CODAL_REQUEST_INTERVAL_INVALID');
+    }
+    let nextAvailableAt = 0;
+    let queue = Promise.resolve();
+    return function waitForSlot() {
+      const scheduled = queue.then(async () => {
+        const delay = Math.max(0, nextAvailableAt - now());
+        if (delay > 0) await sleep(delay);
+        nextAvailableAt = now() + minimumIntervalMs;
+      });
+      queue = scheduled.catch(() => {});
+      return scheduled;
+    };
+  }
+
   function parseGregorianDate(value) {
     const raw = String(value ?? '').trim();
     if (!/^\d{8}$/.test(raw)) throw new Error('CODAL_EVENT_DATE_INVALID');
@@ -353,6 +375,7 @@
   return Object.freeze({
     API_URL,
     EVENT_TITLE,
+    createMinimumIntervalGate,
     buildEventDateWindows,
     buildSearchUrl,
     searchEventWindows,
