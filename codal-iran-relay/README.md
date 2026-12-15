@@ -74,7 +74,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 
 ## Automated short pilot workflow
 
-A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deploying, it verifies that the exact named app exists, is Docker-based, and uses a plan listed by Liara as an available Iran-region plan. It sets the private token, starts the app (required by the current CLI before deployment), deploys the relay, and stops the app only if the start step succeeded. Before running it, the account owner must:
+A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deploying, it verifies that the exact named app exists, is Docker-based, and uses a plan listed by Liara as an available Iran-region plan. It sets the private token, starts the app (required by the current CLI before deployment), deploys the relay, and stops the app only if the start step succeeded. It then queries Liara again and requires the app scale to be zero; if stop cannot be confirmed, the workflow fails visibly. Before running it, the account owner must:
 
 - create a Docker app on an Iran-region plan in Liara;
 - generate the relay secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Do not send it in chat or commit it to the repository;
