@@ -4,12 +4,12 @@
 const fs=require('node:fs');
 const {networkEvidence,boundedText}=require('./codal-transport-diagnostic.cjs');
 
-const ROOT=String(process.env.SAHAMBAN_CODAL_WORKER_URL||'https://sahamban-pro-pilot.rhashemi284.workers.dev').replace(/\\/+$/,'');
+const ROOT=String(process.env.SAHAMBAN_CODAL_WORKER_URL||'https://sahamban-pro-pilot.rhashemi284.workers.dev').replace(/\/+$/,'');
 const ORIGIN='https://raminhashemi1.github.io';
 const SYMBOL='فولاد';
 const FROM_DATE=process.env.CODAL_PROBE_FROM_DATE||'1405/09/01';
 const TO_DATE=process.env.CODAL_PROBE_TO_DATE||'1405/09/24';
-if(!/^14\\d{2}\\/\\d{2}\\/\\d{2}$/.test(FROM_DATE)||!/^14\\d{2}\\/\\d{2}\\/\\d{2}$/.test(TO_DATE)||FROM_DATE>TO_DATE){
+if(!/^14\d{2}\/\d{2}\/\d{2}$/.test(FROM_DATE)||!/^14\d{2}\/\d{2}\/\d{2}$/.test(TO_DATE)||FROM_DATE>TO_DATE){
  throw new Error('CODAL_PROBE_DATE_RANGE_INVALID');
 }
 const query=new URLSearchParams({symbol:SYMBOL,pageNumber:'1',fromDate:FROM_DATE,toDate:TO_DATE});
@@ -34,7 +34,7 @@ function finish(status,extra={}){
  report.status=status;
  Object.assign(report,extra);
  fs.mkdirSync('test-artifacts',{recursive:true});
- fs.writeFileSync('test-artifacts/codal-event-worker-live-v166.json',JSON.stringify(report,null,2)+'\\n');
+ fs.writeFileSync('test-artifacts/codal-event-worker-live-v166.json',JSON.stringify(report,null,2)+'\n');
  console.log('CODAL_EVENT_WORKER_STATUS: '+status);
  console.log('CODAL_EVENT_WORKER_EVIDENCE: '+JSON.stringify(report));
 }
