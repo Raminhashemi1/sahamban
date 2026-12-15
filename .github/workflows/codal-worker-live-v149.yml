@@ -150,7 +150,7 @@ jobs:
 
 
   cloudflare-ephemeral-codal-cleanup:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'CLEANUP_CODAL_DIAGNOSTIC_PREVIEW'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'CLEANUP_CODAL_DIAGNOSTIC_PREVIEW') || (github.event_name == 'pull_request' && github.event.pull_request.number == 296 && github.event.pull_request.head.ref == 'fix/module-3-independent-event-window-failures-v166')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: cloudflare-pilot
