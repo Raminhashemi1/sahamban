@@ -19,6 +19,7 @@ jobs:
       LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
       LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+      APPROVAL: ${{ inputs.approval }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "${{ inputs.approval }}" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST" || {
+          test "$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST" || {
             echo "Approval phrase did not match; no deployment attempted."
             exit 1
           }
