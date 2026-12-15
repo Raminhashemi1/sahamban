@@ -37,8 +37,8 @@ jobs:
           test -n "$LIARA_API_TOKEN" || { echo "Missing LIARA_API_TOKEN secret"; exit 1; }
           test -n "$CODAL_RELAY_TOKEN" || { echo "Missing CODAL_RELAY_TOKEN secret"; exit 1; }
           test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
-          [[ "$LIARA_APP_NAME" =~ ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$ ]] || {
-            echo "LIARA_APP_NAME is missing or invalid"; exit 1;
+          [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
+            echo "LIARA_APP_NAME must be a dedicated sahamban-codal-relay app name"; exit 1;
           }
           echo "approved=true" >> "$GITHUB_OUTPUT"
       - name: Run relay security and schema tests
