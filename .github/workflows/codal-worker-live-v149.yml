@@ -7,6 +7,8 @@ on:
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/live-evidence-gate-v150.cjs'
+      - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -35,6 +37,8 @@ on:
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/live-evidence-gate-v150.cjs'
+      - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -61,6 +65,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - run: node --test tests/live-evidence-gate-v150.test.cjs
       - name: Probe Module 3 with real فولاد data (read-only)
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
@@ -127,81 +132,17 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('node:fs');
+          const { evaluateLiveEvidence } = require('./tests/live-evidence-gate-v150.cjs');
           const file = 'test-artifacts/module-3-live-attestation-v164.json';
-          const failures = [];
           let report = null;
-          try {
-            report = JSON.parse(fs.readFileSync(file, 'utf8'));
-          } catch {
-            failures.push('Missing or unreadable Module 3 live-attestation evidence artifact.');
-          }
-          const checks = [];
-          if (report) {
-            const tsetmc = report.tsetmc || {};
-            const codal = report.codalSearch || {};
-            const docs = report.originalDocuments || {};
-            const series = tsetmc.series || {};
-            const events = tsetmc.events || {};
-            const rawRows = Number(series.rawRows || 0);
-            const capitalRows = Number(series.capitalOnlyRows || 0);
-            const totalRows = Number(series.totalReturnRows || 0);
-            checks.push({
-              name: 'TSETMC raw price history',
-              ok: rawRows > 0 && rawRows === Number(tsetmc.historyRange?.rowCount || 0),
-              detail: String(rawRows) + ' rows'
-            });
-            checks.push({
-              name: 'TSETMC capital-only adjusted history',
-              ok: capitalRows > 0 && capitalRows === rawRows,
-              detail: String(capitalRows) + '/' + String(rawRows) + ' rows'
-            });
-            checks.push({
-              name: 'TSETMC total-return series and event reconciliation',
-              ok: events.totalReturnAvailable === true && events.overlapCount === 0 &&
-                totalRows > 0 && totalRows === rawRows,
-              detail: String(totalRows) + '/' + String(rawRows) +
-                ' rows; ' + String(events.overlapCount ?? 'unknown') + ' unresolved overlaps'
-            });
-            const windows = Array.isArray(codal.eventWindows) ? codal.eventWindows : [];
-            const expectedWindows = Number(codal.eventWindowCount || 0);
-            const completeWindows = windows.filter(item =>
-              item.complete === true && item.status === 'DIRECT_CODAL_WINDOW_COMPLETE').length;
-            checks.push({
-              name: 'All official CODAL event windows',
-              ok: codal.complete === true && codal.directCodal === true &&
-                codal.originVerified === true && codal.fallbackUsed === false &&
-                expectedWindows > 0 && windows.length === expectedWindows &&
-                completeWindows === expectedWindows && codal.failedWindowCount === 0,
-              detail: String(completeWindows) + '/' + String(expectedWindows) + ' windows complete'
-            });
-            checks.push({
-              name: 'Original CODAL documents',
-              ok: docs.complete === true && docs.candidateCount > 0 &&
-                docs.attemptedCount === docs.candidateCount && Array.isArray(docs.results) &&
-                docs.results.every(item => item.originVerified === true),
-              detail: String(docs.attemptedCount ?? 0) + '/' +
-                String(docs.candidateCount ?? 0) + ' documents verified'
-            });
-          }
-          for (const check of checks) {
+          try { report = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+          const result = evaluateLiveEvidence(report);
+          for (const check of result.checks) {
             console.log((check.ok ? 'PASS' : 'BLOCKED') + ': ' + check.name + ' — ' + check.detail);
-            if (!check.ok) failures.push(check.name + ': ' + check.detail);
           }
-          const summary = [
-            '## Manual live evidence gate',
-            '',
-            '| Evidence | Result | Detail |',
-            '|---|---|---|',
-            ...checks.map(x => '| ' + x.name + ' | ' + (x.ok ? 'PASS' : 'BLOCKED') + ' | ' + x.detail.replaceAll('|', '/') + ' |'),
-            '',
-            report ? '**Attestation:** ' + String(report.attestation?.status || 'NOT_ISSUED') : '**Attestation:** evidence file unavailable',
-            '',
-            failures.length ? '**Verdict: BLOCKED.** Live evidence is incomplete; no price-basis attestation or trading authorization is permitted.' :
-              '**Verdict: evidence checks passed.** Independent review and trust-anchor requirements remain separate gates.'
-          ].join(String.fromCharCode(10)) + String.fromCharCode(10);
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-          if (failures.length) {
-            console.error('Manual live evidence gate failed: ' + failures.join(' | '));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary);
+          if (!result.ok) {
+            console.error('Manual live evidence gate failed.');
             process.exitCode = 1;
           }
           NODE
