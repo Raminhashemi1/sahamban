@@ -12,6 +12,8 @@ on:
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.test.cjs'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -80,6 +82,19 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test CODAL origin DNS TCP TLS transport matrix
+        run: node --test tests/codal-origin-transport-matrix-v1.test.cjs
+      - name: Probe official CODAL DNS TCP TLS and bounded HTTP via system and independent DNS (read-only)
+        continue-on-error: true
+        run: node tests/codal-origin-transport-matrix-v1.cjs
+      - name: Preserve official CODAL origin transport evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-origin-transport-matrix-v1
+          path: test-artifacts/codal-origin-transport-matrix-v1.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Test TSETMC Codal mirror historical candidate discovery and attachment capture
         run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
       - name: Verify Folad mirror evidence reconciliation and fail-closed provenance
