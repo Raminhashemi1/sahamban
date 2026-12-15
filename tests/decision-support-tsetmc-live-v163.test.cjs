@@ -263,7 +263,10 @@ test('Module 3 UI event search queries each TSETMC event window through the stri
    HasPdf:true,HasExcel:false
   }]});
   return {ok:true,status:200,redirected:false,json:async()=>({
-   source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?Symbol='+encodeURIComponent(symbol),
+   source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?'+new URLSearchParams({
+    Symbol:symbol,PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true',
+    FromDate:url.searchParams.get('fromDate'),ToDate:url.searchParams.get('toDate')
+   }).toString(),
    contentType:'application/json',raw,directCodal:true,originVerified:true,fallbackUsed:false
   })};
  };
@@ -317,4 +320,25 @@ test('Module 3 browser entry point loads and precaches the event-window engine a
 test('Module 3 applies the approved minimum interval between direct CODAL event-window requests',()=>{
  assert.equal(live.constants.CODAL_MIN_REQUEST_INTERVAL_MS,2200);
  assert.equal(typeof eventSearch.createMinimumIntervalGate,'function');
+});
+
+
+test('Module 3 rejects direct-CODAL envelopes whose upstream query does not match the requested event window',async()=>{
+ const result=await live.searchCodalEventWindows({
+  symbol,events:[{eventId:'price:20220803',date:'20220803'}],
+  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
+  fetchImpl:async input=>{
+   const url=new URL(input),pageNumber=Number(url.searchParams.get('pageNumber'));
+   return {ok:true,status:200,redirected:false,json:async()=>({
+    source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?'+new URLSearchParams({
+     Symbol:'wrong',PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true',
+     FromDate:url.searchParams.get('fromDate'),ToDate:url.searchParams.get('toDate')
+    }).toString(),
+    contentType:'application/json',raw:JSON.stringify({Total:0,Page:pageNumber,Letters:[]}),
+    directCodal:true,originVerified:true,fallbackUsed:false
+   })};
+  }
+ });
+ assert.equal(result.directCodal,false);
+ assert.equal(result.eventWindows[0].error,'CODAL_EVENT_SOURCE_QUERY_MISMATCH');
 });

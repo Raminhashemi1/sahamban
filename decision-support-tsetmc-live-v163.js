@@ -244,6 +244,12 @@
   if(!sourceUrl||sourceUrl.protocol!=='https:'||sourceUrl.origin!=='https://search.codal.ir'||
     sourceUrl.pathname!=='/api/search/v2/q'||sourceUrl.username||sourceUrl.password||sourceUrl.port)
    throw codalEventError('CODAL_EVENT_SOURCE_URL_INVALID',response.status);
+  const sourceQuery=sourceUrl.searchParams;
+  const expectedQuery={Symbol:String(symbol),PageNumber:String(pageNumber),LetterType:'-1',
+   Category:'-1',TracingNo:'-1',search:'true',FromDate:String(fromDate),ToDate:String(toDate)};
+  if(Object.entries(expectedQuery).some(([key,value])=>
+    sourceQuery.getAll(key).length!==1||sourceQuery.get(key)!==value))
+   throw codalEventError('CODAL_EVENT_SOURCE_QUERY_MISMATCH',response.status);
   if(new TextEncoder().encode(envelope.raw).byteLength>2*1024*1024)
    throw codalEventError('CODAL_EVENT_RESPONSE_TOO_LARGE',response.status);
   if(!/json|xml/i.test(envelope.contentType))throw codalEventError('CODAL_EVENT_CONTENT_TYPE_INVALID',response.status);
@@ -406,8 +412,9 @@
       const list=root.document.createElement('ul');
       for(const item of result.eventCandidates.slice(0,100)){
        const li=root.document.createElement('li'),label=root.document.createElement('span');
+       const faTracing=String(item.tracingNo).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
        label.textContent=String(item.published||'')+' — '+String(item.title||'')+
-        ' — شناسه رهگیری '+String(item.tracingNo)+' — انتساب صرفاً زمانی؛ تطبیق حقوقی نشده است.';
+        ' — شناسه رهگیری '+faTracing+' — انتساب صرفاً زمانی؛ تطبیق حقوقی نشده است.';
        li.append(label);
        if(item.originalUrl){
         const link=root.document.createElement('a');link.href=item.originalUrl;link.target='_blank';
@@ -433,8 +440,9 @@
      const warning=root.document.createElement('p');warning.className='small';
      warning.textContent='این مرحله فقط metadata مستقیم CODAL و پوشش پنجره‌های زمانی را ثبت می‌کند. نامزد زمانی به‌معنی تطبیق حقوقی نیست؛ دریافت بایت اصل فایل، SHA-256، بازبینی مستقل محتوا و امضای attestation هنوز لازم است. سیگنال خرید/فروش و تعدیل قیمت همچنان مسدود است.';
      codalResults.append(warning);
-     codalStatus.textContent='جست‌وجوی رویدادمحور تمام شد: '+completed+'/'+result.eventWindowCount+
-      ' پنجره کامل؛ '+result.eventCandidateCount+' نامزد metadata. گیت اصالت اسناد و سیگنال بسته است.';
+     const faCount=value=>new Intl.NumberFormat('fa-IR').format(value);
+     codalStatus.textContent='جست‌وجوی رویدادمحور تمام شد: '+faCount(completed)+'/'+faCount(result.eventWindowCount)+
+      ' پنجره کامل؛ '+faCount(result.eventCandidateCount)+' نامزد metadata. گیت اصالت اسناد و سیگنال بسته است.';
     }catch(error){
      const code=String(error?.code||error?.message||error).slice(0,250);
      codalStatus.textContent='جست‌وجوی رویدادمحور CODAL انجام نشد: '+code+'؛ هیچ fallback آینه‌ای به‌عنوان CODAL مستقیم پذیرفته نشد.';
