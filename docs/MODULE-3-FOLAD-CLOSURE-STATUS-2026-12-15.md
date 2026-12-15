@@ -234,3 +234,35 @@ Machine-readable evidence and five regression assertions are stored in:
 - `tests/module-3-codal-direct-access-evidence-v1.test.cjs`
 
 Disposition remains fail-closed: `officialCodalOriginVerified=false`, `originalReportVerified=false`, `legalEventVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. No Production resource or trading data was changed.
+
+## Module 3 UI and independent mirror-window closure update — 15 December 2026, 17:53 UTC
+
+The current PWA implementation now exposes two independent result sections:
+1. **Direct CODAL event-window search** — only responses with the expected direct-CODAL provenance and matching upstream query can populate this section.
+2. **TSETMC CODAL mirror discovery** — separate, explicitly indirect metadata candidates, ranked by calendar-day distance and linked to the TSETMC event window(s) that produced each candidate.
+
+The mirror path uses exact-symbol instrument resolution, the bounded `GetPreparedDataByInsCode/2000` response, 12 MiB response cap, timeout, redirect rejection, JSON content-type checks, 300 ms minimum request interval, 180-day lookback / 60-day lookahead, and a maximum of 50 candidates per event window. Rejected rows or a full 2,000-row response keep the result marked partial. The local intake accepts only the two known TSETMC CDN hosts and the exact bounded prepared-data URL path; mirror metadata does not create an official CODAL report URL.
+
+### Latest read-only live result
+
+Artifact: `sahamban-module-3-live-three-mode-v163`, checked at `2026-12-15T17:53:51.757Z`.
+
+- TSETMC history: 1,668 raw rows from `20200101` through `20261215`; adjusted mode 1 returned zero rows and capital-only mode 2 returned 1,668 rows.
+- In-range event records: 7 price-adjustment records and 7 share-count changes; one temporal overlap. Total-return series remains unavailable.
+- The targeted 2022 event windows `20220803` and `20220809` were both attempted through direct CODAL. Both returned `CODAL_NETWORK_ERROR`; direct CODAL candidates: 0.
+- The separate TSETMC mirror search returned 1,760 prepared-data rows; 1,353 exact-issuer rows; 407 rejected rows; 20 temporal/title candidates across the two windows. Result status is `TSETMC_MIRROR_EVENT_WINDOWS_PARTIAL`, not complete.
+- Closest mirror candidates:
+  - `922050`: annual general meeting decisions (correction), published 1401/05/12; 0 calendar days from `20220803`.
+  - `921904`: annual general meeting decisions, published 1401/05/11; 1 calendar day from `20220803`.
+  - `921896`: extraordinary-meeting invitation, published 1401/05/11; 7 calendar days from `20220809`.
+  - `921899`: extraordinary-meeting decisions, published 1401/05/11; 7 calendar days from `20220809`.
+- All four are mirror metadata candidates. `originalUrl=null`; no original CODAL file or official-origin proof was produced by this run.
+
+The UI presents the direct and mirror sections separately, labels each candidate with its event window and calendar distance, and offers local-file review through the existing intake. The user must obtain and inspect the original filing separately. The application does not treat the mirror list as official evidence.
+
+### Latest validation
+
+At commit `144fa545b6729871169f6c0a9f407d08f9daa5db`, all **17/17 pull-request workflow runs** completed successfully, including CODAL regressions, Module 3 deterministic tests, browser/Chromium, WebKit mobile, PDF/OCR intake, PWA asset inventory, and Worker build verification.
+
+This is engineering closure for independent event-window discovery and UI provenance handling only. It is **not** official evidence closure: direct CODAL remains unreachable from the tested runner path, mirror results remain partial, no document attestation was issued, total-return remains unavailable, capital adjustment remains disallowed, and trading signals remain disabled. No Production deployment or operational Worker change was made.
+
