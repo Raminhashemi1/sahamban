@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'codal-iran-relay/**'
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
@@ -66,6 +67,8 @@ jobs:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
       - run: node --test tests/live-evidence-gate-v150.test.cjs
+      - name: Test isolated Iran CODAL relay (offline security and schema tests)
+        run: npm --prefix codal-iran-relay test
       - name: Probe Module 3 with real فولاد data (read-only)
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
