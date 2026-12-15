@@ -15,7 +15,8 @@ const codalEventSearch = require('../module-3-codal-event-search-v165.js');
 const trustRegistry = require('../config/price-basis-trust-anchors.v1.json');
 
 const SYMBOL = 'فولاد';
-const CODAL_SEARCH_URL = 'https://search.codal.ir/api/search/v2/q';
+const CODAL_WORKER_BASE_URL = String(process.env.SAHAMBAN_CODAL_WORKER_URL || 'https://sahamban-pro-pilot.rhashemi284.workers.dev').replace(/\/+$/, '');
+const PWA_ORIGIN = 'https://raminhashemi1.github.io';
 const MAX_PAGES_PER_EVENT_WINDOW = 3;
 const MAX_DOCUMENTS = 14;
 const CODAL_MIN_REQUEST_INTERVAL_MS = 2200;
@@ -29,7 +30,7 @@ function save(status, details = {}) {
     checkedAt: new Date().toISOString(),
     symbol: SYMBOL,
     status,
-    scope: 'One public issuer; read-only TSETMC history and direct CODAL metadata/document probes. No private key, no signature, no portfolio data, no trading authorization.',
+    scope: 'One public issuer; read-only TSETMC history and official CODAL search/document reads through the exact-origin, allowlisted Cloudflare Worker proxy. No private key, no signature, no portfolio data, no trading authorization.',
     ...details
   };
   fs.mkdirSync(path.join(__dirname, '..', 'test-artifacts'), { recursive: true });
@@ -70,45 +71,55 @@ async function readBoundedText(response, maxBytes) {
 }
 
 async function fetchDirectCodalPage(pageNumber, window = {}) {
-  const elapsed = Date.now() - lastCodalRequestAt;
-  if (lastCodalRequestAt && elapsed < CODAL_MIN_REQUEST_INTERVAL_MS) {
-    await new Promise(resolve => setTimeout(resolve, CODAL_MIN_REQUEST_INTERVAL_MS - elapsed));
-  }
-  lastCodalRequestAt = Date.now();
-  const url = new URL(codalEventSearch.buildSearchUrl({
+  const url = new URL('/api/v1/public/codal-event-search', CODAL_WORKER_BASE_URL);
+  url.search = new URLSearchParams({
     symbol: SYMBOL,
-    pageNumber,
-    fromDate: window.fromDate,
-    toDate: window.toDate
-  }));
-
+    pageNumber: String(pageNumber),
+    fromDate: String(window.fromDate || ''),
+    toDate: String(window.toDate || '')
+  }).toString();
   const response = await fetch(url.toString(), {
     method: 'GET',
     cache: 'no-store',
     credentials: 'omit',
     redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-    headers: {
-      Accept: 'application/json, application/xml;q=0.8, text/xml;q=0.7',
-      'User-Agent': 'Mozilla/5.0 (compatible; SahambanModule3ReadOnly/1.0)'
-    }
+    signal: AbortSignal.timeout(25000),
+    headers: { Origin: PWA_ORIGIN, Accept: 'application/json' }
   });
-  const contentType = response.headers.get('content-type') || '';
+  const envelope = await response.json().catch(() => null);
   if (!response.ok) {
-    throw Object.assign(new Error('CODAL_HTTP_' + response.status), {
-      code: 'CODAL_HTTP_ERROR',
-      httpStatus: response.status,
-      contentType
+    throw Object.assign(new Error('CODAL_WORKER_HTTP_' + response.status + '_' +
+      String(envelope?.error || 'INVALID_RESPONSE')), {
+      code: String(envelope?.error || 'CODAL_WORKER_HTTP_ERROR'),
+      httpStatus: response.status
     });
   }
-  const raw = await readBoundedText(response, MAX_METADATA_BYTES);
-  const parsed = codal.parsePayload(raw, contentType);
+  if (!envelope || envelope.source !== 'CODAL_DIRECT' ||
+      envelope.directCodal !== true || envelope.originVerified !== true ||
+      envelope.fallbackUsed !== false || typeof envelope.raw !== 'string' ||
+      typeof envelope.contentType !== 'string' || typeof envelope.sourceUrl !== 'string') {
+    throw Object.assign(new Error('CODAL_WORKER_PROVENANCE_UNVERIFIED'), {
+      code: 'CODAL_WORKER_PROVENANCE_UNVERIFIED'
+    });
+  }
+  const sourceUrl = new URL(envelope.sourceUrl);
+  if (sourceUrl.origin !== 'https://search.codal.ir' ||
+      sourceUrl.pathname !== '/api/search/v2/q' ||
+      sourceUrl.searchParams.get('Symbol') !== SYMBOL ||
+      sourceUrl.searchParams.get('PageNumber') !== String(pageNumber) ||
+      sourceUrl.searchParams.get('FromDate') !== String(window.fromDate) ||
+      sourceUrl.searchParams.get('ToDate') !== String(window.toDate)) {
+    throw Object.assign(new Error('CODAL_WORKER_QUERY_PROVENANCE_MISMATCH'), {
+      code: 'CODAL_WORKER_QUERY_PROVENANCE_MISMATCH'
+    });
+  }
+
+  const parsed = codal.parsePayload(envelope.raw, envelope.contentType);
   const reviewed = codal.review(parsed, SYMBOL);
   if (!Number.isSafeInteger(parsed.Total) || parsed.Total < 0 ||
       !Array.isArray(parsed.Letters) || parsed.Letters.length > 100) {
     throw Object.assign(new Error('CODAL_METADATA_SCHEMA_INVALID'), { code: 'CODAL_METADATA_SCHEMA_INVALID' });
   }
-
   const items = parsed.Letters.map(row => {
     const checked = codal.review({ Total: 1, Page: pageNumber, Letters: [row] }, SYMBOL).items[0];
     if (!checked) return null;
@@ -128,12 +139,15 @@ async function fetchDirectCodalPage(pageNumber, window = {}) {
   return {
     pageNumber,
     httpStatus: response.status,
-    contentType,
+    contentType: envelope.contentType,
     total: parsed.Total,
     returned: parsed.Letters.length,
     accepted: items,
     rejected: reviewed.rejected,
-    status: reviewed.status
+    status: reviewed.status,
+    source: envelope.source,
+    sourceUrl: envelope.sourceUrl,
+    originVerified: envelope.originVerified
   };
 }
 
@@ -161,6 +175,52 @@ async function searchDirectCodal(events) {
     maxPagesPerWindow: MAX_PAGES_PER_EVENT_WINDOW,
     fetchPage: args => fetchDirectCodalPage(args.pageNumber, args)
   });
+}
+
+async function fetchOfficialCodalDocumentViaWorker(originalUrl, options = {}) {
+  const endpoint = new URL('/api/v1/public/codal-document', CODAL_WORKER_BASE_URL);
+  endpoint.searchParams.set('url', originalUrl);
+  const response = await fetch(endpoint.toString(), {
+    method: 'GET',
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: options.signal || AbortSignal.timeout(25000),
+    headers: {
+      Origin: PWA_ORIGIN,
+      Accept: 'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'
+    }
+  });
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    throw Object.assign(new Error('CODAL_WORKER_DOCUMENT_HTTP_' + response.status + '_' +
+      String(errorBody?.error || 'INVALID_RESPONSE')), {
+      code: String(errorBody?.error || 'CODAL_WORKER_DOCUMENT_HTTP_ERROR'),
+      httpStatus: response.status
+    });
+  }
+  if (response.headers.get('X-Sahamban-Source') !== 'CODAL_DIRECT' ||
+      response.headers.get('X-Sahamban-Origin-Verified') !== 'true' ||
+      response.headers.get('X-Sahamban-Original-URL') !== originalUrl) {
+    throw Object.assign(new Error('CODAL_WORKER_DOCUMENT_PROVENANCE_UNVERIFIED'), {
+      code: 'CODAL_WORKER_DOCUMENT_PROVENANCE_UNVERIFIED'
+    });
+  }
+  const bytes = await response.arrayBuffer();
+  const workerSha256 = response.headers.get('X-Sahamban-Document-SHA256');
+  const localSha256 = attestor.sha256(Buffer.from(bytes));
+  if (!workerSha256 || workerSha256 !== localSha256) {
+    throw Object.assign(new Error('CODAL_WORKER_DOCUMENT_SHA256_MISMATCH'), {
+      code: 'CODAL_WORKER_DOCUMENT_SHA256_MISMATCH'
+    });
+  }
+  return {
+    ok: true,
+    status: 200,
+    url: originalUrl,
+    redirected: false,
+    arrayBuffer: async () => bytes
+  };
 }
 
 async function fetchOriginalDocuments(codalSearch) {
@@ -195,8 +255,8 @@ async function fetchOriginalDocuments(codalSearch) {
         const evidence = await attestor.fetchOfficialCodalDocument({
           tracingNo: filing.tracingNo,
           originalUrl: url,
-          fetchImpl: globalThis.fetch,
-          timeoutMs: 15000,
+          fetchImpl: fetchOfficialCodalDocumentViaWorker,
+          timeoutMs: 20000,
           retrievedAt: new Date().toISOString()
         });
         accepted = {

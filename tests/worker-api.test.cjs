@@ -420,3 +420,172 @@ test('TSETMC Codal rejects oversized streamed UTF-8 responses without trusting c
   :new Response('آ'.repeat(2200000),{headers:{'Content-Type':'application/json'}}));
  assert.equal(oversized.status,502);assert.equal(oversized.body.error,'UPSTREAM_RESPONSE_TOO_LARGE');
 });
+
+
+test('historical CODAL event search validates a bounded Jalali window and preserves official query filters',async()=>{
+ const {proxyOfficialCodalEventSearch}=await api();let calls=0;
+ const result=await proxyOfficialCodalEventSearch('فولاد',{
+  pageNumber:2,fromDate:'1404/07/09',toDate:'1405/03/08'
+ },async(url,options)=>{
+  calls++;
+  const parsed=new URL(url);
+  assert.equal(parsed.origin,'https://search.codal.ir');
+  assert.equal(parsed.pathname,'/api/search/v2/q');
+  assert.equal(parsed.searchParams.get('Symbol'),'فولاد');
+  assert.equal(parsed.searchParams.get('PageNumber'),'2');
+  assert.equal(parsed.searchParams.get('FromDate'),'1404/07/09');
+  assert.equal(parsed.searchParams.get('ToDate'),'1405/03/08');
+  assert.equal(parsed.searchParams.get('LetterType'),'-1');
+  assert.equal(options.method,'GET');
+  assert.equal(options.redirect,'error');
+  return new Response(JSON.stringify({Total:0,Page:2,Letters:[]}),{
+   status:200,headers:{'Content-Type':'application/json; charset=utf-8'}
+  });
+ });
+ assert.equal(calls,1);assert.equal(result.status,200);
+ assert.equal(result.body.source,'CODAL_DIRECT');
+ assert.equal(result.body.directCodal,true);
+ assert.equal(result.body.originVerified,true);
+ assert.equal(result.body.fallbackUsed,false);
+});
+
+test('historical CODAL event search rejects invalid dates, reversed windows and page overflow before network access',async()=>{
+ const {proxyOfficialCodalEventSearch}=await api();let calls=0;
+ const fetcher=async()=>{calls++;throw Error('must not fetch');};
+ for(const query of [
+  {pageNumber:1,fromDate:'1405/13/01',toDate:'1405/13/02'},
+  {pageNumber:1,fromDate:'1405/03/09',toDate:'1405/03/08'},
+  {pageNumber:11,fromDate:'1404/07/09',toDate:'1405/03/08'},
+  {pageNumber:1,fromDate:'1404/02/30',toDate:'1405/03/08'},
+  {pageNumber:1,fromDate:'1404/07/09',toDate:'1405/03/08',extra:'bad'}
+ ]){
+  const result=await proxyOfficialCodalEventSearch('فولاد',query,fetcher);
+  assert.equal(result.status,400);
+ }
+ assert.equal(calls,0);
+ const badSymbol=await proxyOfficialCodalEventSearch('bad symbol',{
+  pageNumber:1,fromDate:'1404/07/09',toDate:'1405/03/08'
+ },fetcher);
+ assert.equal(badSymbol.status,400);assert.equal(calls,0);
+});
+
+test('historical CODAL event search never falls back to recent TSETMC mirror metadata',async()=>{
+ const {proxyOfficialCodalEventSearch}=await api();let calls=0;
+ const result=await proxyOfficialCodalEventSearch('فولاد',{
+  pageNumber:1,fromDate:'1404/07/09',toDate:'1405/03/08'
+ },async()=>{calls++;throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});});
+ assert.equal(calls,1);
+ assert.equal(result.status,502);
+ assert.equal(result.body.error,'CODAL_NETWORK_ERROR');
+ assert.equal(result.body.networkCategory,'DNS');
+ assert.notEqual(result.body.source,'TSETMC_CODAL_MIRROR');
+});
+
+test('CODAL historical event-search route is exact-origin, GET-only, rate-limited and strict-query',async()=>{
+ const worker=(await api()).default;
+ const path='/api/v1/public/codal-event-search?symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF&pageNumber=1&fromDate=1404%2F07%2F09&toDate=1405%2F03%2F08';
+ const request=(originValue=origin,method='GET',suffix='')=>new Request('https://worker.example'+path+suffix,{
+  method,headers:{...(originValue?{Origin:originValue}:{}),'CF-Connecting-IP':'203.0.113.17'}
+ });
+ assert.equal((await worker.fetch(request('https://evil.example'),env())).status,403);
+ assert.equal((await worker.fetch(request(null),env())).status,403);
+ assert.equal((await worker.fetch(request(origin,'POST'),env())).status,405);
+ assert.equal((await worker.fetch(request(origin,'GET','&symbol=%D8%B0%D9%88%D8%A8'),env())).status,400);
+ assert.equal((await worker.fetch(request(origin,'GET','&other=1'),env())).status,400);
+ let upstreamCalls=0;
+ const denied=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){
+  assert.equal(input.key,'codal-events:203.0.113.17');return {success:false};
+ }}});
+ assert.equal(denied.status,429);
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async(url)=>{
+   upstreamCalls++;
+   const parsed=new URL(url);
+   assert.equal(parsed.searchParams.get('FromDate'),'1404/07/09');
+   assert.equal(parsed.searchParams.get('ToDate'),'1405/03/08');
+   return new Response(JSON.stringify({Total:0,Page:1,Letters:[]}),{
+    status:200,headers:{'Content-Type':'application/json'}
+   });
+  };
+  const good=await worker.fetch(request(),env());
+  assert.equal(good.status,200);assert.equal(good.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal((await good.json()).source,'CODAL_DIRECT');
+ }finally{globalThis.fetch=original;}
+ assert.equal(upstreamCalls,1);
+});
+
+test('official CODAL document proxy accepts only fixed HTTPS CODAL hosts and verifies PDF bytes and SHA-256',async()=>{
+ const {proxyOfficialCodalDocument}=await api();let calls=0;
+ const originalUrl='https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH';
+ const pdf=new Uint8Array(Buffer.from('%PDF-1.7\nsynthetic isolated PDF fixture'));
+ const result=await proxyOfficialCodalDocument(originalUrl,async(url,options)=>{
+  calls++;assert.equal(url,originalUrl);assert.equal(options.method,'GET');
+  assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  return new Response(pdf,{status:200,headers:{'Content-Type':'application/pdf','Content-Length':String(pdf.length)}});
+ });
+ assert.equal(calls,1);assert.equal(result.status,200);
+ assert.equal(result.body.format,'PDF');assert.equal(result.body.source,'CODAL_DIRECT');
+ assert.equal(result.body.originVerified,true);assert.equal(result.body.originalUrl,originalUrl);
+ assert.equal(result.body.bytes.length,pdf.length);assert.match(result.body.sha256,/^[a-f0-9]{64}$/);
+});
+
+test('official CODAL document proxy rejects unsafe hosts, redirects and non-document payloads',async()=>{
+ const {proxyOfficialCodalDocument}=await api();let calls=0;
+ const fetcher=async()=>{calls++;return new Response(Buffer.from('%PDF-1.7'));};
+ for(const url of [
+  'https://evil.example/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  'http://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  'https://www.codal.ir/Reports/Attachment.aspx',
+  'https://www.codal.ir.evil.example/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  'https://www.codal.ir:443/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  'https://excel.codal.ir/service/Excel/GetAll/ABCDEFGH/0?x=1'
+ ]){
+  const result=await proxyOfficialCodalDocument(url,fetcher);
+  assert.equal(result.status,400);
+ }
+ assert.equal(calls,0);
+ const redirect=await proxyOfficialCodalDocument('https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  async()=>new Response('',{status:302,headers:{Location:'https://evil.example/file'}}));
+ assert.equal(redirect.status,502);
+ assert.equal(redirect.body.error,'CODAL_DOCUMENT_HTTP_ERROR');
+ const html=await proxyOfficialCodalDocument('https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH',
+  async()=>new Response('<html>challenge</html>',{status:200,headers:{'Content-Type':'text/html'}}));
+ assert.equal(html.status,502);assert.equal(html.body.error,'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED');
+});
+
+test('official CODAL document route returns bounded verified binary with exact CORS and rate-limit controls',async()=>{
+ const worker=(await api()).default;
+ const originalUrl='https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH';
+ const path='/api/v1/public/codal-document?url='+encodeURIComponent(originalUrl);
+ const request=(originValue=origin,method='GET',suffix='')=>new Request('https://worker.example'+path+suffix,{
+  method,headers:{...(originValue?{Origin:originValue}:{}),'CF-Connecting-IP':'198.51.100.44'}
+ });
+ assert.equal((await worker.fetch(request('https://evil.example'),env())).status,403);
+ assert.equal((await worker.fetch(request(null),env())).status,403);
+ assert.equal((await worker.fetch(request(origin,'POST'),env())).status,405);
+ assert.equal((await worker.fetch(request(origin,'GET','&url='+encodeURIComponent(originalUrl)),env())).status,400);
+ let upstreamCalls=0;
+ const denied=await worker.fetch(request(),{...env(),TSETMC_RATE_LIMITER:{async limit(input){
+  assert.equal(input.key,'codal-document:198.51.100.44');return {success:false};
+ }}});
+ assert.equal(denied.status,429);assert.equal(upstreamCalls,0);
+ const originalFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=async(url,options)=>{
+   upstreamCalls++;assert.equal(url,originalUrl);assert.equal(options.redirect,'error');
+   return new Response(Buffer.from('%PDF-1.7\nverified bytes'),{
+    status:200,headers:{'Content-Type':'application/pdf'}
+   });
+  };
+  const response=await worker.fetch(request(),env());
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal(response.headers.get('X-Sahamban-Source'),'CODAL_DIRECT');
+  assert.equal(response.headers.get('X-Sahamban-Origin-Verified'),'true');
+  assert.equal(response.headers.get('X-Sahamban-Original-URL'),originalUrl);
+  assert.match(response.headers.get('X-Sahamban-Document-SHA256'),/^[a-f0-9]{64}$/);
+  assert.equal(String.fromCharCode(...new Uint8Array(await response.arrayBuffer()).slice(0,5)),'%PDF-');
+ }finally{globalThis.fetch=originalFetch;}
+ assert.equal(upstreamCalls,1);
+});
