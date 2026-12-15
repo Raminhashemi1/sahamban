@@ -180,6 +180,12 @@
       .replace(/ي/g, 'ی').replace(/ك/g, 'ک').toUpperCase();
   }
 
+  function calendarDayDistance(left, right) {
+    const a = parseGregorianDate(left).getTime();
+    const b = parseGregorianDate(right).getTime();
+    return Math.abs(a - b) / 86400000;
+  }
+
   function dateKeyFromPublished(value) {
     const match = String(value ?? '').trim().match(/^(\d{4})[-\x2f]?(\d{2})[-\x2f]?(\d{2})/);
     if (!match) return null;
@@ -415,7 +421,7 @@
             metadataSourceUrl: preparedResult.sourceUrl,
             candidateEventIds: [],
             candidateWindowIds: [],
-            candidateDistanceDays: dayDistance(item.publishedGregorian, window.eventDate),
+            candidateDistanceDays: calendarDayDistance(item.publishedGregorian, window.eventDate),
             candidateAssociationStatus: 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY',
             evidenceStatus: 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'
           });
@@ -424,7 +430,7 @@
         candidate.candidateEventIds = [...new Set([...candidate.candidateEventIds, ...window.eventIds])].sort();
         candidate.candidateWindowIds = [...new Set([...candidate.candidateWindowIds, window.windowId])].sort();
         candidate.candidateDistanceDays = Math.min(candidate.candidateDistanceDays,
-          dayDistance(item.publishedGregorian, window.eventDate));
+          calendarDayDistance(item.publishedGregorian, window.eventDate));
       }
       windowResults.push({
         ...window,

@@ -310,8 +310,8 @@ test('Module 3 browser entry point loads and precaches the event-window engine a
  const fs=require('node:fs');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  const source=fs.readFileSync('decision-support-tsetmc-live-v163.js','utf8');
- assert.match(html,/module-3-codal-event-search-v165\.js\?v=165\.3/);
- assert.match(sw,/module-3-codal-event-search-v165\.js\?v=165\.3/);
+ assert.match(html,/module-3-codal-event-search-v165\.js\?v=165\.4/);
+ assert.match(sw,/module-3-codal-event-search-v165\.js\?v=165\.4/);
  assert.match(source,/searchCodalEventWindows/);
  assert.doesNotMatch(source,/codalApi\.search\(symbol/);
 });

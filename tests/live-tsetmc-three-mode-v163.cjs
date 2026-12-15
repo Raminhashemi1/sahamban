@@ -70,7 +70,11 @@ function save(status,details={}){
    const direct=directSettled.status==='fulfilled'?directSettled.value:null;
    const mirror=mirrorSettled.status==='fulfilled'?mirrorSettled.value:null;
    eventWindowSearch={
-    status:direct&&mirror?'DIRECT_AND_MIRROR_COMPLETED_READ_ONLY':'PARTIAL_READ_ONLY',
+    status:direct?.directCodal===true&&mirror
+     ?'DIRECT_CODAL_AND_MIRROR_RESULTS_AVAILABLE'
+     :mirror?.eventCandidateCount>0
+      ?'MIRROR_CANDIDATES_FOUND_DIRECT_CODAL_UNAVAILABLE'
+      :'PARTIAL_READ_ONLY',
     targetGregorianRange:['20220723','20220822'],
     requestedEvents:eventRows,
     direct:direct?{
