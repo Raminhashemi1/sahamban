@@ -60,6 +60,8 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 
        npm install -g @liara/cli@9.7.0
        liara login
+       liara env set "CODAL_RELAY_TOKEN=YOUR_RANDOM_SECRET" --app YOUR_LIARA_APP_NAME --force
+       liara app start --app YOUR_LIARA_APP_NAME
        liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
 5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
@@ -72,7 +74,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 
 ## Automated short pilot workflow
 
-A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before running it, the account owner must:
+A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deploying, it verifies that the exact named app exists, is Docker-based, and uses a plan listed by Liara as an available Iran-region plan. It sets the private token, starts the app (required by the current CLI before deployment), deploys the relay, and stops the app only if the start step succeeded. Before running it, the account owner must:
 
 - create a Docker app on an Iran-region plan in Liara;
 - generate the relay secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Do not send it in chat or commit it to the repository;
