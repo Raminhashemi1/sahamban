@@ -90,7 +90,7 @@ async function fetchDirectCodalPage(pageNumber, window = {}) {
   if (!response.ok) {
     throw Object.assign(new Error('CODAL_WORKER_HTTP_' + response.status + '_' +
       String(envelope?.error || 'INVALID_RESPONSE')), {
-      code: String(envelope?.error || 'CODAL_WORKER_HTTP_ERROR'),
+      code: 'CODAL_WORKER_HTTP_' + response.status + '_' + String(envelope?.error || 'INVALID_RESPONSE'),
       httpStatus: response.status
     });
   }
@@ -195,7 +195,7 @@ async function fetchOfficialCodalDocumentViaWorker(originalUrl, options = {}) {
     const errorBody = await response.json().catch(() => null);
     throw Object.assign(new Error('CODAL_WORKER_DOCUMENT_HTTP_' + response.status + '_' +
       String(errorBody?.error || 'INVALID_RESPONSE')), {
-      code: String(errorBody?.error || 'CODAL_WORKER_DOCUMENT_HTTP_ERROR'),
+      code: 'CODAL_WORKER_DOCUMENT_HTTP_' + response.status + '_' + String(errorBody?.error || 'INVALID_RESPONSE'),
       httpStatus: response.status
     });
   }
@@ -401,9 +401,9 @@ async function main() {
 
   let status = 'NOT_READY_FOR_ATTESTATION';
   if (tsetmc.status !== 'THREE_MODE_FETCHED_FOR_REVIEW') status = 'TSETMC_FETCH_UNAVAILABLE';
-  else if (Number(tsetmc.events?.overlapCount || 0) > 0) status = 'TSETMC_OVERLAP_REVIEW_REQUIRED';
   else if (codalSearch.complete !== true) status = 'DIRECT_CODAL_EVENT_WINDOW_METADATA_INCOMPLETE';
   else if (documents.complete !== true) status = 'ORIGINAL_CODAL_DOCUMENTS_INCOMPLETE';
+  else if (Number(tsetmc.events?.overlapCount || 0) > 0) status = 'TSETMC_OVERLAP_REVIEW_REQUIRED';
 
   save(status, {
     tsetmc,
