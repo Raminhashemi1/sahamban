@@ -51,6 +51,11 @@ on:
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
   workflow_dispatch:
+    inputs:
+      approval:
+        required: false
+        type: string
+        description: Type RUN_CODAL_DIAGNOSTIC_PREVIEW to create and delete an isolated temporary Worker (no production deployment).
 permissions:
   contents: read
 jobs:
@@ -86,6 +91,8 @@ jobs:
         run: node tests/codal-browser-fallback-live-v162.cjs
       - name: Test CODAL Worker upstream headers, redirects and error handling
         run: node --test tests/worker-api.test.cjs
+      - run: node --test tests/codal-network-probe-worker.test.cjs
+      - run: node --check server/codal-network-probe-worker.mjs
       - run: node --check tests/codal-worker-live-v149.cjs && node --check tests/codal-event-worker-live-v166.cjs
       - run: node --check module-3-codal-event-search-v165.js && node --check tests/module-3-codal-event-search-v165.test.cjs
       - run: node --check tests/module-3-live-attestation-v164.cjs
@@ -130,3 +137,67 @@ jobs:
           path: test-artifacts/module-3-live-attestation-v164.json
           if-no-files-found: warn
           retention-days: 30
+
+
+  cloudflare-ephemeral-codal-probe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+    needs: live-codal-worker-probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cloudflare-pilot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Require Cloudflare credentials and prepare a unique temporary Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare token in cloudflare-pilot environment'; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID in cloudflare-pilot environment'; exit 1; }
+          echo "WORKER_NAME=sahamban-codal-probe-${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
+          echo "PROBE_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          npm install --no-save wrangler@4.102.0
+      - name: Deploy isolated temporary Worker (no D1, KV, routes or production Worker)
+        id: deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --config server/wrangler.codal-probe.toml --name "$WORKER_NAME"
+      - name: Install one-run probe token
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$PROBE_TOKEN" | npx wrangler secret put PROBE_TOKEN --config server/wrangler.codal-probe.toml --name "$WORKER_NAME"
+      - name: Resolve workers.dev URL and run one bounded official CODAL request
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail --max-time 15 \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain")"
+          subdomain="$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.success!==true||typeof v.result?.subdomain!=="string"||!v.result.subdomain)process.exit(1);process.stdout.write(v.result.subdomain)})')"
+          mkdir -p test-artifacts
+          curl --silent --show-error --fail --max-time 25 \
+            --header "Authorization: Bearer ${PROBE_TOKEN}" \
+            "https://${WORKER_NAME}.${subdomain}.workers.dev/probe" \
+            --output test-artifacts/codal-cloudflare-ephemeral-probe.json
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("test-artifacts/codal-cloudflare-ephemeral-probe.json","utf8"));console.log("CODAL_CLOUDFLARE_EPHEMERAL_PROBE: "+JSON.stringify(r));'
+      - name: Delete temporary Worker regardless of probe result
+        if: always() && steps.deploy.outcome != 'skipped'
+        continue-on-error: true
+        shell: bash
+        run: |
+          npx wrangler delete --config server/wrangler.codal-probe.toml --name "$WORKER_NAME" --force
+      - name: Preserve sanitized diagnostic result
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-cloudflare-ephemeral-probe
+          path: test-artifacts/codal-cloudflare-ephemeral-probe.json
+          if-no-files-found: warn
+          retention-days: 7
