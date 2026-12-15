@@ -130,6 +130,7 @@ test('Worker 404 attachment routes fall back, while search 404, 429 and 403 do n
 test('browser mirror retries each fixed TSETMC host at most once', async () => {
  const attempted=[];
  const fetchImpl=async(url,options)=>{
+  if(url.startsWith(WORKER))return workerFailure();
   attempted.push(new URL(url).origin);
   assertBrowserGet(url,options);
   throw new TypeError('simulated browser network failure');
