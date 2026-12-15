@@ -192,6 +192,7 @@
       const pageResults = [];
       let windowError = null;
       let windowNetworkCategory = null;
+      let windowNetworkDiagnostic = null;
       try {
         pageResults.push(validatePage(await fetchPage({
           symbol, pageNumber: 1, fromDate: window.fromDate, toDate: window.toDate,
@@ -200,6 +201,7 @@
       } catch (error) {
         windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
         windowNetworkCategory = typeof error?.networkCategory === 'string' ? error.networkCategory : null;
+        windowNetworkDiagnostic = error?.networkDiagnostic && typeof error.networkDiagnostic === 'object' ? error.networkDiagnostic : null;
         firstFailure ||= windowError;
       }
 
@@ -209,6 +211,8 @@
           status: 'WINDOW_FETCH_FAILED',
           error: windowError,
           networkCategory: windowNetworkCategory,
+        networkDiagnostic: windowNetworkDiagnostic,
+          networkDiagnostic: windowNetworkDiagnostic,
           totalResults: null,
           pageCount: null,
           pagesFetched: 0,
@@ -329,6 +333,9 @@
       failedWindowCount: results.filter(item => !item.complete).length,
       firstFailure,
       networkCategories: [...new Set(results.map(item => item.networkCategory).filter(Boolean))],
+      networkDiagnostics: results.filter(item => item.networkDiagnostic).map(item => ({
+        eventDate: item.eventDate, ...item.networkDiagnostic
+      })),
       eventWindows: results,
       eventCandidateCount: eventCandidates.length,
       eventCandidates
