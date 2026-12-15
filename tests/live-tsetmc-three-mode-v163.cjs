@@ -25,7 +25,13 @@ function save(status,details={}){
    details:error?.details??null,errorType:error?.name??typeof error};
  }
  try{
-  const result=await codal.search(symbol,{timeoutMs:25000});
+  // Node's fetch does not synthesize the browser Origin header. Supply the exact
+  // public PWA origin so this probe exercises the same Worker CORS path as the UI.
+  const pwaOrigin='https://raminhashemi1.github.io';
+  const pwaFetch=(input,init={})=>fetch(input,{
+   ...init,headers:{...(init.headers||{}),Origin:pwaOrigin}
+  });
+  const result=await codal.search(symbol,{timeoutMs:25000,fetchImpl:pwaFetch});
   const relevant=(result.items||[]).filter(item=>/^1401[\/-]05[\/-]/.test(String(item.published||''))&&
    /مجمع|افزایش سرمایه|سود نقدی|تصمیمات/i.test(String(item.title||'')));
   codalSearch={status:result.status,source:result.source??null,directCodal:result.directCodal===true,
