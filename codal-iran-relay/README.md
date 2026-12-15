@@ -53,16 +53,16 @@ Authenticated official document check (use a real official CODAL URL):
 
 Liara is the selected candidate, not an already-connected or paid service. Its public pricing page currently lists an initial 500,000 toman credit and Iran-region cloud options. Confirm the current plan, region, account verification requirements, traffic charges, and any tax before creating a billable resource.
 
-1. Create a Liara account and a Docker application in the Iran region. Do not select Germany.
+1. Create a Liara account and a Docker application using an Iran-region resource plan. The app region is selected when the app is created; do not select a Germany-region plan.
 2. Start with the smallest Docker plan that can run Node 22; the relay needs no database or persistent disk.
 3. Set CODAL_RELAY_TOKEN in the app environment to a newly generated random secret (at least 32 characters). Never commit or paste this token into GitHub source, logs, or chat.
 4. Deploy this directory with the Liara CLI, selecting the existing app and Iran region:
 
        npm install -g @liara/cli
        liara login
-       liara deploy --platform docker --port 8080 --region iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
+       liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
-5. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
+5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
    - HTTP 200;
    - X-Sahamban-Relay-Transport: iran;
    - X-Sahamban-Relay-Source: CODAL_DIRECT;
