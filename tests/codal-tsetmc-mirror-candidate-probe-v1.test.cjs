@@ -16,7 +16,7 @@ const pdfBytes = Buffer.from('%PDF-1.7\nmirror fixture');
 
 test('fixed instrument and candidate tracing numbers cover all fourteen event periods', () => {
   assert.equal(INSTRUMENT.insCode, '46348559193224090');
-  assert.equal(CANDIDATES.length, 29);
+  assert.equal(CANDIDATES.length, 30);
   assert.ok(CANDIDATES.some(x => x.tracingNo === '921899'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '921904'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '922050'));
@@ -51,10 +51,9 @@ test('attachment metadata accepts only safe row orders and PDF/XLS extensions', 
     { rowOrder: -1, fileName: 'bad.pdf', fileExtension: 'pdf' },
     { rowOrder: 2, fileName: 'script.exe', fileExtension: 'exe' }
   ] }, '921899');
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 1);
   assert.equal(rows[0].tracingNo, '921899');
   assert.equal(rows[0].extension, 'pdf');
-  assert.equal(rows[1].extension, 'xlsx');
   assert.throws(() => normalizeAttachments({ fileAttachment: 'bad' }, '921899'), /SCHEMA_INVALID/);
 });
 

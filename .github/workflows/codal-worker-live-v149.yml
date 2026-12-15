@@ -82,7 +82,7 @@ jobs:
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
       - name: Test TSETMC Codal mirror historical candidate discovery and attachment capture
         run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
-      - name: Probe TSETMC Codal mirror for three Folad filings including AGM correction comparison (read-only)
+      - name: Probe TSETMC Codal mirror for 30 selected Folad filings across fourteen event windows (read-only)
         continue-on-error: true
         run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
       - name: Preserve TSETMC mirror candidate metadata and captured files
