@@ -29,6 +29,10 @@ test('TSETMC mirror metadata can be selected for local file review without inven
  assert.equal(selected.reportUrl,null);
  assert.equal(selected.metadataSource,'TSETMC_CODAL_MIRROR');
  assert.equal(selected.metadataSourceUrl,sourceUrl);
+ const wideSourceUrl='https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/2000/12345678901234567';
+ const wideSelected=intake.safeFiling({symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:wideSourceUrl,instrumentId:'12345678901234567'});
+ assert.ok(wideSelected);assert.equal(wideSelected.metadataSourceUrl,wideSourceUrl);
  for(const change of [
   {metadataSourceUrl:'https://evil.test/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},
   {metadataSourceUrl:'http://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},
@@ -112,8 +116,8 @@ test('browser script parses, is before CODAL discovery and cached',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalOriginalV138','codalOriginalFileV138','codalOriginalCheckV138','codalOriginalStatusV138','codalOriginalSelectedV138'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.3')<html.indexOf('codal-disclosure-v137.js?v=163.1'));
- assert.ok(sw.includes('codal-original-intake-v138.js?v=138.3'));
+ assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.4')<html.indexOf('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(sw.includes('codal-original-intake-v138.js?v=138.4'));
  assert.ok(sw.includes('codal-disclosure-v137.js?v=163.1'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon/);
 });

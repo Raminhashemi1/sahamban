@@ -32,7 +32,7 @@
    if(typeof raw!=='string'||raw.length>2048)return null;
    try{
     const u=new URL(raw);
-    const match=u.pathname.match(/^\/api\/Codal\/GetPreparedDataByInsCode\/50\/(\d{8,25})$/);
+    const match=u.pathname.match(/^\\/api\\/Codal\\/GetPreparedDataByInsCode\\/(?:50|2000)\\/(\\d{8,25})$/);
     if(u.protocol!=='https:'||u.hostname.toLowerCase()!=='cdn.tsetmc.com'||
        u.username||u.password||u.port||u.search||u.hash||!match||
        (record.instrumentId!==undefined&&String(record.instrumentId)!==match[1]))return null;
