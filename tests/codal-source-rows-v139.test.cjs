@@ -81,7 +81,7 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(sw.includes('codal-source-rows-v139.js?v=139.7'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.7')<html.indexOf('codal-original-intake-v138.js?v=138.3'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.7')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
