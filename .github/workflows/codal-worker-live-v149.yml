@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'codal-iran-relay/**'
+      - '.github/workflows/codal-iran-relay-pilot.yml'
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
