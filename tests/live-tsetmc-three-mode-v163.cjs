@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const live=require('../decision-support-tsetmc-live-v163.js');
 const codal=require('../codal-disclosure-v137.js');
+const eventSearch=require('../module-3-codal-event-search-v165.js');
 const symbol='فولاد';
 const hardTimeout=setTimeout(()=>{save('UNVERIFIED_NETWORK_TIMEOUT',{reason:'TSETMC/CODAL live probe exceeded 90 seconds'});process.exit(0);},90000);
 function save(status,details={}){
@@ -14,9 +15,10 @@ function save(status,details={}){
  console.log('MODULE_3_LIVE_THREE_MODE_STATUS: '+status);
 }
 (async()=>{
- let tsetmc={status:'NOT_RUN'},codalSearch={status:'NOT_RUN'};
+ let tsetmc={status:'NOT_RUN'},codalSearch={status:'NOT_RUN'},eventWindowSearch={status:'NOT_RUN'},tsetmcResult=null;
  try{
   const result=await live.fetchSymbol({symbol,fetchImpl:globalThis.fetch});
+  tsetmcResult=result;
   tsetmc={status:result.priceBasisStatus,instrument:result.priceBasisEvidence.instrument,
    evidence:result.priceBasisEvidence,tradeAuthorization:{providerAuthenticated:false,corporateActionsVerified:false,
     priceBasisAttested:false,capitalAdjustmentAllowed:false,entryEligible:false,tradingSignalsEnabled:false}};
@@ -39,6 +41,60 @@ function save(status,details={}){
    total:result.total??null,page:result.page??null,itemCount:result.items?.length??0,
    relevantReports:relevant.map(x=>({title:x.title,published:x.published,tracingNo:x.tracingNo,originalUrl:x.originalUrl}))};
  }catch(error){codalSearch={status:'CODAL_SEARCH_UNAVAILABLE',reason:String(error?.message??error).slice(0,300)};}
+ try{
+  const events=tsetmcResult?.priceBasisEvidence?.events||{};
+  const allEventRows=[
+   ...(events.priceAdjustmentsInRange||[]).map(item=>({
+    eventId:'TSETMC_PRICE_ADJUST_LIST:'+item.date,date:String(item.date),source:'TSETMC_PRICE_ADJUST_LIST'
+   })),
+   ...(events.shareChangesInRange||[]).map(item=>({
+    eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:'+item.date,date:String(item.date),source:'TSETMC_INSTRUMENT_SHARE_CHANGE'
+   }))
+  ].filter(item=>/^\\d{8}$/.test(item.date)&&item.date>='20220723'&&item.date<='20220822');
+  const targetDates=[...new Set(allEventRows.map(item=>item.date))].sort().slice(0,3);
+  const eventRows=allEventRows.filter(item=>targetDates.includes(item.date));
+  if(!eventRows.length){
+   eventWindowSearch={status:'NO_TSETMC_EVENTS_IN_1401_05_WINDOW',targetGregorianRange:['20220723','20220822'],availableEventCount:allEventRows.length};
+  }else{
+   const pwaOrigin='https://raminhashemi1.github.io';
+   const pwaFetch=(input,init={})=>fetch(input,{...init,headers:{...(init.headers||{}),Origin:pwaOrigin}});
+   const [directSettled,mirrorSettled]=await Promise.allSettled([
+    live.searchCodalEventWindows({
+     symbol,events:eventRows,fetchImpl:pwaFetch,codalApi:codal,eventSearchApi:eventSearch,
+     maxPagesPerWindow:1
+    }),
+    eventSearch.searchMirrorEventWindows({
+     symbol,events:eventRows,fetchImpl:globalThis.fetch,minimumIntervalMs:300
+    })
+   ]);
+   const direct=directSettled.status==='fulfilled'?directSettled.value:null;
+   const mirror=mirrorSettled.status==='fulfilled'?mirrorSettled.value:null;
+   eventWindowSearch={
+    status:direct&&mirror?'DIRECT_AND_MIRROR_COMPLETED_READ_ONLY':'PARTIAL_READ_ONLY',
+    targetGregorianRange:['20220723','20220822'],
+    requestedEvents:eventRows,
+    direct:direct?{
+     status:direct.status,directCodal:direct.directCodal===true,originVerified:direct.originVerified===true,
+     eventWindowCount:direct.eventWindowCount,
+     completeWindowCount:direct.eventWindows.filter(item=>item.complete===true).length,
+     candidateCount:direct.eventCandidateCount,
+     windows:direct.eventWindows.map(item=>({date:item.eventDate,status:item.status,error:item.error||null,
+      pagesFetched:item.pagesFetched,candidateCount:item.candidateCount}))
+    }:{status:'UNAVAILABLE',reason:String(directSettled.reason?.code||directSettled.reason?.message||directSettled.reason).slice(0,250)},
+    mirror:mirror?{
+     status:mirror.status,source:mirror.source,sourceHost:mirror.sourceHost,
+     complete:mirror.complete,preparedDataRows:mirror.preparedDataRows,exactIssuerRows:mirror.exactIssuerRows,
+     rejectedRows:mirror.rejectedRows,eventWindowCount:mirror.eventWindowCount,
+     candidateCount:mirror.eventCandidateCount,
+     windows:mirror.eventWindows.map(item=>({date:item.eventDate,status:item.status,candidateCount:item.candidateCount,complete:item.complete})),
+     candidates:mirror.eventCandidates.slice(0,30).map(item=>({tracingNo:item.tracingNo,title:item.title,
+      published:item.published,metadataSource:item.metadataSource,originalUrl:item.originalUrl}))
+    }:{status:'UNAVAILABLE',reason:String(mirrorSettled.reason?.code||mirrorSettled.reason?.message||mirrorSettled.reason).slice(0,250)}
+   };
+  }
+ }catch(error){
+  eventWindowSearch={status:'EVENT_WINDOW_PROBE_FAILED',reason:String(error?.code||error?.message||error).slice(0,300)};
+ }
  const status=tsetmc.status==='THREE_MODE_FETCHED_FOR_REVIEW'?'THREE_MODE_FETCHED_FOR_REVIEW':tsetmc.status;
- save(status,{tsetmc,codalSearch});
+ save(status,{tsetmc,codalSearch,eventWindowSearch});
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>clearTimeout(hardTimeout));
