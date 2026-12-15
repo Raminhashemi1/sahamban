@@ -150,18 +150,75 @@ test('page caps and rejected rows keep a window explicitly incomplete', async ()
   assert.equal(result.eventWindows[0].rejected, 1);
 });
 
-test('an upstream failure is preserved and later event windows are not falsely reported empty', async () => {
+test('an upstream failure is preserved while every independent event window is attempted', async () => {
+  const calls = [];
   const result = await search.searchEventWindows({
     symbol: 'فولاد',
     events,
-    fetchPage: async () => { throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN' }); }
+    fetchPage: async args => {
+      calls.push(args);
+      if (args.eventDate === events[0].date) {
+        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN' });
+      }
+      return {
+        pageNumber: 1, total: 1, returned: 1, rejected: 0,
+        accepted: [filing('2002', 'آگهی ثبت افزایش سرمایه')]
+      };
+    }
   });
-  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE');
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_PARTIAL');
   assert.equal(result.complete, false);
-  assert.equal(result.directCodal, false);
+  assert.equal(result.directCodal, true);
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.attemptedWindowCount, 2);
+  assert.equal(result.notAttemptedWindowCount, 0);
+  assert.equal(result.failedWindowCount, 1);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls.map(call => call.eventDate), events.map(event => event.date));
   assert.equal(result.eventWindows[0].status, 'WINDOW_FETCH_FAILED');
-  assert.equal(result.eventWindows[1].status, 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE');
+  assert.equal(result.eventWindows[0].error, 'EAI_AGAIN');
+  assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
+  assert.equal(result.eventWindows[1].complete, true);
+  assert.equal(result.eventCandidateCount, 1);
   assert.equal(result.firstFailure, 'EAI_AGAIN');
+});
+
+test('a pagination failure marks only its own event window incomplete and does not stop later windows', async () => {
+  const calls = [];
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    maxPagesPerWindow: 2,
+    fetchPage: async args => {
+      calls.push(args);
+      if (args.eventDate === events[0].date && args.pageNumber === 1) {
+        return {
+          pageNumber: 1, total: 2, returned: 1, rejected: 0,
+          accepted: [filing('3001', 'آگهی ثبت افزایش سرمایه')]
+        };
+      }
+      if (args.eventDate === events[0].date && args.pageNumber === 2) {
+        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
+      }
+      return {
+        pageNumber: 1, total: 1, returned: 1, rejected: 0,
+        accepted: [filing('3002', 'پرداخت سود نقدی')]
+      };
+    }
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_PARTIAL');
+  assert.equal(result.complete, false);
+  assert.equal(result.attemptedWindowCount, 2);
+  assert.equal(result.notAttemptedWindowCount, 0);
+  assert.equal(result.failedWindowCount, 1);
+  assert.deepEqual(calls.map(call => [call.eventDate, call.pageNumber]), [
+    [events[0].date, 1], [events[0].date, 2], [events[1].date, 1]
+  ]);
+  assert.equal(result.eventWindows[0].status, 'DIRECT_CODAL_WINDOW_PARTIAL');
+  assert.equal(result.eventWindows[0].error, 'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(result.eventWindows[0].pagesFetched, 1);
+  assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
+  assert.equal(result.eventCandidateCount, 2);
 });
 
 test('document selection gives each event window one candidate before filling remaining slots', () => {
