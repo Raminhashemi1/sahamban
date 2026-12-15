@@ -58,7 +58,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 3. Set CODAL_RELAY_TOKEN in the app environment to a newly generated random secret (at least 32 characters). Never commit or paste this token into GitHub source, logs, or chat.
 4. Deploy this directory with the Liara CLI, selecting the existing app and Iran region:
 
-       npm install -g @liara/cli
+       npm install -g @liara/cli@9.7.0
        liara login
        liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
