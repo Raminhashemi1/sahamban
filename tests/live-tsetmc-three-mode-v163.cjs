@@ -50,7 +50,7 @@ function save(status,details={}){
    ...(events.shareChangesInRange||[]).map(item=>({
     eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:'+item.date,date:String(item.date),source:'TSETMC_INSTRUMENT_SHARE_CHANGE'
    }))
-  ].filter(item=>/^\\d{8}$/.test(item.date)&&item.date>='20220723'&&item.date<='20220822');
+  ].filter(item=>/^\d{8}$/.test(item.date)&&item.date>='20220723'&&item.date<='20220822');
   const targetDates=[...new Set(allEventRows.map(item=>item.date))].sort().slice(0,3);
   const eventRows=allEventRows.filter(item=>targetDates.includes(item.date));
   if(!eventRows.length){
