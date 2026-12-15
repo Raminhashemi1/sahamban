@@ -145,3 +145,17 @@ jobs:
         shell: bash
         run: |
           npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+      - name: Verify the temporary app is stopped
+        if: always() && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
+          LIARA_APP_LIST_JSON="$app_json" node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
+          import { verifyLiaraAppStopped } from './codal-iran-relay/liara-preflight.mjs';
+          let apps;
+          try { apps = JSON.parse(process.env.LIARA_APP_LIST_JSON || ''); }
+          catch { throw new Error('LIARA_APP_LIST_JSON_INVALID_JSON'); }
+          const result = verifyLiaraAppStopped(apps, process.argv[2]);
+          console.log('PASS: Liara reports app scale=' + result.scale + '; compute is stopped.');
+          NODE
