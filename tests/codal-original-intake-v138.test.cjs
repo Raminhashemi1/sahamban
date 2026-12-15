@@ -33,6 +33,11 @@ test('TSETMC mirror metadata can be selected for local file review without inven
  const wideSelected=intake.safeFiling({symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
   metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:wideSourceUrl,instrumentId:'12345678901234567'});
  assert.ok(wideSelected);assert.equal(wideSelected.metadataSourceUrl,wideSourceUrl);
+ const cdn10Selected=intake.safeFiling({symbol:'ونوین',tracingNo:'12346',published:'۱۴۰۵/۰۸/۱۳',
+  metadataSource:'TSETMC_CODAL_MIRROR',
+  metadataSourceUrl:'https://cdn10.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567',
+  instrumentId:'12345678901234567'});
+ assert.ok(cdn10Selected);
  for(const change of [
   {metadataSourceUrl:'https://evil.test/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},
   {metadataSourceUrl:'http://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/12345678901234567'},

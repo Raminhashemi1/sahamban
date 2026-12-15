@@ -137,6 +137,8 @@ async function main(){
   assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۰/);
   assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۱/);
   assert.match(codalWindowText,/منشأ رسمی تأیید نشده است/);
+  assert.match(codalWindowText,/فاصله تا رویداد: ۰ روز/);
+  assert.match(codalWindowText,/پنجره‌های مرتبط/);
   assert.match(await page.locator('#decisionCodalStatusV163').innerText(),/۱\/۱ پنجره کامل/);
 
   await page.locator('#decisionRunV129').click();
