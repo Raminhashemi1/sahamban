@@ -14,6 +14,8 @@ on:
       - 'tests/codal-transport-diagnostic.test.cjs'
       - 'tests/codal-origin-transport-matrix-v1.cjs'
       - 'tests/codal-origin-transport-matrix-v1.test.cjs'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -84,6 +86,8 @@ jobs:
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
       - name: Test CODAL origin DNS TCP TLS transport matrix
         run: node --test tests/codal-origin-transport-matrix-v1.test.cjs
+      - name: Verify consolidated Module 3 direct CODAL access evidence and fail-closed disposition
+        run: node --test tests/module-3-codal-direct-access-evidence-v1.test.cjs
       - name: Probe official CODAL DNS TCP TLS and bounded HTTP via system and independent DNS (read-only)
         continue-on-error: true
         run: node tests/codal-origin-transport-matrix-v1.cjs

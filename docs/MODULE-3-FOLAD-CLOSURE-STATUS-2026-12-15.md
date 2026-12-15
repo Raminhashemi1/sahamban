@@ -190,3 +190,47 @@ This materially improves the historical reconciliation but does not close the of
 - The trust registry remains NOT_CONFIGURED.
 
 Updated disposition: event economics reconciled provisionally; official provenance and attestation remain BLOCKED. The total-return series remains unavailable, totalReturnCandidate=null, capital adjustment remains disallowed, and no trading authorization is issued. See the overlap investigation and the deterministic fixture/test pair for the full event-by-event values and hashes.
+
+
+## Direct CODAL access closure — consolidated evidence (15 December 2026)
+
+This section consolidates the completed direct-origin attempts so the project does not repeat identical probes.
+
+### Observed results
+
+1. **GitHub runner transport matrix** — run `49591322117`, artifact `16904788854`.
+   - System DNS resolves `codal.ir` to `185.117.205.17`.
+   - System DNS lookup for `search.codal.ir` times out, but both Cloudflare and Google DNS-over-HTTPS resolve it to `185.117.204.15`.
+   - TCP/443 and TLS/443 time out to both CODAL IPs, including when using the independently resolved IP.
+   - On the same runner, `cdn.tsetmc.com` TCP and certificate-authorized TLS succeed (TLS 1.3).
+   - Both ordinary and DNS-pinned official search GETs time out.
+   - No HTTP 403, HTTP 429, TLS certificate error, or anti-bot response was observed.
+
+2. **Two exact official filing candidates** — run `49588162815`, artifact `16904755979`.
+   - Four bounded read-only GETs were made for the page and PDF of tracing numbers `921899` and `922050`.
+   - All four ended with `UND_ERR_CONNECT_TIMEOUT`; captured official PDF bytes: **0**.
+
+3. **Isolated Cloudflare preview Worker** — run `49566343257`, artifact `16892014110`.
+   - The temporary Worker deployed successfully and issued one bounded read-only official search request.
+   - Its result was `UPSTREAM_NETWORK_ERROR`, `TypeError`, category `UNKNOWN`, with no safe error code or cause. This is not an HTTP 403/429 and does not establish a geographic or anti-bot block.
+   - The same run's published browser direct-origin check timed out; the deployed Worker general and historical search endpoints returned HTTP 502 upstream-network errors.
+   - The in-run Wrangler delete step failed with Cloudflare API authentication error 10000. A subsequent cleanup job in run `49591322117` returned `TEMPORARY_WORKER_ALREADY_ABSENT`; the temporary Worker is therefore confirmed absent.
+
+4. **Earlier Module 3 live attestation** — run `49566343257`, artifact `16892259931`.
+   - TSETMC live history fetch was unavailable in that particular run; event-window count was 0 and CODAL event search was not attempted. This live attestation is not evidence that the 14-window mirror reconciliation failed; the latter was separately captured in run `49591322117`.
+
+5. **Historical mirror reconciliation** — run `49591322117`, artifact `16905471832`.
+   - 1,353 prepared-data rows, 14 event windows with candidates, 119 unique candidate tracing numbers, 30 selected candidates and 28 captured PDFs.
+   - Source remains `TSETMC_CODAL_MIRROR`, not direct CODAL.
+
+### Interpretation and stop condition
+
+DNS resolution is not the only failure: CODAL IPv4 addresses are known from independent resolvers, but TCP/TLS do not complete from the tested GitHub runner. A Cloudflare Worker request also fails before returning an HTTP response. The evidence does **not** identify whether the remaining cause is origin-side filtering, upstream routing, or the egress policy of those hosting networks. Do not describe this as proven geo-blocking, anti-bot blocking, or a CODAL 403/429.
+
+**Stop repeating the same GitHub-runner and Cloudflare fetch probes.** A new attempt is justified only after changing to a network path that demonstrably reaches the official CODAL host, or after receiving the original filing bytes from an authorized source. The direct-source gate remains blocked; no official document was captured.
+
+Machine-readable evidence and five regression assertions are stored in:
+- `tests/fixtures/module-3-codal-direct-access-evidence-v1.json`
+- `tests/module-3-codal-direct-access-evidence-v1.test.cjs`
+
+Disposition remains fail-closed: `officialCodalOriginVerified=false`, `originalReportVerified=false`, `legalEventVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. No Production resource or trading data was changed.
