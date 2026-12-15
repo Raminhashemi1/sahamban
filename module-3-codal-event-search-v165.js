@@ -186,25 +186,9 @@
     const windows = buildEventDateWindows(events, { lookbackDays, lookaheadDays });
     const candidates = new Map();
     const results = [];
-    let stoppedAfterFailure = false;
     let firstFailure = null;
 
     for (const window of windows) {
-      if (stoppedAfterFailure) {
-        results.push({
-          ...window,
-          status: 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE',
-          totalResults: null,
-          pageCount: null,
-          pagesFetched: 0,
-          rejected: 0,
-          complete: false,
-          candidateCount: 0,
-          candidateTracingNos: []
-        });
-        continue;
-      }
-
       const pageResults = [];
       let windowError = null;
       try {
@@ -215,7 +199,6 @@
       } catch (error) {
         windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
         firstFailure ||= windowError;
-        stoppedAfterFailure = true;
       }
 
       if (!pageResults.length) {
@@ -247,7 +230,6 @@
         } catch (error) {
           windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
           firstFailure ||= windowError;
-          stoppedAfterFailure = true;
           break;
         }
       }
@@ -336,6 +318,8 @@
         queryFilters: ['Symbol', 'FromDate', 'ToDate', 'PageNumber', 'LetterType=-1', 'Category=-1', 'TracingNo=-1']
       },
       eventWindowCount: windows.length,
+      attemptedWindowCount: results.length,
+      notAttemptedWindowCount: results.filter(item => item.status === 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE').length,
       complete,
       failedWindowCount: results.filter(item => !item.complete).length,
       firstFailure,
