@@ -581,6 +581,10 @@ test('official CODAL document route returns bounded verified binary with exact C
   const response=await worker.fetch(request(),env());
   assert.equal(response.status,200);
   assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
+  const exposedHeaders=(response.headers.get('Access-Control-Expose-Headers')||'').split(',').map(value=>value.trim().toLowerCase());
+  for(const name of ['content-disposition','x-sahamban-source','x-sahamban-origin-verified','x-sahamban-original-url','x-sahamban-document-format','x-sahamban-document-sha256']){
+   assert.ok(exposedHeaders.includes(name),'browser clients must be able to inspect '+name);
+  }
   assert.equal(response.headers.get('X-Sahamban-Source'),'CODAL_DIRECT');
   assert.equal(response.headers.get('X-Sahamban-Origin-Verified'),'true');
   assert.equal(response.headers.get('X-Sahamban-Original-URL'),originalUrl);
