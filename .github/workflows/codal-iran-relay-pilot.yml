@@ -45,18 +45,18 @@ jobs:
         run: npm --prefix codal-iran-relay test
       - name: Start the pre-created temporary app
         shell: bash
-        run: npx --yes @liara/cli@4.0.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+        run: npx --yes @liara/cli@9.7.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Set the private relay token in Liara
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes @liara/cli@4.0.0 env set "CODAL_RELAY_TOKEN=$CODAL_RELAY_TOKEN" \
+          npx --yes @liara/cli@9.7.0 env set "CODAL_RELAY_TOKEN=$CODAL_RELAY_TOKEN" \
             --app "$LIARA_APP_NAME" --force --api-token "$LIARA_API_TOKEN"
       - name: Deploy the relay to the Iran region
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes @liara/cli@4.0.0 deploy --platform docker --port 8080 --build-location iran \
+          npx --yes @liara/cli@9.7.0 deploy --platform docker --port 8080 --build-location iran \
             --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
       - name: Verify the service and one official CODAL search
         shell: bash
@@ -109,4 +109,4 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          npx --yes @liara/cli@4.0.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+          npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
