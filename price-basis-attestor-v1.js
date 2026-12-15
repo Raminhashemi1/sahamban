@@ -283,7 +283,7 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
   const normalizeStream = (list, source) => {
     const seen = new Set();
     return list.map(item => {
-      if (!isPlainObject(item) || !validDate(item.date) ||
+      if (!isPlainObject(item) || !validDate(item.date) || item.date < dates[0] || item.date > dates.at(-1) ||
           !Number.isFinite(item.ratio) || item.ratio <= 0 || item.ratio > 1000 ||
           (item.source && item.source !== source) || seen.has(item.date)) {
         throw error('TSETMC_REVIEW_PACKET_EVENT_INVALID');
@@ -355,17 +355,26 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
         item.matchingPriceAdjustments.some(date => !validDate(date) || !priceDates.has(date))) {
       throw error('TSETMC_REVIEW_PACKET_OVERLAP_INVALID');
     }
+    const matchCount = Number(item.matchCount ?? item.matchingPriceAdjustments.length);
+    if (!item.matchingPriceAdjustments.length || !Number.isSafeInteger(matchCount) ||
+        matchCount !== item.matchingPriceAdjustments.length) {
+      throw error('TSETMC_REVIEW_PACKET_OVERLAP_COUNT_MISMATCH');
+    }
     return {
       shareDate: item.shareDate,
       matchingPriceAdjustments: [...item.matchingPriceAdjustments],
-      matchCount: Number(item.matchCount ?? item.matchingPriceAdjustments.length),
+      matchCount,
       resolutionStatus: 'PENDING_CODAL_DOCUMENT_REVIEW'
     };
   });
 
+  const sourceOrder = new Map([
+    ['TSETMC_PRICE_ADJUST_LIST', 0],
+    ['TSETMC_INSTRUMENT_SHARE_CHANGE', 1]
+  ]);
   const events = [...priceEvents, ...shareEvents].sort((a, b) =>
     a.tsetmc.eventDate.localeCompare(b.tsetmc.eventDate) ||
-    a.tsetmc.source.localeCompare(b.tsetmc.source));
+    sourceOrder.get(a.tsetmc.source) - sourceOrder.get(b.tsetmc.source));
   const totalReturnAvailable = streams.totalReturnAvailable === true && total !== null;
   const blockers = [];
   if (overlapCount > 0) blockers.push('UNRESOLVED_TSETMC_EVENT_OVERLAP');
