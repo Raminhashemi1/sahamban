@@ -75,9 +75,9 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before running it, the account owner must:
 
 - create a Docker app on an Iran-region plan in Liara;
-- add GitHub repository secrets LIARA_API_TOKEN and CODAL_RELAY_TOKEN;
-- add the repository variable LIARA_APP_NAME;
-- dispatch the workflow with the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST.
+- in GitHub, open **Settings → Secrets and variables → Actions** and add repository secrets named LIARA_API_TOKEN and CODAL_RELAY_TOKEN. The latter must be a newly generated random secret of at least 32 characters;
+- on the **Variables** tab, add repository variable LIARA_APP_NAME with the dedicated app name you created;
+- open **Actions → Temporary Liara Iran CODAL egress test → Run workflow**, enter the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST, and start the run.
 
 The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
