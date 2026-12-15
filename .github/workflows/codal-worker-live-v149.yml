@@ -122,3 +122,65 @@ jobs:
           path: test-artifacts/module-3-live-attestation-v164.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Enforce manual live evidence gate and publish verdict
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'test-artifacts/module-3-live-attestation-v164.json';
+          const failures = [];
+          let report = null;
+          try {
+            report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          } catch {
+            failures.push('Missing or unreadable Module 3 live-attestation evidence artifact.');
+          }
+          const checks = [];
+          if (report) {
+            const tsetmc = report.tsetmc || {};
+            const codal = report.codalSearch || {};
+            const docs = report.originalDocuments || {};
+            checks.push({
+              name: 'TSETMC three-mode history',
+              ok: tsetmc.status === 'THREE_MODE_FETCHED_FOR_REVIEW',
+              detail: tsetmc.status || 'MISSING'
+            });
+            checks.push({
+              name: 'All 14 official CODAL event windows',
+              ok: codal.complete === true && codal.directCodal === true &&
+                codal.originVerified === true && codal.fallbackUsed === false &&
+                codal.eventWindowCount === 14 && codal.failedWindowCount === 0,
+              detail: String(codal.status || 'MISSING') +
+                ' (' + String(codal.failedWindowCount ?? 'unknown') + '/14 failed)'
+            });
+            checks.push({
+              name: 'Original CODAL documents',
+              ok: docs.complete === true && docs.candidateCount > 0 &&
+                docs.results?.length === docs.candidateCount &&
+                docs.results.every(item => item.originVerified === true),
+              detail: String(docs.attemptedCount ?? 0) + '/' +
+                String(docs.candidateCount ?? 0) + ' documents verified'
+            });
+          }
+          for (const check of checks) {
+            console.log((check.ok ? 'PASS' : 'BLOCKED') + ': ' + check.name + ' — ' + check.detail);
+            if (!check.ok) failures.push(check.name + ': ' + check.detail);
+          }
+          const summary = [
+            '## Manual live evidence gate',
+            '',
+            '| Evidence | Result | Detail |',
+            '|---|---|---|',
+            ...checks.map(x => '| ' + x.name + ' | ' + (x.ok ? 'PASS' : 'BLOCKED') + ' | ' + x.detail.replace(/\\|/g, '/') + ' |'),
+            '',
+            report ? '**Attestation:** ' + String(report.attestation?.status || 'NOT_ISSUED') : '**Attestation:** evidence file unavailable',
+            '',
+            failures.length ? '**Verdict: BLOCKED.** Live evidence is incomplete; no price-basis attestation or trading authorization is permitted.' :
+              '**Verdict: evidence checks passed.** Independent review and trust-anchor requirements remain separate gates.'
+          ].join('\\n') + '\\n';
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          if (failures.length) {
+            console.error('Manual live evidence gate failed: ' + failures.join(' | '));
+            process.exitCode = 1;
+          }
+          NODE
