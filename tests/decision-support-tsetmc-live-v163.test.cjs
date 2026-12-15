@@ -56,7 +56,7 @@ test('direct HTTPS bridge with unresolved overlap retains raw/capital series and
  assert.equal(q.priceBasisEvidence.events.priceAdjustments.length,1);
  assert.equal(q.priceBasisEvidence.events.shareChanges.length,1);
  assert.equal(q.priceBasisEvidence.events.combined.length,2);
- assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'}]);
+ assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED',shareRatio:0.5,shareCountIncreasePercent:100,priceAdjustmentComponents:[{date:'20200104',ratio:0.9,distanceDays:0}],candidateCombinedFactor:0.45,resolutionStatus:'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY',legalIdentityStatus:'REQUIRES_ORIGINAL_CODAL'}]);
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
  assert.equal(f.calls.length,4);
@@ -90,6 +90,44 @@ test('capital-only series uses share-change ratios',()=>{
  const shares=live.normalizeShareChanges(shareChanges,insCode);
  assert.deepEqual(live.adjustRows(rawRows,shares).map(x=>x.close),[500,505,1020]);
 });
+
+test('Folad Mordad 1401 overlap exposes dividend and share-count factors but keeps total-return withheld',async()=>{
+ const rawRows=[
+  {insCode,dEven:20220803,pClosing:11170},
+  {insCode,dEven:20220806,pClosing:9470},
+  {insCode,dEven:20220809,pClosing:5460},
+  {insCode,dEven:20220810,pClosing:5520}
+ ];
+ const fetchImpl=async url=>{
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[{insCode,lVal18AFC:symbol,lVal30:'Synthetic issuer'}]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:rawRows};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[{
+   insCode,dEven:20220803,pClosing:9470,pClosingNotAdjusted:11170
+  }]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:[{
+   insCode,dEven:20220809,numberOfShareOld:293000000000,numberOfShareNew:530000000000
+  }]};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl});
+ const events=q.priceBasisEvidence.events;
+ assert.equal(events.overlapCount,1);
+ assert.equal(events.totalReturnAvailable,false);
+ assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.equal(events.overlaps[0].shareDate,'20220809');
+ assert.deepEqual(events.overlaps[0].matchingPriceAdjustments,['20220803']);
+ assert.equal(events.overlaps[0].priceAdjustmentComponents[0].distanceDays,6);
+ assert.ok(Math.abs(events.overlaps[0].shareRatio-(293/530))<1e-12);
+ assert.ok(Math.abs(events.overlaps[0].shareCountIncreasePercent-80.88737201365188)<1e-9);
+ assert.ok(Math.abs(events.overlaps[0].priceAdjustmentComponents[0].ratio-(9470/11170))<1e-12);
+ assert.ok(Math.abs(events.overlaps[0].candidateCombinedFactor-((9470/11170)*(293/530)))<1e-12);
+ assert.equal(events.overlaps[0].resolutionStatus,'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY');
+ assert.equal(events.overlaps[0].legalIdentityStatus,'REQUIRES_ORIGINAL_CODAL');
+ assert.equal(events.method,undefined);
+});
+
 test('ambiguous instrument search is rejected before fetching any histories',async()=>{
  const f=fixture({ambiguous:true});
  await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/TSETMC_SYMBOL_AMBIGUOUS/);
@@ -130,7 +168,7 @@ test("seven-day overlap boundary is inclusive and eight days is excluded",()=>{
  const shares=[{date:"20200108",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
  const result=live.combineTotalReturnEvents(prices,shares,7);
  assert.equal(result.events.length,3);
- assert.deepEqual(result.overlaps,[{shareDate:"20200108",matchingPriceAdjustments:["20200101"],matchCount:1,method:"UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED"}]);
+ assert.deepEqual(result.overlaps,[{shareDate:"20200108",matchingPriceAdjustments:["20200101"],matchCount:1,method:"UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED",shareRatio:0.5,shareCountIncreasePercent:100,priceAdjustmentComponents:[{date:"20200101",ratio:0.9,distanceDays:7}],candidateCombinedFactor:0.45,resolutionStatus:"UNRESOLVED_TEMPORAL_PROXIMITY_ONLY",legalIdentityStatus:"REQUIRES_ORIGINAL_CODAL"}]);
 });
 test("seven-day overlap uses calendar dates across month boundaries",()=>{
  assert.equal(live.dayDistance("20200131","20200201"),1);
