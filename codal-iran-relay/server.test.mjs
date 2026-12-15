@@ -216,6 +216,8 @@ test('Liara preflight fails closed for missing, ambiguous, non-Docker or non-Ira
   assert.throws(() => verifyIranDockerApp([app, app], iranPlans, app.Name), /LIARA_APP_NOT_FOUND/);
   assert.throws(() => verifyIranDockerApp([{ ...app, Platform: 'node' }], iranPlans, app.Name), /LIARA_APP_PLATFORM_NOT_DOCKER/);
   assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'g2-germany' }], iranPlans, app.Name), /LIARA_APP_PLAN_NOT_VERIFIED_AS_IRAN/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Scale: 1 }], iranPlans, app.Name), /LIARA_APP_MUST_BE_STOPPED_BEFORE_PILOT/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Scale: undefined }], iranPlans, app.Name), /LIARA_APP_MUST_BE_STOPPED_BEFORE_PILOT/);
 });
 
 
