@@ -122,6 +122,7 @@ jobs:
             test-artifacts/codal-browser-fallback-live-v162.json
             test-artifacts/codal-official-browser-v163.json
             test-artifacts/codal-v136.json
+            test-artifacts/codal-tsetmc-mirror-*.pdf
           if-no-files-found: warn
           retention-days: 14
       - name: Preserve live CODAL Worker evidence
