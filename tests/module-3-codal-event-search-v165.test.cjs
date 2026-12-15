@@ -292,3 +292,21 @@ test('rejects invalid event dates, duplicate event IDs and reversed search dates
     symbol: 'فولاد', pageNumber: 1, fromDate: '1405/03/08', toDate: '1404/07/09'
   }), { message: 'CODAL_SEARCH_DATE_RANGE_INVALID' });
 });
+
+
+test('reports per-window progress without allowing callback errors to change search results', async () => {
+  const progress = [];
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    fetchPage: async () => ({ pageNumber: 1, total: 0, returned: 0, rejected: 0, accepted: [] }),
+    onProgress: item => {
+      progress.push(item);
+      if (item.phase === 'started') throw new Error('UI_CALLBACK_ONLY');
+    }
+  });
+  assert.equal(result.complete, true);
+  assert.equal(progress.filter(item => item.phase === 'started').length, 2);
+  assert.equal(progress.filter(item => item.phase === 'completed').length, 2);
+  assert.ok(progress.every(item => item.eventWindowCount === 2));
+});

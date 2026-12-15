@@ -176,19 +176,32 @@
     fetchPage,
     lookbackDays = 180,
     lookaheadDays = 60,
-    maxPagesPerWindow = 3
+    maxPagesPerWindow = 3,
+    onProgress
   }) {
     if (typeof fetchPage !== 'function') throw new Error('CODAL_EVENT_SEARCH_FETCHER_REQUIRED');
     if (!Number.isInteger(maxPagesPerWindow) || maxPagesPerWindow < 1 ||
         maxPagesPerWindow > MAX_PAGES_PER_WINDOW) {
       throw new Error('CODAL_EVENT_SEARCH_PAGE_LIMIT_INVALID');
     }
+    if (onProgress !== undefined && typeof onProgress !== 'function') {
+      throw new Error('CODAL_EVENT_SEARCH_PROGRESS_CALLBACK_INVALID');
+    }
     const windows = buildEventDateWindows(events, { lookbackDays, lookaheadDays });
     const candidates = new Map();
     const results = [];
     let firstFailure = null;
+    const notifyProgress = (phase, window) => {
+      if (typeof onProgress !== 'function') return;
+      try {
+        onProgress({ phase, window, completedWindowCount: results.length, eventWindowCount: windows.length });
+      } catch (_) {
+        // UI progress must never alter search completeness.
+      }
+    };
 
     for (const window of windows) {
+      notifyProgress('started', window);
       const pageResults = [];
       let windowError = null;
       let windowNetworkCategory = null;
@@ -220,6 +233,7 @@
           candidateCount: 0,
           candidateTracingNos: []
         });
+        notifyProgress('completed', window);
         continue;
       }
 
@@ -303,6 +317,7 @@
         candidateCount: windowCandidates.length,
         candidateTracingNos: windowCandidates.map(item => String(item.tracingNo)).sort()
       });
+      notifyProgress('completed', window);
     }
 
     const eventCandidates = [...candidates.values()].sort((a, b) =>

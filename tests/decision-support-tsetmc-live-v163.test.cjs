@@ -2,6 +2,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const live=require('../decision-support-tsetmc-live-v163.js');
+const codal=require('../codal-disclosure-v137.js');
+const eventSearch=require('../module-3-codal-event-search-v165.js');
 
 const symbol='فولاد',insCode='12345678901234567';
 const raw=[
@@ -242,4 +244,71 @@ test("nearby candidates remain unresolved without an exact-date match",()=>{
  assert.equal(result.overlaps.length,1);
  assert.equal(result.overlaps[0].matchCount,2);
  assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+});
+
+
+test('Module 3 UI event search queries each TSETMC event window through the strict direct-CODAL Worker route',async()=>{
+ const calls=[],progress=[];
+ const events=[
+  {eventId:'TSETMC_PRICE_ADJUST_LIST:20220803',date:'20220803',source:'TSETMC_PRICE_ADJUST_LIST'},
+  {eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:20220809',date:'20220809',source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}
+ ];
+ const fetchImpl=async input=>{
+  const url=new URL(input);calls.push(url);
+  const pageNumber=Number(url.searchParams.get('pageNumber'));
+  const tracingNo=String(800000+calls.length);
+  const raw=JSON.stringify({Total:1,Page:pageNumber,Letters:[{
+   Symbol:symbol,Title:'تصمیمات مجمع عمومی فوق العاده',TracingNo:tracingNo,
+   PublishDateTime:'1401/05/11 10:00:00',Url:'/Reports/Decision.aspx?LetterSerial='+tracingNo,
+   HasPdf:true,HasExcel:false
+  }]});
+  return {ok:true,status:200,redirected:false,json:async()=>({
+   source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?Symbol='+encodeURIComponent(symbol),
+   contentType:'application/json',raw,directCodal:true,originVerified:true,fallbackUsed:false
+  })};
+ };
+ const result=await live.searchCodalEventWindows({
+  symbol,events,fetchImpl,codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,
+  onProgress:item=>progress.push(item)
+ });
+ assert.equal(result.status,'DIRECT_CODAL_EVENT_WINDOWS_COMPLETE');
+ assert.equal(result.directCodal,true);assert.equal(result.originVerified,true);
+ assert.equal(result.eventWindowCount,2);assert.equal(result.attemptedWindowCount,2);
+ assert.equal(result.failedWindowCount,0);assert.equal(result.eventCandidateCount,2);
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(url=>url.origin==='https://sahamban-pro-pilot.rhashemi284.workers.dev'));
+ assert.ok(calls.every(url=>url.pathname==='/api/v1/public/codal-event-search'));
+ assert.ok(calls.every(url=>url.searchParams.get('symbol')===symbol));
+ assert.ok(result.eventCandidates.every(item=>item.metadataSource==='CODAL_DIRECT'));
+ assert.ok(result.eventCandidates.every(item=>item.candidateAssociationStatus==='DATE_WINDOW_ONLY_UNVERIFIED'));
+ assert.ok(result.eventCandidates.every(item=>item.originalUrl?.startsWith('https://www.codal.ir/Reports/Decision.aspx')));
+ assert.equal(progress.filter(x=>x.phase==='started').length,2);
+ assert.equal(progress.filter(x=>x.phase==='completed').length,2);
+});
+
+test('Module 3 event search refuses mirror provenance and never falls back to generic mirror metadata',async()=>{
+ const result=await live.searchCodalEventWindows({
+  symbol,events:[{eventId:'price:20220803',date:'20220803'}],
+  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,
+  fetchImpl:async()=>({ok:true,status:200,redirected:false,json:async()=>({
+   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/'+insCode,
+   contentType:'application/json',raw:JSON.stringify({Total:0,Page:1,Letters:[]}),
+   directCodal:false,originVerified:false,fallbackUsed:true
+  })})
+ });
+ assert.equal(result.status,'DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE');
+ assert.equal(result.directCodal,false);assert.equal(result.originVerified,false);
+ assert.equal(result.eventCandidateCount,0);
+ assert.equal(result.eventWindows[0].status,'WINDOW_FETCH_FAILED');
+ assert.equal(result.eventWindows[0].error,'CODAL_EVENT_SOURCE_NOT_DIRECT');
+});
+
+test('Module 3 browser entry point loads and precaches the event-window engine and removes the generic-search shortcut',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ const source=fs.readFileSync('decision-support-tsetmc-live-v163.js','utf8');
+ assert.match(html,/module-3-codal-event-search-v165\.js\?v=165\.1/);
+ assert.match(sw,/module-3-codal-event-search-v165\.js\?v=165\.1/);
+ assert.match(source,/searchCodalEventWindows/);
+ assert.doesNotMatch(source,/codalApi\.search\(symbol/);
 });
