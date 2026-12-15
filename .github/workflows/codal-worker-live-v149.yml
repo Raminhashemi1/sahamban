@@ -181,15 +181,27 @@ jobs:
             --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain")"
           subdomain="$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.success!==true||typeof v.result?.subdomain!=="string"||!v.result.subdomain)process.exit(1);process.stdout.write(v.result.subdomain)})')"
+          worker_url="https://${WORKER_NAME}.${subdomain}.workers.dev"
+          ready=0
+          for attempt in 1 2 3 4 5; do
+            if curl --silent --show-error --fail --max-time 5 \
+              --header "Authorization: Bearer ${PROBE_TOKEN}" \
+              "$worker_url/ready" --output /tmp/codal-probe-ready.json && \
+              grep -q '"status":"READY"' /tmp/codal-probe-ready.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1 || { echo 'Temporary Worker did not become ready; no CODAL upstream request was sent'; exit 1; }
           mkdir -p test-artifacts
           curl --silent --show-error --fail --max-time 25 \
             --header "Authorization: Bearer ${PROBE_TOKEN}" \
-            "https://${WORKER_NAME}.${subdomain}.workers.dev/probe" \
+            "$worker_url/probe" \
             --output test-artifacts/codal-cloudflare-ephemeral-probe.json
           node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("test-artifacts/codal-cloudflare-ephemeral-probe.json","utf8"));console.log("CODAL_CLOUDFLARE_EPHEMERAL_PROBE: "+JSON.stringify(r));'
       - name: Delete temporary Worker regardless of probe result
         if: always() && steps.deploy.outcome != 'skipped'
-        continue-on-error: true
         shell: bash
         run: |
           npx wrangler delete --config server/wrangler.codal-probe.toml --name "$WORKER_NAME" --force
