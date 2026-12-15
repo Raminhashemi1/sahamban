@@ -312,3 +312,9 @@ test('Module 3 browser entry point loads and precaches the event-window engine a
  assert.match(source,/searchCodalEventWindows/);
  assert.doesNotMatch(source,/codalApi\.search\(symbol/);
 });
+
+
+test('Module 3 applies the approved minimum interval between direct CODAL event-window requests',()=>{
+ assert.equal(live.constants.CODAL_MIN_REQUEST_INTERVAL_MS,2200);
+ assert.equal(typeof eventSearch.createMinimumIntervalGate,'function');
+});
