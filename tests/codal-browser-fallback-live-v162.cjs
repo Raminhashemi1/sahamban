@@ -75,9 +75,19 @@ function finish(status,extra={}){
    const search=await api.search(symbol,{fetchImpl});
    if(search.status!=='SEARCH_METADATA_VALIDATED'||search.source!=='TSETMC_CODAL_MIRROR'||search.directCodal!==false||!search.items.length)
     throw new Error('BROWSER_MIRROR_SEARCH_NOT_VALIDATED');
-   const filingCandidates=search.items.map(x=>({tracingNo:x.tracingNo,title:x.title,published:x.published,hasPdf:x.hasPdf,hasExcel:x.hasExcel}));
-   const filing=search.items.find(x=>x.hasPdf&&api.norm(x.title).includes('صورتهایمالی'))||search.items.find(x=>x.hasPdf)||search.items.find(x=>x.hasExcel);
+   const filingCandidates=search.items.map(x=>({
+    tracingNo:x.tracingNo,title:x.title,published:x.published,hasPdf:x.hasPdf,hasExcel:x.hasExcel,
+    subsidiaryLabel:api.norm(x.title).includes('شرکت')
+   }));
+   // Prefer the six-month financial filing without a subsidiary-company label.
+   // The mirror search for a parent symbol also returns filings of group entities.
+   const issuerFinancial=search.items.find(x=>x.hasPdf&&api.norm(x.title).includes('صورتهایمالی')&&
+    api.norm(x.title).includes('1405/06/31')&&!api.norm(x.title).includes('شرکت'));
+   const filing=issuerFinancial||search.items.find(x=>x.hasPdf&&api.norm(x.title).includes('صورتهایمالی')&&
+    !api.norm(x.title).includes('شرکت'))||search.items.find(x=>x.hasPdf)||search.items.find(x=>x.hasExcel);
    if(!filing)throw new Error('NO_DISCLOSURE_WITH_SUPPORTED_ATTACHMENT');
+   const filingSelectionRule=issuerFinancial?'SIX_MONTH_1405_PARENT_SYMBOL_NO_SUBSIDIARY_LABEL':
+    api.norm(filing.title).includes('شرکت')?'FALLBACK_SUBSIDIARY_LABEL_UNVERIFIED':'PARENT_SYMBOL_NO_SUBSIDIARY_LABEL_PERIOD_UNVERIFIED';
    const metadata=await api.listAttachments(filing.tracingNo,{fetchImpl});
    const attachment=metadata.attachments.find(x=>!x.ambiguousRowOrder&&x.fileExtension==='pdf');
    if(!attachment)throw new Error('NO_UNAMBIGUOUS_PDF_ATTACHMENT');
@@ -121,7 +131,7 @@ function finish(status,extra={}){
     };
    }catch(error){localOcr={status:'LOCAL_OCR_ATTEMPT_FAILED',reason:String(error?.message||error).slice(0,180)};}
    return {
-    symbol,searchStatus:search.status,source:search.source,directCodal:search.directCodal,
+    symbol,filingSelectionRule,searchStatus:search.status,source:search.source,directCodal:search.directCodal,
     originVerified:search.originVerified,fallbackUsed:search.fallbackUsed,
     filingCount:search.items.length,filingCandidates,tracingNo:filing.tracingNo,filingTitle:filing.title,
     attachmentCount:metadata.attachments.length,rowOrder:attachment.rowOrder,
