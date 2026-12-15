@@ -16,6 +16,8 @@ on:
       - 'tests/codal-origin-transport-matrix-v1.test.cjs'
       - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
       - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -46,6 +48,10 @@ on:
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.test.cjs'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -89,10 +95,11 @@ jobs:
       - name: Verify consolidated Module 3 direct CODAL access evidence and fail-closed disposition
         run: node --test tests/module-3-codal-direct-access-evidence-v1.test.cjs
       - name: Probe official CODAL DNS TCP TLS and bounded HTTP via system and independent DNS (read-only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-origin-transport-matrix-v1.cjs
       - name: Preserve official CODAL origin transport evidence
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-origin-transport-matrix-v1
@@ -104,10 +111,11 @@ jobs:
       - name: Verify Folad mirror evidence reconciliation and fail-closed provenance
         run: node --test tests/module-3-folad-mirror-evidence-reconciliation-v1.test.cjs
       - name: Probe TSETMC Codal mirror for 30 selected Folad filings across fourteen event windows (read-only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
       - name: Preserve TSETMC mirror candidate metadata and captured files
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-tsetmc-mirror-candidate-probe-v1
@@ -123,7 +131,7 @@ jobs:
         continue-on-error: true
         run: node tests/codal-original-candidate-probe-v1.cjs
       - name: Preserve direct historical CODAL candidate evidence
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-original-candidate-probe-v1
