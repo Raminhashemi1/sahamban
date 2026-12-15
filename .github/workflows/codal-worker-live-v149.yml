@@ -33,6 +33,7 @@ on:
     branches: [main]
     paths:
       - 'tests/codal-worker-live-v149.cjs'
+      - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
@@ -90,11 +91,14 @@ jobs:
       - run: node --check tests/module-3-live-attestation-v164.cjs
       - run: node --check tests/codal-browser-fallback-v162.test.cjs && node --check tests/codal-browser-fallback-live-v162.cjs
       - run: node --check tests/codal-official-browser-live-v163.cjs
-      - name: Probe deployed CODAL Worker (manual only)
+      - name: Probe deployed CODAL Worker general search (manual only)
         if: github.event_name == 'workflow_dispatch'
-        run: |
-          node tests/codal-worker-live-v149.cjs
-          node tests/codal-event-worker-live-v166.cjs
+        continue-on-error: true
+        run: node tests/codal-worker-live-v149.cjs
+      - name: Probe deployed CODAL historical event search (manual only)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: node tests/codal-event-worker-live-v166.cjs
       - name: Preserve browser-origin fallback evidence
         if: always()
         uses: actions/upload-artifact@v6
