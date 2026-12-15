@@ -53,9 +53,13 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        required: false
-        type: string
-        description: Type RUN_CODAL_DIAGNOSTIC_PREVIEW to create and delete an isolated temporary Worker (no production deployment).
+        required: true
+        type: choice
+        default: SKIP
+        options:
+          - SKIP
+          - RUN_CODAL_DIAGNOSTIC_PREVIEW
+        description: Choose RUN_CODAL_DIAGNOSTIC_PREVIEW only to create and delete an isolated temporary Worker (no production deployment).
 permissions:
   contents: read
 jobs:
