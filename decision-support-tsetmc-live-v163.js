@@ -84,10 +84,26 @@
   const overlaps=[];
   for(const share of shareEvents){
    const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
-   if(matches.length)overlaps.push({
-    shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
-    matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'
-   });
+   if(matches.length){
+    const priceAdjustmentComponents=matches.map(price=>({
+     date:price.date,ratio:price.ratio,distanceDays:dayDistance(price.date,share.date)
+    }));
+    // This factor is diagnostic only. Temporal proximity does not establish
+    // legal identity, and the total-return series remains withheld below.
+    const candidateCombinedFactor=priceAdjustmentComponents.reduce(
+     (factor,item)=>factor*item.ratio,share.ratio
+    );
+    const shareCountIncreasePercent=Number.isFinite(share.oldShares)&&share.oldShares>0&&
+     Number.isFinite(share.newShares)?(share.newShares/share.oldShares-1)*100:null;
+    overlaps.push({
+     shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
+     matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED',
+     shareRatio:share.ratio,shareCountIncreasePercent,priceAdjustmentComponents,
+     candidateCombinedFactor:Number.isFinite(candidateCombinedFactor)?candidateCombinedFactor:null,
+     resolutionStatus:'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY',
+     legalIdentityStatus:'REQUIRES_ORIGINAL_CODAL'
+    });
+   }
   }
   const events=[...priceEvents,...shareEvents].sort((a,b)=>a.date.localeCompare(b.date)||
    String(a.source).localeCompare(String(b.source)));
