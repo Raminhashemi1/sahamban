@@ -158,7 +158,7 @@ test('an upstream failure is preserved while every independent event window is a
     fetchPage: async args => {
       calls.push(args);
       if (args.eventDate === events[0].date) {
-        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN', networkCategory: 'DNS' });
+        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN', networkCategory: 'DNS', networkDiagnostic: { networkCategory: 'DNS', errorName: 'TypeError', causeCode: 'EAI_AGAIN' } });
       }
       return {
         pageNumber: 1, total: 1, returned: 1, rejected: 0,
@@ -181,6 +181,9 @@ test('an upstream failure is preserved while every independent event window is a
   assert.equal(result.eventWindows[1].complete, true);
   assert.equal(result.eventCandidateCount, 1);
   assert.equal(result.eventWindows[0].networkCategory, 'DNS');
+  assert.deepEqual(result.eventWindows[0].networkDiagnostic, { networkCategory: 'DNS', errorName: 'TypeError', causeCode: 'EAI_AGAIN' });
+  assert.equal(result.networkDiagnostics.length, 1);
+  assert.equal(result.networkDiagnostics[0].eventDate, events[0].date);
   assert.deepEqual(result.networkCategories, ['DNS']);
   assert.equal(result.firstFailure, 'EAI_AGAIN');
 });
