@@ -211,7 +211,6 @@
           status: 'WINDOW_FETCH_FAILED',
           error: windowError,
           networkCategory: windowNetworkCategory,
-        networkDiagnostic: windowNetworkDiagnostic,
           networkDiagnostic: windowNetworkDiagnostic,
           totalResults: null,
           pageCount: null,
@@ -237,6 +236,7 @@
         } catch (error) {
           windowError = String(error?.code || error?.message || 'CODAL_EVENT_WINDOW_FETCH_FAILED').slice(0, 180);
           windowNetworkCategory = typeof error?.networkCategory === 'string' ? error.networkCategory : null;
+          windowNetworkDiagnostic = error?.networkDiagnostic && typeof error.networkDiagnostic === 'object' ? error.networkDiagnostic : null;
           firstFailure ||= windowError;
           break;
         }
@@ -292,6 +292,7 @@
         status: complete ? 'DIRECT_CODAL_WINDOW_COMPLETE' : 'DIRECT_CODAL_WINDOW_PARTIAL',
         error: windowError,
         networkCategory: windowNetworkCategory,
+        networkDiagnostic: windowNetworkDiagnostic,
         totalResults: first.total,
         pageCount,
         pagesFetched: pageResults.length,
