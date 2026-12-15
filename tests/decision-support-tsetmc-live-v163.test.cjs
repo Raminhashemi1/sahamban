@@ -1,0 +1,207 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const live=require('../decision-support-tsetmc-live-v163.js');
+
+const symbol='فولاد',insCode='12345678901234567';
+const raw=[
+ {insCode,dEven:20200102,pClosing:1000},
+ {insCode,dEven:20200103,pClosing:1010},
+ {insCode,dEven:20200104,pClosing:1020}
+];
+const priceAdjust=[
+ {insCode,dEven:20200104,pClosing:900,pClosingNotAdjusted:1000}
+];
+const shareChanges=[
+ {insCode,dEven:20200104,numberOfShareOld:1000,numberOfShareNew:2000},
+ {insCode,dEven:20200104,numberOfShareOld:1000,numberOfShareNew:2000}
+];
+function fixture({ambiguous=false,rawMismatch=false,invalidShare=false,conflictingAdjust=false}={}){
+ const calls=[];
+ const fetchImpl=async url=>{
+  calls.push(url);
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
+   {insCode,lVal18AFC:symbol,lVal30:'Synthetic issuer'},
+   ...(ambiguous?[{insCode:'12345678901234568',lVal18AFC:symbol,lVal30:'Duplicate'}]:[])
+  ]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:
+   rawMismatch?raw.map((x,i)=>i===1?{...x,pClosing:9999}:x):raw};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[
+   ...priceAdjust,...(conflictingAdjust?[{...priceAdjust[0],pClosing:800}]:[])
+  ]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:
+   invalidShare?[{insCode,dEven:20200103,numberOfShareOld:1,numberOfShareNew:1000}]:shareChanges};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
+ };
+ return {fetchImpl,calls};
+}
+test('direct HTTPS bridge with unresolved overlap retains raw/capital series and withholds total-return',async()=>{
+ const f=fixture(),q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
+ assert.equal(q.priceBasisStatus,'THREE_MODE_FETCHED_FOR_REVIEW');
+ assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
+ assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,false);
+ assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.equal(q.priceBasisEvidence.rows.mode1,0);
+ assert.deepEqual(q.priceBasisSeries.raw.map(x=>x.close),[1000,1010,1020]);
+ assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
+ assert.equal(q.priceBasisEvidence.events.combined.length,2);
+ assert.deepEqual(q.priceBasisEvidence.instrument,{symbol,insCode,name:'Synthetic issuer'});
+ assert.equal(q.priceBasisEvidence.events.priceAdjustCount,1);
+ assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);
+ assert.equal(q.priceBasisEvidence.events.combinedCount,2);
+ assert.equal(q.priceBasisEvidence.events.overlapCount,1);
+ assert.equal(q.priceBasisEvidence.events.overlapWindowDays,7);
+ assert.equal(q.priceBasisEvidence.events.priceAdjustments.length,1);
+ assert.equal(q.priceBasisEvidence.events.shareChanges.length,1);
+ assert.equal(q.priceBasisEvidence.events.combined.length,2);
+ assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'}]);
+ assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
+ assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
+ assert.equal(f.calls.length,4);
+ assert.ok(f.calls.every(url=>url.startsWith('https://cdn.tsetmc.com/api/')));
+});
+test('unambiguous event streams produce a review-only total-return candidate without enabling signals',async()=>{
+ const rawRows=Array.from({length:15},(_,i)=>({insCode,dEven:Number('202001'+String(i+1).padStart(2,'0')),pClosing:1000+i*10}));
+ const fetchImpl=async url=>{
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[{insCode,lVal18AFC:symbol,lVal30:'Synthetic issuer'}]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:rawRows};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[{insCode,dEven:20200105,pClosing:900,pClosingNotAdjusted:1000}]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:[{insCode,dEven:20200114,numberOfShareOld:1000,numberOfShareNew:2000}]};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl});
+ assert.equal(q.priceBasisEvidence.events.overlapCount,0);
+ assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,true);
+ assert.equal(q.priceBasisSeries.totalReturnCandidate.length,15);
+ assert.equal(q.priceBasisEvidence.rows.mode1,15);
+ assert.equal(q.history[0].close,450);
+ assert.equal(q.history[4].close,520);
+ assert.equal(q.history[13].close,1130);
+ assert.equal(q.priceBasisSeries.capitalOnlyAdjusted[0].close,500);
+ assert.equal(q.priceBasisEvidence.attestation.priceBasisAttested,false);
+ assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
+});
+test('capital-only series uses share-change ratios',()=>{
+ const rawRows=[{date:'20200102',close:1000},{date:'20200103',close:1010},{date:'20200104',close:1020}];
+ const shares=live.normalizeShareChanges(shareChanges,insCode);
+ assert.deepEqual(live.adjustRows(rawRows,shares).map(x=>x.close),[500,505,1020]);
+});
+test('ambiguous instrument search is rejected before fetching any histories',async()=>{
+ const f=fixture({ambiguous:true});
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/TSETMC_SYMBOL_AMBIGUOUS/);
+ assert.equal(f.calls.length,1);
+});
+test('conflicting price adjustments on the same date fail closed',async()=>{
+ const f=fixture({conflictingAdjust:true});
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CONFLICTING_PRICE_ADJUSTMENTS_SAME_DATE/);
+});
+test('placeholder share counts fail closed instead of creating extreme adjustment factors',async()=>{
+ const f=fixture({invalidShare:true});
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/INVALID_OR_PLACEHOLDER_SHARE_CHANGE/);
+});
+test('ambiguous multi-event overlap within seven days is retained for CODAL review',()=>{
+ const priceEvents=[
+  {date:'20200102',ratio:0.9,source:'TSETMC_PRICE_ADJUST_LIST'},
+  {date:'20200104',ratio:0.8,source:'TSETMC_PRICE_ADJUST_LIST'}
+ ];
+ const shareEvents=[{date:'20200103',ratio:0.5,oldShares:1000,newShares:2000,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}];
+ const result=live.combineTotalReturnEvents(priceEvents,shareEvents,7);
+ assert.equal(result.events.length,3);
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+});
+test('share-change duplicate tuples are removed and raw history validation is strict',()=>{
+ const unique=live.normalizeShareChanges(shareChanges,insCode);
+ assert.equal(unique.length,1);
+ assert.throws(()=>live.normalizeRaw([{insCode,dEven:20200102,pClosing:0}],insCode),/RAW_HISTORY_ROW_INVALID/);
+ assert.throws(()=>live.normalizeRaw([...raw,raw[0]],insCode),/RAW_HISTORY_DUPLICATE_DATE/);
+});
+
+test("seven-day overlap boundary is inclusive and eight days is excluded",()=>{
+ const prices=[
+  {date:"20200101",ratio:0.9,source:"TSETMC_PRICE_ADJUST_LIST"},
+  {date:"20200116",ratio:0.8,source:"TSETMC_PRICE_ADJUST_LIST"}
+ ];
+ const shares=[{date:"20200108",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
+ const result=live.combineTotalReturnEvents(prices,shares,7);
+ assert.equal(result.events.length,3);
+ assert.deepEqual(result.overlaps,[{shareDate:"20200108",matchingPriceAdjustments:["20200101"],matchCount:1,method:"UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED"}]);
+});
+test("seven-day overlap uses calendar dates across month boundaries",()=>{
+ assert.equal(live.dayDistance("20200131","20200201"),1);
+ assert.equal(live.dayDistance("20200201","20200208"),7);
+});
+
+test("one missing in-range corporate-action stream fails closed",async()=>{
+ const f=fixture();
+ const original=f.fetchImpl;
+ f.fetchImpl=async url=>{
+  const response=await original(url);
+  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[]})};
+  return response;
+ };
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/ONE_CORPORATE_ACTION_STREAM_EMPTY_IN_RANGE/);
+});
+
+test("corporate actions after the last raw-history date fail closed",async()=>{
+ const f=fixture(),original=f.fetchImpl;
+ f.fetchImpl=async url=>{
+  const response=await original(url);
+  if(url.includes('/GetPriceAdjustList/'))return {...response,json:async()=>({priceAdjust:[
+   ...priceAdjust,{insCode,dEven:20200105,pClosing:800,pClosingNotAdjusted:1000}
+  ]})};
+  return response;
+ };
+ await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/CORPORATE_ACTION_AFTER_LAST_PRICE_DATE/);
+});
+test("pre-history corporate actions are retained as evidence but do not block or alter the requested date range",async()=>{
+ const f=fixture();
+ const original=f.fetchImpl;
+ f.fetchImpl=async url=>{
+  const response=await original(url);
+  if(url.includes("/GetPriceAdjustList/"))return {...response,json:async()=>({priceAdjust:[
+   {insCode,dEven:20130722,pClosing:869,pClosingNotAdjusted:1000},
+   {insCode,dEven:20130727,pClosing:743,pClosingNotAdjusted:1000}
+  ]})};
+  if(url.includes("/GetInstrumentShareChange/"))return {...response,json:async()=>({instrumentShareChange:[
+   {insCode,dEven:20130727,numberOfShareOld:25800000000,numberOfShareNew:36000000000}
+  ]})};
+  return response;
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl:f.fetchImpl});
+ assert.equal(q.priceBasisStatus,"THREE_MODE_FETCHED_FOR_REVIEW");
+ assert.equal(q.priceBasisEvidence.events.noEventsInRange,true);
+ assert.equal(q.priceBasisEvidence.events.priceAdjustCount,2);
+ assert.equal(q.priceBasisEvidence.events.shareChangeCount,1);
+ assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
+});
+
+test("exact-date and nearby price adjustments are retained pending CODAL identity review",()=>{
+ const prices=[
+  {date:"20130722",ratio:0.87,source:"TSETMC_PRICE_ADJUST_LIST"},
+  {date:"20130727",ratio:0.74,source:"TSETMC_PRICE_ADJUST_LIST"}
+ ];
+ const shares=[{date:"20130727",ratio:0.7166666667,oldShares:25800000000,newShares:36000000000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
+ const result=live.combineTotalReturnEvents(prices,shares,7);
+ assert.equal(result.events.length,3);
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+});
+
+test("nearby candidates remain unresolved without an exact-date match",()=>{
+ const prices=[
+  {date:"20200102",ratio:0.9,source:"TSETMC_PRICE_ADJUST_LIST"},
+  {date:"20200108",ratio:0.8,source:"TSETMC_PRICE_ADJUST_LIST"}
+ ];
+ const shares=[{date:"20200103",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
+ const result=live.combineTotalReturnEvents(prices,shares,7);
+ assert.equal(result.overlaps.length,1);
+ assert.equal(result.overlaps[0].matchCount,2);
+ assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+});

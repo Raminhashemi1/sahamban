@@ -1,0 +1,7 @@
+{
+  "schema": "sahamban.price-basis-trust-anchors.v1",
+  "status": "NOT_CONFIGURED",
+  "policy": "No production attestor is trusted until the project owner approves the independent issuer, verifies its public key fingerprint out-of-band, and records the approved scope and expiry.",
+  "algorithm": "Ed25519",
+  "keys": []
+}

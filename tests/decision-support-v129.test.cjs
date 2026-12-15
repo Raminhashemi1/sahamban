@@ -141,7 +141,7 @@ test('fresh market history invalidates visible earlier buy and sell conclusions'
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  assert.match(ui,/reports=\[\];fundamentalReviews\.clear\(\);[\s\S]*?table\.replaceChildren\(\);detail\.replaceChildren\(\);select\.replaceChildren\(\)/);
- assert.match(ui,/گزارش قبلی معتبر نیست/);
+ assert.match(ui,/مبنای قیمت هنوز با اسناد CODAL تأیید مستقل نشده است/);
  assert.match(ui,/if\(exportButton\)exportButton\.disabled=true/);
 });
 
@@ -229,7 +229,7 @@ test('decision UI retains blocked symbols without scores, trade plans or fabrica
  let exported=null;
  const window={addEventListener:(name,fn)=>{handlers[name]=fn;},SahambanDecisionV129:{analyze(q){if(q.symbol==='TEST')return good;throw Error('11 از 32 رکورد قابل استفاده است');},exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}}};
  vm.runInNewContext(fs.readFileSync('decision-support-ui-v129.js','utf8'),{document,window,Intl,Number,String,Map,Date,Object,Blob:class{},URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout(){}});
- const emit=quotes=>handlers['sahamban:verified-historical-quotes-v50']({detail:{quotes}});
+ const emit=quotes=>handlers['sahamban:three-mode-price-history-v163']({detail:{quotes}});
  const textOf=e=>e.textContent+' '+e.children.map(textOf).join(' ');
  emit([{symbol:'TEST',history:[]},{symbol:'وملل',history:[]},{symbol:'خطا',history:null,error:'شبکه ناموفق'}]);
  elements.decisionRunV129.listeners.click();

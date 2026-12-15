@@ -62,23 +62,55 @@ function codalGregorianToJalali(value){
  }catch(_){return '';}
 }
 const CODAL_SEARCH_ENDPOINT='https://search.codal.ir/api/search/v2/q';
-async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch){
+function validJalaliSearchDate(value){
+ const match=/^(13|14)\d{2}\/(\d{2})\/(\d{2})$/.exec(String(value??''));
+ if(!match)return false;
+ const year=Number(match[0].slice(0,4)),month=Number(match[2]),day=Number(match[3]);
+ if(month<1||month>12||day<1||day>(month<=6?31:30))return false;
+ if(month===12&&day===30){
+  try{
+   const formatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{
+    year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'
+   });
+   for(let gregorianDay=18;gregorianDay<=22;gregorianDay++){
+    const date=new Date(Date.UTC(year+622,2,gregorianDay));
+    const parts=Object.fromEntries(formatter.formatToParts(date).map(part=>[part.type,part.value]));
+    if(parts.year===String(year)&&parts.month==='12'&&parts.day==='30')return true;
+   }
+  }catch(_){}
+  return false;
+ }
+ return true;
+}
+async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch,searchOptions={}){
  if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))
   return {status:400,body:{error:'INVALID_SYMBOL'}};
+ const options=searchOptions&&typeof searchOptions==='object'?searchOptions:{};
+ const pageNumber=options.pageNumber===undefined?1:options.pageNumber;
+ const hasFrom=options.fromDate!==undefined,hasTo=options.toDate!==undefined;
+ if(!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>10||
+    hasFrom!==hasTo||
+    (hasFrom&&(!validJalaliSearchDate(options.fromDate)||!validJalaliSearchDate(options.toDate)||
+      String(options.fromDate)>String(options.toDate)))){
+  return {status:400,body:{error:'INVALID_CODAL_SEARCH_WINDOW'}};
+ }
  const endpoint=new URL(CODAL_SEARCH_ENDPOINT);
- endpoint.search=new URLSearchParams({
-  Symbol:symbol,PageNumber:'1',LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'
- }).toString();
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+ const query={
+  Symbol:symbol,PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true'
+ };
+ if(hasFrom){query.FromDate=String(options.fromDate);query.ToDate=String(options.toDate);}
+ endpoint.search=new URLSearchParams(query).toString();
+ const timeoutMs=Number.isSafeInteger(options.timeoutMs)?Math.min(Math.max(options.timeoutMs,1000),15000):4500;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
   const response=await fetchImpl(endpoint.toString(),{
-   method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+   method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal,
    headers:{Accept:'application/json, application/xml, text/xml;q=0.9'}
   });
   if(response.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED'}};
   if(response.status===401||response.status===403)
    return {status:response.status,body:{error:'CODAL_ACCESS_DENIED',upstreamStatus:response.status}};
-  if(!response.ok){
+  if(!response.ok||Number(response.status)!==200){
    const retryable=response.status>=500&&response.status<=599;
    return {status:502,body:{error:'CODAL_HTTP_ERROR',upstreamStatus:response.status,retryable}};
   }
@@ -97,7 +129,6 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch){
     return {status:502,body:{error:'CODAL_INVALID_SCHEMA'}};
   }else if(!/<(?:[\w.-]+:)?SearchReportListDto(?:\s|>)/i.test(raw)&&
            !/<(?:[\w.-]+:)?CodalLetterHeaderDto(?:\s|>)/i.test(raw)){
-   // Do not mistake an HTML block/challenge page for official disclosure data.
    return {status:502,body:{error:'CODAL_INVALID_XML_SCHEMA'}};
   }
   return {status:200,body:{
@@ -110,6 +141,23 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch){
   const networkCategory=codalNetworkCategory(error);
   return {status:502,body:{error:'CODAL_NETWORK_ERROR',retryable:true,...(networkCategory?{networkCategory}:{})}};
  }finally{clearTimeout(timer);}
+}
+async function proxyOfficialCodalEventSearch(symbol,query,fetchImpl=fetch){
+ const options=query&&typeof query==='object'?query:{};
+ if(Object.keys(options).some(key=>!['pageNumber','fromDate','toDate'].includes(key))||
+    !Number.isSafeInteger(options.pageNumber)||options.pageNumber<1||options.pageNumber>10||
+    !validJalaliSearchDate(options.fromDate)||!validJalaliSearchDate(options.toDate)||
+    String(options.fromDate)>String(options.toDate)){
+  return {status:400,body:{error:'INVALID_CODAL_EVENT_SEARCH_QUERY'}};
+ }
+ // Historical event windows are official-CODAL-only. Do not silently substitute
+ // the recent 50-row TSETMC mirror when CODAL is unavailable.
+ return proxyOfficialCodalSearch(symbol,fetchImpl,{
+  pageNumber:options.pageNumber,
+  fromDate:options.fromDate,
+  toDate:options.toDate,
+  timeoutMs:10000
+ });
 }
 async function proxyCodalSearch(symbol,fetchImpl=fetch){
  if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))
@@ -160,6 +208,88 @@ async function proxyCodalSearch(symbol,fetchImpl=fetch){
   directCodal:false,originVerified:false,instrumentId,
   fallbackUsed:true,fallbackReason:official.body.error,primaryFailure:official.body.error
  }};
+}
+const CODAL_DOCUMENT_MAX_BYTES=15*1024*1024;
+function safeOfficialCodalDocumentUrl(raw){
+ if(typeof raw!=='string'||raw.length>2048||!raw.startsWith('https://')||
+    /[\s\\\u0000-\u001F\u007F]/.test(raw))return null;
+ let url;try{url=new URL(raw);}catch(_){return null;}
+ const host=url.hostname.toLowerCase();
+ const reportHost=host==='codal.ir'||host==='www.codal.ir';
+ const reportPath=/^\/Reports\//i.test(url.pathname)||/^\/DownloadFile\.aspx$/i.test(url.pathname);
+ const excelPath=host==='excel.codal.ir'&&
+  /^\/service\/Excel\/GetAll\/[A-Za-z0-9%=_-]{8,256}\/\d{1,3}$/i.test(url.pathname);
+ const officialReport=reportHost&&reportPath&&url.searchParams.size>0;
+ const officialExcel=excelPath&&url.searchParams.size===0;
+ if(url.protocol!=='https:'||!['codal.ir','www.codal.ir','excel.codal.ir'].includes(host)||
+    url.username||url.password||url.port||url.hash||(!officialReport&&!officialExcel))return null;
+ return url.href;
+}
+async function readBoundedUpstreamBytes(response,maxBytes){
+ const length=response.headers?.get?.('content-length');
+ if(length!==null&&length!==undefined&&(!/^\d+$/.test(length)||Number(length)>maxBytes))return null;
+ if(!response.body?.getReader){
+  if(typeof response.arrayBuffer!=='function')return null;
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  return bytes.length>0&&bytes.length<=maxBytes?bytes:null;
+ }
+ const reader=response.body.getReader(),chunks=[];
+ let total=0;
+ try{
+  while(true){
+   const part=await reader.read();
+   if(part.done)break;
+   total+=part.value?.byteLength||0;
+   if(total>maxBytes){await reader.cancel().catch(()=>{});return null;}
+   chunks.push(part.value);
+  }
+ }finally{try{reader.releaseLock();}catch(_){}}
+ if(!total)return null;
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ return bytes;
+}
+function detectCodalDocumentFormat(bytes){
+ if(bytes?.length>=5&&bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d)return 'PDF';
+ if(bytes?.length>=4&&bytes[0]===0x50&&bytes[1]===0x4b&&bytes[2]===0x03&&bytes[3]===0x04)return 'XLSX';
+ if(bytes?.length>=8&&[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1].every((v,i)=>bytes[i]===v))return 'XLS';
+ return null;
+}
+async function proxyOfficialCodalDocument(rawUrl,fetchImpl=fetch){
+ const originalUrl=safeOfficialCodalDocumentUrl(rawUrl);
+ if(!originalUrl)return {status:400,body:{error:'CODAL_DOCUMENT_URL_NOT_ALLOWED'}};
+ if(typeof fetchImpl!=='function')return {status:503,body:{error:'CODAL_DOCUMENT_FETCH_UNAVAILABLE'}};
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  const response=await fetchImpl(originalUrl,{
+   method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal,
+   headers:{Accept:'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'}
+  });
+  if(response.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED'}};
+  if(response.status===401||response.status===403)
+   return {status:response.status,body:{error:'CODAL_ACCESS_DENIED',upstreamStatus:response.status}};
+  if(!response.ok||Number(response.status)!==200){
+   return {status:502,body:{error:'CODAL_DOCUMENT_HTTP_ERROR',upstreamStatus:response.status,
+    retryable:response.status>=500&&response.status<=599}};
+  }
+  if(response.redirected===true||(response.url&&response.url!==originalUrl))
+   return {status:502,body:{error:'CODAL_DOCUMENT_REDIRECT_NOT_ALLOWED'}};
+  const bytes=await readBoundedUpstreamBytes(response,CODAL_DOCUMENT_MAX_BYTES);
+  if(!bytes)return {status:502,body:{error:'CODAL_DOCUMENT_SIZE_INVALID'}};
+  const format=detectCodalDocumentFormat(bytes);
+  if(!format)return {status:502,body:{error:'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED'}};
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const sha256=Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+  return {status:200,body:{
+   bytes,format,originalUrl,sha256,
+   upstreamContentType:String(response.headers?.get?.('content-type')||'').slice(0,160),
+   source:'CODAL_DIRECT',originVerified:true
+  }};
+ }catch(error){
+  if(error?.name==='AbortError')return {status:504,body:{error:'CODAL_DOCUMENT_TIMEOUT',retryable:true}};
+  const networkCategory=codalNetworkCategory(error);
+  return {status:502,body:{error:'CODAL_DOCUMENT_NETWORK_ERROR',retryable:true,...(networkCategory?{networkCategory}:{})}};
+ }finally{clearTimeout(timer);}
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
 async function readBoundedUpstreamText(response,maxBytes){
@@ -293,7 +423,7 @@ export default {
   const cors=origin&&allowed&&origin===allowed?origin:null;
   if(request.method==='OPTIONS'){
    if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
-   const methods=url.pathname==='/api/v1/public/tsetmc'||url.pathname==='/api/v1/public/codal-search'?'GET, OPTIONS':'GET, POST, OPTIONS';
+   const methods=['/api/v1/public/tsetmc','/api/v1/public/codal-search','/api/v1/public/codal-event-search','/api/v1/public/codal-document'].includes(url.pathname)?'GET, OPTIONS':'GET, POST, OPTIONS';
    return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':methods,'Access-Control-Allow-Headers':'Authorization','Access-Control-Max-Age':'300','Cache-Control':'no-store','Vary':'Origin'}});
   }
   if(request.method!=='GET'&&request.method!=='POST')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
@@ -339,6 +469,68 @@ export default {
    if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
    const result=await proxyCodalSearch(url.searchParams.get('symbol'));
    return send(result.body,result.status,cors);
+  }
+  if(url.pathname==='/api/v1/public/codal-event-search'){
+   if(request.method!=='GET')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
+   if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
+   const keys=[...url.searchParams.keys()];
+   const allowedKeys=new Set(['symbol','pageNumber','fromDate','toDate']);
+   if(keys.some(key=>!allowedKeys.has(key))||
+      ['symbol','pageNumber','fromDate','toDate'].some(key=>url.searchParams.getAll(key).length!==1)){
+    return send({error:'INVALID_QUERY'},400,cors);
+   }
+   const pageRaw=url.searchParams.get('pageNumber');
+   const pageNumber=/^[1-9]\d{0,1}$/.test(pageRaw)?Number(pageRaw):NaN;
+   const limiter=env.TSETMC_RATE_LIMITER;
+   if(!limiter||typeof limiter.limit!=='function')return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);
+   let allowance;
+   try{
+    const clientKey=request.headers.get('CF-Connecting-IP')||'unknown';
+    allowance=await limiter.limit({key:'codal-events:'+clientKey});
+   }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
+   if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
+   const result=await proxyOfficialCodalEventSearch(url.searchParams.get('symbol'),{
+    pageNumber,fromDate:url.searchParams.get('fromDate'),toDate:url.searchParams.get('toDate')
+   });
+   return send(result.body,result.status,cors);
+  }
+  if(url.pathname==='/api/v1/public/codal-document'){
+   if(request.method!=='GET')return send({error:'METHOD_NOT_ALLOWED'},405,cors);
+   if(!cors)return send({error:'ORIGIN_NOT_ALLOWED'},403);
+   if([...url.searchParams.keys()].some(key=>key!=='url')||url.searchParams.getAll('url').length!==1){
+    return send({error:'INVALID_QUERY'},400,cors);
+   }
+   const limiter=env.TSETMC_RATE_LIMITER;
+   if(!limiter||typeof limiter.limit!=='function')return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);
+   let allowance;
+   try{
+    const clientKey=request.headers.get('CF-Connecting-IP')||'unknown';
+    allowance=await limiter.limit({key:'codal-document:'+clientKey});
+   }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
+   if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
+   const result=await proxyOfficialCodalDocument(url.searchParams.get('url'));
+   if(result.status!==200)return send(result.body,result.status,cors);
+   const {bytes,format,originalUrl,sha256}=result.body;
+   const contentType=format==='PDF'?'application/pdf':
+    format==='XLS'?'application/vnd.ms-excel':
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+   const extension=format.toLowerCase();
+   const headers={
+    'Content-Type':contentType,
+    'Content-Length':String(bytes.byteLength),
+    'Content-Disposition':'attachment; filename="codal-original.'+extension+'"',
+    'Cache-Control':'no-store, max-age=0',
+    'X-Content-Type-Options':'nosniff',
+    'Vary':'Origin',
+    'Access-Control-Expose-Headers':'Content-Disposition, X-Sahamban-Source, X-Sahamban-Origin-Verified, X-Sahamban-Original-URL, X-Sahamban-Document-Format, X-Sahamban-Document-SHA256',
+    'X-Sahamban-Source':'CODAL_DIRECT',
+    'X-Sahamban-Origin-Verified':'true',
+    'X-Sahamban-Original-URL':originalUrl,
+    'X-Sahamban-Document-Format':format,
+    'X-Sahamban-Document-SHA256':sha256
+   };
+   if(cors)headers['Access-Control-Allow-Origin']=cors;
+   return new Response(bytes,{status:200,headers});
   }
   const isEntitlement=url.pathname==='/api/v1/me/entitlement';
   const isOrders=url.pathname==='/api/v1/me/orders';
@@ -417,4 +609,4 @@ export default {
   return send({proEnabled:true,reason:'ACTIVE',paidUntil:result.paidUntil,autoRenewCancelled:result.autoRenewCancelled},200,cors);
  }
 };
-export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyOfficialCodalSearch,proxyTsetmcRequest,codalNetworkCategory};
+export {verifyPilotToken,lookupEntitlement,proxyCodalSearch,proxyOfficialCodalSearch,proxyOfficialCodalEventSearch,proxyOfficialCodalDocument,proxyTsetmcRequest,codalNetworkCategory};

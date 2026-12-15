@@ -46,7 +46,7 @@ async function main(){
    const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
    const today=p.year+p.month+p.day,base=new Date(Date.UTC(+p.year,+p.month-1,+p.day));
    const history=Array.from({length:100},(_,i)=>{const d=new Date(base);d.setUTCDate(d.getUTCDate()-(99-i));return {date:d.toISOString().slice(0,10).replaceAll('-',''),close:1000+i*2+Math.sin(i*1.7)*18,tradedValue:100000+i*1000};});
-   window.dispatchEvent(new CustomEvent('sahamban:verified-historical-quotes-v50',{detail:{quotes:[{symbol:'آزمایشی',marketDate:today,history}]}}));
+   window.dispatchEvent(new CustomEvent('sahamban:three-mode-price-history-v163',{detail:{quotes:[{symbol:'آزمایشی',marketDate:today,history}]}}));
   });
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
@@ -56,6 +56,66 @@ async function main(){
   assert.equal(await page.locator('#decisionSymbolV129 option').count(),1);
   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('holdings'))),[]);
   console.log('PASS v129: decision assistant blocks synthetic history without price-basis attestation and preserves holdings');
+  // v163: direct HTTPS TSETMC endpoints are intercepted with deterministic fixtures.
+  let fixtureEventDate=null;
+  await page.route('https://cdn.tsetmc.com/api/**',async route=>{
+   const url=new URL(route.request().url()),p=url.pathname;
+   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+   const today=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+   const raw=Array.from({length:60},(_,i)=>{
+    const date=new Date(today);date.setUTCDate(date.getUTCDate()-59+i);
+    return {insCode:'12345678901234567',dEven:Number(date.toISOString().slice(0,10).replaceAll('-','')),pClosing:1000+i*10};
+   });
+   const eventDate=raw.at(-1).dEven;
+   fixtureEventDate=eventDate;
+   let body;
+   if(p.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[
+    {insCode:'12345678901234567',lVal18AFC:'فولاد',lVal30:'آزمایشی'}
+   ]};
+   else if(p.includes('/ClosingPrice/GetClosingPriceDailyList/'))body={closingPriceDaily:raw};
+   else if(p.includes('/ClosingPrice/GetPriceAdjustList/'))body={priceAdjust:[
+    {insCode:'12345678901234567',dEven:eventDate,pClosing:900,pClosingNotAdjusted:1000}
+   ]};
+   else if(p.includes('/Instrument/GetInstrumentShareChange/'))body={instrumentShareChange:[
+    {insCode:'12345678901234567',dEven:eventDate,numberOfShareOld:1000,numberOfShareNew:2000}
+   ]};
+   else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  });
+  await page.evaluate(()=>{const s=document.getElementById('technicalSymbolV50');if(s){s.innerHTML='';const o=document.createElement('option');o.value='فولاد';o.textContent='فولاد';s.append(o);s.value='فولاد';}});
+  await page.locator('#decisionFetchHistoryV163').click();
+  await page.waitForFunction(()=>document.getElementById('decisionFetchStatusV163')?.textContent.includes('دریافت سه‌حالته برای'));
+  const liveBridgeStatus=await page.locator('#decisionFetchStatusV163').innerText();
+  assert.match(liveBridgeStatus,/دریافت سه‌حالته برای ۱ نماد/,liveBridgeStatus);
+  assert.match(liveBridgeStatus,/CODAL هنوز تطبیق مستقل نشده/);
+  assert.match(liveBridgeStatus,/هم‌پوشانی رویدادها: ۱/);
+  assert.match(liveBridgeStatus,/هیچ رویدادی خودکار حذف نشده/);
+  assert.equal(await page.locator('#decisionBasisEvidenceV163 tbody tr').count(),1);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/هم‌پوشانی‌های نیازمند تطبیق CODAL/);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/سری کل‌بازده عددی نمایش داده نمی‌شود/);
+  assert.match(await page.locator('#decisionBasisEvidenceV163').innerText(),/—/);
+  assert.ok(Number.isInteger(fixtureEventDate),'mocked TSETMC event date must be available to the CODAL fixture');
+  const eventDateText=String(fixtureEventDate);
+  const eventDateUtc=new Date(Date.UTC(+eventDateText.slice(0,4),+eventDateText.slice(4,6)-1,+eventDateText.slice(6,8)));
+  const jalaliParts=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(eventDateUtc);
+  const jalaliFields=Object.fromEntries(jalaliParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  const codalEventDate=jalaliFields.year+'/'+jalaliFields.month+'/'+jalaliFields.day;
+  await page.evaluate(p=>{
+   window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
+    items:[{published:p+' 12:00:00',title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',tracingNo:'123456789',originalUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=123456789'}]})};
+  },codalEventDate);
+  await page.locator('#decisionCodalSearchV163').click();
+  await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری ۱۲۳۴۵۶۷۸۹/);
+  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/فایل اصلی/);
+
+  await page.locator('#decisionRunV129').click();
+  assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);
+  assert.match(await page.locator('#decisionDetailV129').innerText(),/سه حالت TSETMC دریافت و تطبیق خام\/حالت صفر انجام شد/);
+  assert.match(await page.locator('#decisionDetailV129').innerText(),/مبنای قیمت تأییدنشده/);
+  console.log('PASS v163: direct TSETMC endpoints produce raw/total-return/capital-only fixture series; decision gate remains closed without CODAL attestation');
+
   await page.evaluate(()=>{location.hash='';});
   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
 

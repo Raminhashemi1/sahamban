@@ -65,7 +65,7 @@ function setup({verifier}={}){
  return {elements,window,windowHandlers,holdoutCalls};
 }
 function emitQuotes(app,quotes){
- app.windowHandlers['sahamban:verified-historical-quotes-v50']({detail:{quotes}});
+ app.windowHandlers['sahamban:three-mode-price-history-v163']({detail:{quotes}});
 }
 function click(app,id){
  const fn=app.elements.get(id)?.listeners.click;
@@ -124,4 +124,14 @@ test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reco
  assert.match(policy,/PRICE_BASIS_ATTESTED/);
  assert.match(policy,/trust anchor/);
  assert.match(policy,/entryEligible=false/);
+});
+
+
+test("three-mode fetched history remains blocked without CODAL-attested verifier",()=>{
+ const app=setup();
+ emitQuotes(app,[{symbol:"TEST",history:syntheticHistory(),priceBasisStatus:"THREE_MODE_FETCHED_FOR_REVIEW",priceBasisEvidence:{attestation:{codalReconciled:false}}}]);
+ click(app,"decisionRunV129");
+ assert.equal(app.elements.get("decisionExportV129").disabled,true);
+ assert.match(textOf(app.elements.get("decisionTableV129")),/مبنای قیمت تأییدنشده/);
+ assert.equal(app.holdoutCalls.length,0);
 });

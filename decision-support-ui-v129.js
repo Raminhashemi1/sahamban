@@ -72,7 +72,8 @@
    try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7,verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier}));}
    catch(e){
     const raw=Array.isArray(q.history)?q.history:[];
-    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
+    const basisNote=q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'?' سه حالت TSETMC دریافت و تطبیق خام/حالت صفر انجام شد، اما رویدادهای تعدیل هنوز با اصل اسناد CODAL تطبیق مستقل نشده‌اند.':'';
+    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+basisNote+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
     const basisBlocked=e?.code==='DATA_BASIS_UNVERIFIED';
     blockedReports.push({symbol:q.symbol,code:basisBlocked?'DATA_BASIS_UNVERIFIED':'DATA_UNAVAILABLE',action:basisBlocked?'مبنای قیمت تأییدنشده':'داده ناکافی یا تأییدنشده',reason,marketDate:''});
    }
@@ -206,11 +207,11 @@
  $('fundamentalReviewRunV150')?.addEventListener('click',runFundamentalReview);
  $('fundamentalReviewClearV150')?.addEventListener('click',clearFundamentalReview);
  $('decisionRunV129').addEventListener('click',run);select.addEventListener('change',showDetail);$('decisionSizeV129').addEventListener('click',()=>{const r=reports.find(x=>x.symbol===select.value),out=$('decisionSizeResultV129');if(!r||r.code!=='ENTRY_CANDIDATE'||r.stop===null){out.textContent='محاسبه حجم فقط برای نامزد ورود با حد ضرر معتبر فعال است؛ ابتدا شروط ورود را بررسی کنید.';return;}try{const capital=Number($('decisionCapitalV129').value),riskPercent=Number($('decisionRiskV129').value),x=window.SahambanDecisionV129.sizePosition({capital,riskPercent,entry:r.last,stop:r.stop});out.textContent='بودجه ریسک: '+fmt(x.riskBudget)+' ریال | حداکثر تعداد قابل تأمین از سرمایه و بودجه ریسک: '+fmt(x.quantity)+' سهم | ارزش خرید نظری: '+fmt(x.estimatedCost)+' ریال | زیان نظری تا حد ضرر: '+fmt(x.maxLoss)+' ریال | محدودکننده: '+(x.limitedBy==='BOTH_LIMITS'?'سرمایه و بودجه ریسک به‌طور هم‌زمان':x.limitedBy==='AVAILABLE_CASH'?'سرمایه در دسترس':'بودجه ریسک')+'. این محاسبه پیش از کارمزد است و لغزش، صف و محدودیت نقدشوندگی لحاظ نشده‌اند؛ خرید خودکار انجام نمی‌شود.';}catch(e){out.textContent=e.message;}});
- window.addEventListener('sahamban:verified-historical-quotes-v50',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
+ window.addEventListener('sahamban:three-mode-price-history-v163',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
   const sizeResult=$('decisionSizeResultV129');if(sizeResult)sizeResult.textContent='داده جدید دریافت شد؛ محاسبه قبلی معتبر نیست.';
   const evidenceFile=$('fundamentalEvidenceFileV150');if(evidenceFile)evidenceFile.value='';
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
   const capitalInput=$('fundamentalCapitalActionsV150');if(capitalInput)capitalInput.value='';
   const valuationInput=$('fundamentalValuationSharesV150');if(valuationInput)valuationInput.value='';
-  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='تاریخچه تأییدشده جدید دریافت شد. گزارش قبلی معتبر نیست؛ «تحلیل همه نمادها» را دوباره بزنید.';}});
+  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='تاریخچه سه‌حالته دریافت شد؛ مبنای قیمت هنوز با اسناد CODAL تأیید مستقل نشده است. تحلیل فقط در صورت وجود verifier معتبر مجاز خواهد بود.';}});
 })();

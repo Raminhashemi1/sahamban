@@ -35,6 +35,8 @@ jobs:
           test -n "$SAHAMBAN_D1_DATABASE_ID" || { echo 'Missing D1 ID'; exit 1; }
           node --test tests/generate-pilot-deploy-config.test.cjs
           node --test tests/worker-api.test.cjs tests/pilot-orders-api.test.cjs tests/mint-pilot-token.test.cjs
+          node --test tests/tse-client-three-mode-adapter-v161.test.cjs tests/tsetmc-price-basis-fetcher-v162.test.cjs tests/decision-support-tsetmc-live-v163.test.cjs tests/module-3-codal-event-search-v165.test.cjs tests/price-basis-attestor-v1.test.cjs
+          node --check tests/module-3-live-attestation-v164.cjs
           node server/generate-pilot-deploy-config.cjs --write
           ! grep -q 'PILOT_ORDERS_ENABLED = "true"' server/wrangler.deploy.toml
       - name: Verify Cloudflare user API token used by GitHub
@@ -177,6 +179,55 @@ jobs:
             console.log('PASS: TSETMC mirror returned '+body.Letters.length+' CODAL filing metadata row(s) for ونوین; original document and financial figures remain unverified.');
           })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
           NODE
+      - name: Verify Module 3 CODAL routes are deployed and exact-origin guarded
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          (async()=>{
+            const root='https://sahamban-pro-pilot.rhashemi284.workers.dev';
+            const origin='https://raminhashemi1.github.io';
+            const cases=[
+              {
+                path:'/api/v1/public/codal-event-search?symbol='+encodeURIComponent('فولاد')+
+                  '&pageNumber=1&fromDate=1404%2F07%2F09&toDate=1405%2F03%2F08&unexpected=1',
+                name:'historical CODAL event search'
+              },
+              {
+                path:'/api/v1/public/codal-document?url='+encodeURIComponent('https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=ABCDEFGH')+
+                  '&unexpected=1',
+                name:'original CODAL document'
+              }
+            ];
+            for(const item of cases){
+              const response=await fetch(root+item.path,{
+                headers:{Origin:origin,Accept:'application/json'},
+                signal:AbortSignal.timeout(10000)
+              });
+              const body=await response.json().catch(()=>null);
+              if(response.status!==400||body?.error!=='INVALID_QUERY'||
+                 response.headers.get('access-control-allow-origin')!==origin){
+                throw Error(item.name+' route not deployed or exact-origin guard failed: HTTP '+
+                  response.status+' '+String(body?.error||'invalid response'));
+              }
+              console.log('PASS: '+item.name+' route is deployed and rejects unexpected query fields');
+            }
+          })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
+          NODE
+      - name: Run read-only Module 3 live acceptance probe (best-effort; never issues attestation)
+        continue-on-error: true
+        env:
+          SAHAMBAN_CODAL_WORKER_URL: https://sahamban-pro-pilot.rhashemi284.workers.dev
+        run: node tests/module-3-live-attestation-v164.cjs
+      - name: Preserve Module 3 post-deploy acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-module-3-post-deploy-attestation-v164
+          path: test-artifacts/module-3-live-attestation-v164.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Confirm live Worker rejects unauthenticated access and checkout
         shell: bash
         run: |
