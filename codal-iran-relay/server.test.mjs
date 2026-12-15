@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { createHandler, buildSearchUrl, officialDocumentUrl } from './server.mjs';
-import { verifyIranDockerApp } from './liara-preflight.mjs';
+import { verifyIranDockerApp, verifyLiaraAppStopped } from './liara-preflight.mjs';
 
 const TOKEN = 'test-relay-token-0123456789-abcdef';
 
@@ -216,4 +216,13 @@ test('Liara preflight fails closed for missing, ambiguous, non-Docker or non-Ira
   assert.throws(() => verifyIranDockerApp([app, app], iranPlans, app.Name), /LIARA_APP_NOT_FOUND/);
   assert.throws(() => verifyIranDockerApp([{ ...app, Platform: 'node' }], iranPlans, app.Name), /LIARA_APP_PLATFORM_NOT_DOCKER/);
   assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'g2-germany' }], iranPlans, app.Name), /LIARA_APP_PLAN_NOT_VERIFIED_AS_IRAN/);
+});
+
+
+test('Liara cleanup verification requires the dedicated app scale to be zero', () => {
+  assert.deepEqual(verifyLiaraAppStopped([{ Name: 'sahamban-codal-relay', Scale: 0 }], 'sahamban-codal-relay'), {
+    name: 'sahamban-codal-relay', scale: 0
+  });
+  assert.throws(() => verifyLiaraAppStopped([{ Name: 'sahamban-codal-relay', Scale: 1 }], 'sahamban-codal-relay'), /LIARA_APP_STOP_NOT_CONFIRMED/);
+  assert.throws(() => verifyLiaraAppStopped([], 'sahamban-codal-relay'), /LIARA_APP_NOT_FOUND/);
 });
