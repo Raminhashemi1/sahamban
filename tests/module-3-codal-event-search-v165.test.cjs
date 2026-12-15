@@ -203,7 +203,7 @@ test('a pagination failure marks only its own event window incomplete and does n
         };
       }
       if (args.eventDate === events[0].date && args.pageNumber === 2) {
-        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT', networkCategory: 'CONNECT_TIMEOUT' });
+        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT', networkCategory: 'CONNECT_TIMEOUT', networkDiagnostic: { networkCategory: 'CONNECT_TIMEOUT', errorName: 'TypeError', causeCode: 'UND_ERR_CONNECT_TIMEOUT' } });
       }
       return {
         pageNumber: 1, total: 1, returned: 1, rejected: 0,
@@ -222,6 +222,7 @@ test('a pagination failure marks only its own event window incomplete and does n
   assert.equal(result.eventWindows[0].status, 'DIRECT_CODAL_WINDOW_PARTIAL');
   assert.equal(result.eventWindows[0].error, 'UND_ERR_CONNECT_TIMEOUT');
   assert.equal(result.eventWindows[0].networkCategory, 'CONNECT_TIMEOUT');
+  assert.deepEqual(result.eventWindows[0].networkDiagnostic, { networkCategory: 'CONNECT_TIMEOUT', errorName: 'TypeError', causeCode: 'UND_ERR_CONNECT_TIMEOUT' });
   assert.deepEqual(result.networkCategories, ['CONNECT_TIMEOUT']);
   assert.equal(result.eventWindows[0].pagesFetched, 1);
   assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
