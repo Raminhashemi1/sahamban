@@ -123,3 +123,51 @@ Reopen the evidence work only when original CODAL filing pages/files for the rel
 `TSETMC event → CODAL original filing → original PDF/Excel → SHA-256/origin validation → complete OCR/extraction → legal event review → independent ratio review → price calculation → independent attestation`
 
 No further changes to the price-adjustment formula are justified by the current evidence.
+
+## Direct original-CODAL candidate probe — 15 December 2026 (Run 49573025960)
+
+A dedicated read-only probe was added for the two historical candidate filings already identified in this repository:
+- `921899`: extraordinary general meeting decisions (official CODAL decision page and its linked PDF URL).
+- `922050`: annual general meeting decisions (official CODAL decision page and its linked PDF URL).
+
+Probe policy:
+- Exactly four bounded HTTPS GET requests (one decision page and one PDF URL per candidate).
+- No retries, no proxy, no mirror fallback, no anti-bot bypass.
+- Redirects are followed only while the destination remains HTTPS on `codal.ir` or a subdomain.
+- HTTP 403/429 are terminal statuses; a 404 is not interpreted as an empty search or proof that the legal event did not occur.
+- PDF bytes are retained only after HTTP 200, official CODAL final host, `application/pdf` content type, and `%PDF-` signature checks. SHA-256 is calculated only for captured bytes.
+
+Deterministic tests:
+- `tests/codal-original-candidate-probe-v1.test.cjs`: **10 passed, 0 failed**.
+- The tests cover official-host validation, exact candidate URLs, PDF MIME/signature/hash, same-domain and off-domain redirects, 403/429 no-retry handling, 404 semantics, network error classification, and response size limits.
+
+Live result:
+- Workflow run: `49573025960` — overall **success**.
+- Candidate requests: **4/4 attempted**.
+- 921899 decision page: `UND_ERR_CONNECT_TIMEOUT`.
+- 921899 PDF: `UND_ERR_CONNECT_TIMEOUT`.
+- 922050 decision page: `UND_ERR_CONNECT_TIMEOUT`.
+- 922050 PDF: `UND_ERR_CONNECT_TIMEOUT`.
+- Captured PDF files: **0**.
+- SHA-256 values for the candidate PDFs: **not available** (no bytes received).
+- This is a connection timeout, not proof that the filings are absent and not a DNS/TLS classification.
+
+The same run's live Module 3 artifact at `2026-12-15T15:15:14Z` confirms:
+- TSETMC history: 1,667 rows for `فولاد`.
+- Event windows: 14 created, 14 attempted, 14 failed, 0 not attempted.
+- Each window failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`.
+- CODAL event candidates: 0; original documents selected/downloaded: 0.
+- Worker diagnostic category remains `UNKNOWN`; direct CODAL origin and fallback were not verified.
+- Attestation: `NOT_ISSUED`; total-return series unavailable; price adjustment remains disallowed.
+
+The exact-candidate probe artifact is retained under workflow run `49573025960`, artifact `sahamban-codal-original-candidate-probe-v1`. The Module 3 artifact is `sahamban-module-3-folad-live-attestation-v164`.
+
+## Live-probe execution policy
+
+Repeated live network probes are now opt-in rather than part of every pull-request validation:
+- The normal PR workflow runs deterministic tests and the bounded candidate-probe tests only.
+- The two exact historical CODAL URLs can be tested explicitly with `RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES`.
+- Broader live Module 3 / browser / Worker diagnostics require the separate `RUN_CODAL_DIAGNOSTIC_PREVIEW` choice.
+- Default `SKIP` performs no live upstream diagnostics.
+This prevents repeated CODAL/TSETMC timeouts on every code change while preserving an explicit, auditable re-test path.
+
