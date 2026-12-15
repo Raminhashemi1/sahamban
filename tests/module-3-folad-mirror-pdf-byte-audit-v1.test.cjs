@@ -21,7 +21,7 @@ test('independent mirror PDF byte audit matches every reconciled event document'
   assert.equal(expected.size, 14);
   const seen = new Set();
   for (const document of audit.documents) {
-    assert.match(document.tracingNo, /^\\d{1,20}$/);
+    assert.match(document.tracingNo, /^\d{1,20}$/);
     assert.equal(seen.has(document.tracingNo), false, 'duplicate tracing number ' + document.tracingNo);
     seen.add(document.tracingNo);
     const event = expected.get(document.tracingNo);
