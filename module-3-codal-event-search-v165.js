@@ -343,6 +343,29 @@
     };
   }
 
+  function eventRowsFromReviewPacket(reviewPacket) {
+    if (!Array.isArray(reviewPacket?.events)) return [];
+    return reviewPacket.events.map(item => ({
+      eventId: item?.eventId,
+      date: item?.tsetmc?.eventDate
+    }));
+  }
+
+  async function searchReviewPacketEvents({ reviewPacket, searchEventWindows }) {
+    if (typeof searchEventWindows !== 'function') {
+      throw new Error('CODAL_REVIEW_PACKET_SEARCHER_REQUIRED');
+    }
+    const events = eventRowsFromReviewPacket(reviewPacket);
+    if (!events.length) {
+      return { attempted: false, reason: 'TSETMC_EVENT_ROWS_UNAVAILABLE', result: null };
+    }
+    return {
+      attempted: true,
+      reason: null,
+      result: await searchEventWindows(events)
+    };
+  }
+
   function selectCandidatesForDocumentFetch(search, maxDocuments = 14) {
     if (!search || !Array.isArray(search.eventCandidates) || !Array.isArray(search.eventWindows) ||
         !Number.isInteger(maxDocuments) || maxDocuments < 1 || maxDocuments > 100) {
@@ -377,6 +400,8 @@
     buildEventDateWindows,
     buildSearchUrl,
     searchEventWindows,
+    eventRowsFromReviewPacket,
+    searchReviewPacketEvents,
     selectCandidatesForDocumentFetch
   });
 });

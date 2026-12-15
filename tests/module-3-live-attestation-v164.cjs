@@ -381,13 +381,43 @@ async function main() {
   }
 
   try {
-    const eventRows = Array.isArray(reviewPacket?.events) ?
-      reviewPacket.events.map(item => ({
-        eventId: item.eventId,
-        date: item.tsetmc?.eventDate
-      })) : [];
-    codalSearch = await searchDirectCodal(eventRows);
-    documents = await fetchOriginalDocuments(codalSearch);
+    const eventSearch = await codalEventSearch.searchReviewPacketEvents({
+      reviewPacket,
+      searchEventWindows: searchDirectCodal
+    });
+    if (!eventSearch.attempted) {
+      codalSearch = {
+        status: 'NOT_ATTEMPTED_TSETMC_EVENTS_UNAVAILABLE',
+        source: null,
+        sourceUrl: codalEventSearch.API_URL,
+        directCodal: false,
+        originVerified: false,
+        fallbackUsed: false,
+        symbol: SYMBOL,
+        searchPolicy: {
+          basis: 'TSETMC_EVENT_DATE_WINDOWS',
+          lookbackDays: 180,
+          lookaheadDays: 60,
+          maxPagesPerWindow: MAX_PAGES_PER_EVENT_WINDOW,
+          eventWindowCount: 0,
+          queryFilters: ['Symbol', 'FromDate', 'ToDate', 'PageNumber', 'LetterType=-1', 'Category=-1', 'TracingNo=-1']
+        },
+        eventWindowCount: 0,
+        attemptedWindowCount: 0,
+        notAttemptedWindowCount: 0,
+        complete: false,
+        failedWindowCount: 0,
+        firstFailure: eventSearch.reason,
+        networkCategories: [],
+        networkDiagnostics: [],
+        eventWindows: [],
+        eventCandidateCount: 0,
+        eventCandidates: []
+      };
+    } else {
+      codalSearch = eventSearch.result;
+      documents = await fetchOriginalDocuments(codalSearch);
+    }
   } catch (error) {
     codalSearch = {
       status: 'DIRECT_CODAL_UNVERIFIED',

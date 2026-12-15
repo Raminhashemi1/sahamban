@@ -48,6 +48,43 @@ function filing(tracingNo, title, published = '1405/01/10') {
   };
 }
 
+test('does not attempt CODAL when the TSETMC review packet has no event rows', async () => {
+  let calls = 0;
+  const result = await search.searchReviewPacketEvents({
+    reviewPacket: null,
+    searchEventWindows: async () => {
+      calls++;
+      throw new Error('CODAL_SEARCH_MUST_NOT_RUN');
+    }
+  });
+  assert.deepEqual(result, {
+    attempted: false,
+    reason: 'TSETMC_EVENT_ROWS_UNAVAILABLE',
+    result: null
+  });
+  assert.equal(calls, 0);
+});
+
+test('passes the review packet TSETMC event identities to the CODAL searcher', async () => {
+  let received;
+  const result = await search.searchReviewPacketEvents({
+    reviewPacket: {
+      events: [
+        { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20260330', tsetmc: { eventDate: '20260330' } },
+        { eventId: 'TSETMC_PRICE_ADJUST_LIST:20260803', tsetmc: { eventDate: '20260803' } }
+      ]
+    },
+    searchEventWindows: async rows => {
+      received = rows;
+      return { status: 'TEST_SEARCH_RESULT' };
+    }
+  });
+  assert.equal(result.attempted, true);
+  assert.equal(result.reason, null);
+  assert.deepEqual(received, events);
+  assert.deepEqual(result.result, { status: 'TEST_SEARCH_RESULT' });
+});
+
 test('builds bounded Jalali date windows around each distinct TSETMC event date', () => {
   const windows = search.buildEventDateWindows(events, { lookbackDays: 180, lookaheadDays: 60 });
   assert.equal(windows.length, 2);
