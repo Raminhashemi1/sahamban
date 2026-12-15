@@ -165,12 +165,26 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare token in cloudflare-pilot environment'; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID in cloudflare-pilot environment'; exit 1; }
           worker_name="sahamban-codal-probe-49566343257"
-          response="$(curl --silent --show-error --fail-with-body --max-time 20 \
+          http_status="$(curl --silent --show-error --max-time 20 \
             --request DELETE \
             --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
             --header "Content-Type: application/json" \
+            --output /tmp/codal-worker-delete-response.json \
+            --write-out '%{http_code}' \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${worker_name}")"
-          node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.success!==true){console.error(JSON.stringify(r.errors||r));process.exit(1)}console.log("TEMPORARY_WORKER_DELETE_SUCCESS: sahamban-codal-probe-49566343257")})' <<< "$response"
+          case "$http_status" in
+            2*)
+              echo "TEMPORARY_WORKER_DELETE_SUCCESS: ${worker_name}"
+              ;;
+            404)
+              echo "TEMPORARY_WORKER_ALREADY_ABSENT: ${worker_name}"
+              ;;
+            *)
+              echo "TEMPORARY_WORKER_DELETE_FAILED_HTTP_${http_status}"
+              cat /tmp/codal-worker-delete-response.json
+              exit 1
+              ;;
+          esac
 
   cloudflare-ephemeral-codal-probe:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
