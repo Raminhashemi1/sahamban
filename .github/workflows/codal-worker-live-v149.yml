@@ -70,6 +70,15 @@ jobs:
       - run: node --test tests/live-evidence-gate-v150.test.cjs
       - name: Test isolated Iran CODAL relay (offline security and schema tests)
         run: npm --prefix codal-iran-relay test
+      - name: Verify pinned Liara CLI commands without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @liara/cli@9.7.0 --version
+          npx --yes @liara/cli@9.7.0 deploy --help | grep -q -- '--build-location'
+          npx --yes @liara/cli@9.7.0 env set --help | grep -q -- '--force'
+          npx --yes @liara/cli@9.7.0 app start --help | grep -q -- '--app'
+          npx --yes @liara/cli@9.7.0 app stop --help | grep -q -- '--app'
       - name: Probe Module 3 with real فولاد data (read-only)
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
