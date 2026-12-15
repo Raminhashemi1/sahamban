@@ -63,3 +63,11 @@ test('mirror audit cannot promote itself to official CODAL provenance or adjustm
   assert.equal(audit.disposition.totalReturnCandidate, null);
   assert.equal(audit.disposition.attestationIssued, false);
 });
+
+test('audit archive and selected scope remain bounded and deterministic', () => {
+  assert.equal(audit.archive.file, 'tsetmc-codal-mirror-candidates.zip');
+  assert.equal(audit.archive.bytes, 22991627);
+  assert.equal(audit.documents.length, 14);
+  assert.equal(audit.scope.selectedPdfBytes, 15562130);
+  assert.equal(audit.scope.selectedPdfPages, 36);
+});
