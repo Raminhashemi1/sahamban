@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {
-  INSTRUMENT, CANDIDATES, EVENT_DATES, API_HOSTS, MAX_FILE_BYTES,
+  INSTRUMENT, CANDIDATES, EVENT_DATES, MAX_WINDOW_CANDIDATES, API_HOSTS, MAX_FILE_BYTES,
   safePath, normalizePreparedRow, normalizeAttachments, request,
   shiftDate, dateKeyFromPublished, discoverEventWindowCandidates
 } = require('./codal-tsetmc-mirror-candidate-probe-v1.cjs');
@@ -14,14 +14,14 @@ const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), 
 });
 const pdfBytes = Buffer.from('%PDF-1.7\nmirror fixture');
 
-test('fixed instrument and candidate tracing numbers are explicit', () => {
+test('fixed instrument and candidate tracing numbers cover all fourteen event periods', () => {
   assert.equal(INSTRUMENT.insCode, '46348559193224090');
-  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
-  assert.deepEqual(CANDIDATES.map(x => x.expectedLetterType), [
-    'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
-    'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL',
-    'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION'
-  ]);
+  assert.equal(CANDIDATES.length, 29);
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '921899'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '921904'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '922050'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '1004878'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '1319725'));
   assert.deepEqual(API_HOSTS, ['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);
 });
 

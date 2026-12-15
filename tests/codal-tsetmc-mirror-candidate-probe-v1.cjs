@@ -6,18 +6,47 @@ const path = require('node:path');
 
 const INSTRUMENT = Object.freeze({ symbol: 'فولاد', insCode: '46348559193224090' });
 const CANDIDATES = Object.freeze([
+  { tracingNo: '599752', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '662313', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '662552', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' },
+  { tracingNo: '664126', expectedLetterType: 'DIVIDEND_PAYMENT_SCHEDULE_CORRECTION' },
+  { tracingNo: '749046', expectedLetterType: 'BOARD_CAPITAL_INCREASE_DECISIONS' },
+  { tracingNo: '751160', expectedLetterType: 'BOARD_CAPITAL_INCREASE_DECISIONS_CORRECTION' },
+  { tracingNo: '744404', expectedLetterType: 'CAPITAL_INCREASE_APPROVAL_EXTENSION' },
+  { tracingNo: '779976', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '781292', expectedLetterType: 'DIVIDEND_PAYMENT_SCHEDULE_CORRECTION' },
   { tracingNo: '921899', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
   { tracingNo: '921904', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL' },
-  { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' }
+  { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' },
+  { tracingNo: '1003037', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1004878', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
+  { tracingNo: '1059109', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1062023', expectedLetterType: 'DIVIDEND_PAYMENT_SCHEDULE_CORRECTION' },
+  { tracingNo: '1154650', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1168889', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
+  { tracingNo: '1215186', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1221663', expectedLetterType: 'ANNUAL_GENERAL_MEETING_SUMMARY_ORIGINAL' },
+  { tracingNo: '1222184', expectedLetterType: 'ANNUAL_GENERAL_MEETING_SUMMARY_CORRECTION' },
+  { tracingNo: '1314193', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1319725', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
+  { tracingNo: '1388394', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1390163', expectedLetterType: 'DIVIDEND_PAYMENT_SCHEDULE_CORRECTION' },
+  { tracingNo: '1502445', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1502666', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
+  { tracingNo: '1580625', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
+  { tracingNo: '1582657', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' },
+  { tracingNo: '1583983', expectedLetterType: 'DIVIDEND_PAYMENT_SCHEDULE_CORRECTION' }
 ]);
 const API_HOSTS = Object.freeze(['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);
 const EVENT_DATES = Object.freeze([{"date":"20200112","type":"SHARE_CHANGE"},{"date":"20200805","type":"PRICE_ADJUSTMENT"},{"date":"20210524","type":"SHARE_CHANGE"},{"date":"20210803","type":"PRICE_ADJUSTMENT"},{"date":"20220803","type":"PRICE_ADJUSTMENT"},{"date":"20220809","type":"SHARE_CHANGE"},{"date":"20230319","type":"SHARE_CHANGE"},{"date":"20230722","type":"PRICE_ADJUSTMENT"},{"date":"20240227","type":"SHARE_CHANGE"},{"date":"20240721","type":"PRICE_ADJUSTMENT"},{"date":"20250312","type":"SHARE_CHANGE"},{"date":"20250804","type":"PRICE_ADJUSTMENT"},{"date":"20260330","type":"SHARE_CHANGE"},{"date":"20260803","type":"PRICE_ADJUSTMENT"}]);
 const EVENT_LOOKBACK_DAYS = 180;
 const EVENT_LOOKAHEAD_DAYS = 60;
-const MAX_WINDOW_CANDIDATES = 12;
+const MAX_WINDOW_CANDIDATES = 50;
 const MAX_METADATA_BYTES = 12 * 1024 * 1024;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
-const MAX_ATTACHMENTS_PER_CANDIDATE = 2;
+const MAX_ATTACHMENTS_PER_CANDIDATE = 1;
+const MIN_REQUEST_INTERVAL_MS = 300;
+let nextRequestAt = 0;
 const TIMEOUT_MS = 12000;
 
 function networkCategory(error) {
@@ -82,6 +111,9 @@ async function request(pathname, {
     const host = API_HOSTS[index];
     let response;
     try {
+      const waitMs = Math.max(0, nextRequestAt - Date.now());
+      if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+      nextRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
       response = await fetchImpl(host + endpoint, {
         method: 'GET',
         redirect: 'error',
@@ -357,7 +389,7 @@ if (require.main === module) {
 }
 
 module.exports = Object.freeze({
-  INSTRUMENT, CANDIDATES, EVENT_DATES, EVENT_LOOKBACK_DAYS, EVENT_LOOKAHEAD_DAYS,
+  INSTRUMENT, CANDIDATES, EVENT_DATES, EVENT_LOOKBACK_DAYS, EVENT_LOOKAHEAD_DAYS, MAX_WINDOW_CANDIDATES, MIN_REQUEST_INTERVAL_MS,
   API_HOSTS, MAX_METADATA_BYTES, MAX_FILE_BYTES,
   MAX_ATTACHMENTS_PER_CANDIDATE, networkCategory, safePath, readBounded,
   request, normalizePreparedRow, normalizeAttachments, shiftDate,
