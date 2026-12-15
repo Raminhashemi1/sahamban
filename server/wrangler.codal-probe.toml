@@ -1,0 +1,6 @@
+# Isolated diagnostic worker only. This config has no D1, KV, routes, or production bindings.
+name = "sahamban-codal-probe"
+main = "codal-network-probe-worker.mjs"
+compatibility_date = "2026-11-05"
+workers_dev = true
+preview_urls = false
