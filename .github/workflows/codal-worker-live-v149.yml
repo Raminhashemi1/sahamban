@@ -79,6 +79,9 @@ jobs:
           npx --yes @liara/cli@9.7.0 env set --help | grep -q -- '--force'
           npx --yes @liara/cli@9.7.0 app start --help | grep -q -- '--app'
           npx --yes @liara/cli@9.7.0 app stop --help | grep -q -- '--app'
+          npx --yes @liara/cli@9.7.0 app list --help | grep -q -- '--output'
+          npx --yes @liara/cli@9.7.0 plan list --help | grep -q -- '--output'
+          node --check codal-iran-relay/liara-preflight.mjs
       - name: Probe Module 3 with real فولاد data (read-only)
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
