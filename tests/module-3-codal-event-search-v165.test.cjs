@@ -158,7 +158,7 @@ test('an upstream failure is preserved while every independent event window is a
     fetchPage: async args => {
       calls.push(args);
       if (args.eventDate === events[0].date) {
-        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN' });
+        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN', networkCategory: 'DNS' });
       }
       return {
         pageNumber: 1, total: 1, returned: 1, rejected: 0,
@@ -180,6 +180,8 @@ test('an upstream failure is preserved while every independent event window is a
   assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
   assert.equal(result.eventWindows[1].complete, true);
   assert.equal(result.eventCandidateCount, 1);
+  assert.equal(result.eventWindows[0].networkCategory, 'DNS');
+  assert.deepEqual(result.networkCategories, ['DNS']);
   assert.equal(result.firstFailure, 'EAI_AGAIN');
 });
 
@@ -198,7 +200,7 @@ test('a pagination failure marks only its own event window incomplete and does n
         };
       }
       if (args.eventDate === events[0].date && args.pageNumber === 2) {
-        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
+        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT', networkCategory: 'CONNECT_TIMEOUT' });
       }
       return {
         pageNumber: 1, total: 1, returned: 1, rejected: 0,
@@ -216,6 +218,8 @@ test('a pagination failure marks only its own event window incomplete and does n
   ]);
   assert.equal(result.eventWindows[0].status, 'DIRECT_CODAL_WINDOW_PARTIAL');
   assert.equal(result.eventWindows[0].error, 'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(result.eventWindows[0].networkCategory, 'CONNECT_TIMEOUT');
+  assert.deepEqual(result.networkCategories, ['CONNECT_TIMEOUT']);
   assert.equal(result.eventWindows[0].pagesFetched, 1);
   assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
   assert.equal(result.eventCandidateCount, 2);
