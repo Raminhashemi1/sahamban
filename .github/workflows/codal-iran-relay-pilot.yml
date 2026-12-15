@@ -43,21 +43,46 @@ jobs:
           echo "approved=true" >> "$GITHUB_OUTPUT"
       - name: Run relay security and schema tests
         run: npm --prefix codal-iran-relay test
+      - name: Verify the pre-created app uses an available Iran-region Docker plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
+          iran_plans_json="$(npx --yes @liara/cli@9.7.0 plan list --output json --api-token "$LIARA_API_TOKEN")"
+          LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
+            node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
+          import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';
+          const parse = name => {
+            try { return JSON.parse(process.env[name] || ''); }
+            catch { throw new Error(name + '_INVALID_JSON'); }
+          };
+          const result = verifyIranDockerApp(
+            parse('LIARA_APP_LIST_JSON'),
+            parse('LIARA_IRAN_PLANS_JSON'),
+            process.argv[2]
+          );
+          console.log('PASS: dedicated Docker app uses available Iran plan ' + result.plan +
+            ' (current scale ' + String(result.scale) + ').');
+          NODE
       - name: Set the private relay token in Liara
         shell: bash
         run: |
           set -euo pipefail
           npx --yes @liara/cli@9.7.0 env set "CODAL_RELAY_TOKEN=$CODAL_RELAY_TOKEN" \
             --app "$LIARA_APP_NAME" --force --api-token "$LIARA_API_TOKEN"
+      - name: Start the pre-created temporary app
+        id: start-app
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @liara/cli@9.7.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+          echo "started=true" >> "$GITHUB_OUTPUT"
       - name: Deploy the relay to the Iran region
         shell: bash
         run: |
           set -euo pipefail
           npx --yes @liara/cli@9.7.0 deploy --platform docker --port 8080 --build-location iran \
             --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
-      - name: Start the pre-created temporary app
-        shell: bash
-        run: npx --yes @liara/cli@9.7.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Verify the service and one official CODAL search
         shell: bash
         run: |
@@ -115,7 +140,7 @@ jobs:
           });
           NODE
       - name: Stop the temporary app after the egress test to stop compute usage
-        if: always() && steps.approval.outputs.approved == 'true'
+        if: always() && steps.start-app.outputs.started == 'true'
         continue-on-error: true
         shell: bash
         run: |
