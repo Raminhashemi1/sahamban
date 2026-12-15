@@ -142,7 +142,7 @@ function normalizePreparedRow(row) {
 
 
 function shiftDate(value, days) {
-  if (!/^\\d{8}$/.test(String(value))) throw new Error('TSETMC_EVENT_DATE_INVALID');
+  if (!/^\d{8}$/.test(String(value))) throw new Error('TSETMC_EVENT_DATE_INVALID');
   const year = Number(value.slice(0, 4));
   const month = Number(value.slice(4, 6));
   const day = Number(value.slice(6, 8));
@@ -158,7 +158,7 @@ function shiftDate(value, days) {
 
 function dateKeyFromPublished(value) {
   const raw = String(value ?? '').trim();
-  const match = raw.match(/^(\\d{4})[-/]?(\\d{2})[-/]?(\\d{2})/);
+  const match = raw.match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/);
   if (!match) return null;
   const key = match.slice(1).join('');
   try { shiftDate(key, 0); return key; } catch { return null; }
@@ -166,7 +166,7 @@ function dateKeyFromPublished(value) {
 
 function normalizeSymbol(value) {
   return String(value ?? '').normalize('NFKC')
-    .replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g, '')
+    .replace(/[\s\u200c\u200e\u200f\ufeff]/g, '')
     .replace(/ي/g, 'ی').replace(/ك/g, 'ک').toUpperCase();
 }
 
@@ -190,7 +190,7 @@ function discoverEventWindowCandidates(preparedRows, {
     const type = String(event?.type ?? '');
     if (!['SHARE_CHANGE', 'PRICE_ADJUSTMENT'].includes(type)) throw new Error('TSETMC_EVENT_TYPE_INVALID');
     const titlePattern = type === 'SHARE_CHANGE'
-      ? /افزایش\\s*سرمایه|ثبت.{0,16}سرمایه|تصمیمات.{0,40}مجمع.{0,20}فوق|مجمع.{0,20}فوق/i
+      ? /افزایش\s*سرمایه|ثبت.{0,16}سرمایه|تصمیمات.{0,40}مجمع.{0,20}فوق|مجمع.{0,20}فوق/i
       : /سود.{0,12}(?:نقدی|تقسیمی)|تقسیم.{0,12}سود|پرداخت.{0,12}سود|تصمیمات.{0,40}مجمع.{0,20}عادی|مجمع.{0,20}عادی.{0,20}سالیانه/i;
     const matches = exactIssuer.map(row => {
       const publishedDate = dateKeyFromPublished(row.publishDateTimeGregorian);
