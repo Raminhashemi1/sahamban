@@ -16,6 +16,7 @@ test('rejects unauthenticated, wrong-path and non-GET requests without upstream 
   const env = { PROBE_TOKEN: token };
   assert.equal((await worker.fetch(new Request('https://probe.invalid/probe'), env)).status, 404);
   assert.equal((await worker.fetch(new Request('https://probe.invalid/probe', { headers: { Authorization: 'Bearer wrong' } }), env)).status, 404);
+  assert.equal((await worker.fetch(new Request('https://probe.invalid/ready', { headers: { Authorization: 'Bearer ' + token } }), env)).status, 200);
   assert.equal((await worker.fetch(new Request('https://probe.invalid/other', { headers: { Authorization: 'Bearer ' + token } }), env)).status, 404);
   assert.equal((await worker.fetch(new Request('https://probe.invalid/probe', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }), env)).status, 405);
   assert.equal(calls, 0);
