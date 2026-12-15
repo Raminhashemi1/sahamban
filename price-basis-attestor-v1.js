@@ -19,7 +19,7 @@ const TRUST_SCHEMA = 'sahamban.price-basis-trust-anchors.v1';
 const PRICE_BASIS = 'TSETMC_ADJUSTED_PRICES_1';
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const RATIO_TOLERANCE = 1e-10;
-const CODAL_HOSTS = new Set(['codal.ir', 'www.codal.ir']);
+const CODAL_HOSTS = new Set(['codal.ir', 'www.codal.ir', 'excel.codal.ir']);
 const EVENT_TYPES = new Set(['CAPITAL_INCREASE', 'CASH_DIVIDEND']);
 const TSETMC_SOURCES = new Set([
   'TSETMC_PRICE_ADJUST_LIST',
@@ -118,9 +118,14 @@ function safeCodalUrl(raw) {
   let url;
   try { url = new URL(raw); } catch { throw error('INVALID_CODAL_URL'); }
   const host = url.hostname.toLowerCase();
-  const validPath = /^\/Reports\//i.test(url.pathname) || /^\/DownloadFile\.aspx$/i.test(url.pathname);
+  const reportHost = host === 'codal.ir' || host === 'www.codal.ir';
+  const reportPath = /^\/Reports\//i.test(url.pathname) || /^\/DownloadFile\.aspx$/i.test(url.pathname);
+  const excelPath = host === 'excel.codal.ir' &&
+    /^\/service\/Excel\/GetAll\/[A-Za-z0-9%=_-]{8,256}\/\d{1,3}$/i.test(url.pathname);
+  const officialReportDocument = reportHost && reportPath && url.searchParams.size > 0;
+  const officialExcelDocument = excelPath && url.searchParams.size === 0;
   if (url.protocol !== 'https:' || !CODAL_HOSTS.has(host) || url.username || url.password ||
-      url.port || url.hash || !url.searchParams.size || !validPath) {
+      url.port || url.hash || (!officialReportDocument && !officialExcelDocument)) {
     throw error('CODAL_URL_NOT_OFFICIAL_OR_NOT_ALLOWED');
   }
   return url.href;

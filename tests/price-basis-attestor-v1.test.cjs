@@ -3,12 +3,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const attestationSchema = require('../schemas/price-basis-attestation-v1.schema.json');
 const attestor = require('../price-basis-attestor-v1.js');
 
 const NOW = '2026-12-14T10:00:00.000Z';
 const SYMBOL = 'فولاد';
 const INSCODE = '12345678901234567';
 const CODAL_URL = 'https://codal.ir/Reports/Decision.aspx?LetterSerial=123456789';
+const EXCEL_URL = 'https://excel.codal.ir/service/Excel/GetAll/OaYShM5Ay42fUq4E5eef5A%3D%3D/0';
 const PDF_BYTES = Buffer.from('%PDF-1.4\nSYNTHETIC TEST FIXTURE ONLY\n');
 
 function quoteFixture(overrides = {}) {
@@ -154,6 +156,18 @@ test('only direct official CODAL report/download URLs are accepted', () => {
   assert.throws(() => attestor.safeCodalUrl('https://codal.ir.evil.test/Reports/Decision.aspx?LetterSerial=1'), { code: 'CODAL_URL_NOT_OFFICIAL_OR_NOT_ALLOWED' });
 });
 
+test('only the official CODAL Excel document service path is accepted', () => {
+  assert.equal(attestor.safeCodalUrl(EXCEL_URL), EXCEL_URL);
+  assert.throws(() => attestor.safeCodalUrl('https://excel.codal.ir/Reports/Decision.aspx?LetterSerial=1'), { code: 'CODAL_URL_NOT_OFFICIAL_OR_NOT_ALLOWED' });
+  assert.throws(() => attestor.safeCodalUrl('https://excel.codal.ir/service/Excel/GetAll/short/0'), { code: 'CODAL_URL_NOT_OFFICIAL_OR_NOT_ALLOWED' });
+  assert.throws(() => attestor.safeCodalUrl(EXCEL_URL + '?redirect=https://example.com'), { code: 'CODAL_URL_NOT_OFFICIAL_OR_NOT_ALLOWED' });
+});
+
+test('attestation event types match the two corporate-action types in the project scope', () => {
+  const eventSchema = attestationSchema.$defs.payload.properties.events.items.properties.type.enum;
+  assert.deepEqual(eventSchema, ['CAPITAL_INCREASE', 'CASH_DIVIDEND']);
+});
+
 test('official CODAL document fetch fingerprints a synthetic PDF and records provenance only', async () => {
   const doc = await attestor.fetchOfficialCodalDocument({
     tracingNo: '123456789', originalUrl: CODAL_URL, fetchImpl: fetchFixture(), retrievedAt: NOW
@@ -162,6 +176,17 @@ test('official CODAL document fetch fingerprints a synthetic PDF and records pro
   assert.equal(doc.format, 'PDF');
   assert.equal(doc.sha256, attestor.sha256(PDF_BYTES));
   assert.equal(doc.retrievedAt, NOW);
+});
+
+test('official CODAL Excel service document is fetched and fingerprinted as XLSX', async () => {
+  const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]);
+  const doc = await attestor.fetchOfficialCodalDocument({
+    tracingNo: '123456789', originalUrl: EXCEL_URL,
+    fetchImpl: fetchFixture({ url: EXCEL_URL, bytes }), retrievedAt: NOW
+  });
+  assert.equal(doc.originVerified, true);
+  assert.equal(doc.format, 'XLSX');
+  assert.equal(doc.sha256, attestor.sha256(bytes));
 });
 
 test('CODAL fetch rejects redirects even when the redirect target is another CODAL host', async () => {

@@ -58,7 +58,7 @@
             "required": ["eventId", "type", "effectiveDate", "codalTracingNo", "documentSha256", "pageReferences", "calculation"],
             "properties": {
               "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
-              "type": { "enum": ["CAPITAL_INCREASE", "CASH_DIVIDEND", "OTHER_CORPORATE_ACTION"] },
+              "type": { "enum": ["CAPITAL_INCREASE", "CASH_DIVIDEND"] },
               "effectiveDate": { "$ref": "#/$defs/date" },
               "codalTracingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
               "documentSha256": { "$ref": "#/$defs/sha256" },
