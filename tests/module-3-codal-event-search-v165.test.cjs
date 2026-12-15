@@ -1,0 +1,167 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const search = require('../module-3-codal-event-search-v165.js');
+
+const events = [
+  { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20260330', date: '20260330' },
+  { eventId: 'TSETMC_PRICE_ADJUST_LIST:20260803', date: '20260803' }
+];
+
+function filing(tracingNo, title, published = '1405/01/10') {
+  return {
+    symbol: 'فولاد',
+    tracingNo: String(tracingNo),
+    title,
+    published,
+    hasPdf: true,
+    hasExcel: false,
+    reportUrl: 'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=abc',
+    attachmentUrl: 'https://www.codal.ir/Reports/Attachment.aspx?LetterSerial=abc',
+    excelUrl: null
+  };
+}
+
+test('builds bounded Jalali date windows around each distinct TSETMC event date', () => {
+  const windows = search.buildEventDateWindows(events, { lookbackDays: 180, lookaheadDays: 60 });
+  assert.equal(windows.length, 2);
+  assert.deepEqual(windows[0], {
+    windowId: 'TSETMC_EVENT_WINDOW:20260330',
+    eventDate: '20260330',
+    eventIds: ['TSETMC_INSTRUMENT_SHARE_CHANGE:20260330'],
+    fromGregorian: '20251001',
+    toGregorian: '20260529',
+    fromDate: '1404/07/09',
+    toDate: '1405/03/08',
+    lookbackDays: 180,
+    lookaheadDays: 60
+  });
+  assert.equal(windows[1].eventDate, '20260803');
+  assert.equal(windows[1].eventIds[0], 'TSETMC_PRICE_ADJUST_LIST:20260803');
+});
+
+test('groups same-day events but preserves their distinct event identifiers', () => {
+  const windows = search.buildEventDateWindows([
+    { eventId: 'price:20220803', date: '20220803' },
+    { eventId: 'share:20220803', date: '20220803' }
+  ]);
+  assert.equal(windows.length, 1);
+  assert.deepEqual(windows[0].eventIds, ['price:20220803', 'share:20220803']);
+});
+
+test('builds official CODAL search URLs with Jalali FromDate and ToDate filters', () => {
+  const url = new URL(search.buildSearchUrl({
+    symbol: 'فولاد',
+    pageNumber: 2,
+    fromDate: '1404/07/09',
+    toDate: '1405/03/08'
+  }));
+  assert.equal(url.origin, 'https://search.codal.ir');
+  assert.equal(url.pathname, '/api/search/v2/q');
+  assert.equal(url.searchParams.get('Symbol'), 'فولاد');
+  assert.equal(url.searchParams.get('PageNumber'), '2');
+  assert.equal(url.searchParams.get('FromDate'), '1404/07/09');
+  assert.equal(url.searchParams.get('ToDate'), '1405/03/08');
+  assert.equal(url.searchParams.get('LetterType'), '-1');
+});
+
+test('searches each event window, paginates within the cap and deduplicates candidate metadata', async () => {
+  const calls = [];
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    maxPagesPerWindow: 2,
+    fetchPage: async args => {
+      calls.push(args);
+      if (args.eventDate === '20260330' && args.pageNumber === 1) {
+        return { pageNumber: 1, total: 3, returned: 2, rejected: 0, accepted: [
+          filing('1001', 'آگهی ثبت افزایش سرمایه'),
+          filing('1002', 'تصمیمات مجمع عمومی عادی سالیانه')
+        ] };
+      }
+      if (args.eventDate === '20260330' && args.pageNumber === 2) {
+        return { pageNumber: 2, total: 3, returned: 1, rejected: 0, accepted: [
+          filing('1003', 'پرداخت سود نقدی')
+        ] };
+      }
+      if (args.eventDate === '20260803') {
+        return { pageNumber: 1, total: 1, returned: 1, rejected: 0, accepted: [
+          filing('1003', 'پرداخت سود نقدی')
+        ] };
+      }
+      throw new Error('UNEXPECTED_TEST_PAGE');
+    }
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_COMPLETE');
+  assert.equal(result.complete, true);
+  assert.equal(result.directCodal, true);
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.eventCandidates.length, 3);
+  assert.equal(calls.length, 3);
+  const shared = result.eventCandidates.find(item => item.tracingNo === '1003');
+  assert.deepEqual(shared.candidateEventIds, [
+    'TSETMC_INSTRUMENT_SHARE_CHANGE:20260330',
+    'TSETMC_PRICE_ADJUST_LIST:20260803'
+  ]);
+  assert.equal(shared.candidateAssociationStatus, 'DATE_WINDOW_ONLY_UNVERIFIED');
+});
+
+test('page caps and rejected rows keep a window explicitly incomplete', async () => {
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events: [events[0]],
+    maxPagesPerWindow: 1,
+    fetchPage: async () => ({
+      pageNumber: 1, total: 41, returned: 20, rejected: 1,
+      accepted: [filing('1001', 'افزایش سرمایه')]
+    })
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_PARTIAL');
+  assert.equal(result.complete, false);
+  assert.equal(result.eventWindows[0].pageCount, 3);
+  assert.equal(result.eventWindows[0].pagesFetched, 1);
+  assert.equal(result.eventWindows[0].complete, false);
+  assert.equal(result.eventWindows[0].rejected, 1);
+});
+
+test('an upstream failure is preserved and later event windows are not falsely reported empty', async () => {
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    fetchPage: async () => { throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN' }); }
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE');
+  assert.equal(result.complete, false);
+  assert.equal(result.directCodal, false);
+  assert.equal(result.eventWindows[0].status, 'WINDOW_FETCH_FAILED');
+  assert.equal(result.eventWindows[1].status, 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE');
+  assert.equal(result.firstFailure, 'EAI_AGAIN');
+});
+
+test('document selection gives each event window one candidate before filling remaining slots', () => {
+  const a = filing('1001', 'گزارش فعالیت ماهانه');
+  const b = filing('1002', 'آگهی ثبت افزایش سرمایه');
+  const c = filing('1003', 'تصمیمات مجمع عمومی');
+  const result = search.selectCandidatesForDocumentFetch({
+    eventCandidates: [a, b, c],
+    eventWindows: [
+      { candidateTracingNos: ['1001', '1002'] },
+      { candidateTracingNos: ['1003'] }
+    ]
+  }, 2);
+  assert.deepEqual(result.map(item => item.tracingNo), ['1002', '1003']);
+});
+
+test('rejects invalid event dates, duplicate event IDs and reversed search dates', () => {
+  assert.throws(() => search.buildEventDateWindows([{ eventId: 'bad', date: '20260230' }]), {
+    message: 'CODAL_EVENT_DATE_INVALID'
+  });
+  assert.throws(() => search.buildEventDateWindows([
+    { eventId: 'same', date: '20260330' },
+    { eventId: 'same', date: '20260803' }
+  ]), { message: 'CODAL_EVENT_ID_INVALID' });
+  assert.throws(() => search.buildSearchUrl({
+    symbol: 'فولاد', pageNumber: 1, fromDate: '1405/03/08', toDate: '1404/07/09'
+  }), { message: 'CODAL_SEARCH_DATE_RANGE_INVALID' });
+});

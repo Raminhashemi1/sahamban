@@ -15,6 +15,8 @@ on:
       - 'tests/codal-browser-fallback-live-v162.cjs'
       - 'tests/codal-official-browser-live-v163.cjs'
       - 'tests/module-3-live-attestation-v164.cjs'
+      - 'module-3-codal-event-search-v165.js'
+      - 'tests/module-3-codal-event-search-v165.test.cjs'
       - 'decision-support-tsetmc-live-v163.js'
       - 'price-basis-attestor-v1.js'
       - 'tests/price-basis-attestor-v1.test.cjs'
@@ -67,8 +69,8 @@ jobs:
       - name: Probe official CODAL search from GitHub runner
         continue-on-error: true
         run: node tests/codal-connectivity-v136.cjs
-      - name: Test CODAL browser Worker integration, XML parsing and safe links
-        run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-browser-fallback-v162.test.cjs
+      - name: Test CODAL browser Worker integration, XML parsing, safe links and historical event-window search
+        run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-browser-fallback-v162.test.cjs tests/module-3-codal-event-search-v165.test.cjs
       - name: Install Chromium for published-origin probes
         run: |
           npm install --no-save playwright@1.56.1
@@ -83,6 +85,7 @@ jobs:
       - name: Test CODAL Worker upstream headers, redirects and error handling
         run: node --test tests/worker-api.test.cjs
       - run: node --check tests/codal-worker-live-v149.cjs
+      - run: node --check module-3-codal-event-search-v165.js && node --check tests/module-3-codal-event-search-v165.test.cjs
       - run: node --check tests/module-3-live-attestation-v164.cjs
       - run: node --check tests/codal-browser-fallback-v162.test.cjs && node --check tests/codal-browser-fallback-live-v162.cjs
       - run: node --check tests/codal-official-browser-live-v163.cjs

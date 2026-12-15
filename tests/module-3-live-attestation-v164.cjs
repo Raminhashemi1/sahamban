@@ -11,12 +11,15 @@ const path = require('node:path');
 const live = require('../decision-support-tsetmc-live-v163.js');
 const codal = require('../codal-disclosure-v137.js');
 const attestor = require('../price-basis-attestor-v1.js');
+const codalEventSearch = require('../module-3-codal-event-search-v165.js');
 const trustRegistry = require('../config/price-basis-trust-anchors.v1.json');
 
 const SYMBOL = 'فولاد';
 const CODAL_SEARCH_URL = 'https://search.codal.ir/api/search/v2/q';
-const MAX_SEARCH_PAGES = 20;
-const MAX_DOCUMENTS = 12;
+const MAX_PAGES_PER_EVENT_WINDOW = 3;
+const MAX_DOCUMENTS = 14;
+const CODAL_MIN_REQUEST_INTERVAL_MS = 2200;
+let lastCodalRequestAt = 0;
 const MAX_METADATA_BYTES = 1024 * 1024;
 const EVENT_TITLE = /افزایش\s*سرمایه|سود\s*نقدی|مجمع/i;
 
@@ -66,16 +69,18 @@ async function readBoundedText(response, maxBytes) {
   return Buffer.concat(chunks, total).toString('utf8');
 }
 
-async function fetchDirectCodalPage(pageNumber) {
-  const url = new URL(CODAL_SEARCH_URL);
-  url.search = new URLSearchParams({
-    Symbol: SYMBOL,
-    PageNumber: String(pageNumber),
-    LetterType: '-1',
-    Category: '-1',
-    TracingNo: '-1',
-    search: 'true'
-  }).toString();
+async function fetchDirectCodalPage(pageNumber, window = {}) {
+  const elapsed = Date.now() - lastCodalRequestAt;
+  if (lastCodalRequestAt && elapsed < CODAL_MIN_REQUEST_INTERVAL_MS) {
+    await new Promise(resolve => setTimeout(resolve, CODAL_MIN_REQUEST_INTERVAL_MS - elapsed));
+  }
+  lastCodalRequestAt = Date.now();
+  const url = new URL(codalEventSearch.buildSearchUrl({
+    symbol: SYMBOL,
+    pageNumber,
+    fromDate: window.fromDate,
+    toDate: window.toDate
+  }));
 
   const response = await fetch(url.toString(), {
     method: 'GET',
@@ -147,59 +152,21 @@ function isDirectBinaryUrl(raw) {
   }
 }
 
-async function searchDirectCodal() {
-  const first = await fetchDirectCodalPage(1);
-  const pageSize = Math.max(first.returned, 1);
-  const pageCount = Math.max(1, Math.ceil(first.total / pageSize));
-  const pagesToFetch = Math.min(pageCount, MAX_SEARCH_PAGES);
-  const pages = [first];
-  for (let page = 2; page <= pagesToFetch; page++) {
-    pages.push(await fetchDirectCodalPage(page));
-  }
-
-  const unique = new Map();
-  let rejected = 0;
-  let pageTotalsConsistent = true;
-  for (const result of pages) {
-    rejected += result.rejected;
-    if (result.total !== first.total) pageTotalsConsistent = false;
-    for (const item of result.accepted) {
-      if (unique.has(item.tracingNo)) {
-        pageTotalsConsistent = false;
-        continue;
-      }
-      unique.set(item.tracingNo, item);
-    }
-  }
-
-  const complete = pages.length === pageCount &&
-    pageTotalsConsistent &&
-    rejected === 0 &&
-    unique.size === first.total;
-  const filings = [...unique.values()];
-  const eventCandidates = filings.filter(item => EVENT_TITLE.test(item.title));
-  return {
-    status: complete ? 'DIRECT_CODAL_METADATA_COMPLETE' : 'DIRECT_CODAL_METADATA_PARTIAL',
-    directCodal: true,
-    originVerified: true,
-    fallbackUsed: false,
-    sourceUrl: CODAL_SEARCH_URL,
-    totalResults: first.total,
-    pageCount,
-    pagesFetched: pages.length,
-    acceptedFilings: filings.length,
-    rejectedFilings: rejected,
-    complete,
-    pageTotalsConsistent,
-    eventCandidateCount: eventCandidates.length,
-    eventCandidates,
-    filings
-  };
+async function searchDirectCodal(events) {
+  return codalEventSearch.searchEventWindows({
+    symbol: SYMBOL,
+    events,
+    lookbackDays: 180,
+    lookaheadDays: 60,
+    maxPagesPerWindow: MAX_PAGES_PER_EVENT_WINDOW,
+    fetchPage: args => fetchDirectCodalPage(args.pageNumber, args)
+  });
 }
 
-async function fetchOriginalDocuments(eventCandidates) {
+async function fetchOriginalDocuments(codalSearch) {
+  const eventCandidates = Array.isArray(codalSearch?.eventCandidates) ? codalSearch.eventCandidates : [];
+  const selected = codalEventSearch.selectCandidatesForDocumentFetch(codalSearch, MAX_DOCUMENTS);
   const results = [];
-  const selected = eventCandidates.slice(0, MAX_DOCUMENTS);
   for (const filing of selected) {
     const urls = [];
     if (isDirectBinaryUrl(filing.attachmentUrl)) urls.push(filing.attachmentUrl);
@@ -211,6 +178,8 @@ async function fetchOriginalDocuments(eventCandidates) {
         tracingNo: filing.tracingNo,
         title: filing.title,
         published: filing.published,
+        candidateEventIds: filing.candidateEventIds || [],
+        candidateWindowIds: filing.candidateWindowIds || [],
         status: 'ORIGINAL_BINARY_URL_UNAVAILABLE',
         reportUrl: filing.reportUrl,
         attachmentUrl: filing.attachmentUrl,
@@ -234,6 +203,8 @@ async function fetchOriginalDocuments(eventCandidates) {
           tracingNo: evidence.tracingNo,
           title: filing.title,
           published: filing.published,
+          candidateEventIds: filing.candidateEventIds || [],
+          candidateWindowIds: filing.candidateWindowIds || [],
           originalUrl: evidence.originalUrl,
           retrievedAt: evidence.retrievedAt,
           sha256: evidence.sha256,
@@ -253,6 +224,8 @@ async function fetchOriginalDocuments(eventCandidates) {
       tracingNo: filing.tracingNo,
       title: filing.title,
       published: filing.published,
+      candidateEventIds: filing.candidateEventIds || [],
+      candidateWindowIds: filing.candidateWindowIds || [],
       status: 'ORIGINAL_DOCUMENT_FETCH_FAILED',
       attempts
     });
@@ -261,8 +234,10 @@ async function fetchOriginalDocuments(eventCandidates) {
     candidateCount: eventCandidates.length,
     attemptedCount: selected.length,
     limit: MAX_DOCUMENTS,
-    complete: eventCandidates.length > 0 &&
-      eventCandidates.length <= MAX_DOCUMENTS &&
+    selectedTracingNos: selected.map(item => item.tracingNo),
+    complete: codalSearch?.complete === true &&
+      eventCandidates.length > 0 &&
+      selected.length === eventCandidates.length &&
       results.length === eventCandidates.length &&
       results.every(item => item.originVerified === true),
     results
@@ -333,8 +308,13 @@ async function main() {
   }
 
   try {
-    codalSearch = await searchDirectCodal();
-    documents = await fetchOriginalDocuments(codalSearch.eventCandidates);
+    const eventRows = Array.isArray(reviewPacket?.events) ?
+      reviewPacket.events.map(item => ({
+        eventId: item.eventId,
+        date: item.tsetmc?.eventDate
+      })) : [];
+    codalSearch = await searchDirectCodal(eventRows);
+    documents = await fetchOriginalDocuments(codalSearch);
   } catch (error) {
     codalSearch = {
       status: 'DIRECT_CODAL_UNVERIFIED',
@@ -350,7 +330,7 @@ async function main() {
   const blockers = [];
   if (tsetmc.status !== 'THREE_MODE_FETCHED_FOR_REVIEW') blockers.push('TSETMC_HISTORY_NOT_FETCHED');
   if (Number(tsetmc.events?.overlapCount || 0) > 0) blockers.push('TSETMC_EVENT_OVERLAPS_REQUIRE_CODAL_RECONCILIATION');
-  if (codalSearch.complete !== true) blockers.push('DIRECT_CODAL_METADATA_COVERAGE_INCOMPLETE');
+  if (codalSearch.complete !== true) blockers.push('DIRECT_CODAL_EVENT_WINDOW_METADATA_COVERAGE_INCOMPLETE');
   if (documents.complete !== true) blockers.push('ORIGINAL_CODAL_DOCUMENT_COVERAGE_INCOMPLETE');
   if (trustRegistry.status !== 'CONFIGURED' || !Array.isArray(trustRegistry.keys) || !trustRegistry.keys.length) {
     blockers.push('APPROVED_ED25519_PUBLIC_KEY_NOT_CONFIGURED');
@@ -362,7 +342,7 @@ async function main() {
   let status = 'NOT_READY_FOR_ATTESTATION';
   if (tsetmc.status !== 'THREE_MODE_FETCHED_FOR_REVIEW') status = 'TSETMC_FETCH_UNAVAILABLE';
   else if (Number(tsetmc.events?.overlapCount || 0) > 0) status = 'TSETMC_OVERLAP_REVIEW_REQUIRED';
-  else if (codalSearch.complete !== true) status = 'DIRECT_CODAL_METADATA_INCOMPLETE';
+  else if (codalSearch.complete !== true) status = 'DIRECT_CODAL_EVENT_WINDOW_METADATA_INCOMPLETE';
   else if (documents.complete !== true) status = 'ORIGINAL_CODAL_DOCUMENTS_INCOMPLETE';
 
   save(status, {
