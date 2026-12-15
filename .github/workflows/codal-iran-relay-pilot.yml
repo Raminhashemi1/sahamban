@@ -1,0 +1,106 @@
+name: Temporary Liara Iran CODAL egress test
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short test deployment
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: sahamban-codal-iran-relay-test
+  cancel-in-progress: false
+jobs:
+  egress-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
+      CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+      LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Require explicit approval and pre-created Iran-region Docker app
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ inputs.approval }}" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST" || {
+            echo "Approval phrase did not match; no deployment attempted."
+            exit 1
+          }
+          test -n "$LIARA_API_TOKEN" || { echo "Missing LIARA_API_TOKEN secret"; exit 1; }
+          test -n "$CODAL_RELAY_TOKEN" || { echo "Missing CODAL_RELAY_TOKEN secret"; exit 1; }
+          test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
+          [[ "$LIARA_APP_NAME" =~ ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$ ]] || {
+            echo "LIARA_APP_NAME is missing or invalid"; exit 1;
+          }
+      - name: Run relay security and schema tests
+        run: npm --prefix codal-iran-relay test
+      - name: Set the private relay token in Liara
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @liara/cli@4.0.0 env set "CODAL_RELAY_TOKEN=$CODAL_RELAY_TOKEN" \
+            --app "$LIARA_APP_NAME" --force --api-token "$LIARA_API_TOKEN"
+      - name: Deploy the relay to the Iran region
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @liara/cli@4.0.0 deploy --platform docker --port 8080 --region iran \
+            --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
+      - name: Verify the service and one official CODAL search
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          (async () => {
+            const app = process.env.LIARA_APP_NAME;
+            const token = process.env.CODAL_RELAY_TOKEN;
+            const root = 'https://' + app + '.liara.run';
+            const health = await fetch(root + '/healthz', { signal: AbortSignal.timeout(12000) });
+            const healthBody = await health.json().catch(() => null);
+            if (!health.ok || healthBody?.service !== 'sahamban-codal-iran-relay')
+              throw new Error('Iran relay health check failed');
+            const url = root + '/v1/codal/search?symbol=' + encodeURIComponent('فولاد');
+            const response = await fetch(url, {
+              headers: { Authorization: 'Bearer ' + token, Accept: 'application/json, application/xml' },
+              signal: AbortSignal.timeout(15000)
+            });
+            if (response.status !== 200) {
+              const error = await response.json().catch(() => ({}));
+              throw new Error('Official CODAL egress test failed: HTTP ' + response.status + ' ' + String(error.error || ''));
+            }
+            if (response.headers.get('x-sahamban-relay-transport') !== 'iran' ||
+                response.headers.get('x-sahamban-relay-source') !== 'CODAL_DIRECT' ||
+                response.headers.get('x-sahamban-relay-upstream-status') !== '200' ||
+                !String(response.headers.get('x-sahamban-relay-upstream-url') || '').startsWith('https://search.codal.ir/')) {
+              throw new Error('Relay provenance headers did not match the official CODAL upstream');
+            }
+            const type = response.headers.get('content-type') || '';
+            const raw = await response.text();
+            if (/json/i.test(type)) {
+              const data = JSON.parse(raw);
+              if (!Array.isArray(data.Letters) || !Number.isFinite(Number(data.Total)))
+                throw new Error('CODAL returned invalid JSON schema');
+              console.log('PASS: Iran relay reached official CODAL search; validated ' + data.Letters.length + ' filing row(s).');
+            } else if (/(application|text)\/(?:[\\w.+-]*\\+)?xml/i.test(type) &&
+                       /SearchReportListDto|CodalLetterHeaderDto/.test(raw)) {
+              console.log('PASS: Iran relay reached official CODAL search; validated XML response.');
+            } else {
+              throw new Error('CODAL response content type/schema is not verified');
+            }
+          })().catch(error => {
+            console.error('FAIL: ' + String(error.message || error).slice(0, 240));
+            process.exitCode = 1;
+          });
+          NODE
+      - name: Stop the temporary app after the egress test to prevent ongoing usage
+        if: always() && env.LIARA_API_TOKEN != '' && env.LIARA_APP_NAME != ''
+        continue-on-error: true
+        shell: bash
+        run: |
+          npx --yes @liara/cli@4.0.0 app stop --app "$LIARA_APP_NAME" --region iran --api-token "$LIARA_API_TOKEN"
