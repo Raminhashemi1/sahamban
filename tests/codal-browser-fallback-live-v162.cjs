@@ -1,5 +1,7 @@
 'use strict';
 const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
 const {chromium}=require('playwright');
 const PAGE='https://raminhashemi1.github.io/sahamban/codal-mobile-origin-test.html';
 const WORKER='https://sahamban-pro-pilot.rhashemi284.workers.dev';
@@ -16,7 +18,7 @@ function finish(status,extra={}){
  let browser;
  try{
   browser=await chromium.launch({headless:true});
-  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true,serviceWorkers:'block'});
   const page=await context.newPage();page.setDefaultTimeout(600000);
   const externalNonGet=[];
   page.on('request',request=>{if(request.method()!=='GET')externalNonGet.push({method:request.method(),url:request.url()});});
@@ -85,6 +87,7 @@ function finish(status,extra={}){
    const signature=String.fromCharCode(...bytes.slice(0,5));
    if(signature!=='%PDF-'||!bytes.length||bytes.length>15*1024*1024)
     throw new Error('REAL_PDF_SIGNATURE_OR_SIZE_INVALID');
+   window.__sahambanFallbackPdfBlob=file.blob;
    const digest=await crypto.subtle.digest('SHA-256',bytes);
    const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
    let localOcr={status:'NOT_ATTEMPTED',reason:'UNINITIALIZED'};
@@ -129,6 +132,28 @@ function finish(status,extra={}){
     ,officialProbe
    };
   },{workerRoot:WORKER});
+  // Preserve the actual public mirror PDF, not only its JSON metadata. The
+  // artifact name is generated from the validated tracing number, never from
+  // an untrusted path supplied by the remote filing.
+  const pdfName='codal-tsetmc-mirror-'+String(result.tracingNo).replace(/\\D/g,'')+'.pdf';
+  fs.mkdirSync('test-artifacts',{recursive:true});
+  const [pdfDownload]=await Promise.all([
+   page.waitForEvent('download',{timeout:30000}),
+   page.evaluate(name=>{
+    const blob=window.__sahambanFallbackPdfBlob;
+    if(!(blob instanceof Blob))throw new Error('MIRROR_PDF_BLOB_NOT_AVAILABLE_FOR_ARTIFACT');
+    const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+    anchor.href=url;anchor.download=name;document.body.appendChild(anchor);anchor.click();anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+   },pdfName)
+  ]);
+  const pdfArtifactPath=path.join('test-artifacts',pdfName);
+  await pdfDownload.saveAs(pdfArtifactPath);
+  const savedPdf=fs.readFileSync(pdfArtifactPath);
+  const savedPdfSha256=crypto.createHash('sha256').update(savedPdf).digest('hex');
+  if(savedPdf.length!==result.fileBytes||savedPdfSha256!==result.sha256)
+   throw new Error('PRESERVED_MIRROR_PDF_SIZE_OR_SHA256_MISMATCH');
+  result.preservedPdfArtifact={fileName:pdfName,bytes:savedPdf.length,sha256:savedPdfSha256,source:result.fileSource,originVerified:result.fileOriginVerified};
   result.externalNonGetRequestCount=externalNonGet.length;
   result.externalNonGetRequests=externalNonGet.slice(0,10);
   finish('BROWSER_ORIGIN_TSETMC_MIRROR_FALLBACK_AND_REAL_PDF_OK',result);
