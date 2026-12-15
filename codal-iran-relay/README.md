@@ -79,7 +79,7 @@ A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-ira
 - add the repository variable LIARA_APP_NAME;
 - dispatch the workflow with the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST.
 
-The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving the app running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision.
+The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
 ## Next integration step
 
