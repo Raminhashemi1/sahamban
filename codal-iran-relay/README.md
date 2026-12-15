@@ -70,6 +70,17 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
    - a JSON/XML content type and a valid CODAL schema.
 6. If either official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
 
+## Automated short pilot workflow
+
+A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before running it, the account owner must:
+
+- create a Docker app on an Iran-region plan in Liara;
+- add GitHub repository secrets LIARA_API_TOKEN and CODAL_RELAY_TOKEN;
+- add the repository variable LIARA_APP_NAME;
+- dispatch the workflow with the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST.
+
+The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving the app running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision.
+
 ## Next integration step
 
 Only after a real Iran-region smoke test passes, wire the relay URL and token into the Cloudflare Worker as secrets/configuration. The Worker will remain the only public entry point and will continue to enforce the existing exact PWA origin, per-IP rate limit, strict query validation, and no-store response policy. The PWA must never receive the relay token.
