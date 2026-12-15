@@ -181,7 +181,7 @@
   }
 
   function dateKeyFromPublished(value) {
-    const match = String(value ?? '').trim().match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/);
+    const match = String(value ?? '').trim().match(/^(\d{4})[-\x2f]?(\d{2})[-\x2f]?(\d{2})/);
     if (!match) return null;
     const key = match.slice(1).join('');
     try { parseGregorianDate(key); return key; } catch (_) { return null; }

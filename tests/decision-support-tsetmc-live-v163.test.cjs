@@ -317,6 +317,11 @@ test('Module 3 browser entry point loads and precaches the event-window engine a
 });
 
 
+test('Module 3 exposes the independent TSETMC mirror search to browser and CommonJS callers',()=>{
+ assert.equal(live.searchMirrorEventWindows,eventSearch.searchMirrorEventWindows);
+ assert.equal(typeof live.searchMirrorEventWindows,'function');
+});
+
 test('Module 3 applies the approved minimum interval between direct CODAL event-window requests',()=>{
  assert.equal(live.constants.CODAL_MIN_REQUEST_INTERVAL_MS,2200);
  assert.equal(typeof eventSearch.createMinimumIntervalGate,'function');

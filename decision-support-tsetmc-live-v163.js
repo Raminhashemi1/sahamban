@@ -9,6 +9,9 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const API='https://cdn.tsetmc.com/api';
  const START_DATE='20200101';
+ const codalEventSearchApi=typeof globalThis!=='undefined'&&globalThis.SahambanCodalEventSearchV165
+  ?globalThis.SahambanCodalEventSearchV165
+  :(typeof require==='function'?require('./module-3-codal-event-search-v165.js'):null);
  const clean=v=>String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
  function dateKey(v){
   const s=String(v??'').trim();if(!/^\d{8}$/.test(s))return null;
@@ -265,7 +268,7 @@
  }
  async function searchCodalEventWindows({
   symbol,events,fetchImpl=globalThis.fetch,codalApi=globalThis.SahambanCodalV137,
-  eventSearchApi=globalThis.SahambanCodalEventSearchV165,workerRoot=CODAL_EVENT_WORKER_ROOT,
+  eventSearchApi=codalEventSearchApi,workerRoot=CODAL_EVENT_WORKER_ROOT,
   maxPagesPerWindow=3,minimumIntervalMs=CODAL_MIN_REQUEST_INTERVAL_MS,onProgress
  }={}){
   if(!eventSearchApi||typeof eventSearchApi.searchEventWindows!=='function')
@@ -372,7 +375,7 @@
       ...(events.shareChangesInRange||[]).map(item=>({eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:'+item.date,date:item.date,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}))
      ];
      if(!eventRows.length)throw Error('برای این نماد در بازه تاریخچه، رویداد شرکتی قابل جست‌وجو وجود ندارد.');
-     const codalApi=root.SahambanCodalV137,eventSearchApi=root.SahambanCodalEventSearchV165;
+     const codalApi=root.SahambanCodalV137,eventSearchApi=codalEventSearchApi;
      if(!codalApi||typeof codalApi.parsePayload!=='function'||typeof codalApi.review!=='function')
       throw Error('CODAL_DISCLOSURE_MODULE_UNAVAILABLE');
      if(!eventSearchApi||typeof eventSearchApi.searchEventWindows!=='function')
@@ -515,5 +518,5 @@
   }
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
-  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,searchMirrorEventWindows:root.SahambanCodalEventSearchV165?.searchMirrorEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
+  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,searchMirrorEventWindows:codalEventSearchApi?.searchMirrorEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
 });
