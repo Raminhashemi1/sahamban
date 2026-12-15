@@ -310,3 +310,74 @@ test('reports per-window progress without allowing callback errors to change sea
   assert.equal(progress.filter(item => item.phase === 'completed').length, 2);
   assert.ok(progress.every(item => item.eventWindowCount === 2));
 });
+
+
+test('TSETMC mirror event-window discovery returns clearly unverified candidates for separate price and share events', async () => {
+  const calls = [];
+  const events = [
+    { eventId: 'TSETMC_PRICE_ADJUST_LIST:20220803', date: '20220803', source: 'TSETMC_PRICE_ADJUST_LIST' },
+    { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20220809', date: '20220809', source: 'TSETMC_INSTRUMENT_SHARE_CHANGE' }
+  ];
+  const fetchImpl = async input => {
+    const url = new URL(input);
+    calls.push(url);
+    let body;
+    if (url.pathname.includes('/Instrument/GetInstrumentSearch/')) {
+      body = { instrumentSearch: [{ insCode: '12345678901234567', lVal18AFC: 'فولاد', lVal30: 'فولاد مبارکه' }] };
+    } else if (url.pathname.includes('/Codal/GetPreparedDataByInsCode/')) {
+      body = { preparedData: [
+        { tracingNo: '921899', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T23:06:36', hasPDFReport: 1 },
+        { tracingNo: '922050', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTime_Gregorian: '2022-08-03T16:09:21', hasPDFReport: 1 },
+        { tracingNo: '999999', symbol: 'فولادخوزستان', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T12:00:00', hasPDFReport: 1 },
+        { tracingNo: '888888', symbol: 'فولاد', title: 'گزارش فعالیت ماهانه', publishDateTime_Gregorian: '2022-08-03T12:00:00', hasPDFReport: 1 }
+      ] };
+    } else throw new Error('UNEXPECTED_MIRROR_PATH');
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const result = await search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, fetchImpl, minimumIntervalMs: 1
+  });
+  assert.equal(result.status, 'TSETMC_MIRROR_EVENT_WINDOWS_COMPLETE');
+  assert.equal(result.source, 'TSETMC_CODAL_MIRROR');
+  assert.equal(result.directCodal, false);
+  assert.equal(result.originVerified, false);
+  assert.equal(result.originalReportVerified, false);
+  assert.equal(result.legalEventVerified, false);
+  assert.equal(result.attestationIssued, false);
+  assert.equal(result.preparedDataRows, 4);
+  assert.equal(result.exactIssuerRows, 3);
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.eventWindows[0].candidateTracingNos[0], '922050');
+  assert.equal(result.eventWindows[1].candidateTracingNos[0], '921899');
+  assert.deepEqual(result.eventCandidates.map(item => item.tracingNo).sort(), ['921899', '922050']);
+  assert.ok(result.eventCandidates.every(item => item.metadataSource === 'TSETMC_CODAL_MIRROR'));
+  assert.ok(result.eventCandidates.every(item => item.candidateAssociationStatus === 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'));
+  assert.ok(result.eventCandidates.every(item => item.originalUrl === null && item.excelUrl === null));
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].pathname.includes('/Instrument/GetInstrumentSearch/'));
+  assert.ok(calls[1].pathname.includes('/Codal/GetPreparedDataByInsCode/2000/12345678901234567'));
+});
+
+test('TSETMC mirror event search rejects ambiguous instruments and restricted responses without host fallback', async () => {
+  let calls = 0;
+  await assert.rejects(() => search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, minimumIntervalMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      return new Response(JSON.stringify({ instrumentSearch: [
+        { insCode: '12345678901234567', lVal18AFC: 'فولاد' },
+        { insCode: '22345678901234567', lVal18AFC: 'فولاد' }
+      ] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+  }), /TSETMC_MIRROR_INSTRUMENT_AMBIGUOUS/);
+  assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(() => search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, minimumIntervalMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      return new Response('{}', { status: 403, headers: { 'content-type': 'application/json' } });
+    }
+  }), /TSETMC_MIRROR_ACCESS_RESTRICTED/);
+  assert.equal(calls, 1);
+});
