@@ -138,6 +138,24 @@ test('rejects non-GET requests before contacting CODAL', async () => {
   });
 });
 
+test('rejects a CODAL search response marked as redirected', async () => {
+  await withServer(async (url, options) => {
+    assert.equal(options.redirect, 'error');
+    const response = new Response(JSON.stringify({ Total: 0, Letters: [] }), {
+      status: 200, headers: { 'content-type': 'application/json' }
+    });
+    Object.defineProperty(response, 'redirected', { value: true });
+    Object.defineProperty(response, 'url', { value: 'https://evil.example/redirected' });
+    return response;
+  }, async base => {
+    const response = await fetch(base + '/v1/codal/search?symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF', {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), { error: 'CODAL_UPSTREAM_REDIRECT_REJECTED' });
+  });
+});
+
 test('preserves CODAL rate limiting without attempting a mirror fallback', async () => {
   let calls = 0;
   await withServer(async () => {
