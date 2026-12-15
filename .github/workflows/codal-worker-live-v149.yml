@@ -19,6 +19,7 @@ on:
       - 'module-3-codal-event-search-v165.js'
       - 'tests/module-3-codal-event-search-v165.test.cjs'
       - 'decision-support-tsetmc-live-v163.js'
+      - 'tests/decision-support-tsetmc-live-v163.test.cjs'
       - 'price-basis-attestor-v1.js'
       - 'tests/price-basis-attestor-v1.test.cjs'
       - 'schemas/price-basis-attestation-v1.schema.json'
@@ -72,6 +73,9 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test three-mode TSETMC event normalization and overlap diagnostics
+        run: node --test tests/decision-support-tsetmc-live-v163.test.cjs
+      - run: node --check decision-support-tsetmc-live-v163.js
       - name: Probe Module 3 with real فولاد data (read-only)
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
