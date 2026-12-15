@@ -65,9 +65,22 @@ const CODAL_SEARCH_ENDPOINT='https://search.codal.ir/api/search/v2/q';
 function validJalaliSearchDate(value){
  const match=/^(13|14)\d{2}\/(\d{2})\/(\d{2})$/.exec(String(value??''));
  if(!match)return false;
- const month=Number(match[2]),day=Number(match[3]);
- if(month<1||month>12||day<1)return false;
- return day<=(month<=6?31:month<=11?30:30);
+ const year=Number(match[0].slice(0,4)),month=Number(match[2]),day=Number(match[3]);
+ if(month<1||month>12||day<1||day>(month<=6?31:30))return false;
+ if(month===12&&day===30){
+  try{
+   const formatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{
+    year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'
+   });
+   for(let gregorianDay=18;gregorianDay<=22;gregorianDay++){
+    const date=new Date(Date.UTC(year+622,2,gregorianDay));
+    const parts=Object.fromEntries(formatter.formatToParts(date).map(part=>[part.type,part.value]));
+    if(parts.year===String(year)&&parts.month==='12'&&parts.day==='30')return true;
+   }
+  }catch(_){}
+  return false;
+ }
+ return true;
 }
 async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch,searchOptions={}){
  if(typeof symbol!=='string'||!CODAL_SYMBOL.test(symbol)||/[\s\u0000-\u001F\u007F]/u.test(symbol))
