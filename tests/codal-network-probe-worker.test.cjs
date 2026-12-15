@@ -68,6 +68,8 @@ test('classifies nested DNS, connect timeout and TLS causes using allowlisted co
   assert.equal(classifyNetworkError(new TypeError('fetch failed', { cause: Object.assign(new Error('dns'), { code: 'EAI_AGAIN' }) })).networkCategory, 'DNS');
   assert.equal(classifyNetworkError(new TypeError('fetch failed', { cause: Object.assign(new Error('timeout'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) })).networkCategory, 'CONNECT_TIMEOUT');
   assert.equal(classifyNetworkError(new TypeError('fetch failed', { cause: Object.assign(new Error('tls'), { code: 'CERT_HAS_EXPIRED' }) })).networkCategory, 'TLS');
+  assert.equal(classifyNetworkError(new TypeError('fetch failed', { cause: new Error('getaddrinfo EAI_AGAIN host') })).networkCategory, 'DNS');
+  assert.equal(classifyNetworkError(new TypeError('fetch failed')).networkCategory, 'FETCH_FAILED_UNCLASSIFIED');
   const unknown = classifyNetworkError(new TypeError('private exception text'));
   assert.equal(unknown.networkCategory, 'UNKNOWN');
   assert.equal(JSON.stringify(unknown).includes('private exception text'), false);
