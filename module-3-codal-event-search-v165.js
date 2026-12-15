@@ -176,12 +176,12 @@
 
   function normalizeMirrorSymbol(value) {
     return String(value ?? '').normalize('NFKC')
-      .replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g, '')
+      .replace(/[\s\u200c\u200e\u200f\ufeff]/g, '')
       .replace(/ي/g, 'ی').replace(/ك/g, 'ک').toUpperCase();
   }
 
   function dateKeyFromPublished(value) {
-    const match = String(value ?? '').trim().match(/^(\\d{4})[-/]?(\\d{2})[-/]?(\\d{2})/);
+    const match = String(value ?? '').trim().match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/);
     if (!match) return null;
     const key = match.slice(1).join('');
     try { parseGregorianDate(key); return key; } catch (_) { return null; }
@@ -194,7 +194,7 @@
     const publishedGregorian = dateKeyFromPublished(
       row?.publishDateTime_Gregorian ?? row?.publishDateTime_DEven ?? ''
     );
-    if (!/^\\d{1,20}$/.test(tracingNo) || !title || title.length > 500 || !publishedGregorian) return null;
+    if (!/^\d{1,20}$/.test(tracingNo) || !title || title.length > 500 || !publishedGregorian) return null;
     return {
       symbol, tracingNo, title, publishedGregorian, published: jalaliDate(publishedGregorian),
       hasPdf: Number(row?.hasPDFReport) > 0,
@@ -206,7 +206,7 @@
     const value = String(title ?? '');
     const matches = [];
     if (!eventTypes.size || eventTypes.has('SHARE_CHANGE')) {
-      matches.push(/افزایش\\s*سرمایه|ثبت.{0,16}سرمایه|تصمیمات.{0,40}مجمع.{0,20}فوق|مجمع.{0,20}فوق/i);
+      matches.push(/افزایش\s*سرمایه|ثبت.{0,16}سرمایه|تصمیمات.{0,40}مجمع.{0,20}فوق|مجمع.{0,20}فوق/i);
     }
     if (!eventTypes.size || eventTypes.has('PRICE_ADJUSTMENT')) {
       matches.push(/سود.{0,12}(?:نقدی|تقسیمی)|تقسیم.{0,12}سود|پرداخت.{0,12}سود|تصمیمات.{0,40}مجمع.{0,20}عادی|مجمع.{0,20}عادی.{0,20}سالیانه/i);
@@ -217,8 +217,8 @@
   function mirrorCandidatePriority(title, eventTypes) {
     const value = String(title ?? '');
     if (eventTypes.has('SHARE_CHANGE')) {
-      if (/آگهی\\s*ثبت\\s*تصمیمات|ثبت.{0,16}سرمایه/i.test(value)) return 0;
-      if (/افزایش\\s*سرمایه/i.test(value)) return 1;
+      if (/آگهی\s*ثبت\s*تصمیمات|ثبت.{0,16}سرمایه/i.test(value)) return 0;
+      if (/افزایش\s*سرمایه/i.test(value)) return 1;
       if (/مجمع.{0,20}فوق|تصمیمات.{0,40}فوق/i.test(value)) return 2;
     }
     if (eventTypes.has('PRICE_ADJUSTMENT')) {
@@ -231,7 +231,7 @@
   async function readBoundedResponseText(response, maximumBytes) {
     const length = response.headers?.get?.('content-length');
     if (length !== null && length !== undefined &&
-        (!/^\\d+$/.test(length) || Number(length) > maximumBytes)) {
+        (!/^\d+$/.test(length) || Number(length) > maximumBytes)) {
       throw new Error('TSETMC_MIRROR_RESPONSE_TOO_LARGE');
     }
     if (!response.body?.getReader) {
@@ -265,7 +265,7 @@
   async function fetchTsetmcMirrorJson(pathname, { fetchImpl, waitForSlot, timeoutMs = 12000 } = {}) {
     if (typeof fetchImpl !== 'function') throw new Error('TSETMC_MIRROR_FETCH_UNAVAILABLE');
     if (typeof pathname !== 'string' || !pathname.startsWith('/api/') ||
-        pathname.length > 500 || /[\\u0000-\\u001f\\u007f]/.test(pathname)) {
+        pathname.length > 500 || /[\u0000-\u001f\u007f]/.test(pathname)) {
       throw new Error('TSETMC_MIRROR_PATH_INVALID');
     }
     let lastError = null;
@@ -318,7 +318,7 @@
     minimumIntervalMs = 300, onProgress
   } = {}) {
     const cleanSymbol = String(symbol ?? '').trim();
-    if (!cleanSymbol || cleanSymbol.length > 40 || /[\\u0000-\\u001f\\u007f]/.test(cleanSymbol)) {
+    if (!cleanSymbol || cleanSymbol.length > 40 || /[\u0000-\u001f\u007f]/.test(cleanSymbol)) {
       throw new Error('TSETMC_MIRROR_SYMBOL_INVALID');
     }
     if (!Number.isInteger(maxPreparedRows) || maxPreparedRows < 1 ||
@@ -352,7 +352,7 @@
     }
     const exactInstruments = instruments.filter(item =>
       normalizeMirrorSymbol(item?.lVal18AFC ?? item?.lVal18) === normalizeMirrorSymbol(cleanSymbol) &&
-      typeof item?.insCode === 'string' && /^\\d{8,25}$/.test(item.insCode)
+      typeof item?.insCode === 'string' && /^\d{8,25}$/.test(item.insCode)
     );
     if (exactInstruments.length !== 1) {
       throw new Error(exactInstruments.length ? 'TSETMC_MIRROR_INSTRUMENT_AMBIGUOUS' : 'TSETMC_MIRROR_INSTRUMENT_NOT_FOUND');
