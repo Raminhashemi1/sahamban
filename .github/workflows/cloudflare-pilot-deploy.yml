@@ -35,6 +35,8 @@ jobs:
           test -n "$SAHAMBAN_D1_DATABASE_ID" || { echo 'Missing D1 ID'; exit 1; }
           node --test tests/generate-pilot-deploy-config.test.cjs
           node --test tests/worker-api.test.cjs tests/pilot-orders-api.test.cjs tests/mint-pilot-token.test.cjs
+          node --test tests/tse-client-three-mode-adapter-v161.test.cjs tests/tsetmc-price-basis-fetcher-v162.test.cjs tests/decision-support-tsetmc-live-v163.test.cjs tests/module-3-codal-event-search-v165.test.cjs tests/price-basis-attestor-v1.test.cjs
+          node --check tests/module-3-live-attestation-v164.cjs
           node server/generate-pilot-deploy-config.cjs --write
           ! grep -q 'PILOT_ORDERS_ENABLED = "true"' server/wrangler.deploy.toml
       - name: Verify Cloudflare user API token used by GitHub
@@ -177,6 +179,20 @@ jobs:
             console.log('PASS: TSETMC mirror returned '+body.Letters.length+' CODAL filing metadata row(s) for ونوین; original document and financial figures remain unverified.');
           })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
           NODE
+      - name: Run read-only Module 3 live acceptance probe (best-effort; never issues attestation)
+        continue-on-error: true
+        env:
+          SAHAMBAN_CODAL_WORKER_URL: https://sahamban-pro-pilot.rhashemi284.workers.dev
+        run: node tests/module-3-live-attestation-v164.cjs
+      - name: Preserve Module 3 post-deploy acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-module-3-post-deploy-attestation-v164
+          path: test-artifacts/module-3-live-attestation-v164.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Confirm live Worker rejects unauthenticated access and checkout
         shell: bash
         run: |
