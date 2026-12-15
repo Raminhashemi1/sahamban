@@ -120,3 +120,63 @@ test('rejects HTML pretending to be an official document', async () => {
     assert.deepEqual(await response.json(), { error: 'CODAL_DOCUMENT_CONTENT_TYPE_UNVERIFIED' });
   });
 });
+
+test('refuses to start without a sufficiently long private token', () => {
+  assert.throws(() => createHandler({ token: 'too-short' }), /at least 32 characters/);
+});
+
+test('rejects non-GET requests before contacting CODAL', async () => {
+  let calls = 0;
+  await withServer(async () => { calls++; throw new Error('must not fetch'); }, async base => {
+    const response = await fetch(base + '/v1/codal/search?symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET');
+    assert.equal(calls, 0);
+  });
+});
+
+test('preserves CODAL rate limiting without attempting a mirror fallback', async () => {
+  let calls = 0;
+  await withServer(async () => {
+    calls++;
+    return new Response('rate limited', { status: 429 });
+  }, async base => {
+    const response = await fetch(base + '/v1/codal/search?symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF', {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 429);
+    assert.deepEqual(await response.json(), { error: 'CODAL_RATE_LIMITED' });
+    assert.equal(calls, 1);
+  });
+});
+
+test('maps official CODAL upstream timeouts to a bounded 504 response', async () => {
+  await withServer(async () => {
+    const error = new Error('simulated timeout');
+    error.name = 'AbortError';
+    throw error;
+  }, async base => {
+    const response = await fetch(base + '/v1/codal/search?symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF', {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 504);
+    assert.deepEqual(await response.json(), { error: 'CODAL_UPSTREAM_TIMEOUT' });
+  });
+});
+
+test('rejects oversized official documents before buffering the body', async () => {
+  await withServer(async () => new Response('%PDF-1.7', {
+    status: 200,
+    headers: { 'content-type': 'application/pdf', 'content-length': String(15 * 1024 * 1024 + 1) }
+  }), async base => {
+    const url = 'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=ABCDEFGH';
+    const response = await fetch(base + '/v1/codal/document?url=' + encodeURIComponent(url), {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), { error: 'CODAL_DOCUMENT_SIZE_INVALID' });
+  });
+});
