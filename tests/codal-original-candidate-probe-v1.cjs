@@ -1,0 +1,238 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+const TIMEOUT_MS = 15000;
+const MAX_REDIRECTS = 3;
+
+const CANDIDATES = Object.freeze([
+  {
+    tracingNo: '921899',
+    eventType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0',
+    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
+  },
+  {
+    tracingNo: '922050',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+  }
+]);
+
+function officialHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  return host === 'codal.ir' || host.endsWith('.codal.ir');
+}
+
+function safePath(url) {
+  try {
+    const u = new URL(url);
+    return u.pathname;
+  } catch {
+    return null;
+  }
+}
+
+function classifyNetworkError(error) {
+  const code = String(error?.cause?.code || error?.code || '').toUpperCase();
+  const name = String(error?.name || 'Error');
+  if (['EAI_AGAIN', 'ENOTFOUND', 'EAI_FAIL', 'EAI_NODATA'].includes(code)) return 'DNS';
+  if (/^(CERT_|ERR_TLS_|UNABLE_TO_VERIFY_LEAF_SIGNATURE|DEPTH_ZERO_SELF_SIGNED_CERT)/.test(code)) return 'TLS';
+  if (['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT', 'ECONNABORTED', 'ABORT_ERR'].includes(code) ||
+      name === 'AbortError' || name === 'TimeoutError') return 'CONNECT_TIMEOUT';
+  if (code === 'ECONNREFUSED') return 'CONNECTION_REFUSED';
+  if (['ECONNRESET', 'UND_ERR_SOCKET', 'EPIPE'].includes(code)) return 'CONNECTION_RESET';
+  return 'UNKNOWN';
+}
+
+async function readBounded(response, maxBytes) {
+  const declared = Number(response.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    const error = new Error('RESPONSE_SIZE_LIMIT');
+    error.code = 'RESPONSE_SIZE_LIMIT';
+    throw error;
+  }
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      total += chunk.length;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        const error = new Error('RESPONSE_SIZE_LIMIT');
+        error.code = 'RESPONSE_SIZE_LIMIT';
+        throw error;
+      }
+      chunks.push(chunk);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  return Buffer.concat(chunks, total);
+}
+
+async function probeUrl(url, {
+  kind,
+  tracingNo,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = TIMEOUT_MS
+} = {}) {
+  let current;
+  try { current = new URL(url); } catch {
+    return { tracingNo, kind, status: 'INVALID_URL', originVerified: false };
+  }
+  if (current.protocol !== 'https:' || !officialHost(current.hostname)) {
+    return { tracingNo, kind, status: 'INVALID_OFFICIAL_SOURCE', originVerified: false };
+  }
+
+  let redirectCount = 0;
+  let response;
+  try {
+    while (true) {
+      response = await fetchImpl(current.href, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { accept: kind === 'pdf' ? 'application/pdf, application/octet-stream;q=0.8' : 'text/html' }
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers?.get?.('location');
+      if (!location) {
+        return { tracingNo, kind, status: 'REDIRECT_WITHOUT_LOCATION', httpStatus: response.status,
+          originVerified: false, redirectCount };
+      }
+      const next = new URL(location, current);
+      if (next.protocol !== 'https:' || !officialHost(next.hostname)) {
+        return { tracingNo, kind, status: 'REDIRECT_OUTSIDE_OFFICIAL_DOMAIN', httpStatus: response.status,
+          originVerified: false, redirectCount, finalHost: next.hostname };
+      }
+      if (redirectCount >= MAX_REDIRECTS) {
+        return { tracingNo, kind, status: 'REDIRECT_LIMIT_EXCEEDED', httpStatus: response.status,
+          originVerified: false, redirectCount };
+      }
+      current = next;
+      redirectCount += 1;
+    }
+  } catch (error) {
+    const code = String(error?.cause?.code || error?.code || '');
+    return {
+      tracingNo, kind, status: 'NETWORK_ERROR', originVerified: false,
+      networkCategory: classifyNetworkError(error),
+      errorName: String(error?.name || 'Error'),
+      errorCode: code || null
+    };
+  }
+
+  const base = {
+    tracingNo, kind, httpStatus: response.status,
+    contentType: String(response.headers?.get?.('content-type') || '').split(';')[0].trim().toLowerCase() || null,
+    originVerified: officialHost(current.hostname),
+    requestedPath: safePath(url),
+    finalHost: current.hostname,
+    finalPath: safePath(current.href),
+    redirectCount
+  };
+
+  if (response.status === 403) return { ...base, status: 'HTTP_403_FORBIDDEN' };
+  if (response.status === 429) return { ...base, status: 'HTTP_429_RATE_LIMITED' };
+  if (response.status === 404) return { ...base, status: 'HTTP_404_NOT_FOUND' };
+  if (response.status !== 200) {
+    return { ...base, status: response.status >= 500 ? 'HTTP_5XX_UPSTREAM_ERROR' : 'HTTP_ERROR' };
+  }
+
+  const maxBytes = kind === 'pdf' ? MAX_PDF_BYTES : MAX_PAGE_BYTES;
+  let bytes;
+  try {
+    bytes = await readBounded(response, maxBytes);
+  } catch (error) {
+    if (error?.code === 'RESPONSE_SIZE_LIMIT') return { ...base, status: 'RESPONSE_SIZE_LIMIT' };
+    return { ...base, status: 'RESPONSE_BODY_READ_ERROR', errorName: String(error?.name || 'Error') };
+  }
+
+  if (kind === 'page') {
+    return { ...base, status: base.contentType?.includes('html') ? 'HTTP_200_PAGE_HTML_UNVERIFIED' : 'HTTP_200_PAGE_CONTENT_UNVERIFIED',
+      byteCount: bytes.length };
+  }
+
+  if (base.contentType !== 'application/pdf') {
+    return { ...base, status: 'UNVERIFIED_CONTENT_TYPE', byteCount: bytes.length };
+  }
+  if (bytes.length < 5 || bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    return { ...base, status: 'UNVERIFIED_PDF_SIGNATURE', byteCount: bytes.length };
+  }
+
+  return {
+    ...base,
+    status: 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED',
+    contentFormat: 'PDF',
+    byteCount: bytes.length,
+    sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+    pdfBytes: bytes,
+    originalReportVerified: false,
+    legalEventVerified: false
+  };
+}
+
+async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'codal-original-candidates-v1'),
+  fetchImpl = globalThis.fetch } = {}) {
+  fs.mkdirSync(outputDir, { recursive: true });
+  const documents = [];
+  for (const candidate of CANDIDATES) {
+    for (const [kind, url] of [['page', candidate.pageUrl], ['pdf', candidate.pdfUrl]]) {
+      const result = await probeUrl(url, { kind, tracingNo: candidate.tracingNo, fetchImpl });
+      const { pdfBytes, ...metadata } = result;
+      if (pdfBytes) {
+        const fileName = `codal-${candidate.tracingNo}.pdf`;
+        fs.writeFileSync(path.join(outputDir, fileName), pdfBytes, { flag: 'w' });
+        metadata.fileName = fileName;
+      }
+      documents.push({ ...metadata, eventType: candidate.eventType });
+      console.log('CODAL_ORIGINAL_CANDIDATE: ' + JSON.stringify(documents[documents.length - 1]));
+    }
+  }
+  const captured = documents.filter(x => x.status === 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED').length;
+  const report = {
+    schema: 'sahamban.module3.codal-original-candidate-probe.v1',
+    checkedAt: new Date().toISOString(),
+    scope: 'Two pre-identified public CODAL filing candidates; four bounded read-only GET requests; no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
+    candidateCount: CANDIDATES.length,
+    requestCount: documents.length,
+    capturedPdfByteCount: captured,
+    documents,
+    originalReportVerified: false,
+    legalEventVerified: false,
+    priceAdjustmentAllowed: false,
+    attestationIssued: false
+  };
+  fs.writeFileSync(path.join(outputDir, '..', 'codal-original-candidate-probe-v1.json'),
+    JSON.stringify(report, null, 2) + '\n');
+  console.log('CODAL_ORIGINAL_CANDIDATE_SUMMARY: ' + JSON.stringify({
+    candidateCount: report.candidateCount,
+    requestCount: report.requestCount,
+    capturedPdfByteCount: captured,
+    statuses: documents.map(x => x.status)
+  }));
+  return report;
+}
+
+if (require.main === module) {
+  run().catch(error => {
+    console.error('CODAL_ORIGINAL_CANDIDATE_PROBE_FATAL: ' + String(error?.name || 'Error'));
+    process.exitCode = 1;
+  });
+}
+
+module.exports = Object.freeze({
+  CANDIDATES, MAX_PDF_BYTES, MAX_PAGE_BYTES, officialHost,
+  classifyNetworkError, readBounded, probeUrl, run
+});

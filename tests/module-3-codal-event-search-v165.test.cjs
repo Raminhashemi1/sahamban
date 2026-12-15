@@ -48,6 +48,43 @@ function filing(tracingNo, title, published = '1405/01/10') {
   };
 }
 
+test('does not attempt CODAL when the TSETMC review packet has no event rows', async () => {
+  let calls = 0;
+  const result = await search.searchReviewPacketEvents({
+    reviewPacket: null,
+    searchEventWindows: async () => {
+      calls++;
+      throw new Error('CODAL_SEARCH_MUST_NOT_RUN');
+    }
+  });
+  assert.deepEqual(result, {
+    attempted: false,
+    reason: 'TSETMC_EVENT_ROWS_UNAVAILABLE',
+    result: null
+  });
+  assert.equal(calls, 0);
+});
+
+test('passes the review packet TSETMC event identities to the CODAL searcher', async () => {
+  let received;
+  const result = await search.searchReviewPacketEvents({
+    reviewPacket: {
+      events: [
+        { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20260330', tsetmc: { eventDate: '20260330' } },
+        { eventId: 'TSETMC_PRICE_ADJUST_LIST:20260803', tsetmc: { eventDate: '20260803' } }
+      ]
+    },
+    searchEventWindows: async rows => {
+      received = rows;
+      return { status: 'TEST_SEARCH_RESULT' };
+    }
+  });
+  assert.equal(result.attempted, true);
+  assert.equal(result.reason, null);
+  assert.deepEqual(received, events);
+  assert.deepEqual(result.result, { status: 'TEST_SEARCH_RESULT' });
+});
+
 test('builds bounded Jalali date windows around each distinct TSETMC event date', () => {
   const windows = search.buildEventDateWindows(events, { lookbackDays: 180, lookaheadDays: 60 });
   assert.equal(windows.length, 2);
@@ -150,18 +187,83 @@ test('page caps and rejected rows keep a window explicitly incomplete', async ()
   assert.equal(result.eventWindows[0].rejected, 1);
 });
 
-test('an upstream failure is preserved and later event windows are not falsely reported empty', async () => {
+test('an upstream failure is preserved while every independent event window is attempted', async () => {
+  const calls = [];
   const result = await search.searchEventWindows({
     symbol: 'فولاد',
     events,
-    fetchPage: async () => { throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN' }); }
+    fetchPage: async args => {
+      calls.push(args);
+      if (args.eventDate === events[0].date) {
+        throw Object.assign(new Error('EAI_AGAIN'), { code: 'EAI_AGAIN', networkCategory: 'DNS', networkDiagnostic: { networkCategory: 'DNS', errorName: 'TypeError', causeCode: 'EAI_AGAIN' } });
+      }
+      return {
+        pageNumber: 1, total: 1, returned: 1, rejected: 0,
+        accepted: [filing('2002', 'آگهی ثبت افزایش سرمایه')]
+      };
+    }
   });
-  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE');
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_PARTIAL');
   assert.equal(result.complete, false);
-  assert.equal(result.directCodal, false);
+  assert.equal(result.directCodal, true);
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.attemptedWindowCount, 2);
+  assert.equal(result.notAttemptedWindowCount, 0);
+  assert.equal(result.failedWindowCount, 1);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls.map(call => call.eventDate), events.map(event => event.date));
   assert.equal(result.eventWindows[0].status, 'WINDOW_FETCH_FAILED');
-  assert.equal(result.eventWindows[1].status, 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE');
+  assert.equal(result.eventWindows[0].error, 'EAI_AGAIN');
+  assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
+  assert.equal(result.eventWindows[1].complete, true);
+  assert.equal(result.eventCandidateCount, 1);
+  assert.equal(result.eventWindows[0].networkCategory, 'DNS');
+  assert.deepEqual(result.eventWindows[0].networkDiagnostic, { networkCategory: 'DNS', errorName: 'TypeError', causeCode: 'EAI_AGAIN' });
+  assert.equal(result.networkDiagnostics.length, 1);
+  assert.equal(result.networkDiagnostics[0].eventDate, events[0].date);
+  assert.deepEqual(result.networkCategories, ['DNS']);
   assert.equal(result.firstFailure, 'EAI_AGAIN');
+});
+
+test('a pagination failure marks only its own event window incomplete and does not stop later windows', async () => {
+  const calls = [];
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    maxPagesPerWindow: 2,
+    fetchPage: async args => {
+      calls.push(args);
+      if (args.eventDate === events[0].date && args.pageNumber === 1) {
+        return {
+          pageNumber: 1, total: 2, returned: 1, rejected: 0,
+          accepted: [filing('3001', 'آگهی ثبت افزایش سرمایه')]
+        };
+      }
+      if (args.eventDate === events[0].date && args.pageNumber === 2) {
+        throw Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'), { code: 'UND_ERR_CONNECT_TIMEOUT', networkCategory: 'CONNECT_TIMEOUT', networkDiagnostic: { networkCategory: 'CONNECT_TIMEOUT', errorName: 'TypeError', causeCode: 'UND_ERR_CONNECT_TIMEOUT' } });
+      }
+      return {
+        pageNumber: 1, total: 1, returned: 1, rejected: 0,
+        accepted: [filing('3002', 'پرداخت سود نقدی')]
+      };
+    }
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_EVENT_WINDOWS_PARTIAL');
+  assert.equal(result.complete, false);
+  assert.equal(result.attemptedWindowCount, 2);
+  assert.equal(result.notAttemptedWindowCount, 0);
+  assert.equal(result.failedWindowCount, 1);
+  assert.deepEqual(calls.map(call => [call.eventDate, call.pageNumber]), [
+    [events[0].date, 1], [events[0].date, 2], [events[1].date, 1]
+  ]);
+  assert.equal(result.eventWindows[0].status, 'DIRECT_CODAL_WINDOW_PARTIAL');
+  assert.equal(result.eventWindows[0].error, 'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(result.eventWindows[0].networkCategory, 'CONNECT_TIMEOUT');
+  assert.deepEqual(result.eventWindows[0].networkDiagnostic, { networkCategory: 'CONNECT_TIMEOUT', errorName: 'TypeError', causeCode: 'UND_ERR_CONNECT_TIMEOUT' });
+  assert.deepEqual(result.networkCategories, ['CONNECT_TIMEOUT']);
+  assert.equal(result.eventWindows[0].pagesFetched, 1);
+  assert.equal(result.eventWindows[1].status, 'DIRECT_CODAL_WINDOW_COMPLETE');
+  assert.equal(result.eventCandidateCount, 2);
 });
 
 test('document selection gives each event window one candidate before filling remaining slots', () => {
@@ -189,4 +291,100 @@ test('rejects invalid event dates, duplicate event IDs and reversed search dates
   assert.throws(() => search.buildSearchUrl({
     symbol: 'فولاد', pageNumber: 1, fromDate: '1405/03/08', toDate: '1404/07/09'
   }), { message: 'CODAL_SEARCH_DATE_RANGE_INVALID' });
+});
+
+
+test('reports per-window progress without allowing callback errors to change search results', async () => {
+  const progress = [];
+  const result = await search.searchEventWindows({
+    symbol: 'فولاد',
+    events,
+    fetchPage: async () => ({ pageNumber: 1, total: 0, returned: 0, rejected: 0, accepted: [] }),
+    onProgress: item => {
+      progress.push(item);
+      if (item.phase === 'started') throw new Error('UI_CALLBACK_ONLY');
+    }
+  });
+  assert.equal(result.complete, true);
+  assert.equal(progress.filter(item => item.phase === 'started').length, 2);
+  assert.equal(progress.filter(item => item.phase === 'completed').length, 2);
+  assert.ok(progress.every(item => item.eventWindowCount === 2));
+});
+
+
+test('TSETMC mirror event-window discovery returns clearly unverified candidates for separate price and share events', async () => {
+  const calls = [];
+  const events = [
+    { eventId: 'TSETMC_PRICE_ADJUST_LIST:20220803', date: '20220803', source: 'TSETMC_PRICE_ADJUST_LIST' },
+    { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20220809', date: '20220809', source: 'TSETMC_INSTRUMENT_SHARE_CHANGE' }
+  ];
+  const fetchImpl = async input => {
+    const url = new URL(input);
+    calls.push(url);
+    let body;
+    if (url.pathname.includes('/Instrument/GetInstrumentSearch/')) {
+      body = { instrumentSearch: [{ insCode: '12345678901234567', lVal18AFC: 'فولاد', lVal30: 'فولاد مبارکه' }] };
+    } else if (url.pathname.includes('/Codal/GetPreparedDataByInsCode/')) {
+      body = { preparedData: [
+        { tracingNo: '921899', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T23:06:36', hasPDFReport: 1 },
+        { tracingNo: '921904', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTime_Gregorian: '2022-08-02T23:06:36', hasPDFReport: 1 },
+        { tracingNo: '922050', symbol: 'فولاد', title: 'تصمیمات مجمع عمومی عادی سالیانه', publishDateTime_Gregorian: '2022-08-03T16:09:21', hasPDFReport: 1 },
+        { tracingNo: '999999', symbol: 'فولادخوزستان', title: 'تصمیمات مجمع عمومی فوق العاده', publishDateTime_Gregorian: '2022-08-02T12:00:00', hasPDFReport: 1 },
+        { tracingNo: '888888', symbol: 'فولاد', title: 'گزارش فعالیت ماهانه', publishDateTime_Gregorian: '2022-08-03T12:00:00', hasPDFReport: 1 }
+      ] };
+    } else throw new Error('UNEXPECTED_MIRROR_PATH');
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const result = await search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, fetchImpl, minimumIntervalMs: 1
+  });
+  assert.equal(result.status, 'TSETMC_MIRROR_EVENT_WINDOWS_COMPLETE');
+  assert.equal(result.source, 'TSETMC_CODAL_MIRROR');
+  assert.equal(result.directCodal, false);
+  assert.equal(result.originVerified, false);
+  assert.equal(result.originalReportVerified, false);
+  assert.equal(result.legalEventVerified, false);
+  assert.equal(result.attestationIssued, false);
+  assert.equal(result.preparedDataRows, 5);
+  assert.equal(result.exactIssuerRows, 4);
+  assert.equal(result.eventWindowCount, 2);
+  assert.equal(result.eventWindows[0].candidateTracingNos[0], '922050');
+  assert.equal(result.eventWindows[1].candidateTracingNos[0], '921899');
+  assert.deepEqual(result.eventCandidates.map(item => item.tracingNo).sort(), ['921899', '921904', '922050']);
+  assert.equal(result.eventCandidates[0].tracingNo, '922050');
+  assert.equal(result.eventCandidates[0].candidateDistanceDays, 0);
+  assert.deepEqual(result.eventCandidates.find(item => item.tracingNo === '921904').candidateEventIds,
+    ['TSETMC_PRICE_ADJUST_LIST:20220803']);
+  assert.deepEqual(result.eventCandidates.find(item => item.tracingNo === '921899').candidateEventIds,
+    ['TSETMC_INSTRUMENT_SHARE_CHANGE:20220809']);
+  assert.ok(result.eventCandidates.every(item => item.metadataSource === 'TSETMC_CODAL_MIRROR'));
+  assert.ok(result.eventCandidates.every(item => item.candidateAssociationStatus === 'TEMPORAL_AND_TITLE_CANDIDATE_ONLY'));
+  assert.ok(result.eventCandidates.every(item => item.originalUrl === null && item.excelUrl === null));
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].pathname.includes('/Instrument/GetInstrumentSearch/'));
+  assert.ok(calls[1].pathname.includes('/Codal/GetPreparedDataByInsCode/2000/12345678901234567'));
+});
+
+test('TSETMC mirror event search rejects ambiguous instruments and restricted responses without host fallback', async () => {
+  let calls = 0;
+  await assert.rejects(() => search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, minimumIntervalMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      return new Response(JSON.stringify({ instrumentSearch: [
+        { insCode: '12345678901234567', lVal18AFC: 'فولاد' },
+        { insCode: '22345678901234567', lVal18AFC: 'فولاد' }
+      ] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+  }), /TSETMC_MIRROR_INSTRUMENT_AMBIGUOUS/);
+  assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(() => search.searchMirrorEventWindows({
+    symbol: 'فولاد', events, minimumIntervalMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      return new Response('{}', { status: 403, headers: { 'content-type': 'application/json' } });
+    }
+  }), /TSETMC_MIRROR_ACCESS_RESTRICTED/);
+  assert.equal(calls, 1);
 });

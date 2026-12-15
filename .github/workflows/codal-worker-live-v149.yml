@@ -4,9 +4,22 @@ on:
     branches: [main]
     paths:
       - 'tests/codal-worker-live-v149.cjs'
+      - 'tests/codal-event-worker-live-v166.cjs'
+      - 'tests/codal-original-candidate-probe-v1.cjs'
+      - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
+      - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.test.cjs'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs'
+      - 'tests/fixtures/module-3-folad-mirror-pdf-byte-audit-v1.json'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -18,6 +31,7 @@ on:
       - 'module-3-codal-event-search-v165.js'
       - 'tests/module-3-codal-event-search-v165.test.cjs'
       - 'decision-support-tsetmc-live-v163.js'
+      - 'tests/decision-support-tsetmc-live-v163.test.cjs'
       - 'price-basis-attestor-v1.js'
       - 'tests/price-basis-attestor-v1.test.cjs'
       - 'schemas/price-basis-attestation-v1.schema.json'
@@ -32,9 +46,14 @@ on:
     branches: [main]
     paths:
       - 'tests/codal-worker-live-v149.cjs'
+      - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
       - 'tests/codal-transport-diagnostic.test.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.cjs'
+      - 'tests/codal-origin-transport-matrix-v1.test.cjs'
+      - 'tests/module-3-codal-direct-access-evidence-v1.test.cjs'
+      - 'tests/fixtures/module-3-codal-direct-access-evidence-v1.json'
       - 'tests/codal-connectivity-v136.cjs'
       - 'tests/codal-official-document-v143.cjs'
       - 'codal-disclosure-v137.js'
@@ -49,10 +68,22 @@ on:
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
   workflow_dispatch:
+    inputs:
+      approval:
+        required: true
+        type: choice
+        default: SKIP
+        options:
+          - SKIP
+          - RUN_CODAL_DIAGNOSTIC_PREVIEW
+          - RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES
+          - CLEANUP_CODAL_DIAGNOSTIC_PREVIEW
+        description: Choose RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES for two fixed read-only CODAL filing URLs; RUN_CODAL_DIAGNOSTIC_PREVIEW for the isolated Worker probe; or CLEANUP_CODAL_DIAGNOSTIC_PREVIEW for cleanup only.
 permissions:
   contents: read
 jobs:
   live-codal-worker-probe:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.approval != 'CLEANUP_CODAL_DIAGNOSTIC_PREVIEW'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,37 +92,104 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test CODAL origin DNS TCP TLS transport matrix
+        run: node --test tests/codal-origin-transport-matrix-v1.test.cjs
+      - name: Verify consolidated Module 3 direct CODAL access evidence and fail-closed disposition
+        run: node --test tests/module-3-codal-direct-access-evidence-v1.test.cjs
+      - name: Probe official CODAL DNS TCP TLS and bounded HTTP via system and independent DNS (read-only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        continue-on-error: true
+        run: node tests/codal-origin-transport-matrix-v1.cjs
+      - name: Preserve official CODAL origin transport evidence
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-origin-transport-matrix-v1
+          path: test-artifacts/codal-origin-transport-matrix-v1.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Test TSETMC Codal mirror historical candidate discovery and attachment capture
+        run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
+      - name: Verify Folad mirror evidence reconciliation and fail-closed provenance
+        run: node --test tests/module-3-folad-mirror-evidence-reconciliation-v1.test.cjs
+      - name: Verify independent Folad mirror PDF byte audit and supplied-page correspondence
+        run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
+      - name: Probe TSETMC Codal mirror for 30 selected Folad filings across fourteen event windows (read-only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        continue-on-error: true
+        run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
+      - name: Preserve TSETMC mirror candidate metadata and captured files
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-tsetmc-mirror-candidate-probe-v1
+          path: |
+            test-artifacts/codal-tsetmc-mirror-candidate-probe-v1.json
+            test-artifacts/codal-tsetmc-mirror-candidates-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Test direct historical CODAL original-document candidate probe
+        run: node --test tests/codal-original-candidate-probe-v1.test.cjs
+      - name: Probe only the two identified historical CODAL filing URLs (read-only, no retries)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
+        continue-on-error: true
+        run: node tests/codal-original-candidate-probe-v1.cjs
+      - name: Preserve direct historical CODAL candidate evidence
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-original-candidate-probe-v1
+          path: |
+            test-artifacts/codal-original-candidate-probe-v1.json
+            test-artifacts/codal-original-candidates-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Test three-mode TSETMC event normalization and overlap diagnostics
+        run: node --test tests/decision-support-tsetmc-live-v163.test.cjs
+      - run: node --check decision-support-tsetmc-live-v163.js
       - name: Probe Module 3 with real فولاد data (read-only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/module-3-live-attestation-v164.cjs
       # One low-frequency read-only direct probe, deliberately best-effort:
       # it records the actual GitHub runner egress result without hiding deterministic tests.
       - name: Probe official CODAL search from GitHub runner
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-connectivity-v136.cjs
       - name: Test CODAL browser Worker integration, XML parsing, safe links and historical event-window search
         run: node --test tests/codal-disclosure-v137.test.cjs tests/codal-browser-fallback-v162.test.cjs tests/module-3-codal-event-search-v165.test.cjs
       - name: Install Chromium for published-origin probes
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Probe official CODAL directly from published mobile origin
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-official-browser-live-v163.cjs
       # Public TSETMC CDN availability is intermittent; preserve the live evidence without masking deterministic test results.
       - name: Verify live browser-origin TSETMC fallback and real PDF (390x844)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-browser-fallback-live-v162.cjs
       - name: Test CODAL Worker upstream headers, redirects and error handling
         run: node --test tests/worker-api.test.cjs
-      - run: node --check tests/codal-worker-live-v149.cjs
+      - run: node --test tests/codal-network-probe-worker.test.cjs
+      - run: node --check server/codal-network-probe-worker.mjs
+      - run: node --check tests/codal-worker-live-v149.cjs && node --check tests/codal-event-worker-live-v166.cjs
       - run: node --check module-3-codal-event-search-v165.js && node --check tests/module-3-codal-event-search-v165.test.cjs
       - run: node --check tests/module-3-live-attestation-v164.cjs
       - run: node --check tests/codal-browser-fallback-v162.test.cjs && node --check tests/codal-browser-fallback-live-v162.cjs
       - run: node --check tests/codal-official-browser-live-v163.cjs
-      - name: Probe deployed CODAL Worker (manual only)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Probe deployed CODAL Worker general search (manual only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        continue-on-error: true
         run: node tests/codal-worker-live-v149.cjs
+      - name: Probe deployed CODAL historical event search (manual only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        continue-on-error: true
+        run: node tests/codal-event-worker-live-v166.cjs
       - name: Preserve browser-origin fallback evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -110,6 +208,7 @@ jobs:
           name: sahamban-codal-worker-live-v149
           path: |
             test-artifacts/codal-worker-live-v149.json
+            test-artifacts/codal-event-worker-live-v166.json
             test-artifacts/codal-v136.json
             test-artifacts/codal-official-document-v143.json
           if-no-files-found: warn
@@ -122,3 +221,124 @@ jobs:
           path: test-artifacts/module-3-live-attestation-v164.json
           if-no-files-found: warn
           retention-days: 30
+
+
+  cloudflare-ephemeral-codal-cleanup:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'CLEANUP_CODAL_DIAGNOSTIC_PREVIEW') || (github.event_name == 'pull_request' && github.event.pull_request.number == 296 && github.event.pull_request.head.ref == 'fix/module-3-independent-event-window-failures-v166')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: cloudflare-pilot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Delete the previously created temporary CODAL probe Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare token in cloudflare-pilot environment'; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID in cloudflare-pilot environment'; exit 1; }
+          worker_name="sahamban-codal-probe-49566343257"
+          http_status="$(curl --silent --show-error --max-time 20 \
+            --request DELETE \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --output /tmp/codal-worker-delete-response.json \
+            --write-out '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${worker_name}")"
+          case "$http_status" in
+            2*)
+              echo "TEMPORARY_WORKER_DELETE_SUCCESS: ${worker_name}"
+              ;;
+            404)
+              echo "TEMPORARY_WORKER_ALREADY_ABSENT: ${worker_name}"
+              ;;
+            *)
+              echo "TEMPORARY_WORKER_DELETE_FAILED_HTTP_${http_status}"
+              cat /tmp/codal-worker-delete-response.json
+              exit 1
+              ;;
+          esac
+
+  cloudflare-ephemeral-codal-probe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/module-3-independent-event-window-failures-v166' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+    needs: live-codal-worker-probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cloudflare-pilot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Require Cloudflare credentials and prepare a unique temporary Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare token in cloudflare-pilot environment'; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID in cloudflare-pilot environment'; exit 1; }
+          echo "WORKER_NAME=sahamban-codal-probe-${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
+          probe_token="$(openssl rand -hex 32)"
+          echo "::add-mask::${probe_token}"
+          echo "PROBE_TOKEN=${probe_token}" >> "$GITHUB_ENV"
+          npm install --no-save wrangler@4.102.0
+      - name: Deploy isolated temporary Worker (no D1, KV, routes or production Worker)
+        id: deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --config server/wrangler.codal-probe.toml --name "$WORKER_NAME"
+      - name: Install one-run probe token
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$PROBE_TOKEN" | npx wrangler secret put PROBE_TOKEN --config server/wrangler.codal-probe.toml --name "$WORKER_NAME"
+      - name: Resolve workers.dev URL and run one bounded official CODAL request
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail --max-time 15 \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain")"
+          subdomain="$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.success!==true||typeof v.result?.subdomain!=="string"||!v.result.subdomain)process.exit(1);process.stdout.write(v.result.subdomain)})')"
+          worker_url="https://${WORKER_NAME}.${subdomain}.workers.dev"
+          ready=0
+          for attempt in 1 2 3 4 5; do
+            if curl --silent --show-error --fail --max-time 5 \
+              --header "Authorization: Bearer ${PROBE_TOKEN}" \
+              "$worker_url/ready" --output /tmp/codal-probe-ready.json && \
+              grep -q '"status":"READY"' /tmp/codal-probe-ready.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1 || { echo 'Temporary Worker did not become ready; no CODAL upstream request was sent'; exit 1; }
+          mkdir -p test-artifacts
+          curl --silent --show-error --fail --max-time 25 \
+            --header "Authorization: Bearer ${PROBE_TOKEN}" \
+            "$worker_url/probe" \
+            --output test-artifacts/codal-cloudflare-ephemeral-probe.json
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("test-artifacts/codal-cloudflare-ephemeral-probe.json","utf8"));console.log("CODAL_CLOUDFLARE_EPHEMERAL_PROBE: "+JSON.stringify(r));'
+      - name: Delete temporary Worker through the Cloudflare Workers API regardless of probe result
+        if: always() && steps.deploy.outcome != 'skipped'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail-with-body --max-time 20 \
+            --request DELETE \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${WORKER_NAME}")"
+          node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.success!==true){console.error(JSON.stringify(r.errors||r));process.exit(1)}console.log("TEMPORARY_WORKER_DELETE_SUCCESS")})' <<< "$response"
+      - name: Preserve sanitized diagnostic result
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-cloudflare-ephemeral-probe
+          path: test-artifacts/codal-cloudflare-ephemeral-probe.json
+          if-no-files-found: warn
+          retention-days: 7

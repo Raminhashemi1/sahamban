@@ -1,0 +1,137 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  CANDIDATES, MAX_PDF_BYTES, officialHost, classifyNetworkError, probeUrl
+} = require('./codal-original-candidate-probe-v1.cjs');
+
+const pdf = Buffer.from('%PDF-1.7\nminimal test fixture');
+
+test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
+  assert.equal(officialHost('codal.ir'), true);
+  assert.equal(officialHost('www.codal.ir'), true);
+  assert.equal(officialHost('notcodal.ir'), false);
+  assert.equal(officialHost('codal.ir.attacker.example'), false);
+});
+
+test('two fixed historical candidates point to CODAL only', () => {
+  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '922050']);
+  for (const candidate of CANDIDATES) {
+    assert.equal(new URL(candidate.pageUrl).hostname, 'codal.ir');
+    assert.equal(new URL(candidate.pdfUrl).hostname, 'codal.ir');
+  }
+});
+
+test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async (url, options) => {
+      assert.equal(new URL(url).hostname, 'codal.ir');
+      assert.equal(options.method, 'GET');
+      assert.equal(options.redirect, 'manual');
+      return new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf' } });
+    }
+  });
+  assert.equal(result.status, 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED');
+  assert.equal(result.originVerified, true);
+  assert.equal(result.originalReportVerified, false);
+  assert.equal(result.legalEventVerified, false);
+  assert.equal(result.sha256, require('node:crypto').createHash('sha256').update(pdf).digest('hex'));
+});
+
+test('same-domain redirects are followed but off-domain redirects are never fetched', async () => {
+  let calls = 0;
+  const sameDomain = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls === 1) return new Response(null, { status: 302, headers: { location: 'https://www.codal.ir/Reports/file.pdf' } });
+      return new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf' } });
+    }
+  });
+  assert.equal(sameDomain.status, 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED');
+  assert.equal(sameDomain.redirectCount, 1);
+  assert.equal(calls, 2);
+
+  calls = 0;
+  const external = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response(null, { status: 302, headers: { location: 'https://files.example.net/document.pdf' } });
+    }
+  });
+  assert.equal(external.status, 'REDIRECT_OUTSIDE_OFFICIAL_DOMAIN');
+  assert.equal(external.originVerified, false);
+  assert.equal(calls, 1);
+});
+
+test('403 and 429 are recorded and never retried or bypassed', async () => {
+  for (const [status, expected] of [[403, 'HTTP_403_FORBIDDEN'], [429, 'HTTP_429_RATE_LIMITED']]) {
+    let calls = 0;
+    const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+      kind: 'pdf', tracingNo: '921899',
+      fetchImpl: async () => { calls += 1; return new Response('blocked', { status }); }
+    });
+    assert.equal(result.status, expected);
+    assert.equal(calls, 1);
+  }
+});
+
+test('404 is not represented as a successful empty search or missing legal event', async () => {
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => new Response('not found', { status: 404 })
+  });
+  assert.equal(result.status, 'HTTP_404_NOT_FOUND');
+  assert.equal(result.originalReportVerified, undefined);
+});
+
+test('HTML challenge or wrong MIME never produces a PDF hash', async () => {
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => new Response('<html>blocked</html>', { status: 200, headers: { 'content-type': 'text/html' } })
+  });
+  assert.equal(result.status, 'UNVERIFIED_CONTENT_TYPE');
+  assert.equal(result.sha256, undefined);
+});
+
+test('PDF MIME without PDF signature is rejected', async () => {
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => new Response('not a pdf', { status: 200, headers: { 'content-type': 'application/pdf' } })
+  });
+  assert.equal(result.status, 'UNVERIFIED_PDF_SIGNATURE');
+  assert.equal(result.sha256, undefined);
+});
+
+test('DNS, TLS and connection timeout failures are classified without raw exception text', async () => {
+  const dns = new TypeError('fetch failed', { cause: { code: 'EAI_AGAIN' } });
+  assert.equal(classifyNetworkError(dns), 'DNS');
+  const tls = Object.assign(new Error('TLS'), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
+  assert.equal(classifyNetworkError(tls), 'TLS');
+  const timeout = Object.assign(new Error('timeout'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } });
+  assert.equal(classifyNetworkError(timeout), 'CONNECT_TIMEOUT');
+
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => { throw dns; }
+  });
+  assert.equal(result.status, 'NETWORK_ERROR');
+  assert.equal(result.networkCategory, 'DNS');
+  assert.equal(result.errorCode, 'EAI_AGAIN');
+  assert.equal(result.message, undefined);
+});
+
+test('response sizes above the configured limit fail closed', async () => {
+  const result = await probeUrl(CANDIDATES[0].pdfUrl, {
+    kind: 'pdf', tracingNo: '921899',
+    fetchImpl: async () => new Response(new Uint8Array(0), {
+      status: 200,
+      headers: { 'content-type': 'application/pdf', 'content-length': String(MAX_PDF_BYTES + 1) }
+    })
+  });
+  assert.equal(result.status, 'RESPONSE_SIZE_LIMIT');
+  assert.equal(result.sha256, undefined);
+});

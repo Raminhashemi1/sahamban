@@ -478,7 +478,16 @@ test('historical CODAL event search never falls back to recent TSETMC mirror met
  assert.equal(result.status,502);
  assert.equal(result.body.error,'CODAL_NETWORK_ERROR');
  assert.equal(result.body.networkCategory,'DNS');
+ assert.equal(result.body.errorName,'TypeError');
+ assert.equal(result.body.causeCode,'EAI_AGAIN');
  assert.notEqual(result.body.source,'TSETMC_CODAL_MIRROR');
+ const unclassified=await proxyOfficialCodalEventSearch('فولاد',{
+  pageNumber:1,fromDate:'1404/07/09',toDate:'1405/03/08'
+ },async()=>{throw new TypeError('fetch failed');});
+ assert.equal(unclassified.status,502);
+ assert.equal(unclassified.body.networkCategory,'FETCH_FAILED_UNCLASSIFIED');
+ assert.equal(unclassified.body.errorName,'TypeError');
+ assert.equal(unclassified.body.causeCode,null);
 });
 
 test('CODAL historical event-search route is exact-origin, GET-only, rate-limited and strict-query',async()=>{

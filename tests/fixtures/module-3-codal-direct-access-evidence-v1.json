@@ -1,0 +1,138 @@
+{
+  "schema": "sahamban.module3.codal-direct-access-evidence.v1",
+  "checkedAt": "2026-12-15",
+  "instrument": "فولاد",
+  "conclusion": "OFFICIAL_CODAL_SOURCE_UNREACHABLE_FROM_TESTED_EGRESS_PATHS",
+  "scope": "Read-only observations only. No anti-bot bypass, no retries, no production mutation, no trading authorization.",
+  "observations": {
+    "githubRunnerTransport": {
+      "runId": 49591322117,
+      "artifactId": 16904788854,
+      "artifactZipSha256": "da5dc6122f1a6e8528ccb0431289a6abfe29a8c423c2e0b3c45ed39467cfd8ea",
+      "jsonSha256": "44d6c43f702dbbdcc944a6e70530fc3f5d68a734abe396398e1b9e0a9939f293",
+      "codalIr": {
+        "systemDnsA": [
+          "185.117.205.17"
+        ],
+        "cloudflareDohA": [
+          "185.117.205.17"
+        ],
+        "googleDohA": [
+          "185.117.205.17"
+        ],
+        "tcp443": "CONNECT_TIMEOUT",
+        "tls443": "CONNECT_TIMEOUT"
+      },
+      "searchCodalIr": {
+        "systemDnsLookup": "ETIMEDOUT",
+        "cloudflareDohA": [
+          "185.117.204.15"
+        ],
+        "googleDohA": [
+          "185.117.204.15"
+        ],
+        "tcp443": "CONNECT_TIMEOUT",
+        "tls443": "CONNECT_TIMEOUT"
+      },
+      "tsetmcCdn": {
+        "systemDnsA": [
+          "46.102.143.218",
+          "94.182.113.115",
+          "212.16.75.245"
+        ],
+        "tcp443": "SUCCESS",
+        "tls443": "SUCCESS",
+        "tlsAuthorized": true,
+        "tlsProtocol": "TLSv1.3"
+      },
+      "officialSearch": {
+        "systemDnsRequest": "CONNECT_TIMEOUT",
+        "dohPinnedRequest": "CONNECT_TIMEOUT"
+      },
+      "responseStatuses": {
+        "http403": 0,
+        "http429": 0,
+        "antiBotPageObserved": false
+      }
+    },
+    "directOfficialCandidates": {
+      "runId": 49588162815,
+      "artifactId": 16904755979,
+      "artifactZipSha256": "2621dab3e151632a426cee7496f3d61bd2e03ec7a160d0e33fe263ceb633a7d2",
+      "jsonSha256": "b3e5199d60ac4d05118db4e331b73153e86222021b02c8f577e9d2d1d17c6b44",
+      "tracingNumbers": [
+        "921899",
+        "922050"
+      ],
+      "boundedGetRequests": 4,
+      "outcomes": [
+        "CONNECT_TIMEOUT",
+        "CONNECT_TIMEOUT",
+        "CONNECT_TIMEOUT",
+        "CONNECT_TIMEOUT"
+      ],
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "capturedPdfBytes": 0
+    },
+    "cloudflareEphemeralWorker": {
+      "runId": 49566343257,
+      "artifactId": 16892014110,
+      "artifactZipSha256": "3cfe2e99c6f0d304a35c4a4fd0a4b893ecc5bea2ef0dfc04b3b7b06d8a4df16e",
+      "jsonSha256": "f600a17baa1e010ed7da470977bcf7a2db4546910d018ecf75df12d350428136",
+      "deployment": "SUCCESS",
+      "officialSearchStatus": "UPSTREAM_NETWORK_ERROR",
+      "networkCategory": "UNKNOWN",
+      "errorName": "TypeError",
+      "errorCode": null,
+      "filingDownloadAttempted": false,
+      "workerCleanupInOriginalRun": "FAILED_WRANGLER_AUTH_ERROR_10000",
+      "subsequentCleanupRunId": 49591322117,
+      "subsequentCleanup": "TEMPORARY_WORKER_ALREADY_ABSENT"
+    },
+    "publishedBrowserAndDeployedWorker": {
+      "runId": 49566343257,
+      "officialBrowserStatus": "DIRECT_CODAL_BROWSER_TIMEOUT",
+      "deployedGeneralWorkerHttpStatus": 502,
+      "deployedEventWorkerHttpStatus": 502,
+      "workerError": "UPSTREAM_NETWORK_ERROR_OR_CODAL_NETWORK_ERROR"
+    },
+    "module3LiveAttestationAtEarlierRun": {
+      "runId": 49566343257,
+      "status": "TSETMC_FETCH_UNAVAILABLE",
+      "eventWindowCount": 0,
+      "codalSearchStatus": "NOT_ATTEMPTED_TSETMC_EVENTS_UNAVAILABLE",
+      "attestation": "NOT_ISSUED"
+    },
+    "tsetmcMirrorReconciliation": {
+      "runId": 49591322117,
+      "artifactId": 16905471832,
+      "artifactZipSha256": "e1588c346eff8813239f36a3570eef1d77caa8828fc4c496e32d624281fcb219",
+      "jsonSha256": "6926677cade5460689ab06c278449d7ea19460cd50997bbf300743b0804f82ea",
+      "preparedDataRows": 1353,
+      "eventWindows": 14,
+      "windowsWithCandidates": 14,
+      "uniqueCandidateTracingNumbers": 119,
+      "selectedCandidates": 30,
+      "pdfAttachmentsCaptured": 28,
+      "source": "TSETMC_CODAL_MIRROR",
+      "officialCodalOriginVerified": false
+    }
+  },
+  "interpretation": {
+    "dns": "codal.ir system DNS and both DoH resolvers return an IPv4 address; search.codal.ir system resolver times out, but both DoH resolvers return an IPv4 address.",
+    "transport": "TCP and TLS to both resolved CODAL IPv4 endpoints time out from the GitHub runner. TSETMC CDN TCP/TLS succeeds from the same runner.",
+    "cloudflare": "A temporary Cloudflare Worker deployment completed and its one official search request failed with an unclassified fetch TypeError; this does not establish a CODAL HTTP 403, 429, anti-bot response, TLS certificate error, or a specific geographic block.",
+    "directDocuments": "All four bounded GET requests for the two selected official CODAL pages/PDFs timed out; no official PDF bytes were received.",
+    "limitation": "No evidence currently distinguishes remote origin filtering from upstream routing or Cloudflare/GitHub egress policy. Do not label the cause as geo-blocking or anti-bot without a corresponding response."
+  },
+  "disposition": {
+    "officialCodalOriginVerified": false,
+    "originalReportVerified": false,
+    "legalEventVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnCandidate": null,
+    "attestationIssued": false,
+    "productionChanged": false,
+    "nextPermittedAction": "Obtain the two original filings through a network path that can reach the official CODAL host, then verify the downloaded bytes and page content. Do not repeat the same GitHub/Cloudflare probes absent a changed network path."
+  }
+}

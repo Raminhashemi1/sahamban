@@ -2,6 +2,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const live=require('../decision-support-tsetmc-live-v163.js');
+const codal=require('../codal-disclosure-v137.js');
+const eventSearch=require('../module-3-codal-event-search-v165.js');
 
 const symbol='فولاد',insCode='12345678901234567';
 const raw=[
@@ -56,7 +58,7 @@ test('direct HTTPS bridge with unresolved overlap retains raw/capital series and
  assert.equal(q.priceBasisEvidence.events.priceAdjustments.length,1);
  assert.equal(q.priceBasisEvidence.events.shareChanges.length,1);
  assert.equal(q.priceBasisEvidence.events.combined.length,2);
- assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'}]);
+ assert.deepEqual(q.priceBasisEvidence.events.overlaps,[{shareDate:'20200104',matchingPriceAdjustments:['20200104'],matchCount:1,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED',shareRatio:0.5,shareCountIncreasePercent:100,priceAdjustmentComponents:[{date:'20200104',ratio:0.9,distanceDays:0}],candidateCombinedFactor:0.45,resolutionStatus:'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY',legalIdentityStatus:'REQUIRES_ORIGINAL_CODAL'}]);
  assert.equal(q.priceBasisEvidence.attestation.codalReconciled,false);
  assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
  assert.equal(f.calls.length,4);
@@ -90,6 +92,44 @@ test('capital-only series uses share-change ratios',()=>{
  const shares=live.normalizeShareChanges(shareChanges,insCode);
  assert.deepEqual(live.adjustRows(rawRows,shares).map(x=>x.close),[500,505,1020]);
 });
+
+test('Folad Mordad 1401 overlap exposes dividend and share-count factors but keeps total-return withheld',async()=>{
+ const rawRows=[
+  {insCode,dEven:20220803,pClosing:11170},
+  {insCode,dEven:20220806,pClosing:9470},
+  {insCode,dEven:20220809,pClosing:5460},
+  {insCode,dEven:20220810,pClosing:5520}
+ ];
+ const fetchImpl=async url=>{
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[{insCode,lVal18AFC:symbol,lVal30:'Synthetic issuer'}]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:rawRows};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[{
+   insCode,dEven:20220803,pClosing:9470,pClosingNotAdjusted:11170
+  }]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:[{
+   insCode,dEven:20220809,numberOfShareOld:293000000000,numberOfShareNew:530000000000
+  }]};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl});
+ const events=q.priceBasisEvidence.events;
+ assert.equal(events.overlapCount,1);
+ assert.equal(events.totalReturnAvailable,false);
+ assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.equal(events.overlaps[0].shareDate,'20220809');
+ assert.deepEqual(events.overlaps[0].matchingPriceAdjustments,['20220803']);
+ assert.equal(events.overlaps[0].priceAdjustmentComponents[0].distanceDays,6);
+ assert.ok(Math.abs(events.overlaps[0].shareRatio-(293/530))<1e-12);
+ assert.ok(Math.abs(events.overlaps[0].shareCountIncreasePercent-80.88737201365188)<1e-9);
+ assert.ok(Math.abs(events.overlaps[0].priceAdjustmentComponents[0].ratio-(9470/11170))<1e-12);
+ assert.ok(Math.abs(events.overlaps[0].candidateCombinedFactor-((9470/11170)*(293/530)))<1e-12);
+ assert.equal(events.overlaps[0].resolutionStatus,'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY');
+ assert.equal(events.overlaps[0].legalIdentityStatus,'REQUIRES_ORIGINAL_CODAL');
+ assert.equal(events.method,undefined);
+});
+
 test('ambiguous instrument search is rejected before fetching any histories',async()=>{
  const f=fixture({ambiguous:true});
  await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl:f.fetchImpl}),/TSETMC_SYMBOL_AMBIGUOUS/);
@@ -130,7 +170,7 @@ test("seven-day overlap boundary is inclusive and eight days is excluded",()=>{
  const shares=[{date:"20200108",ratio:0.5,oldShares:1000,newShares:2000,source:"TSETMC_INSTRUMENT_SHARE_CHANGE"}];
  const result=live.combineTotalReturnEvents(prices,shares,7);
  assert.equal(result.events.length,3);
- assert.deepEqual(result.overlaps,[{shareDate:"20200108",matchingPriceAdjustments:["20200101"],matchCount:1,method:"UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED"}]);
+ assert.deepEqual(result.overlaps,[{shareDate:"20200108",matchingPriceAdjustments:["20200101"],matchCount:1,method:"UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED",shareRatio:0.5,shareCountIncreasePercent:100,priceAdjustmentComponents:[{date:"20200101",ratio:0.9,distanceDays:7}],candidateCombinedFactor:0.45,resolutionStatus:"UNRESOLVED_TEMPORAL_PROXIMITY_ONLY",legalIdentityStatus:"REQUIRES_ORIGINAL_CODAL"}]);
 });
 test("seven-day overlap uses calendar dates across month boundaries",()=>{
  assert.equal(live.dayDistance("20200131","20200201"),1);
@@ -204,4 +244,106 @@ test("nearby candidates remain unresolved without an exact-date match",()=>{
  assert.equal(result.overlaps.length,1);
  assert.equal(result.overlaps[0].matchCount,2);
  assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
+});
+
+
+test('Module 3 UI event search queries each TSETMC event window through the strict direct-CODAL Worker route',async()=>{
+ const calls=[],progress=[];
+ const events=[
+  {eventId:'TSETMC_PRICE_ADJUST_LIST:20220803',date:'20220803',source:'TSETMC_PRICE_ADJUST_LIST'},
+  {eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:20220809',date:'20220809',source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}
+ ];
+ const fetchImpl=async input=>{
+  const url=new URL(input);calls.push(url);
+  const pageNumber=Number(url.searchParams.get('pageNumber'));
+  const tracingNo=String(800000+calls.length);
+  const raw=JSON.stringify({Total:1,Page:pageNumber,Letters:[{
+   Symbol:symbol,Title:'تصمیمات مجمع عمومی فوق العاده',TracingNo:tracingNo,
+   PublishDateTime:'1401/05/11 10:00:00',Url:'/Reports/Decision.aspx?LetterSerial='+tracingNo,
+   HasPdf:true,HasExcel:false
+  }]});
+  return {ok:true,status:200,redirected:false,json:async()=>({
+   source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?'+new URLSearchParams({
+    Symbol:symbol,PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true',
+    FromDate:url.searchParams.get('fromDate'),ToDate:url.searchParams.get('toDate')
+   }).toString(),
+   contentType:'application/json',raw,directCodal:true,originVerified:true,fallbackUsed:false
+  })};
+ };
+ const result=await live.searchCodalEventWindows({
+  symbol,events,fetchImpl,codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
+  onProgress:item=>progress.push(item)
+ });
+ assert.equal(result.status,'DIRECT_CODAL_EVENT_WINDOWS_COMPLETE');
+ assert.equal(result.directCodal,true);assert.equal(result.originVerified,true);
+ assert.equal(result.eventWindowCount,2);assert.equal(result.attemptedWindowCount,2);
+ assert.equal(result.failedWindowCount,0);assert.equal(result.eventCandidateCount,2);
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(url=>url.origin==='https://sahamban-pro-pilot.rhashemi284.workers.dev'));
+ assert.ok(calls.every(url=>url.pathname==='/api/v1/public/codal-event-search'));
+ assert.ok(calls.every(url=>url.searchParams.get('symbol')===symbol));
+ assert.ok(result.eventCandidates.every(item=>item.metadataSource==='CODAL_DIRECT'));
+ assert.ok(result.eventCandidates.every(item=>item.candidateAssociationStatus==='DATE_WINDOW_ONLY_UNVERIFIED'));
+ assert.ok(result.eventCandidates.every(item=>item.originalUrl?.startsWith('https://www.codal.ir/Reports/Decision.aspx')));
+ assert.equal(progress.filter(x=>x.phase==='started').length,2);
+ assert.equal(progress.filter(x=>x.phase==='completed').length,2);
+});
+
+test('Module 3 event search refuses mirror provenance and never falls back to generic mirror metadata',async()=>{
+ const result=await live.searchCodalEventWindows({
+  symbol,events:[{eventId:'price:20220803',date:'20220803'}],
+  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
+  fetchImpl:async()=>({ok:true,status:200,redirected:false,json:async()=>({
+   source:'TSETMC_CODAL_MIRROR',sourceUrl:'https://cdn.tsetmc.com/api/Codal/GetPreparedDataByInsCode/50/'+insCode,
+   contentType:'application/json',raw:JSON.stringify({Total:0,Page:1,Letters:[]}),
+   directCodal:false,originVerified:false,fallbackUsed:true
+  })})
+ });
+ assert.equal(result.status,'DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE');
+ assert.equal(result.directCodal,false);assert.equal(result.originVerified,false);
+ assert.equal(result.eventCandidateCount,0);
+ assert.equal(result.eventWindows[0].status,'WINDOW_FETCH_FAILED');
+ assert.equal(result.eventWindows[0].error,'CODAL_EVENT_SOURCE_NOT_DIRECT');
+});
+
+test('Module 3 browser entry point loads and precaches the event-window engine and removes the generic-search shortcut',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ const source=fs.readFileSync('decision-support-tsetmc-live-v163.js','utf8');
+ assert.match(html,/module-3-codal-event-search-v165\.js\?v=165\.4/);
+ assert.match(sw,/module-3-codal-event-search-v165\.js\?v=165\.4/);
+ assert.match(source,/searchCodalEventWindows/);
+ assert.doesNotMatch(source,/codalApi\.search\(symbol/);
+});
+
+
+test('Module 3 exposes the independent TSETMC mirror search to browser and CommonJS callers',()=>{
+ assert.equal(live.searchMirrorEventWindows,eventSearch.searchMirrorEventWindows);
+ assert.equal(typeof live.searchMirrorEventWindows,'function');
+});
+
+test('Module 3 applies the approved minimum interval between direct CODAL event-window requests',()=>{
+ assert.equal(live.constants.CODAL_MIN_REQUEST_INTERVAL_MS,2200);
+ assert.equal(typeof eventSearch.createMinimumIntervalGate,'function');
+});
+
+
+test('Module 3 rejects direct-CODAL envelopes whose upstream query does not match the requested event window',async()=>{
+ const result=await live.searchCodalEventWindows({
+  symbol,events:[{eventId:'price:20220803',date:'20220803'}],
+  codalApi:codal,eventSearchApi:eventSearch,maxPagesPerWindow:1,minimumIntervalMs:1,
+  fetchImpl:async input=>{
+   const url=new URL(input),pageNumber=Number(url.searchParams.get('pageNumber'));
+   return {ok:true,status:200,redirected:false,json:async()=>({
+    source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?'+new URLSearchParams({
+     Symbol:'wrong',PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',search:'true',
+     FromDate:url.searchParams.get('fromDate'),ToDate:url.searchParams.get('toDate')
+    }).toString(),
+    contentType:'application/json',raw:JSON.stringify({Total:0,Page:pageNumber,Letters:[]}),
+    directCodal:true,originVerified:true,fallbackUsed:false
+   })};
+  }
+ });
+ assert.equal(result.directCodal,false);
+ assert.equal(result.eventWindows[0].error,'CODAL_EVENT_SOURCE_QUERY_MISMATCH');
 });

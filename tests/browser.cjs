@@ -79,6 +79,13 @@ async function main(){
    else if(p.includes('/Instrument/GetInstrumentShareChange/'))body={instrumentShareChange:[
     {insCode:'12345678901234567',dEven:eventDate,numberOfShareOld:1000,numberOfShareNew:2000}
    ]};
+   else if(p.includes('/Codal/GetPreparedDataByInsCode/')){
+    const dateText=String(eventDate),published=dateText.slice(0,4)+'-'+dateText.slice(4,6)+'-'+dateText.slice(6,8)+'T12:00:00';
+    body={preparedData:[
+     {tracingNo:'1234567890',symbol:'فولاد',title:'تصمیمات مجمع عمومی عادی سالیانه',publishDateTime_Gregorian:published,hasPDFReport:1},
+     {tracingNo:'1234567891',symbol:'فولاد',title:'تصمیمات مجمع عمومی فوق العاده',publishDateTime_Gregorian:published,hasPDFReport:1}
+    ]};
+   }
    else return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'unexpected fixture route'})});
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
@@ -100,15 +107,39 @@ async function main(){
   const jalaliParts=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(eventDateUtc);
   const jalaliFields=Object.fromEntries(jalaliParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
   const codalEventDate=jalaliFields.year+'/'+jalaliFields.month+'/'+jalaliFields.day;
-  await page.evaluate(p=>{
-   window.SahambanCodalV137={search:async()=>({status:'SEARCH_METADATA_VALIDATED',source:'CODAL_DIRECT',directCodal:true,originVerified:true,
-    items:[{published:p+' 12:00:00',title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',tracingNo:'123456789',originalUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=123456789'}]})};
-  },codalEventDate);
+  let codalWindowRequests=0;
+  await page.route('https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/codal-event-search**',async route=>{
+   codalWindowRequests++;
+   const requestUrl=new URL(route.request().url()),query=requestUrl.searchParams;
+   const pageNumber=Number(query.get('pageNumber')),tracingNo='123456789';
+   const sourceQuery=new URLSearchParams({
+    Symbol:'فولاد',PageNumber:String(pageNumber),LetterType:'-1',Category:'-1',TracingNo:'-1',
+    search:'true',FromDate:query.get('fromDate'),ToDate:query.get('toDate')
+   });
+   const raw=JSON.stringify({Total:1,Page:pageNumber,Letters:[{
+    Symbol:'فولاد',Title:'تصمیمات مجمع عمومی فوق العاده و عادی سالیانه',
+    TracingNo:tracingNo,PublishDateTime:codalEventDate+' 12:00:00',
+    Url:'/Reports/Decision.aspx?LetterSerial='+tracingNo,HasPdf:true,HasExcel:false
+   }]});
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+    source:'CODAL_DIRECT',sourceUrl:'https://search.codal.ir/api/search/v2/q?'+sourceQuery.toString(),
+    contentType:'application/json',raw,directCodal:true,originVerified:true,fallbackUsed:false
+   })});
+  });
   await page.locator('#decisionCodalSearchV163').click();
-  await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی CODAL تمام شد'));
-  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/CODAL مستقیم/);
-  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/شناسه رهگیری ۱۲۳۴۵۶۷۸۹/);
-  assert.match(await page.locator('#decisionCodalResultsV163').innerText(),/فایل اصلی/);
+  await page.waitForFunction(()=>document.getElementById('decisionCodalStatusV163')?.textContent.includes('جست‌وجوی رویدادمحور تمام شد'));
+  assert.equal(codalWindowRequests,1);
+  const codalWindowText=await page.locator('#decisionCodalResultsV163').innerText();
+  assert.match(codalWindowText,/CODAL مستقیم/);
+  assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹/);
+  assert.match(codalWindowText,/انتخاب برای بررسی اصل سند/);
+  assert.match(codalWindowText,/آینه TSETMC/);
+  assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۰/);
+  assert.match(codalWindowText,/شناسه رهگیری ۱۲۳۴۵۶۷۸۹۱/);
+  assert.match(codalWindowText,/منشأ رسمی تأیید نشده است/);
+  assert.match(codalWindowText,/فاصله تا رویداد: ۰ روز/);
+  assert.match(codalWindowText,/پنجره‌های مرتبط/);
+  assert.match(await page.locator('#decisionCodalStatusV163').innerText(),/۱\/۱ پنجره کامل/);
 
   await page.locator('#decisionRunV129').click();
   assert.equal(await page.locator('#decisionTableV129 tbody tr').count(),1);

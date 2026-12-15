@@ -9,6 +9,9 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const API='https://cdn.tsetmc.com/api';
  const START_DATE='20200101';
+ const codalEventSearchApi=typeof globalThis!=='undefined'&&globalThis.SahambanCodalEventSearchV165
+  ?globalThis.SahambanCodalEventSearchV165
+  :(typeof require==='function'?require('./module-3-codal-event-search-v165.js'):null);
  const clean=v=>String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
  function dateKey(v){
   const s=String(v??'').trim();if(!/^\d{8}$/.test(s))return null;
@@ -84,10 +87,26 @@
   const overlaps=[];
   for(const share of shareEvents){
    const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
-   if(matches.length)overlaps.push({
-    shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
-    matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED'
-   });
+   if(matches.length){
+    const priceAdjustmentComponents=matches.map(price=>({
+     date:price.date,ratio:price.ratio,distanceDays:dayDistance(price.date,share.date)
+    }));
+    // This factor is diagnostic only. Temporal proximity does not establish
+    // legal identity, and the total-return series remains withheld below.
+    const candidateCombinedFactor=priceAdjustmentComponents.reduce(
+     (factor,item)=>factor*item.ratio,share.ratio
+    );
+    const shareCountIncreasePercent=Number.isFinite(share.oldShares)&&share.oldShares>0&&
+     Number.isFinite(share.newShares)?(share.newShares/share.oldShares-1)*100:null;
+    overlaps.push({
+     shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
+     matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED',
+     shareRatio:share.ratio,shareCountIncreasePercent,priceAdjustmentComponents,
+     candidateCombinedFactor:Number.isFinite(candidateCombinedFactor)?candidateCombinedFactor:null,
+     resolutionStatus:'UNRESOLVED_TEMPORAL_PROXIMITY_ONLY',
+     legalIdentityStatus:'REQUIRES_ORIGINAL_CODAL'
+    });
+   }
   }
   const events=[...priceEvents,...shareEvents].sort((a,b)=>a.date.localeCompare(b.date)||
    String(a.source).localeCompare(String(b.source)));
@@ -187,6 +206,85 @@
    }
   };
  }
+ const CODAL_EVENT_WORKER_ROOT='https://sahamban-pro-pilot.rhashemi284.workers.dev';
+ const CODAL_EVENT_WORKER_PATH='/api/v1/public/codal-event-search';
+ const CODAL_MIN_REQUEST_INTERVAL_MS=2200;
+ function codalEventError(code,status=0,details={}){
+  const error=new Error(code);error.code=code;
+  if(Number.isSafeInteger(status)&&status>0)error.status=status;
+  Object.assign(error,details);return error;
+ }
+ async function fetchCodalEventPage({symbol,pageNumber,fromDate,toDate,fetchImpl,codalApi,workerRoot=CODAL_EVENT_WORKER_ROOT}={}){
+  if(typeof fetchImpl!=='function')throw codalEventError('CODAL_EVENT_FETCH_UNAVAILABLE');
+  if(!codalApi||typeof codalApi.parsePayload!=='function'||typeof codalApi.review!=='function')
+   throw codalEventError('CODAL_EVENT_DISCLOSURE_PARSER_UNAVAILABLE');
+  const endpoint=new URL(CODAL_EVENT_WORKER_PATH,workerRoot);
+  endpoint.search=new URLSearchParams({symbol:String(symbol),pageNumber:String(pageNumber),fromDate:String(fromDate),toDate:String(toDate)}).toString();
+  const init={method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}};
+  if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')init.signal=AbortSignal.timeout(20000);
+  const response=await fetchImpl(endpoint.toString(),init);
+  let envelope;
+  try{envelope=await response.json();}catch(_){throw codalEventError('CODAL_EVENT_WORKER_JSON_INVALID',response.status);}
+  if(!response.ok){
+   const code=typeof envelope?.error==='string'&&/^[A-Z0-9_]{1,80}$/.test(envelope.error)?envelope.error:'CODAL_EVENT_WORKER_HTTP_ERROR';
+   throw codalEventError(code,response.status,{
+    networkCategory:typeof envelope?.networkCategory==='string'?envelope.networkCategory:null,
+    networkDiagnostic:{
+     networkCategory:typeof envelope?.networkCategory==='string'?envelope.networkCategory:'UNKNOWN',
+     errorName:typeof envelope?.errorName==='string'?envelope.errorName:null,
+     errorCode:typeof envelope?.errorCode==='string'?envelope.errorCode:null,
+     causeName:typeof envelope?.causeName==='string'?envelope.causeName:null,
+     causeCode:typeof envelope?.causeCode==='string'?envelope.causeCode:null
+    }
+   });
+  }
+  if(response.redirected===true||!envelope||envelope.source!=='CODAL_DIRECT'||
+    envelope.directCodal!==true||envelope.originVerified!==true||envelope.fallbackUsed!==false||
+    typeof envelope.raw!=='string'||typeof envelope.contentType!=='string'||typeof envelope.sourceUrl!=='string')
+   throw codalEventError('CODAL_EVENT_SOURCE_NOT_DIRECT',response.status);
+  let sourceUrl;
+  try{sourceUrl=new URL(envelope.sourceUrl);}catch(_){}
+  if(!sourceUrl||sourceUrl.protocol!=='https:'||sourceUrl.origin!=='https://search.codal.ir'||
+    sourceUrl.pathname!=='/api/search/v2/q'||sourceUrl.username||sourceUrl.password||sourceUrl.port)
+   throw codalEventError('CODAL_EVENT_SOURCE_URL_INVALID',response.status);
+  const sourceQuery=sourceUrl.searchParams;
+  const expectedQuery={Symbol:String(symbol),PageNumber:String(pageNumber),LetterType:'-1',
+   Category:'-1',TracingNo:'-1',search:'true',FromDate:String(fromDate),ToDate:String(toDate)};
+  if(Object.entries(expectedQuery).some(([key,value])=>
+    sourceQuery.getAll(key).length!==1||sourceQuery.get(key)!==value))
+   throw codalEventError('CODAL_EVENT_SOURCE_QUERY_MISMATCH',response.status);
+  if(new TextEncoder().encode(envelope.raw).byteLength>2*1024*1024)
+   throw codalEventError('CODAL_EVENT_RESPONSE_TOO_LARGE',response.status);
+  if(!/json|xml/i.test(envelope.contentType))throw codalEventError('CODAL_EVENT_CONTENT_TYPE_INVALID',response.status);
+  const body=codalApi.parsePayload(envelope.raw,envelope.contentType);
+  if(!body||!Number.isSafeInteger(body.Total)||body.Total<0||!Array.isArray(body.Letters)||
+    body.Letters.length>100||Number(body.Page)!==pageNumber)
+   throw codalEventError('CODAL_EVENT_PAGE_SCHEMA_INVALID',response.status);
+  const reviewed=codalApi.review(body,symbol);
+  if(!reviewed||reviewed.status==='UNVERIFIED_SEARCH_SCHEMA'||
+    !Array.isArray(reviewed.items)||!Number.isSafeInteger(reviewed.rejected)||reviewed.rejected<0)
+   throw codalEventError('CODAL_EVENT_PAGE_REVIEW_INVALID',response.status);
+  return {pageNumber,total:body.Total,returned:body.Letters.length,rejected:reviewed.rejected,accepted:reviewed.items};
+ }
+ async function searchCodalEventWindows({
+  symbol,events,fetchImpl=globalThis.fetch,codalApi=globalThis.SahambanCodalV137,
+  eventSearchApi=codalEventSearchApi,workerRoot=CODAL_EVENT_WORKER_ROOT,
+  maxPagesPerWindow=3,minimumIntervalMs=CODAL_MIN_REQUEST_INTERVAL_MS,onProgress
+ }={}){
+  if(!eventSearchApi||typeof eventSearchApi.searchEventWindows!=='function')
+   throw codalEventError('CODAL_EVENT_SEARCH_MODULE_UNAVAILABLE');
+  if(!Array.isArray(events)||!events.length)throw codalEventError('TSETMC_CORPORATE_ACTION_EVENTS_UNAVAILABLE');
+  if(typeof eventSearchApi.createMinimumIntervalGate!=='function')
+   throw codalEventError('CODAL_EVENT_REQUEST_GATE_UNAVAILABLE');
+  const waitForRequest=eventSearchApi.createMinimumIntervalGate({minimumIntervalMs});
+  return eventSearchApi.searchEventWindows({
+   symbol,events,maxPagesPerWindow,onProgress,
+   fetchPage:async args=>{
+    await waitForRequest();
+    return fetchCodalEventPage({...args,fetchImpl,codalApi,workerRoot});
+   }
+  });
+ }
  function mount(root){
   const button=root.document.getElementById('decisionFetchHistoryV163');
   const status=root.document.getElementById('decisionFetchStatusV163');
@@ -260,73 +358,167 @@
    codalButton.dataset.boundV163='1';
    codalButton.addEventListener('click',async()=>{
     if(codalButton.disabled)return;
-    codalButton.disabled=true;codalStatus.textContent='در حال جست‌وجوی metadata اطلاعیه‌ها از مسیر CODAL...';
+    codalButton.disabled=true;codalResults.replaceChildren();
+    codalStatus.textContent='در حال آماده‌سازی جست‌وجوی رویدادمحور CODAL...';
     try{
      const selector=root.document.getElementById('technicalSymbolV50');
      let symbol=String(selector?.value||'').trim();
      if(!symbol||/^(?:ابتدا|انتخاب|نماد|دریافت)/.test(symbol))
       symbol=String(root.document.getElementById('marketSymbol')?.value||'').trim();
      if(!symbol)throw Error('CODAL_SYMBOL_NOT_SELECTED');
-     const codalApi=root.SahambanCodalV137;
-     if(!codalApi||typeof codalApi.search!=='function')throw Error('CODAL_DISCLOSURE_MODULE_UNAVAILABLE');
-     const result=await codalApi.search(symbol,{timeoutMs:30000});
-     const events=lastQuotes.find(q=>clean(q.symbol)===clean(symbol))?.priceBasisEvidence?.events;
-     const eventDates=[...(events?.priceAdjustmentsInRange||[]),...(events?.shareChangesInRange||[])].map(x=>x.date);
-     const jalaliFormat=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
-     const toGregorian=jalali=>{
-      const dateText=String(jalali||'').trim().split(/\s+/)[0].replaceAll('/','-');
-       const parts=dateText.split('-');
-       if(parts.length!==3||!/^1[34]\d{2}$/.test(parts[0])||!/^\d{1,2}$/.test(parts[1])||!/^\d{1,2}$/.test(parts[2]))return null;
-       const year=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
-      if(month<1||month>12||day<1||day>(month<=6?31:month===12?30:30))return null;
-      const offset=(month<=6?(month-1)*31:6*31+(month-7)*30)+(day-1);
-      const start=Date.UTC(year+621,2,20);
-      for(let delta=-2;delta<=2;delta++){
-       const date=new Date(start+(offset+delta)*86400000);
-       const parts=Object.fromEntries(jalaliFormat.formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
-       if(parts.year===String(year)&&Number(parts.month)===month&&Number(parts.day)===day)
-        return date.toISOString().slice(0,10).replaceAll('-','');
-      }
-      return null;
-     };
-     const matches=(result.items||[]).filter(item=>{
-      if(!/مجمع|افزایش سرمایه|سود نقدی|تصمیمات|تقسیم سود/.test(String(item.title||'')))return false;
-      const published=toGregorian(item.published);
-      return published&&(!eventDates.length||eventDates.some(date=>dayDistance(date,published)<=14));
-     });
-     codalResults.replaceChildren();
-     const summary=root.document.createElement('p');
-     const direct=result.directCodal===true&&result.originVerified===true;
-     summary.textContent='منبع metadata: '+(direct?'CODAL مستقیم، منشأ metadata تأییدشده':'آینه/منبع جایگزین؛ منشأ metadata تأیید نشده')+'؛ تعداد نتایج نامزد نزدیک رویدادها: '+new Intl.NumberFormat('fa-IR').format(matches.length)+'.';
-     codalResults.append(summary);
-     if(matches.length){
+     const quote=lastQuotes.find(q=>clean(q.symbol)===clean(symbol));
+     if(!quote||quote.priceBasisStatus!=='THREE_MODE_FETCHED_FOR_REVIEW')
+      throw Error('ابتدا تاریخچه سه‌حالته همین نماد را دریافت کنید؛ جست‌وجوی رویدادها بدون تاریخچه نماد انجام نمی‌شود.');
+     const events=quote.priceBasisEvidence?.events||{};
+     const eventRows=[
+      ...(events.priceAdjustmentsInRange||[]).map(item=>({eventId:'TSETMC_PRICE_ADJUST_LIST:'+item.date,date:item.date,source:'TSETMC_PRICE_ADJUST_LIST'})),
+      ...(events.shareChangesInRange||[]).map(item=>({eventId:'TSETMC_INSTRUMENT_SHARE_CHANGE:'+item.date,date:item.date,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}))
+     ];
+     if(!eventRows.length)throw Error('برای این نماد در بازه تاریخچه، رویداد شرکتی قابل جست‌وجو وجود ندارد.');
+     const codalApi=root.SahambanCodalV137,eventSearchApi=codalEventSearchApi;
+     if(!codalApi||typeof codalApi.parsePayload!=='function'||typeof codalApi.review!=='function')
+      throw Error('CODAL_DISCLOSURE_MODULE_UNAVAILABLE');
+     if(!eventSearchApi||typeof eventSearchApi.searchEventWindows!=='function')
+      throw Error('CODAL_EVENT_SEARCH_MODULE_UNAVAILABLE');
+     const fetchImpl=root.fetch.bind(root);
+     const [directSettled,mirrorSettled]=await Promise.allSettled([
+      searchCodalEventWindows({
+       symbol,events:eventRows,fetchImpl,codalApi,eventSearchApi,
+       onProgress:progress=>{
+        const ordinal=progress.completedWindowCount+(progress.phase==='started'?1:0);
+        const date=progress.window?.eventDate||'';
+        codalStatus.textContent=progress.phase==='started'
+         ?'CODAL مستقیم: پنجره '+ordinal+' از '+progress.eventWindowCount+'؛ تاریخ '+date+'...'
+         :'CODAL مستقیم: پنجره '+progress.completedWindowCount+' از '+progress.eventWindowCount+' بررسی شد.';
+       }
+      }),
+      eventSearchApi.searchMirrorEventWindows({
+       symbol,events:eventRows,fetchImpl,
+       onProgress:progress=>{
+        if(progress.phase==='instrument-search')codalStatus.textContent='در حال دریافت فراداده مستقل از آینه TSETMC...';
+        if(progress.phase==='prepared-data')codalStatus.textContent='در حال تطبیق فراداده آینه TSETMC با پنجره‌های رویداد...';
+       }
+      })
+     ]);
+     const directResult=directSettled.status==='fulfilled'?directSettled.value:null;
+     const mirrorResult=mirrorSettled.status==='fulfilled'?mirrorSettled.value:null;
+     const directError=directSettled.status==='rejected'?String(directSettled.reason?.code||directSettled.reason?.message||directSettled.reason):null;
+     const mirrorError=mirrorSettled.status==='rejected'?String(mirrorSettled.reason?.code||mirrorSettled.reason?.message||mirrorSettled.reason):null;
+     const faCount=value=>new Intl.NumberFormat('fa-IR').format(value);
+     const directCompleted=directResult?directResult.eventWindows.filter(item=>item.complete===true).length:0;
+     const directTotal=directResult?.eventWindowCount??eventRows.length;
+     const directCandidates=directResult?.eventCandidates||[];
+     const directHeading=root.document.createElement('h4');
+     directHeading.textContent='۱) جست‌وجوی مستقیم CODAL';
+     codalResults.append(directHeading);
+     const directSummary=root.document.createElement('p');
+     directSummary.textContent=directResult
+      ?'منبع: '+(directResult.directCodal===true&&directResult.originVerified===true?'CODAL مستقیم و منشأ پاسخ تأییدشده':'پاسخ مستقیم CODAL تأیید نشد')+
+       '؛ پنجره کامل: '+faCount(directCompleted)+' از '+faCount(directTotal)+
+       '؛ نامزد metadata: '+faCount(directCandidates.length)+'.'
+      :'جست‌وجوی مستقیم انجام نشد: '+String(directError||'UNKNOWN').slice(0,180);
+     codalResults.append(directSummary);
+     if(directResult?.eventWindows.length){
       const list=root.document.createElement('ul');
-      for(const item of matches.slice(0,30)){
+      for(const windowResult of directResult.eventWindows){
        const li=root.document.createElement('li');
-       const label=root.document.createElement('span');
-       label.textContent=String(item.published||'')+' — '+String(item.title||'')+' — شناسه رهگیری '+String(item.tracingNo||'');
+       li.textContent=windowResult.eventDate+' — '+windowResult.status+
+        ' — صفحات: '+windowResult.pagesFetched+'/'+(windowResult.pageCount??'نامشخص')+
+        ' — نامزد: '+windowResult.candidateCount+(windowResult.error?' — خطا: '+windowResult.error:'');
+       list.append(li);
+      }
+      codalResults.append(list);
+     }
+     if(directCandidates.length){
+      const heading=root.document.createElement('p');heading.textContent='نامزدهای metadata مستقیم CODAL (انتساب زمانی، نه تطبیق حقوقی):';codalResults.append(heading);
+      const list=root.document.createElement('ul');
+      for(const item of directCandidates.slice(0,100)){
+       const li=root.document.createElement('li'),label=root.document.createElement('span');
+       const faTracing=String(item.tracingNo).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+       label.textContent=String(item.published||'')+' — '+String(item.title||'')+' — شناسه رهگیری '+faTracing;
        li.append(label);
-       if(item.originalUrl&&(()=>{try{const u=new URL(item.originalUrl);return u.protocol==='https:'&&(u.hostname==='codal.ir'||u.hostname.endsWith('.codal.ir'));}catch{return false;}})()){
-        const link=root.document.createElement('a');link.href=item.originalUrl;link.target='_blank';link.rel='noopener noreferrer';
-        link.textContent=' مشاهده اطلاعیه اصلی';li.append(link);
+       if(item.originalUrl){
+        const link=root.document.createElement('a');link.href=item.originalUrl;link.target='_blank';
+        link.rel='noopener noreferrer';link.textContent=' مشاهده اطلاعیه رسمی';li.append(link);
+        if(root.SahambanCodalIntakeV138?.select){
+         const choose=root.document.createElement('button');choose.type='button';choose.className='secondary';
+         choose.textContent='انتخاب برای بررسی اصل سند';
+         choose.addEventListener('click',()=>{
+          const selected=root.SahambanCodalIntakeV138.select({...item,symbol,published:item.published});
+          if(selected)root.location.hash='codalOriginalV138';
+         });
+         li.append(choose);
+        }
        }
        list.append(li);
       }
       codalResults.append(list);
+     }
+     const mirrorHeading=root.document.createElement('h4');
+     mirrorHeading.textContent='۲) کشف تاریخی از آینه TSETMC (منبع غیرمستقیم)';
+     codalResults.append(mirrorHeading);
+     if(mirrorResult){
+      const mirrorSummary=root.document.createElement('p');
+      const mirrorWindows=mirrorResult.eventWindows.filter(item=>item.candidateCount>0).length;
+      mirrorSummary.textContent='منبع: TSETMC_CODAL_MIRROR، نه CODAL مستقیم؛ ردیف‌های آماده‌سازی: '+
+       faCount(mirrorResult.preparedDataRows)+'؛ ردیف‌های دقیق نماد: '+faCount(mirrorResult.exactIssuerRows)+
+       '؛ پنجره دارای نامزد: '+faCount(mirrorWindows)+' از '+faCount(mirrorResult.eventWindowCount)+
+       '؛ نامزد یکتای رهگیری: '+faCount(mirrorResult.eventCandidateCount)+
+       '؛ منشأ رسمی تأیید نشده است.';
+      codalResults.append(mirrorSummary);
+      const windowList=root.document.createElement('ul');
+      for(const windowResult of mirrorResult.eventWindows){
+       const li=root.document.createElement('li');
+       li.textContent=windowResult.eventDate+' — '+windowResult.status+
+        ' — نامزد یکتا: '+windowResult.candidateCount+(windowResult.truncated?' — فهرست محدود شده':'');
+       windowList.append(li);
+      }
+      codalResults.append(windowList);
+      if(mirrorResult.eventCandidates.length){
+       const candidateHeading=root.document.createElement('p');
+       candidateHeading.textContent='نامزدهای آینه TSETMC؛ فقط تطبیق عنوان و بازه زمانی:';
+       codalResults.append(candidateHeading);
+       const list=root.document.createElement('ul');
+       for(const item of mirrorResult.eventCandidates.slice(0,100)){
+        const li=root.document.createElement('li'),label=root.document.createElement('span');
+        const faTracing=String(item.tracingNo).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        const linkedDates=(item.candidateWindowIds||[]).map(id=>String(id).split(':').at(-1)).join('، ')||'نامشخص';
+        label.textContent=String(item.published||'')+' — '+String(item.title||'')+
+         ' — شناسه رهگیری '+faTracing+' — فاصله تا رویداد: '+faCount(item.candidateDistanceDays)+' روز'+
+         ' — پنجره‌های مرتبط: '+linkedDates+' — PDF در metadata: '+(item.hasPdf?'بله':'خیر')+
+         ' — انتساب حقوقی تأیید نشده است.';
+        li.append(label);
+        if(root.SahambanCodalIntakeV138?.select){
+         const choose=root.document.createElement('button');choose.type='button';choose.className='secondary';
+         choose.textContent='انتخاب برای بررسی محلی فایل';
+         choose.addEventListener('click',()=>{
+          const selected=root.SahambanCodalIntakeV138.select({...item,symbol,metadataSource:'TSETMC_CODAL_MIRROR'});
+          if(selected)root.location.hash='codalOriginalV138';
+         });
+         li.append(choose);
+        }
+        list.append(li);
+       }
+       codalResults.append(list);
+      }
      }else{
-      const empty=root.document.createElement('p');
-      empty.textContent='در صفحه نتایج برگشتی، اطلاعیه مرتبطی در بازه رویدادها پیدا نشد؛ این به معنی نبود اطلاعیه در CODAL نیست.';
-      codalResults.append(empty);
+      const mirrorUnavailable=root.document.createElement('p');
+      mirrorUnavailable.textContent='آینه TSETMC در این اجرا در دسترس نبود: '+String(mirrorError||'UNKNOWN').slice(0,180);
+      codalResults.append(mirrorUnavailable);
      }
      const warning=root.document.createElement('p');warning.className='small';
-     warning.textContent='این خروجی فقط metadata جست‌وجو است؛ حتی منبع مستقیم CODAL جای دریافت و بررسی فایل اصلی، hash سند، صفحه/ردیف و تطبیق عددی را نمی‌گیرد. گیت سیگنال بسته می‌ماند.';
+     warning.textContent='مرز منشأ حفظ شده است: CODAL مستقیم و آینه TSETMC دو منبع جدا هستند و نتایج آن‌ها با هم ادغام یا به CODAL منتسب نمی‌شوند. metadata آینه، اصل فایل، محتوای حقوقی، تاریخ اثر، نسبت مالی یا اصالت سند را ثابت نمی‌کند. برای هر نامزد آینه‌ای، فایل باید جداگانه از CODAL دریافت و مستقل بازبینی شود؛ SHA-256 به‌تنهایی اصالت را ثابت نمی‌کند. تا امضای attestation معتبر، تعدیل قیمت و سیگنال خرید/فروش مسدود می‌ماند.';
      codalResults.append(warning);
-     codalStatus.textContent='جست‌وجوی CODAL تمام شد؛ '+new Intl.NumberFormat('fa-IR').format(matches.length)+' نامزد برای بررسی پیدا شد.';
-    }catch(error){codalStatus.textContent='جست‌وجوی CODAL کامل نشد: '+String(error?.message||error).slice(0,250);}
-    finally{codalButton.disabled=false;}
+     const mirrorCount=mirrorResult?.eventCandidateCount??0;
+     codalStatus.textContent='جست‌وجوی رویدادمحور تمام شد: CODAL مستقیم '+faCount(directCompleted)+'/'+faCount(directTotal)+
+      ' پنجره کامل؛ آینه TSETMC '+faCount(mirrorCount)+' نامزد یکتا. گیت اصالت اسناد و سیگنال بسته است.';
+    }catch(error){
+     const code=String(error?.code||error?.message||error).slice(0,250);
+     codalStatus.textContent='جست‌وجوی رویدادمحور CODAL انجام نشد: '+code+'؛ هیچ fallback آینه‌ای به‌عنوان CODAL مستقیم پذیرفته نشد.';
+    }finally{codalButton.disabled=false;}
    });
   }
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
-  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,mount,constants:Object.freeze({API,START_DATE})});
+  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,searchMirrorEventWindows:codalEventSearchApi?.searchMirrorEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
 });
