@@ -286,3 +286,17 @@ test('server and browser trust-registry validators reject the same malformed tru
   assert.equal(result.reason,reason,label);
  }
 });
+
+
+test('local pack attachment rejects malformed or extended Ed25519 envelopes before analysis',async()=>{
+ const fixture=await signedFixture();
+ const entry={symbol:SYMBOL,insCode:INSCODE,attestation:fixture.envelope};
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  schema:'sahamban.price-basis-attestation-pack.v1',
+  attestations:[{...entry,attestation:{...fixture.envelope,extra:true}}]
+ }),/ATTESTATION_ENVELOPE_INVALID/);
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  schema:'sahamban.price-basis-attestation-pack.v1',
+  attestations:[{...entry,attestation:{...fixture.envelope,signature:'not-base64'}}]
+ }),/ATTESTATION_SIGNATURE_ENCODING_INVALID/);
+});
