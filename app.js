@@ -12,8 +12,8 @@ $('calculate').addEventListener('click',()=>{
  const riskMatch=riskText.match(/^(?:(\d+)(?:\.(\d*))?|\.(\d+))$/);
  if(!Number.isFinite(risk)||risk<=0||risk>100||!riskMatch)return fail('درصد ریسک باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
  if(![capital,entry,stop,target,budget].every(Number.isSafeInteger))return fail('مبالغ ریالی باید عدد صحیح در محدوده دقیق محاسبات باشند.');
- if(capital>POSITION_SIZE_LIMITS.maxCapitalRial||budget>POSITION_SIZE_LIMITS.maxBudgetRial)return fail('حداکثر سرمایه و بودجه مجاز ۱۰۰٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ ریال (۱۰ تریلیون تومان) است.');
- if(entry>POSITION_SIZE_LIMITS.maxPriceRial||stop>POSITION_SIZE_LIMITS.maxPriceRial||target>POSITION_SIZE_LIMITS.maxPriceRial)return fail('حداکثر قیمت ورود، حد ضرر و حد سود ۹٬۰۰۰٬۰۰۰ ریال (۹۰۰ هزار تومان) است.');
+ if(capital>POSITION_SIZE_LIMITS.maxCapitalRial||budget>POSITION_SIZE_LIMITS.maxBudgetRial)return fail('حداکثر سرمایه و بودجه مجاز ۱۰۰٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ ریال است.');
+ if(entry>POSITION_SIZE_LIMITS.maxPriceRial||stop>POSITION_SIZE_LIMITS.maxPriceRial||target>POSITION_SIZE_LIMITS.maxPriceRial)return fail('حداکثر قیمت ورود، حد ضرر و حد سود ۹٬۰۰۰٬۰۰۰ ریال است.');
  if(capital<=0||budget<=0||entry<=0)return fail('سرمایه، بودجه و قیمت ورود باید مثبت باشند.');
  if(stop<0||stop>=entry)return fail('حد ضرر باید نامنفی و کمتر از قیمت ورود باشد.');
  if(target<=entry)return fail('حد سود باید بیشتر از قیمت ورود باشد.');
