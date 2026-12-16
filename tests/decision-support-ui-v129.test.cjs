@@ -156,7 +156,8 @@ test('a new TSETMC snapshot cancels an older asynchronous verification result',a
  const app=setup({attestor});
  emitQuotes(app,[{symbol:'OLD',history:syntheticHistory()}]);
  const pending=click(app,'decisionRunV129');
- await Promise.resolve();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(typeof resolveOld,'function');
  emitQuotes(app,[{symbol:'NEW',history:syntheticHistory()}]);
  resolveOld({verified:true,status:'PRICE_BASIS_ATTESTED'});
  await pending;
