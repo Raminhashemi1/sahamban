@@ -189,6 +189,7 @@ jobs:
           const events = read('test-artifacts/codal-event-window-documents-v1/codal-event-window-document-verification-v1.json');
           const checks = [
             ['three known CODAL PDFs match their mirror byte baselines', fixed?.ok === true],
+            ['historical search input is the hashed fourteen-event TSETMC review manifest', events?.eventInput?.source === 'TSETMC_DERIVED_HISTORICAL_REVIEW_MANIFEST' && events?.eventInput?.eventCount === 14 && /^[a-f0-9]{64}$/.test(events?.eventInput?.manifestSha256 || '')],
             ['all fourteen historical event windows were searched completely', events?.eventWindowCount === 14 && events?.successfulWindowCount === 14],
             ['all fourteen expected tracing numbers appeared in their CODAL windows', events?.expectedMirrorTracingNoFoundCount === 14],
             ['all fourteen expected original files were retrieved with verified origin', events?.expectedMirrorTracingNoFetchedCount === 14 && events?.verifiedOriginalDocumentCount === 14],
