@@ -13,7 +13,9 @@ const DEFAULT_MANIFEST_PATH = fileURLToPath(new URL(
   '../release-evidence/2026-12-16-folad-event-document-review-manifest-v1.json',
   import.meta.url
 ));
-export const DEFAULT_MANIFEST = JSON.parse(readFileSync(DEFAULT_MANIFEST_PATH, 'utf8'));
+const DEFAULT_MANIFEST_BYTES = readFileSync(DEFAULT_MANIFEST_PATH);
+export const DEFAULT_MANIFEST_SHA256 = createHash('sha256').update(DEFAULT_MANIFEST_BYTES).digest('hex');
+export const DEFAULT_MANIFEST = JSON.parse(DEFAULT_MANIFEST_BYTES.toString('utf8'));
 
 const MAX_EVENT_WINDOWS = 14;
 const MAX_PAGES_PER_WINDOW = 3;
@@ -649,6 +651,14 @@ export async function runVerification({
     instrument: {
       symbol: manifest.instrument.symbol,
       insCode: manifest.instrument.insCode || null
+    },
+    eventInput: {
+      source: 'TSETMC_DERIVED_HISTORICAL_REVIEW_MANIFEST',
+      manifestPath: 'release-evidence/2026-12-16-folad-event-document-review-manifest-v1.json',
+      manifestSchema: manifest.schema,
+      manifestSha256: manifest === DEFAULT_MANIFEST ? DEFAULT_MANIFEST_SHA256 : null,
+      eventCount: events.length,
+      eventIds: events.map(event => event.eventId)
     },
     source: search.directCodal ? 'CODAL_DIRECT_VIA_IRAN_RELAY' : null,
     relayTransport: 'iran',
