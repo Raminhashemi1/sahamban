@@ -1,0 +1,430 @@
+{
+  "schema": "sahamban.module3.folad.mirror-ocr-coverage.v1",
+  "createdAt": "2026-12-16",
+  "instrument": {
+    "symbol": "فولاد",
+    "insCode": "46348559193224090"
+  },
+  "source": {
+    "provider": "TSETMC_CODAL_MIRROR",
+    "directCodal": false,
+    "officialCodalOriginVerified": false
+  },
+  "coverage": {
+    "documents": 14,
+    "totalPdfPages": 36,
+    "previouslyOcredPages": 21,
+    "newlyOcredPages": 15,
+    "totalOcredPages": 36,
+    "fullDocumentOcrComplete": 14,
+    "partialDocumentOcr": 0,
+    "imageOnlyPdfs": 14,
+    "allByteHashesRecomputed": true,
+    "allPdfManifestHashesMatch": true,
+    "allPdfPageCountsMatch": true
+  },
+  "ocrEngine": {
+    "engine": "Tesseract 5.5.0",
+    "languages": "fas+eng",
+    "renderer": "Poppler pdftoppm 25.06.0",
+    "newPagesDpi": 200,
+    "pageSegmentationMode": 6
+  },
+  "documents": [
+    {
+      "tracingNo": "599752",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        1,
+        2
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "5cb8a8474b3c3bead5ef20b0bf096b6fe39faa33d1f4995b12efc30ad4f3db5f",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "662313",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        2
+      ],
+      "newlyOcredPages": [
+        1
+      ],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "be987356a46803bed444297095d7722d94543ab8ec1eeb827109bebd77ce1104",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "749046",
+      "pdfPages": 1,
+      "previouslyOcredPages": [
+        1
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1
+      ],
+      "pdfSha256": "7deb49d1015fb1e8afcee8b4845719ace9403ac1d09c8a3b40b4ee8396813404",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "779976",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        2
+      ],
+      "newlyOcredPages": [
+        1,
+        3
+      ],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "0d1d08344df1c8657bc5df294b8803ca247a810076ec989cb8d80ed41634498a",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "921899",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        1
+      ],
+      "newlyOcredPages": [
+        2,
+        3
+      ],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "921904",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        2
+      ],
+      "newlyOcredPages": [
+        1,
+        3
+      ],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1003037",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        1,
+        2
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "343341a1a3ad9ad3633b383f3cadc13cfda018ec1087a4aa5a0fdec07fa74c13",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1059109",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "f9d2105cb3fa8a30ab009c7286dccb5886aa35d88619fa8b151c6495d76c4666",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1154650",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        1,
+        2
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "e65a249887e047fdf0e94cbf6635ba0a7df1967524aad3a93155a14e21afac7b",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1215186",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "newlyOcredPages": [],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "1d5aaae5cda5ef5d618a1a3d550759e41679b20ac8483e86ef9254532cdd4e09",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1314193",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        1
+      ],
+      "newlyOcredPages": [
+        2
+      ],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "15e2c5b02e5d7248db924c07257cc9cfdf59e1571644eaa401b8ca46a92fbff8",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1388394",
+      "pdfPages": 5,
+      "previouslyOcredPages": [
+        3
+      ],
+      "newlyOcredPages": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "allOcredPages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "pdfSha256": "e045aafe15abaef989377dd00740ed850be68f020496800af47cd3a4d34c9cc4",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1502445",
+      "pdfPages": 2,
+      "previouslyOcredPages": [
+        1
+      ],
+      "newlyOcredPages": [
+        2
+      ],
+      "allOcredPages": [
+        1,
+        2
+      ],
+      "pdfSha256": "b2c7845e34525eb5cdadb1f8b09636d2e587a4046d169ac167bb15f56e8fff3d",
+      "fullDocumentOcrComplete": true
+    },
+    {
+      "tracingNo": "1582657",
+      "pdfPages": 3,
+      "previouslyOcredPages": [
+        2
+      ],
+      "newlyOcredPages": [
+        1,
+        3
+      ],
+      "allOcredPages": [
+        1,
+        2,
+        3
+      ],
+      "pdfSha256": "b3b6afb110e062d50b6a7601134ce245111d16e95be494676187191c1abbd0a8",
+      "fullDocumentOcrComplete": true
+    }
+  ],
+  "newPageOcrRecords": [
+    {
+      "tracingNo": "1314193",
+      "page": 2,
+      "textCharacters": 862,
+      "textSha256": "558260c5c4f14ab0588b0356233d18caeefb71979cf44abfb3ab6bef1f880d23",
+      "renderedPageSha256": "b64d02a1d3ae0e2fb0f7a68a7df31514233c09123dcee6961b7b5ce82fa03737",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1388394",
+      "page": 1,
+      "textCharacters": 1989,
+      "textSha256": "58058ae28d9fd44e67496673a6a4299bb4867cf6cf690235c66374923d4ddc8f",
+      "renderedPageSha256": "94694857236abeaf70f4164617c730d97d74f3aecf0add8c2d7e5dfcb3034857",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1388394",
+      "page": 2,
+      "textCharacters": 2578,
+      "textSha256": "1e48fcc652a40355db24efdc332c387a856e5f52d3e5ccac2395ea997a78ab1c",
+      "renderedPageSha256": "2bdf1e78c855f0ec4dab2d8b6b22cd9436ce656d17b8dfc2189fe0b82c063f1d",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1388394",
+      "page": 4,
+      "textCharacters": 2429,
+      "textSha256": "35b41fb2b0dfa89e61e00445803d359f9bed7cc57f2d3f864d8a3a3138e2f9ab",
+      "renderedPageSha256": "f420a669e293c142d93b77db4b688e320d4f45f1c0b329430830e4ca58aa9b5c",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1388394",
+      "page": 5,
+      "textCharacters": 1936,
+      "textSha256": "c24ed9c0e9c69cc1964ac7026e6ec7ddc1016e7af5680db8cb85a808255e6020",
+      "renderedPageSha256": "1afaf6fd8f0c8fa34044513dccf88e9f73d89696b84c517dbf77ec401215468d",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1502445",
+      "page": 2,
+      "textCharacters": 1237,
+      "textSha256": "a03bc99247840f4ca87fa9479dffd408d4bdb1c0761be3e21d8df89c97b4e29d",
+      "renderedPageSha256": "4bed760642c715202a43bd0df15787721dda7a802aca2f73815671d1d67ecf7f",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1582657",
+      "page": 1,
+      "textCharacters": 2228,
+      "textSha256": "80e9876525ed18fc5317dc34d412f7dc8db10d155b69a416eba08fd6bf09b244",
+      "renderedPageSha256": "5c592d11b51a15f299785c2b5f0a30890dbb28eb21c39578a0c365802d74772f",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "1582657",
+      "page": 3,
+      "textCharacters": 1987,
+      "textSha256": "e7eeba8f148095f8e482086f7657833aeff5f08254549e24d2051fe4a6186a99",
+      "renderedPageSha256": "41930019d661ff2931fab295ae6e4bec0127028a5d83b5c01a56e17c216f62c3",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "662313",
+      "page": 1,
+      "textCharacters": 2128,
+      "textSha256": "31e7f3f1aca909274c792d0fdcab7ea231a901d50b82e7c8a7b3711431d17e52",
+      "renderedPageSha256": "e9f8013b691c11fc8e0de0ca01a0304afc6356c34454e42268d795531b6b967e",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "779976",
+      "page": 1,
+      "textCharacters": 2085,
+      "textSha256": "3a25e7cfd4c8b070f420aa08878bf2b6ef101349f5ba2ffa93ed55ab58fe2aee",
+      "renderedPageSha256": "7ea429a1582e530e028f04c34b8b46d9714a27a550a1abd91e96ca72f6db0331",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "779976",
+      "page": 3,
+      "textCharacters": 1765,
+      "textSha256": "1291bcae62085b2efe82ab682894673bec725097aeff429df4823e9f1f58aa63",
+      "renderedPageSha256": "5fb249e251b0e3574b23b2a2d16aef8f07309d674ee029f54c10964de4416c40",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "921899",
+      "page": 2,
+      "textCharacters": 2412,
+      "textSha256": "f2693590caf2626fe12ffc627dfc08fdcb0ceaa63a0f4a5537948c1b301fd4f9",
+      "renderedPageSha256": "5a05af073399ba5eed7f6dc7e96308b429eb18e4774766689a656a3804a386cb",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "921899",
+      "page": 3,
+      "textCharacters": 1750,
+      "textSha256": "391b6d1008791257ecadac0b7426e59e0761d9cbc6e771e668f63219df500461",
+      "renderedPageSha256": "a076b4fe169a904a470349ec5a0e5b852373395def36676d21ecfc5c36843e31",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "921904",
+      "page": 1,
+      "textCharacters": 2104,
+      "textSha256": "904106f6c06d275e73a6b444283fc378166cd25437ff045d1701089f278668ed",
+      "renderedPageSha256": "0f694e8b178596c6a80211e76ba1e4ee7676a3fa699708b08fc9a4516dce3aa6",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    },
+    {
+      "tracingNo": "921904",
+      "page": 3,
+      "textCharacters": 516,
+      "textSha256": "857243beb1a2c0b5c6e7b5b35b890a8dda08e61a71a7b5d0a59e07723292f51d",
+      "renderedPageSha256": "e8d454654a5a1891be435004b61131021e61b4209fb595abb4e85724c3c199b1",
+      "dpi": 200,
+      "psm": 6,
+      "language": "fas+eng"
+    }
+  ],
+  "disposition": {
+    "officialCodalOriginVerified": false,
+    "originalReportVerified": false,
+    "legalEventVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnCandidate": null,
+    "attestationIssued": false
+  },
+  "interpretation": "All 36 pages across the 14 retained TSETMC mirror PDFs now have OCR coverage: 21 pages were OCRed in the previous review and the remaining 15 pages were OCRed in this completion pass. OCR is noisy and does not prove official CODAL origin, legal effectiveness, issuer-to-event linkage, or authorize adjustment. Full OCR text for the 15 new pages is retained in the attached local audit bundle."
+}
