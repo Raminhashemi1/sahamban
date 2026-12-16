@@ -55,7 +55,8 @@ function createRelayFetch({
   deniedDocumentTracingNo = null,
   invalidSearchProvenanceWindow = -1,
   paginatedWindow = -1,
-  cappedWindow = -1
+  cappedWindow = -1,
+  mismatchedResponsePageWindow = -1
 } = {}) {
   const calls = [];
   const fetchImpl = async (input, options = {}) => {
@@ -112,7 +113,8 @@ function createRelayFetch({
         TracingNo: '199900' + index + pageNumber,
         AttachmentUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DOCID-199900' + index + pageNumber
       };
-      return new Response(JSON.stringify({ Total: total, Page: pageNumber, Letters: [pageLetter] }), {
+      const responsePage = index === mismatchedResponsePageWindow && pageNumber > 1 ? 1 : pageNumber;
+      return new Response(JSON.stringify({ Total: total, Page: responsePage, Letters: [pageLetter] }), {
         status: 200,
         headers
       });
@@ -175,6 +177,7 @@ test('runs the v165 search over all fourteen TSETMC event windows and verifies s
   assert.ok(report.eventWindows.every(window => window.expectedMirrorTracingNoFound));
   assert.ok(report.eventWindows.every(window => window.pages.length === 1));
   assert.ok(report.eventWindows.every(window => window.pages[0].pageNumber === 1));
+  assert.ok(report.eventWindows.every(window => window.pages[0].responsePage === 1));
   assert.ok(report.eventWindows.every(window => window.pages[0].status === 'CODAL_SEARCH_PAGE_VERIFIED'));
   assert.ok(report.eventWindows.every(window => window.pages[0].contentType === 'application/json'));
   assert.ok(report.documents.every(document => document.originVerified));
@@ -213,12 +216,37 @@ test('fetches page two when CODAL reports multiple pages and preserves the exact
   assert.equal(report.eventWindows[0].pageCount, 2);
   assert.equal(report.eventWindows[0].pagesFetched, 2);
   assert.deepEqual(report.eventWindows[0].pages.map(page => page.pageNumber), [1, 2]);
+  assert.deepEqual(report.eventWindows[0].pages.map(page => page.responsePage), [1, 2]);
   assert.ok(report.eventWindows[0].pages.every(page => page.fromDate === WINDOWS[0].fromDate));
   assert.ok(report.eventWindows[0].pages.every(page => page.toDate === WINDOWS[0].toDate));
   assert.ok(report.eventWindows[0].pages.every(page => page.upstreamUrl.startsWith('https://search.codal.ir/api/search/v2/q?')));
   assert.equal(calls.filter(call => call.type === 'search' && call.index === 0).length, 2);
   assert.equal(calls.filter(call => call.type === 'document').length, 14);
   assert.equal(report.expectedMirrorTracingNoFetchedCount, 14);
+});
+
+test('a CODAL response that repeats page one for a page-two request is incomplete', async () => {
+  const { fetchImpl, calls } = createRelayFetch({
+    paginatedWindow: 0,
+    mismatchedResponsePageWindow: 0
+  });
+  const report = await runVerification({
+    relayRoot: ROOT,
+    token: TOKEN,
+    manifest: manifestWithPdfBaselines(),
+    fetchImpl,
+    minimumIntervalMs: 0
+  });
+
+  assert.equal(report.eventWindows[0].complete, false);
+  assert.equal(report.eventWindows[0].pagesFetched, 1);
+  assert.deepEqual(report.eventWindows[0].pages.map(page => page.pageNumber), [1, 2]);
+  assert.equal(report.eventWindows[0].pages[1].status, 'FAILED');
+  assert.equal(report.eventWindows[0].pages[1].responsePage, undefined);
+  assert.equal(report.eventWindows[0].pages[1].error, 'CODAL_METADATA_SCHEMA_OR_PAGE_INVALID');
+  assert.equal(calls.filter(call => call.type === 'search' && call.index === 0).length, 2);
+  assert.equal(report.candidateTransportComplete, false);
+  assert.equal(report.priceAdjustmentAllowed, false);
 });
 
 test('stops at the three-page limit and marks a four-page window incomplete', async () => {
