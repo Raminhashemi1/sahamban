@@ -1,0 +1,211 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const attestor=require('../price-basis-attestor-v1.js');
+const api=require('../price-basis-attestation-v1.js');
+
+const NOW='2026-12-14T10:00:00.000Z';
+const SYMBOL='فولاد';
+const INSCODE='12345678901234567';
+const CODAL_URL='https://codal.ir/Reports/Decision.aspx?LetterSerial=123456789';
+const PDF_BYTES=Buffer.from('%PDF-1.4\nSYNTHETIC TEST FIXTURE ONLY\n');
+
+function quoteFixture(){
+ const raw=[
+  {date:'20200102',close:1000},
+  {date:'20200103',close:1010},
+  {date:'20200104',close:900}
+ ];
+ const total=[
+  {date:'20200102',close:900},
+  {date:'20200103',close:909},
+  {date:'20200104',close:900}
+ ];
+ const capital=[
+  {date:'20200102',close:1000},
+  {date:'20200103',close:1010},
+  {date:'20200104',close:900}
+ ];
+ return {
+  symbol:SYMBOL,marketDate:'20200104',history:total.map(row=>({...row})),
+  priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
+  priceBasisSeries:{raw,totalReturnCandidate:total,capitalOnlyAdjusted:capital},
+  priceBasisEvidence:{
+   instrument:{symbol:SYMBOL,insCode:INSCODE,name:'Synthetic issuer; not a real market record'},
+   events:{
+    totalReturnAvailable:true,overlapCount:0,overlaps:[],
+    priceAdjustmentsInRange:[{date:'20200104',ratio:0.9,source:'TSETMC_PRICE_ADJUST_LIST'}],
+    shareChangesInRange:[]
+   }
+  }
+ };
+}
+function eventFixture(){
+ return {
+  eventId:'synthetic-event-001',type:'CASH_DIVIDEND',effectiveDate:'20200104',
+  codalTracingNo:'123456789',pageReferences:['page 2','table 1'],
+  calculation:{
+   method:'REVIEWER_DOCUMENTED_NUMERATOR_OVER_DENOMINATOR',
+   inputs:{
+    numerator:9,denominator:10,
+    numeratorEvidence:'Synthetic CODAL page 2; test-only value',
+    denominatorEvidence:'Synthetic TSETMC reference; test-only value',
+    codalSymbol:SYMBOL,codalIssuerIdentity:'Synthetic issuer; not a real market record',
+    codalTracingNo:'123456789',codalEffectiveDate:'20200104',
+    tsetmcSource:'TSETMC_PRICE_ADJUST_LIST'
+   },
+   outputRatio:0.9,independentlyRecomputed:true
+  }
+ };
+}
+function fetchFixture(){
+ return async url=>({
+  ok:true,status:200,url,redirected:false,
+  headers:{get:()=> 'application/pdf'},
+  async arrayBuffer(){return Uint8Array.from(PDF_BYTES).buffer;}
+ });
+}
+async function documentFixture(){
+ return attestor.fetchOfficialCodalDocument({
+  tracingNo:'123456789',originalUrl:CODAL_URL,fetchImpl:fetchFixture(),retrievedAt:NOW
+ });
+}
+function keyFixture(){
+ const pair=crypto.generateKeyPairSync('ed25519');
+ const publicKeyPem=pair.publicKey.export({type:'spki',format:'pem'}).toString();
+ const fingerprintSha256=attestor.sha256(pair.publicKey.export({type:'spki',format:'der'}));
+ const registry={
+  schema:attestor.TRUST_SCHEMA,status:'CONFIGURED',algorithm:'Ed25519',
+  keys:[{
+   keyId:'synthetic-test-key-001',algorithm:'Ed25519',publicKeyPem,fingerprintSha256,
+   status:'ACTIVE',validFrom:'2026-01-01T00:00:00.000Z',
+   validUntil:'2027-01-01T00:00:00.000Z',revokedAt:null,
+   scope:{symbols:[SYMBOL],insCodes:[INSCODE]}
+  }]
+ };
+ return {...pair,registry};
+}
+async function signedFixture(){
+ const quote=quoteFixture(),document=await documentFixture(),keys=keyFixture();
+ const payload=attestor.buildAttestationPayload({
+  quote,events:[eventFixture()],documents:[document],
+  review:{reviewerIdentity:'Independent test reviewer',independentOfDataProvider:true,reviewedAt:NOW,approved:true},
+  issuer:'Synthetic independent attestor for tests only',
+  policyVersion:'test-policy-v1',issuedAt:NOW,
+  attestationId:'synthetic-attestation-0001',oracleVersion:'synthetic-oracle-v1'
+ });
+ const envelope=attestor.signAttestation(payload,{keyId:'synthetic-test-key-001',privateKey:keys.privateKey});
+ quote.priceBasisAttestation=envelope;
+ return {quote,envelope,...keys};
+}
+const verifier=(registry,now=()=>Date.parse(NOW))=>
+ api.createVerifier({trustRegistry:registry,subtle:crypto.webcrypto.subtle,now});
+
+test('production verifier fails closed while the owner-approved trust registry is empty',async()=>{
+ const {quote}=await signedFixture();
+ const result=await api.verify(quote);
+ assert.equal(result.verified,false);
+ assert.equal(result.status,'NOT_CONFIGURED');
+ assert.equal(result.reason,'TRUST_REGISTRY_NOT_CONFIGURED');
+});
+
+test('accepts a server-attestor envelope bound to all three live series and reviewed CODAL events',async()=>{
+ const fixture=await signedFixture();
+ const result=await verifier(fixture.registry).verify(fixture.quote);
+ assert.equal(result.verified,true);
+ assert.equal(result.status,'PRICE_BASIS_ATTESTED');
+ assert.equal(result.priceBasis,'TSETMC_ADJUSTED_PRICES_1');
+ assert.equal(result.marketDate,'20200104');
+ assert.equal(result.attestationId,'synthetic-attestation-0001');
+});
+
+test('rejects a decision history that is not exactly the attested total-return series',async()=>{
+ const fixture=await signedFixture();
+ fixture.quote.history[1].close++;
+ const result=await verifier(fixture.registry).verify(fixture.quote);
+ assert.equal(result.reason,'DECISION_HISTORY_NOT_ATTESTED_TOTAL_RETURN_SERIES');
+});
+
+test('rejects a changed total-return series even when decision history is changed to match it',async()=>{
+ const fixture=await signedFixture();
+ fixture.quote.history[1].close++;
+ fixture.quote.priceBasisSeries.totalReturnCandidate[1].close++;
+ const result=await verifier(fixture.registry).verify(fixture.quote);
+ assert.equal(result.reason,'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+});
+
+test('rejects a changed raw or capital-only series fingerprint',async()=>{
+ for(const key of ['raw','capitalOnlyAdjusted']){
+  const fixture=await signedFixture();
+  fixture.quote.priceBasisSeries[key][0].close++;
+  const result=await verifier(fixture.registry).verify(fixture.quote);
+  assert.equal(result.reason,'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+ }
+});
+
+test('rejects unresolved overlaps and unavailable total-return data before verification',async()=>{
+ const fixture=await signedFixture();
+ fixture.quote.priceBasisEvidence.events.overlaps=[{shareDate:'20200104',matchingPriceAdjustments:['20200104']}];
+ fixture.quote.priceBasisEvidence.events.overlapCount=1;
+ assert.equal((await verifier(fixture.registry).verify(fixture.quote)).reason,'UNRESOLVED_TSETMC_OVERLAP');
+ const second=await signedFixture();
+ second.quote.priceBasisEvidence.events.totalReturnAvailable=false;
+ assert.equal((await verifier(second.registry).verify(second.quote)).reason,'UNRESOLVED_TSETMC_OVERLAP');
+});
+
+test('rejects a reviewed attestation that omits one live TSETMC corporate-action event',async()=>{
+ const fixture=await signedFixture();
+ fixture.quote.priceBasisEvidence.events.shareChangesInRange=[
+  {date:'20200103',ratio:0.5,oldShares:1000,newShares:2000,source:'TSETMC_INSTRUMENT_SHARE_CHANGE'}
+ ];
+ const result=await verifier(fixture.registry).verify(fixture.quote);
+ assert.equal(result.reason,'TSETMC_EVENT_COVERAGE_INCOMPLETE');
+});
+
+test('rejects an attestation scoped to a different symbol or instrument code',async()=>{
+ const fixture=await signedFixture();
+ fixture.registry.keys[0].scope.symbols=['نماد دیگر'];
+ assert.equal((await verifier(fixture.registry).verify(fixture.quote)).reason,'TRUST_KEY_SCOPE_MISMATCH');
+ const other=await signedFixture();
+ other.quote.priceBasisEvidence.instrument.insCode='12345678901234568';
+ assert.equal((await verifier(other.registry).verify(other.quote)).reason,'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+});
+
+test('rejects a changed public-key fingerprint, expired key and tampered signature',async()=>{
+ const fingerprint=await signedFixture();
+ fingerprint.registry.keys[0].fingerprintSha256='0'.repeat(64);
+ assert.equal((await verifier(fingerprint.registry).verify(fingerprint.quote)).reason,'TRUST_KEY_FINGERPRINT_MISMATCH');
+ const expired=await signedFixture();
+ expired.registry.keys[0].validUntil='2026-12-13T00:00:00.000Z';
+ assert.equal((await verifier(expired.registry).verify(expired.quote)).reason,'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+ const tampered=await signedFixture();
+ tampered.quote.priceBasisAttestation.signature='A'.repeat(88);
+ assert.equal((await verifier(tampered.registry).verify(tampered.quote)).reason,'ATTESTATION_SIGNATURE_INVALID');
+});
+
+test('attestation pack binds exact symbol and InsCode without mutating source quotes',async()=>{
+ const fixture=await signedFixture();
+ const before=JSON.stringify(fixture.quote);
+ const failed={symbol:'FAILED',history:null,error:'network',priceBasisEvidence:null};
+ const pack={schema:'sahamban.price-basis-attestation-pack.v1',attestations:[{
+  symbol:SYMBOL,insCode:INSCODE,attestation:fixture.envelope
+ }]};
+ const attached=api.attachPack([fixture.quote,failed],pack);
+ assert.notEqual(attached[0],fixture.quote);
+ assert.equal(attached[0].priceBasisAttestation,fixture.envelope);
+ assert.equal(attached[1],failed);
+ assert.equal(JSON.stringify(fixture.quote),before);
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  ...pack,attestations:[...pack.attestations,...pack.attestations]
+ }),/ATTESTATION_PACK_DUPLICATE_ENTRY/);
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  ...pack,attestations:[{...pack.attestations[0],insCode:'12345678901234568'}]
+ }),/ATTESTATION_PACK_UNKNOWN_QUOTE/);
+});
+
+test('rejects unofficial CODAL URLs inside a signed payload shape',async()=>{
+ const fixture=await signedFixture();
+ fixture.envelope.payload.sourceDocuments[0].originalUrl='https://example.com/fake.pdf';
+ assert.throws(()=>api.validatePayloadShape(fixture.envelope.payload),/ATTESTATION_CODAL_URL_INVALID/);
+});
