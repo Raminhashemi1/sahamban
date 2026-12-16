@@ -16,7 +16,7 @@
    seen.delete(value);return copy;
   }
   const proto=Object.getPrototypeOf(value);
-  if(proto!==Object.prototype&&proto!==null)throw Error('QUOTE_SNAPSHOT_NON_PLAIN_OBJECT');
+  if(proto!==null&&Object.getPrototypeOf(proto)!==null)throw Error('QUOTE_SNAPSHOT_NON_PLAIN_OBJECT');
   const copy={};seen.set(value,copy);
   for(const key of Object.keys(value))copy[key]=cloneQuoteValue(value[key],seen);
   seen.delete(value);return copy;
