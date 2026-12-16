@@ -552,6 +552,10 @@ test('server trust registry rejects unknown fields, malformed scopes and inconsi
   }), { code: 'TRUST_KEY_SCOPE_INVALID' });
   assert.throws(() => attestor.validateTrustRegistry({
     ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], scope: { symbols: ['فولاد', 'فملی'], insCodes: [INSCODE] } }]
+  }), { code: 'TRUST_KEY_SCOPE_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
     keys: [{ ...keys.registry.keys[0], revokedAt: '2026-12-01T00:00:00.000Z' }]
   }), { code: 'TRUST_KEY_REVOCATION_STATE_INVALID' });
 });
