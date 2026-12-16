@@ -336,3 +336,46 @@ The selected mirror artifacts and the supplied 921904 page are now cross-checked
 - `attestationIssued=false`.
 
 No formula, production data, trust key, or deployment was changed. The remaining blocker is still official-source retrieval and independent attestation, not OCR implementation or the arithmetic reconciliation.
+
+
+## Follow-up — 16 December 2026: issuer-scope correction and CODAL egress evidence
+
+### Incorrectly scoped generic CODAL probe found and corrected
+
+The post-merge run `49731874477` of `.github/workflows/codal-monitor-v136.yml` produced a successful GitHub job, but its artifact showed:
+- `symbol=ونوین`, not فولاد;
+- a fixed Excel URL associated with a public secondary listing, not a filing selected from فولاد's fourteen TSETMC events;
+- both search and document requests ended in `UND_ERR_CONNECT_TIMEOUT`;
+- `originalReportVerified=false`, `originVerified=false`, `figuresVerified=false`, and `financialEvidence=INSUFFICIENT_EVIDENCE`.
+
+That run is not evidence for Module 3 فولاد and is not counted as a successful CODAL retrieval. The unrelated fixed Excel probe has been removed from the CODAL monitoring workflow. The generic direct-search diagnostic is now explicitly scoped to `فولاد`, runs only on manual workflow dispatch, and has an offline regression test. The acceptance artifact now identifies فولاد while leaving the official tracing number, filing URL and period unset until actual CODAL metadata is obtained.
+
+### Transport diagnosis — existing bounded matrix, not a new retry
+
+The retained transport matrix from run `49591322117` (artifact `16904788854`) establishes:
+- System DNS resolves `codal.ir` to `185.117.205.17`.
+- System DNS lookups for `search.codal.ir` time out; independent Cloudflare and Google DNS-over-HTTPS both resolve it to `185.117.204.15`.
+- TCP and TLS connection attempts to both official CODAL hosts time out, including the independently resolved search host.
+- The same runner completes TCP and certificate-authorized TLS 1.3 to `cdn.tsetmc.com`.
+- No HTTP 403, HTTP 429, certificate-validation failure or anti-bot response was observed.
+
+This is evidence of an egress/connectivity timeout on the tested runner path. It is not evidence that the official filing is absent, nor evidence of a CODAL anti-bot block.
+
+### Actual Module 3 coverage remains unchanged
+
+The retained فولاد live-attestation artifact from run `49573025960` records 1,667 TSETMC history rows and fourteen event windows (seven price-adjustment events and seven share-change events). All fourteen official-Worker event-window requests failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`; zero official CODAL candidates and zero original documents were retrieved in that run.
+
+The separate TSETMC mirror discovery artifact from run `49591322117` found candidates in all fourteen windows, 119 unique tracing numbers, selected thirty candidates and captured twenty-eight PDFs. The 36-page OCR coverage is complete for the fourteen retained mirror PDFs. These results remain mirror evidence only and do not establish CODAL origin.
+
+### Current disposition and next dependency
+
+- Official CODAL origin verified: **false**.
+- Original CODAL reports verified: **false**.
+- Legal identity of all fourteen events independently verified: **false**.
+- Total-return series: **unavailable**.
+- Capital adjustment allowed: **false**.
+- Attestation issued: **false**.
+
+The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
+
+**Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.

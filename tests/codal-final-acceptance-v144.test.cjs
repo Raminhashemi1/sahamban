@@ -37,3 +37,14 @@ test('no custom forged boolean or cell claim can promote financial readiness',()
  assert.equal(r.originVerified,false);
  assert.equal(r.figuresVerified,false);
 });
+
+
+test('final acceptance identifies Folad without inventing an official filing URL',()=>{
+ const r=assess({});
+ assert.deepEqual(r.documentedFiling,{
+  symbol:'فولاد',periodEnd:null,tracingNo:null,source:null,
+  discoveredFrom:'NO_OFFICIAL_CODAL_METADATA_AVAILABLE'
+ });
+ assert.equal(r.originalReportVerified,false);
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
+});

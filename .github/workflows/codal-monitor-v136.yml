@@ -1,13 +1,24 @@
-name: Sahamban Codal read-only verification v136
+name: Sahamban Folad CODAL read-only diagnostics v136
 on:
   workflow_dispatch:
   schedule:
     # One low-frequency probe per Tehran trading day; avoid aggressive polling.
     - cron: '30 6 * * 6,0-3'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/codal-connectivity-v136.cjs'
+      - 'tests/codal-connectivity-v136.test.cjs'
+      - 'tests/codal-final-acceptance-v144.cjs'
+      - 'tests/codal-final-acceptance-v144.test.cjs'
+      - 'tests/codal-search-quality.cjs'
+      - 'tests/codal-search-quality.test.cjs'
+      - '.github/workflows/codal-monitor-v136.yml'
   push:
     branches: [main]
     paths:
       - 'tests/codal-connectivity-v136.cjs'
+      - 'tests/codal-connectivity-v136.test.cjs'
       - 'tests/codal-response-v137.test.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-search-quality.test.cjs'
@@ -73,12 +84,14 @@ jobs:
         run: node --test tests/codal-xlsx-match-v142.test.cjs
       - name: Test read-only original document probe and binary format evidence
         run: node --test tests/codal-official-document-v143.test.cjs
-      - name: Probe one specific official CODAL Excel source (read-only, bounded)
-        run: node tests/codal-official-document-v143.cjs
-      - name: Check one public Codal filing search (read-only)
+      - name: Check one public CODAL filing search for فولاد (manual read-only probe)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         run: node tests/codal-connectivity-v136.cjs
       - name: Test final fail-closed CODAL acceptance criteria
         run: node --test tests/codal-final-acceptance-v144.test.cjs
+      - name: Test Folad-only direct CODAL diagnostic target and read-only scope
+        run: node --test tests/codal-connectivity-v136.test.cjs
       - name: Record final CODAL acceptance verdict from actual probe artifacts
         if: always()
         run: node tests/codal-final-acceptance-v144.cjs
@@ -89,7 +102,6 @@ jobs:
           name: sahamban-codal-v136
           path: |
             test-artifacts/codal-v136.json
-            test-artifacts/codal-official-document-v143.json
             test-artifacts/codal-final-acceptance-v144.json
           if-no-files-found: warn
           retention-days: 30

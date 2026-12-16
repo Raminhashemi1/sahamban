@@ -1,6 +1,7 @@
 'use strict';
 /* v144: a reproducible final acceptance verdict; passing CI != verified CODAL data. */
 const fs=require('node:fs');
+// Legacy v143 fixture URL is retained only for offline negative/transport tests; it is not a Folad filing.
 const EXPECTED='https://excel.codal.ir/service/Excel/GetAll/OaYShM5Ay42fUq4E5eef5A%3D%3D/0';
 const SPEC='sahamban.codal.final-acceptance.v1';
 const EVIDENCE_NONE='INSUFFICIENT_EVIDENCE';
@@ -31,8 +32,8 @@ function assess({documentProbe,searchProbe,independentOriginProof,sourceCellChec
   originalReportVerified:false,originVerified:false,figuresVerified:false,
   financialEvidence:EVIDENCE_NONE,tradingSignalsEnabled:false,
   verificationBlockedBy:blocked,
-  documentedFiling:{symbol:'ونوین',periodEnd:'۱۴۰۵/۰۶/۳۱',source:EXPECTED,
-   discoveredFrom:'PUBLIC_SECONDARY_LISTING_UNVERIFIED'},
+  documentedFiling:{symbol:'فولاد',periodEnd:null,tracingNo:null,source:null,
+   discoveredFrom:'NO_OFFICIAL_CODAL_METADATA_AVAILABLE'},
   note:'A successful GitHub job, an HTTP 200, a ZIP magic value or local cell match cannot certify official CODAL authenticity or financial figures.'
  };
 }
