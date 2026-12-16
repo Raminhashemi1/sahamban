@@ -1,0 +1,67 @@
+# Module 3 — browser attestation integration (16 December 2026)
+
+## Scope
+
+This implementation is limited to Module 3's signed price-basis attestation path. It does not change release workflows, APK/AAB production, store submissions, paid infrastructure, portfolio state, or trading execution.
+
+## Contract alignment
+
+The browser verifier in \`price-basis-attestation-v1.js\` verifies the same envelope and payload contract emitted by the Node-side \`price-basis-attestor-v1.js\` and defined in \`schemas/price-basis-attestation-v1.schema.json\`:
+
+- Envelope schema: \`sahamban.price-basis-attestation.v1\`.
+- Payload schema: \`sahamban.price-basis-payload.v1\`.
+- Signature: Ed25519 over canonical JSON with lexicographically sorted object keys.
+- Trust registry schema: \`sahamban.price-basis-trust-anchors.v1\`.
+
+The browser implementation intentionally does not accept a second simplified payload format. A signature is necessary but not sufficient: the verifier also checks the trust-key fingerprint, active validity interval, symbol/InsCode scope, official CODAL URL allowlist, document hashes, independent event-ratio arithmetic, complete TSETMC event coverage, all three series fingerprints, and exact binding of the decision history to the attested total-return series.
+
+## Local attestation-pack format
+
+The user imports a local JSON file after fetching the current three-mode TSETMC snapshot. The exact pack shape is:
+
+\`\`\`json
+{
+  "schema": "sahamban.price-basis-attestation-pack.v1",
+  "attestations": [
+    {
+      "symbol": "نماد",
+      "insCode": "12345678901234567",
+      "attestation": {
+        "schema": "sahamban.price-basis-attestation.v1",
+        "algorithm": "Ed25519",
+        "keyId": "owner-approved-key-id",
+        "payload": {},
+        "signature": "base64-signature"
+      }
+    }
+  ]
+}
+\`\`\`
+
+The example is structural only; it is not a valid attestation. The actual payload must satisfy the published JSON Schema and the independent attestor's validation rules.
+
+The pack is read into memory only. It is not uploaded or persisted. Entries are matched to the exact normalized symbol and InsCode; duplicate or unknown mappings are rejected. A new TSETMC snapshot invalidates the previously imported pack and any analysis derived from it.
+
+## Decision-flow safety
+
+1. Three-mode TSETMC data is fetched and remains provisional.
+2. A local signed pack is attached to the exact quote identity.
+3. The browser loads the same-origin \`config/price-basis-trust-anchors.v1.json\` and verifies the Ed25519 signature with WebCrypto.
+4. Only a quote object whose full envelope, source documents, event mapping, event ratios, three series hashes, and total-return history binding all pass is admitted to the decision engine.
+5. The same run-scoped verification capability is passed to the temporal holdout and signal audit. Internally-created prefixes of the already-verified quote inherit that capability; arbitrary caller-created prefixes do not.
+6. The signed envelope is retained in the decision report and local JSON audit export.
+
+Any missing or invalid condition fails closed: no score, entry candidate, stop, target, holdout result, or export is produced for that quote.
+
+## Current gates — not waived
+
+- \`config/price-basis-trust-anchors.v1.json\` is still \`NOT_CONFIGURED\` with an empty key list. No key was generated, invented, or silently trusted.
+- Direct official CODAL origin, complete legal-event coverage, independent review, and signed attestation remain distinct acceptance gates. TSETMC mirror material is not promoted to official CODAL evidence.
+- PR #300 records the current direct-origin transport limitation and mirror-review status. Browser verification code does not change that evidence status.
+- No production signal is enabled until an owner-approved independent Ed25519 public key and a valid signed attestation bound to the current TSETMC snapshot are available.
+
+## Automated validation
+
+The focused workflow \`.github/workflows/module3-decision-assistant.yml\` runs the browser/server attestation parity tests, decision UI tests, signal-audit and holdout prefix tests, TSETMC and CODAL event-search tests, prospective ledger tests, and syntax checks.
+
+The first PR #302 run completed **158/158 tests successfully**, with zero failures, skips, or todos. This is engineering validation of the verifier and integration, not official-source or trust-anchor acceptance.
