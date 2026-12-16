@@ -1,0 +1,1261 @@
+{
+  "schema": "sahamban.module3.folad.event-document-review-manifest.v1",
+  "generatedAt": "2026-12-16",
+  "instrument": {
+    "symbol": "فولاد",
+    "insCode": "46348559193224090"
+  },
+  "provenance": {
+    "currentEvidenceSource": "TSETMC_CODAL_MIRROR",
+    "mirrorHosts": [
+      "https://cdn.tsetmc.com",
+      "https://cdn10.tsetmc.com"
+    ],
+    "officialCodalOriginVerified": false,
+    "originalReportVerified": false,
+    "legalEventMappingVerified": false,
+    "sourceFixture": "tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json",
+    "sourceFixtureSha256": null,
+    "note": "Mirror metadata, mirror PDF bytes, and visual/text review are retained as discovery evidence only; none is represented as an official CODAL original."
+  },
+  "scope": {
+    "eventDocumentCount": 14,
+    "capitalIncreaseEvents": 7,
+    "cashDividendEvents": 7,
+    "supplementalDocumentCount": 2,
+    "totalReviewDocuments": 16
+  },
+  "discovery": {
+    "preparedDataRows": 1353,
+    "eventWindows": 14,
+    "eventWindowsWithCandidates": 14,
+    "uniqueCandidateTracingNumbers": 119,
+    "selectedCandidateTracingNumbers": 30,
+    "pdfFilesCaptured": 28,
+    "pdfLessCandidateTracingNumbers": [
+      "1221663",
+      "1222184"
+    ],
+    "uniquePdfHashes": 26,
+    "substantivePdfHashesAfterBlankPageExclusion": 25
+  },
+  "directCodalAccessAudit": {
+    "candidateTracingNumbers": [
+      "921899",
+      "921904",
+      "922050"
+    ],
+    "boundedGetRequests": 18,
+    "connectTimeouts": 16,
+    "dnsErrors": 2,
+    "capturedOfficialPdfBytes": 0,
+    "status": "OFFICIAL_ORIGIN_NOT_RETRIEVED",
+    "cause": "Unresolved transport failure; available evidence does not establish geo-blocking, anti-bot filtering, or a specific upstream policy."
+  },
+  "reviewProtocol": {
+    "officialOriginRequirements": [
+      "HTTP 200 from codal.ir, www.codal.ir, or excel.codal.ir",
+      "No redirect; final URL must equal the requested allowlisted URL",
+      "Allowlisted CODAL report/document path",
+      "Content-Type consistent with the detected PDF/XLS/XLSX format",
+      "Validate file signature and non-zero bounded byte length",
+      "Calculate SHA-256 from the exact captured original bytes",
+      "Record tracing number, URL, retrieval time, byte length, format, SHA-256, and source host"
+    ],
+    "eventIdentityRequirements": [
+      "Confirm issuer identity and instrument mapping, not merely title or date proximity",
+      "Confirm report tracing number, document type, meeting date, publication date, and correction chain",
+      "Record legally effective date separately from TSETMC event date and mirror publication time",
+      "For cash dividends, confirm approved DPS, ex-date, record date, and payment schedule where applicable",
+      "For capital changes, confirm source, pre/post capital or shares, registration/effective dates, rights and subscription terms where applicable",
+      "Cite exact page references for every reviewed fact"
+    ],
+    "independentCalculationRequirements": [
+      "Reviewer documents the method and meaning of numerator and denominator from original evidence",
+      "Recompute the ratio independently and compare with TSETMC without assuming a formula",
+      "Record reviewer identity, review time, inputs, evidence references, output ratio, and approval"
+    ]
+  },
+  "eventDocuments": [
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20200112",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20200112",
+        "mirrorPublishedAt": "2020-01-11T10:40:18Z",
+        "reportedRatio": 0.6220095693779905,
+        "oldShares": 130000000000,
+        "newShares": 209000000000,
+        "capitalBeforeBillionRial": 130000,
+        "capitalAfterBillionRial": 209000,
+        "capitalIncreasePercent": 60.769230769230774
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-599752-row-1.pdf",
+        "byteLength": 681393,
+        "pageCount": 2,
+        "sha256": "5cb8a8474b3c3bead5ef20b0bf096b6fe39faa33d1f4995b12efc30ad4f3db5f",
+        "reviewedPages": [
+          1,
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 130,000 to 209,000 billion rials."
+      },
+      "officialCodal": {
+        "tracingNo": "599752",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20200805",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20200805",
+        "mirrorPublishedAt": "2020-08-05T16:52:55Z",
+        "reportedRatio": 0.9892575793745524,
+        "dividendRialPerShare": 225,
+        "rawClose": 20940,
+        "nextClose": 20720
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-662313-row-1.pdf",
+        "byteLength": 664326,
+        "pageCount": 2,
+        "sha256": "be987356a46803bed444297095d7722d94543ab8ec1eeb827109bebd77ce1104",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "662313",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20210524",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20210524",
+        "mirrorPublishedAt": "2021-05-22T13:57:53Z",
+        "reportedRatio": 0.7133105802047781,
+        "oldShares": 209000000000,
+        "newShares": 293000000000,
+        "capitalBeforeBillionRial": 209000,
+        "capitalAfterBillionRial": 293000,
+        "capitalIncreasePercent": 40.191387559808625
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-749046-row-1.pdf",
+        "byteLength": 321973,
+        "pageCount": 1,
+        "sha256": "7deb49d1015fb1e8afcee8b4845719ace9403ac1d09c8a3b40b4ee8396813404",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "BOARD_CAPITAL_INCREASE_DECISIONS",
+        "reviewedContent": "Capital increased from 209,000 to 293,000 billion rials; financing included retained earnings and other reserves."
+      },
+      "officialCodal": {
+        "tracingNo": "749046",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20210803",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20210803",
+        "mirrorPublishedAt": "2021-08-02T22:03:28Z",
+        "reportedRatio": 0.9634703196347032,
+        "dividendRialPerShare": 400,
+        "rawClose": 10950,
+        "nextClose": 10550
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-779976-row-1.pdf",
+        "byteLength": 1007079,
+        "pageCount": 3,
+        "sha256": "0d1d08344df1c8657bc5df294b8803ca247a810076ec989cb8d80ed41634498a",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "779976",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20220803",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20220803",
+        "mirrorPublishedAt": "2022-08-02T23:35:49Z",
+        "reportedRatio": 0.8478066248880931,
+        "dividendRialPerShare": 1700,
+        "rawClose": 11170,
+        "nextClose": 9470
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-921904-row-1.pdf",
+        "byteLength": 977483,
+        "pageCount": 3,
+        "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "921904",
+        "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0",
+        "downloadUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D",
+        "urlDiscovery": "Candidate URL extracted from the linked filing reference in the overlap investigation; not fetched or origin-verified.",
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20220809",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20220809",
+        "mirrorPublishedAt": "2022-08-02T23:06:36Z",
+        "reportedRatio": 0.5528301886792453,
+        "oldShares": 293000000000,
+        "newShares": 530000000000,
+        "capitalBeforeBillionRial": 293000,
+        "capitalAfterBillionRial": 530000,
+        "capitalIncreasePercent": 80.88737201365188
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-921899-row-1.pdf",
+        "byteLength": 1202066,
+        "pageCount": 3,
+        "sha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 293,000 to 530,000 billion rials; 237,000 billion rials from retained earnings."
+      },
+      "officialCodal": {
+        "tracingNo": "921899",
+        "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0",
+        "downloadUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D",
+        "urlDiscovery": "Candidate URL extracted from the linked filing reference in the overlap investigation; not fetched or origin-verified.",
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20230319",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20230319",
+        "mirrorPublishedAt": "2023-03-15T10:46:31Z",
+        "reportedRatio": 0.6625,
+        "oldShares": 530000000000,
+        "newShares": 800000000000,
+        "capitalBeforeBillionRial": 530000,
+        "capitalAfterBillionRial": 800000,
+        "capitalIncreasePercent": 50.9433962264151
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1003037-row-1.pdf",
+        "byteLength": 1240378,
+        "pageCount": 2,
+        "sha256": "343341a1a3ad9ad3633b383f3cadc13cfda018ec1087a4aa5a0fdec07fa74c13",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 530,000 to 800,000 billion rials; 270,000 billion rials from retained earnings."
+      },
+      "officialCodal": {
+        "tracingNo": "1003037",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20230722",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20230722",
+        "mirrorPublishedAt": "2023-07-20T20:16:13Z",
+        "reportedRatio": 0.9084249084249084,
+        "dividendRialPerShare": 500,
+        "rawClose": 5460,
+        "nextClose": 4960
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1059109-row-1.pdf",
+        "byteLength": 1007956,
+        "pageCount": 3,
+        "sha256": "f9d2105cb3fa8a30ab009c7286dccb5886aa35d88619fa8b151c6495d76c4666",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "1059109",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20240227",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20240227",
+        "mirrorPublishedAt": "2024-02-21T18:07:50Z",
+        "reportedRatio": 0.7407407407407407,
+        "oldShares": 800000000000,
+        "newShares": 1080000000000,
+        "capitalBeforeBillionRial": 800000,
+        "capitalAfterBillionRial": 1080000,
+        "capitalIncreasePercent": 35
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1154650-row-1.pdf",
+        "byteLength": 482698,
+        "pageCount": 2,
+        "sha256": "e65a249887e047fdf0e94cbf6635ba0a7df1967524aad3a93155a14e21afac7b",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 800,000 to 1,080,000 billion rials; 280,000 billion rials from retained earnings."
+      },
+      "officialCodal": {
+        "tracingNo": "1154650",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20240721",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20240721",
+        "mirrorPublishedAt": "2024-07-23T13:08:20Z",
+        "reportedRatio": 0.9230769230769231,
+        "dividendRialPerShare": 400,
+        "rawClose": 5200,
+        "nextClose": 4738
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1215186-row-1.pdf",
+        "byteLength": 970490,
+        "pageCount": 3,
+        "sha256": "1d5aaae5cda5ef5d618a1a3d550759e41679b20ac8483e86ef9254532cdd4e09",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "1215186",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20250312",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20250312",
+        "mirrorPublishedAt": "2025-03-09T13:15:53Z",
+        "reportedRatio": 0.72,
+        "oldShares": 1080000000000,
+        "newShares": 1500000000000,
+        "capitalBeforeBillionRial": 1080000,
+        "capitalAfterBillionRial": 1500000,
+        "capitalIncreasePercent": 38.888888888888886
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1314193-row-1.pdf",
+        "byteLength": 745889,
+        "pageCount": 2,
+        "sha256": "15e2c5b02e5d7248db924c07257cc9cfdf59e1571644eaa401b8ca46a92fbff8",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 1,080,000 to 1,500,000 billion rials; 420,000 billion rials from retained earnings."
+      },
+      "officialCodal": {
+        "tracingNo": "1314193",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20250804",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20250804",
+        "mirrorPublishedAt": "2025-08-04T21:22:15Z",
+        "reportedRatio": 0.9020979020979021,
+        "dividendRialPerShare": 280,
+        "rawClose": 2860,
+        "nextClose": 2580
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1388394-row-1.pdf",
+        "byteLength": 3770178,
+        "pageCount": 5,
+        "sha256": "e045aafe15abaef989377dd00740ed850be68f020496800af47cd3a4d34c9cc4",
+        "reviewedPages": [
+          3
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": null,
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "1388394",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_INSTRUMENT_SHARE_CHANGE:20260330",
+      "eventClass": "SHARE_COUNT_CHANGE",
+      "expectedEconomicAction": "CAPITAL_INCREASE",
+      "tsetmc": {
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "eventDate": "20260330",
+        "mirrorPublishedAt": "2026-03-15T10:15:14Z",
+        "reportedRatio": 0.7751937984496124,
+        "oldShares": 1500000000000,
+        "newShares": 1935000000000,
+        "capitalBeforeBillionRial": 1500000,
+        "capitalAfterBillionRial": 1935000,
+        "capitalIncreasePercent": 29
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1502445-row-1.pdf",
+        "byteLength": 717183,
+        "pageCount": 2,
+        "sha256": "b2c7845e34525eb5cdadb1f8b09636d2e587a4046d169ac167bb15f56e8fff3d",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "reviewedContent": "Capital increased from 1,500,000 to 1,935,000 billion rials; 435,000 billion rials from retained earnings."
+      },
+      "officialCodal": {
+        "tracingNo": "1502445",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "registrationDate": null,
+        "capitalSource": null,
+        "preAndPostCapitalConfirmed": null,
+        "rightsOrSubscriptionTerms": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    },
+    {
+      "eventId": "TSETMC_PRICE_ADJUST_LIST:20260803",
+      "eventClass": "PRICE_ADJUSTMENT",
+      "expectedEconomicAction": "CASH_DIVIDEND",
+      "tsetmc": {
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "eventDate": "20260803",
+        "mirrorPublishedAt": "2026-08-16T14:55:26Z",
+        "reportedRatio": 0.9788786482334869,
+        "dividendRialPerShare": 55,
+        "rawClose": 2604,
+        "nextClose": 2549
+      },
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1582657-row-1.pdf",
+        "byteLength": 1773038,
+        "pageCount": 3,
+        "sha256": "b3b6afb110e062d50b6a7601134ce245111d16e95be494676187191c1abbd0a8",
+        "reviewedPages": [
+          2
+        ],
+        "reviewMethod": "Visual review and/or PDF text extraction as recorded in source fixture",
+        "documentType": "ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION",
+        "reviewedContent": null
+      },
+      "officialCodal": {
+        "tracingNo": "1582657",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "legalReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "issuerIdentityConfirmed": null,
+        "eventTypeConfirmed": null,
+        "meetingDateJalali": null,
+        "publicationDate": null,
+        "effectiveDate": null,
+        "exDate": null,
+        "recordDate": null,
+        "paymentDate": null,
+        "approvedDividendRialPerShare": null,
+        "correctionChainReviewed": false,
+        "pageReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "notes": null
+      },
+      "independentCalculation": {
+        "status": "PENDING_INDEPENDENT_REVIEW",
+        "method": null,
+        "numerator": null,
+        "denominator": null,
+        "ratio": null,
+        "evidenceReferences": [],
+        "reviewerIdentity": null,
+        "reviewedAt": null,
+        "approved": false
+      }
+    }
+  ],
+  "supplementalDocuments": [
+    {
+      "documentRole": "SUPPLEMENTAL_DIVIDEND_PAYMENT_SCHEDULE",
+      "relatedEventId": "TSETMC_PRICE_ADJUST_LIST:20250804",
+      "tracingNo": "1390163",
+      "documentType": "DIVIDEND_PAYMENT_SCHEDULE_CORRECTION",
+      "mirrorPublishedAt": "2025-08-06T14:24:19Z",
+      "dividendRialPerShare": 280,
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1390163-row-2.pdf",
+        "byteLength": 359153,
+        "pageCount": 1,
+        "sha256": "ccaa0438eafab0e7c3c2aa9d99286eff1dcb2eae2d7df8aca393553396b8fec9",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "PDF text extraction",
+        "reviewNote": "Issuer payment notice explicitly states the 280-rial per-share dividend for the fiscal year ended 1403/12/30; corroborates 1388394 page 3."
+      },
+      "officialCodal": {
+        "tracingNo": "1390163",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "independentReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "paymentScheduleConfirmed": null,
+        "correctionChainReviewed": false,
+        "reviewerIdentity": null,
+        "reviewedAt": null
+      }
+    },
+    {
+      "documentRole": "SUPPLEMENTAL_DIVIDEND_PAYMENT_SCHEDULE",
+      "relatedEventId": "TSETMC_PRICE_ADJUST_LIST:20260803",
+      "tracingNo": "1583983",
+      "documentType": "DIVIDEND_PAYMENT_SCHEDULE_CORRECTION",
+      "mirrorPublishedAt": "2026-08-11T19:24:47Z",
+      "dividendRialPerShare": 55,
+      "mirrorDocument": {
+        "provider": "TSETMC_CODAL_MIRROR",
+        "fileName": "codal-mirror-1583983-row-2.pdf",
+        "byteLength": 114963,
+        "pageCount": 1,
+        "sha256": "e919f0e51aff7eaef80afc3ac76af0680fce07f0c9b94020336102a758626b56",
+        "reviewedPages": [
+          1
+        ],
+        "reviewMethod": "PDF text extraction",
+        "reviewNote": "Issuer payment notice explicitly states the 55-rial per-share dividend for the fiscal year ended 1404/12/29; corroborates 1582657 page 2."
+      },
+      "officialCodal": {
+        "tracingNo": "1583983",
+        "pageUrl": null,
+        "downloadUrl": null,
+        "urlDiscovery": null,
+        "retrievalStatus": "NOT_RETRIEVED",
+        "retrievedAt": null,
+        "httpStatus": null,
+        "finalUrl": null,
+        "redirected": null,
+        "contentType": null,
+        "format": null,
+        "byteLength": null,
+        "sha256": null,
+        "originVerified": false
+      },
+      "independentReview": {
+        "status": "PENDING_ORIGINAL_CODAL",
+        "paymentScheduleConfirmed": null,
+        "correctionChainReviewed": false,
+        "reviewerIdentity": null,
+        "reviewedAt": null
+      }
+    }
+  ],
+  "anomalies": {
+    "duplicateAttachments": [
+      {
+        "tracingNumbers": [
+          "921904",
+          "922050"
+        ],
+        "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "meaning": "The annual-general-meeting original and correction metadata rows returned byte-identical PDF attachments.",
+        "classification": "MIRROR_ATTACHMENT_DUPLICATE; NOT AN ADDITIONAL ECONOMIC EVENT",
+        "officialCodalIdentityVerified": false
+      },
+      {
+        "tracingNumbers": [
+          "749046",
+          "751160"
+        ],
+        "sha256": "7deb49d1015fb1e8afcee8b4845719ace9403ac1d09c8a3b40b4ee8396813404",
+        "meaning": "The board capital-increase original and correction metadata rows returned byte-identical PDF attachments.",
+        "classification": "MIRROR_ATTACHMENT_DUPLICATE; NOT AN ADDITIONAL ECONOMIC EVENT",
+        "officialCodalIdentityVerified": false
+      }
+    ],
+    "blankPdf": {
+      "tracingNo": "1580625",
+      "sha256": "3f0b3eafc3607d666beb52770768147e616e878cc633084a1aef31bb2dda0d94",
+      "pages": 1,
+      "reviewStatus": "VISUALLY_BLANK_PAGE",
+      "classification": "MIRROR_ATTACHMENT_BLANK; NOT ACCEPTABLE AS EVENT EVIDENCE"
+    },
+    "missingPdfAttachments": [
+      {
+        "tracingNo": "1221663",
+        "status": "NO_PDF_ATTACHMENT_IN_MIRROR_CAPTURE",
+        "eventAssociation": null
+      },
+      {
+        "tracingNo": "1222184",
+        "status": "NO_PDF_ATTACHMENT_IN_MIRROR_CAPTURE",
+        "eventAssociation": null
+      }
+    ]
+  },
+  "knownOfficialUrlCandidates": [
+    {
+      "tracingNo": "921899",
+      "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0",
+      "downloadUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D",
+      "discovery": "Candidate URL extracted from the linked filing reference in the overlap investigation; not fetched or origin-verified.",
+      "originVerified": false,
+      "retrieved": false
+    },
+    {
+      "tracingNo": "921904",
+      "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0",
+      "downloadUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D",
+      "discovery": "Candidate URL extracted from the linked filing reference in the overlap investigation; not fetched or origin-verified.",
+      "originVerified": false,
+      "retrieved": false
+    },
+    {
+      "tracingNo": "922050",
+      "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0",
+      "downloadUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D",
+      "discovery": "Candidate URL extracted from the linked filing reference in the overlap investigation; not fetched or origin-verified.",
+      "originVerified": false,
+      "retrieved": false
+    }
+  ],
+  "acceptance": {
+    "officialEventDocumentsVerified": 0,
+    "officialEventDocumentsRequired": 14,
+    "legalEventMappingsApproved": 0,
+    "legalEventMappingsRequired": 14,
+    "independentRatiosApproved": 0,
+    "independentRatiosRequired": 14,
+    "overlap2022Resolution": "PENDING_ORIGINAL_CODAL_AND_LEGAL_EFFECTIVE_DATE_REVIEW",
+    "totalReturnCandidate": null,
+    "capitalAdjustmentAllowed": false,
+    "attestationIssued": false,
+    "trustRegistry": "NOT_CONFIGURED",
+    "tradingSignalsEnabled": false
+  }
+}
