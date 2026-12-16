@@ -41,7 +41,7 @@ test('Iran preflight rejects non-Docker apps and plans not verified as Iran plan
 });
 
 test('Iran preflight rejects nonzero, missing, null, empty and whitespace-only scale values', () => {
-  for (const scale of [1, '1', undefined, null, '', '   ', 'not-a-number']) {
+  for (const scale of [1, '1', undefined, null, '', '   ', 'not-a-number', false, true, [], {}]) {
     assert.throws(
       () => verifyIranDockerApp([app({ Scale: scale, scale: undefined })], iranPlans, appName),
       /LIARA_APP_MUST_BE_STOPPED_BEFORE_PILOT/
