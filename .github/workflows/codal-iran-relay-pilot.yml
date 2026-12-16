@@ -126,13 +126,13 @@ jobs:
           set -euo pipefail
           npx --yes @liara/cli@9.7.0 env set "CODAL_RELAY_TOKEN=$CODAL_RELAY_TOKEN" \
             --app "$LIARA_APP_NAME" --force --api-token "$LIARA_API_TOKEN"
-      - name: Start the pre-created temporary app
+      - name: Start the pre-created temporary app (register cleanup before start)
         id: start-app
         shell: bash
         run: |
           set -euo pipefail
+          echo "start_attempted=true" >> "$GITHUB_OUTPUT"
           npx --yes @liara/cli@9.7.0 app start --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
-          echo "started=true" >> "$GITHUB_OUTPUT"
       - name: Deploy the relay to the Iran region
         shell: bash
         run: |
@@ -247,13 +247,13 @@ jobs:
           if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
           NODE
       - name: Stop the temporary app after the egress test to stop compute usage
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && steps.start-app.outputs.start_attempted == 'true'
         continue-on-error: true
         shell: bash
         run: |
           npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Verify the temporary app is stopped
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && steps.start-app.outputs.start_attempted == 'true'
         shell: bash
         run: |
           set -euo pipefail
