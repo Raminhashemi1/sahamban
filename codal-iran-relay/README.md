@@ -8,7 +8,7 @@ The 2026-12-15 checks showed:
 - direct CODAL search from the GitHub runner timed out;
 - direct CODAL search from the published mobile browser timed out;
 - the TSETMC browser-origin fallback also failed in that run;
-- the Module 3 live packet had 1,668 raw TSETMC history rows and 1,668 capital-only adjusted rows, but no total-return series, one unresolved corporate-action overlap, 0/14 completed official CODAL event windows, and no original CODAL documents.
+- the Module 3 live packet had 1,668 raw TSETMC history rows and 1,668 capital-only adjusted rows, but no total-return series and 0/14 completed official CODAL event windows. The mirror-PDF content review has since reconciled all 14 event windows (7 price + 7 share), but no original CODAL bytes or legal-event attestation have been obtained.
 
 The relay tests one specific hypothesis: an application running in an Iran-region data centre may have a different permitted network path to CODAL. It does not bypass login, CAPTCHA, rate limits, or access denials. Explicit 401, 403, and 429 responses are preserved; redirects are rejected.
 
@@ -17,7 +17,9 @@ The relay tests one specific hypothesis: an application running in an Iran-regio
 - Three PR-synchronization captures checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions (18 bounded GETs total).
 - The latest live TSETMC three-mode fetch returned 1,668 raw rows, 0 total-return candidate rows exposed (the candidate is withheld by the overlap gate), and 1,668 capital-only adjusted rows.
 - Three PR-synchronization captures made 18 bounded GETs for the three official CODAL page/PDF pairs: 16 connection timeouts and 2 DNS errors; zero official PDF bytes were captured.
-- Mirror PDF content supports two distinct 2022 actions: 921904 records a 1,700-rial cash dividend (price event 20220803), and 921899 records capital increasing from 293,000 to 530,000 billion rials (share-count event 20220809). This resolves the economic interpretation of the six-day temporal overlap at mirror-document level, but not official CODAL provenance.
+- Manual mirror-PDF review now covers all 14 TSETMC event windows: 7 dividend/price-adjustment events and 7 share-count/capital events. All seven share ratios match old/new capital exactly; all seven price factors reconcile to the documented dividend within 0.06 rial.
+- The 2025 and 2026 dividend amounts (280 and 55 rials per share) also have issuer payment-schedule mirror-PDF cross-checks: 1390163 and 1583983.
+- The 2022 six-day overlap maps to two different mirror documents: 921904 records a 1,700-rial cash dividend (price event 20220803), and 921899 records capital increasing from 293,000 to 530,000 billion rials (share-count event 20220809). This resolves the economic interpretation at mirror-document level, but not official CODAL provenance.
 - The 921904 and 922050 mirror attachments are byte-identical. The mirror metadata labels 922050 as a correction, while the Codal360 third-party listing omits that label; correction status remains unverified.
 - This confirms the runner path is still unusable; it does not prove a geographic block, anti-bot denial, or an HTTP 403/429.
 - The Iran-region Liara relay has not been deployed. The short pilot remains manual-only and requires the owner-approved workflow phrase plus the configured Liara and relay credentials.
@@ -102,7 +104,7 @@ Only after a real Iran-region smoke test passes, wire the relay URL and token in
 A successful three-document pilot proves transport feasibility only; it does not complete Module 3. Final acceptance still requires:
 - direct official CODAL retrieval for all 14 TSETMC corporate-action events (7 price adjustments and 7 share-count changes), with complete event-window coverage;
 - original filing/PDF identity, issuer, effective date, document page, and SHA-256 provenance checks for every event;
-- complete document review and independent recomputation of every price/dividend and share-count ratio;
+- official-origin document verification, legal/effective-date review, and independent recomputation of every price/dividend and share-count ratio (mirror-content reconciliation is 14/14 complete);
 - an independently approved Ed25519 trust anchor and signed price-basis attestation bound to the exact TSETMC history fingerprints;
 - end-to-end regression proving the attested total-return series is the only price basis used for indicators/signals, while raw and capital-only series remain separately inspectable.
 
