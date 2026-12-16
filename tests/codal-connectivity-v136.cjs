@@ -1,12 +1,13 @@
 'use strict';
-// Low-frequency, read-only CODAL connectivity diagnostic.
-// Uses one known listed issuer only. Does not download reports or read user holdings.
+// Low-frequency, read-only CODAL connectivity diagnostic for Module 3's target issuer.
+// Queries فولاد only. Does not download reports or read user holdings.
 const fs = require('node:fs');
 const {verifySearchMetadata}=require('./codal-search-quality.cjs');
 const {networkEvidence,boundedText}=require('./codal-transport-diagnostic.cjs');
+const SYMBOL = 'فولاد';
 const url = new URL('https://search.codal.ir/api/search/v2/q');
 url.search = new URLSearchParams({
-  Symbol: 'ونوین',
+  Symbol: SYMBOL,
   PageNumber: '1',
   LetterType: '-1',
   Category: '-1',
@@ -20,7 +21,7 @@ function save(status, details = {}) {
     status,
     checked_at: new Date().toISOString(),
     source: 'https://search.codal.ir/api/search/v2/q',
-    symbol: 'ونوین',
+    symbol: SYMBOL,
     request_scope: 'One public issuer filing search; read-only; no portfolio data; no report downloads.',
     ...details
   };
@@ -76,7 +77,7 @@ function save(status, details = {}) {
       save('UNVERIFIED_SCHEMA', { http_status: response.status, content_type: contentType, top_level_keys: Object.keys(body || {}) });
       return;
     }
-    const quality = verifySearchMetadata(body,'ونوین');
+    const quality = verifySearchMetadata(body,SYMBOL);
     if (!quality.ok) {
       save(quality.status,{
         http_status:response.status,total_results:quality.total??null,
