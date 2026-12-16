@@ -64,13 +64,13 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
        liara app start --app YOUR_LIARA_APP_NAME
        liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
-5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
+5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد. Confirm the relay response contains:
    - HTTP 200;
    - X-Sahamban-Relay-Transport: iran;
    - X-Sahamban-Relay-Source: CODAL_DIRECT;
    - X-Sahamban-Relay-Upstream-Status: 200;
    - a JSON/XML content type and a valid CODAL schema.
-6. If either official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
+6. The automated pilot also downloads the three official CODAL minutes PDFs for tracing numbers 921899, 921904, and 922050 through the relay. It verifies the Iran-relay provenance headers, PDF signature, byte count, and SHA-256 against the independently captured TSETMC mirror files. The original 921904 and correction 922050 are expected to be byte-identical. Successful files and the verification report are preserved as a GitHub Actions artifact. A mismatch is a hard failure, not a price-adjustment approval.\n7. If any official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
 
 ## Automated short pilot workflow
 
@@ -82,7 +82,7 @@ A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-ira
 - on the **Variables** tab, add repository variable LIARA_APP_NAME with the dedicated app name you created;
 - open **Actions → Temporary Liara Iran CODAL egress test → Run workflow**, enter the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST, and start the run.
 
-The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
+The workflow starts the existing app, deploys this relay, checks one live official CODAL search, downloads and byte-verifies the three official filing PDFs against the mirror SHA-256 manifests, preserves the PDF evidence artifact, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
 ## Next integration step
 
