@@ -160,13 +160,13 @@ jobs:
           retention-days: 30
       - name: Test direct historical CODAL original-document candidate probe
         run: node --test tests/codal-original-candidate-probe-v1.test.cjs
-      # One bounded read-only capture for this exact same-repository fix branch; manual dispatch remains available.
+      # The one-time bounded PR capture is archived in run 49739162088; do not repeat without a changed egress path.
       - name: Probe only the three identified historical CODAL filing URLs (read-only, no retries)
-        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/codal-original-candidate-tracing-mapping')
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
         continue-on-error: true
         run: node tests/codal-original-candidate-probe-v1.cjs
       - name: Preserve direct historical CODAL candidate evidence
-        if: always() && ((github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/codal-original-candidate-tracing-mapping'))
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-original-candidate-probe-v1
