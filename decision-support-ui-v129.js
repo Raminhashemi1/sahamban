@@ -132,12 +132,21 @@
   let snapshot;
   try{snapshot=quotes.map(immutableQuoteSnapshot);quotes=Object.freeze(snapshot);}
   catch(error){status.textContent='ساخت snapshot تغییرناپذیر برای اعتبارسنجی ممکن نشد: '+String(error?.message||error);return;}
+  let productionVerifier;
+  try{
+   const attestor=window.SahambanPriceBasisAttestationV1;
+   if(!attestor||typeof attestor.loadProductionRegistry!=='function'||typeof attestor.createVerifier!=='function')
+    throw Object.assign(new Error('اعتبارسنج امضای مبنای قیمت در برنامه بارگذاری نشده است.'),{code:'DATA_BASIS_UNVERIFIED'});
+   const trustRegistry=await attestor.loadProductionRegistry();
+   if(revision!==analysisRevision)return;
+   productionVerifier=attestor.createVerifier({trustRegistry});
+  }catch(error){
+   status.textContent='دریافت سیاست کلیدهای مورد اعتماد ممکن نشد؛ تحلیل متوقف شد: '+String(error?.message||error);
+   return;
+  }
   for(const q of snapshot){
    try{
-    const attestor=window.SahambanPriceBasisAttestationV1;
-    if(!attestor||typeof attestor.verify!=='function')
-     throw Object.assign(new Error('اعتبارسنج امضای مبنای قیمت در برنامه بارگذاری نشده است.'),{code:'DATA_BASIS_UNVERIFIED'});
-    const proof=await attestor.verify(q);
+    const proof=await productionVerifier.verify(q);
     if(revision!==analysisRevision)return;
     if(proof?.verified!==true)
      throw Object.assign(new Error('گواهی مستقل مبنای قیمت تأیید نشد: '+String(proof?.reason||'UNKNOWN_ATTESTATION_FAILURE')),{code:'DATA_BASIS_UNVERIFIED'});
