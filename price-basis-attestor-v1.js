@@ -789,6 +789,7 @@ function validateTrustRegistry(registry) {
     if (!Array.isArray(key.scope.symbols) || key.scope.symbols.length < 1 ||
         key.scope.symbols.length > 100 || !Array.isArray(key.scope.insCodes) ||
         key.scope.insCodes.length < 1 || key.scope.insCodes.length > 100 ||
+        key.scope.symbols.length !== key.scope.insCodes.length ||
         key.scope.symbols.some(value => typeof value !== 'string' || !value.trim() || value.length > 64) ||
         key.scope.insCodes.some(value => typeof value !== 'string' || !/^\d{8,25}$/.test(value)) ||
         new Set(key.scope.symbols.map(normalizeSymbol)).size !== key.scope.symbols.length ||
@@ -825,8 +826,9 @@ function verifyEnvelopeSignature(envelope, { trustRegistry, now = new Date().toI
   if (Date.parse(now) < Date.parse(trusted.validFrom) || Date.parse(now) > Date.parse(trusted.validUntil)) {
     throw error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
   }
-  if (!trusted.scope.symbols.some(symbol => normalizeSymbol(symbol) === normalizeSymbol(envelope.payload.instrument.symbol)) ||
-      !trusted.scope.insCodes.includes(envelope.payload.instrument.insCode)) {
+  const scopedIndex = trusted.scope.symbols.findIndex(symbol =>
+    normalizeSymbol(symbol) === normalizeSymbol(envelope.payload.instrument.symbol));
+  if (scopedIndex < 0 || trusted.scope.insCodes[scopedIndex] !== envelope.payload.instrument.insCode) {
     throw error('TRUST_KEY_SCOPE_MISMATCH');
   }
   let publicKey;
