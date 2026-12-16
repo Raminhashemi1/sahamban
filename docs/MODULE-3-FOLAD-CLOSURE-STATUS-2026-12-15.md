@@ -503,3 +503,10 @@ PR #302 adds the browser-side signed-attestation verifier and immutable quote bi
 ## Server/browser attestation-pack contract — 16 December 2026
 
 The Node attestor now assembles exact local packs with \`buildAttestationPack(entries)\`; the corresponding schema is \`schemas/price-basis-attestation-pack-v1.schema.json\`. Regression tests prove that the server pack attaches in the browser only to the matching symbol/InsCode and reject duplicates and extension fields. The latest focused Module 3 workflow run \`49796812938\` passed 162/162 tests with zero failures, skips, or todos. Official CODAL origin and the owner-approved trust anchor remain unresolved.
+
+
+## Strict trust registry and signed-pack builder — 16 December 2026
+
+A dedicated schema, \`schemas/price-basis-trust-anchors-v1.schema.json\`, now defines the owner-managed trust registry. Node and browser validators enforce matching exact-key structure, unique key IDs, Ed25519-only records, SHA-256 fingerprint format, validity and revocation consistency, and bounded unique symbol/InsCode scopes. The server \`buildAttestationPack\` now requires the configured registry and verifies each envelope's signature, fingerprint, active status, validity and instrument scope before packaging.
+
+Focused run \`49830319632\` passed **167/167 tests**, zero failures/skips/todos, and syntax validation. The production registry remains \`NOT_CONFIGURED\`; no key was generated or approved.
