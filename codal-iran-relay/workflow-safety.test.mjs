@@ -70,6 +70,6 @@ test('cleanup is armed before any Liara mutation and verifies token persistence'
   assert.ok(block.slice(stop, verify).includes("if: always() && steps.cleanup-arm.outputs.armed == 'true'"));
   assert.match(block.slice(stop, verify), /continue-on-error: true/);
   assert.match(block.slice(verify), /verifyLiaraAppStopped/);
-  assert.ok(block.slice(envVerify, appStart).includes("console.log('PASS: relay token persistence verified without disclosure; app remains stopped.');"));
+  assert.ok(block.slice(envVerify, appStart).includes("console.log('PASS: relay token persistence verified without disclosure; app remains stopped at scale=' + result.scale + '.');"));
   assert.ok(!block.slice(envVerify, appStart).includes('console.log(process.env.CODAL_RELAY_TOKEN'));
 });
