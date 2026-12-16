@@ -262,3 +262,20 @@ test('missing, unknown or self-asserted price basis cannot produce scores or tra
  assert.throws(()=>api.analyze(q,{today:'20261103'}),e=>e.code==='DATA_BASIS_UNVERIFIED');
  assert.throws(()=>api.analyze({...q,historyPriceBasis:'UNKNOWN_NOT_ATTESTED'},{today:'20261103',verifyHistoryPriceBasis:()=>false}),e=>e.code==='DATA_BASIS_UNVERIFIED');
 });
+
+
+test('decision reports and JSON audit preserve the exact signed price-basis envelope',()=>{
+ const envelope={
+  schema:'sahamban.price-basis-attestation.v1',algorithm:'Ed25519',
+  keyId:'owner-approved-key-001',
+  payload:{schema:'sahamban.price-basis-payload.v1',priceBasis:'TSETMC_ADJUSTED_PRICES_1'},
+  signature:'synthetic-test-signature'
+ };
+ const quote={symbol:'TEST',history:history(),priceBasisAttestation:envelope};
+ const report=analyzeWithSyntheticBasis(quote,{today:'20261103'});
+ assert.equal(report.priceBasis,'TSETMC_ADJUSTED_PRICES_1');
+ assert.equal(report.priceBasisAttestation,envelope);
+ const audit=api.exportAudit([report],{generatedAt:'2026-11-04T17:00:00.000Z'});
+ assert.equal(audit.results[0].priceBasis,'TSETMC_ADJUSTED_PRICES_1');
+ assert.deepEqual(audit.results[0].priceBasisAttestation,envelope);
+});
