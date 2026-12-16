@@ -518,6 +518,8 @@ export async function runVerification({
     selected,
     documents
   );
+  const verifiedTracingNos = new Set(documents.filter(document => document.originVerified === true)
+    .map(document => String(document.tracingNo)));
   const windows = search.eventWindows.map(window => {
     const expectedTracingNos = (window.eventIds || []).map(eventId =>
       manifest.eventDocuments.find(item => item.eventId === eventId)?.officialCodal?.tracingNo
@@ -552,8 +554,6 @@ export async function runVerification({
     !window.complete && Number(window.pagesFetched || 0) === 0).length;
   const windowsWithCandidates = windows.filter(window => window.candidateCount > 0).length;
   const verifiedDocumentCount = documents.filter(document => document.originVerified === true).length;
-  const verifiedTracingNos = new Set(documents.filter(document => document.originVerified === true)
-    .map(document => String(document.tracingNo)));
   const expectedMirrorTracingNoFoundCount = windows.filter(window => window.expectedMirrorTracingNoFound).length;
   const expectedMirrorTracingNoFetchedCount = windows.filter(window => window.expectedMirrorTracingNoFetched).length;
   const mirrorExactMatchCount = documents.filter(document =>
