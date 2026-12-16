@@ -235,7 +235,8 @@
   if(!validDate(quote.marketDate)||quote.marketDate!==dates.at(-1))
    throw Error('TSETMC_MARKET_DATE_MISMATCH');
   if(!Array.isArray(quote.history)||quote.history.length!==total.length||
-     quote.history.some((row,index)=>row?.date!==total[index].date||row?.close!==total[index].close))
+     quote.history.some((row,index)=>!plain(row)||Object.keys(row).sort().join('|')!=='close|date'||
+      row.date!==total[index].date||row.close!==total[index].close))
    throw Error('DECISION_HISTORY_NOT_ATTESTED_TOTAL_RETURN_SERIES');
   return {raw,total,capital,dates,streams};
  }
