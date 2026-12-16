@@ -102,3 +102,25 @@ test('2022 mirror filing identity audit separates the dividend and capital incre
   assert.equal(x.eventSeparation.interpretation,'MIRROR_DOCUMENT_CONTENT_SUPPORTS_TWO_DISTINCT_CORPORATE_ACTIONS');
   assert.equal(x.eventSeparation.officialCodalOriginVerified,false);
 });
+
+test('2025 and 2026 issuer dividend-payment schedules independently corroborate the meeting-minute amounts', () => {
+  const schedules=evidence.tsetmc.supplementalDividendSchedules;
+  assert.equal(schedules.length,2);
+  const expected=[
+    {eventDate:'20250804',eventTracingNo:'1388394',scheduleTracingNo:'1390163',dividendRialPerShare:280},
+    {eventDate:'20260803',eventTracingNo:'1582657',scheduleTracingNo:'1583983',dividendRialPerShare:55}
+  ];
+  for (let i=0;i<expected.length;i++) {
+    const actual=schedules[i];
+    assert.deepEqual({eventDate:actual.eventDate,eventTracingNo:actual.eventTracingNo,scheduleTracingNo:actual.scheduleTracingNo,dividendRialPerShare:actual.dividendRialPerShare},expected[i]);
+    assert.ok(/^[a-f0-9]{64}$/.test(actual.pdfSha256));
+    assert.ok(actual.pdfBytes>0);
+    assert.deepEqual(actual.reviewedPages,[1]);
+  }
+  for (const schedule of schedules) {
+    const event=evidence.tsetmc.dividendEvents.find(x=>x.date===schedule.eventDate);
+    assert.ok(event,'missing price event '+schedule.eventDate);
+    assert.equal(event.dividendRialPerShare,schedule.dividendRialPerShare);
+  }
+  assert.equal(evidence.mirrorContentReview.officialCodalOriginVerified,false);
+});
