@@ -303,16 +303,25 @@ async function fetchOriginalDocuments(codalSearch) {
       attempts
     });
   }
+  const coverage = codalEventSearch.assessSelectedCandidateDocumentCoverage(
+    codalSearch, selected, results
+  );
   return {
     candidateCount: eventCandidates.length,
+    candidatePoolCount: coverage.candidatePoolCount,
     attemptedCount: selected.length,
+    selectedCandidateCount: coverage.selectedCandidateCount,
+    verifiedSelectedDocumentCount: coverage.verifiedSelectedDocumentCount,
     limit: MAX_DOCUMENTS,
     selectedTracingNos: selected.map(item => item.tracingNo),
-    complete: codalSearch?.complete === true &&
-      eventCandidates.length > 0 &&
-      selected.length === eventCandidates.length &&
-      results.length === eventCandidates.length &&
-      results.every(item => item.originVerified === true),
+    candidateSelectionTruncated: coverage.candidateSelectionTruncated,
+    candidateTransportComplete: coverage.selectedCandidateTransportComplete,
+    eventWindowCount: coverage.eventWindowCount,
+    coveredEventWindowCount: coverage.coveredEventWindowCount,
+    eventWindowCoverageComplete: coverage.eventWindowCoverageComplete,
+    eventWindowCoverage: coverage.windows,
+    legalEventMappingComplete: false,
+    complete: false,
     results
   };
 }
@@ -434,7 +443,8 @@ async function main() {
   if (tsetmc.status !== 'THREE_MODE_FETCHED_FOR_REVIEW') blockers.push('TSETMC_HISTORY_NOT_FETCHED');
   if (Number(tsetmc.events?.overlapCount || 0) > 0) blockers.push('TSETMC_EVENT_OVERLAPS_REQUIRE_CODAL_RECONCILIATION');
   if (codalSearch.complete !== true) blockers.push('DIRECT_CODAL_EVENT_WINDOW_METADATA_COVERAGE_INCOMPLETE');
-  if (documents.complete !== true) blockers.push('ORIGINAL_CODAL_DOCUMENT_COVERAGE_INCOMPLETE');
+  if (documents.candidateTransportComplete !== true) blockers.push('OFFICIAL_CODAL_CANDIDATE_TRANSPORT_INCOMPLETE');
+  blockers.push('OFFICIAL_CODAL_EVENT_TO_DOCUMENT_LEGAL_MAPPING_PENDING');
   if (trustRegistry.status !== 'CONFIGURED' || !Array.isArray(trustRegistry.keys) || !trustRegistry.keys.length) {
     blockers.push('APPROVED_ED25519_PUBLIC_KEY_NOT_CONFIGURED');
   }
@@ -445,8 +455,9 @@ async function main() {
   let status = 'NOT_READY_FOR_ATTESTATION';
   if (tsetmc.status !== 'THREE_MODE_FETCHED_FOR_REVIEW') status = 'TSETMC_FETCH_UNAVAILABLE';
   else if (codalSearch.complete !== true) status = 'DIRECT_CODAL_EVENT_WINDOW_METADATA_INCOMPLETE';
-  else if (documents.complete !== true) status = 'ORIGINAL_CODAL_DOCUMENTS_INCOMPLETE';
+  else if (documents.candidateTransportComplete !== true) status = 'OFFICIAL_CODAL_CANDIDATE_TRANSPORT_INCOMPLETE';
   else if (Number(tsetmc.events?.overlapCount || 0) > 0) status = 'TSETMC_OVERLAP_REVIEW_REQUIRED';
+  else status = 'OFFICIAL_CODAL_CANDIDATES_FETCHED_REVIEW_REQUIRED';
 
   save(status, {
     tsetmc,
