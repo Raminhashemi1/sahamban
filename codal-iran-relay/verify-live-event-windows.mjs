@@ -79,6 +79,16 @@ function validateManifest(manifest) {
       manifest.eventDocuments.length !== MAX_EVENT_WINDOWS) {
     throw failure('FOLAD_EVENT_REVIEW_MANIFEST_INVALID');
   }
+  const expectedTracingNos = manifest.eventDocuments.map(item =>
+    String(item?.officialCodal?.tracingNo ?? ''));
+  if (expectedTracingNos.some(value => !/^\d{1,20}$/.test(value)) ||
+      new Set(expectedTracingNos).size !== MAX_EVENT_WINDOWS ||
+      manifest.eventDocuments.some(item =>
+        !Number.isSafeInteger(item?.mirrorDocument?.byteLength) ||
+        item.mirrorDocument.byteLength < 1 ||
+        !/^[a-f0-9]{64}$/.test(String(item?.mirrorDocument?.sha256 ?? '')))) {
+    throw failure('FOLAD_EVENT_MIRROR_BASELINE_INVALID');
+  }
   const events = manifest.eventDocuments.map(item => ({
     eventId: String(item?.eventId ?? ''),
     date: String(item?.tsetmc?.eventDate ?? '')
@@ -441,6 +451,7 @@ async function fetchOriginalCandidate({
   return {
     ...base,
     status: 'ORIGINAL_DOCUMENT_BYTES_VERIFIED',
+    httpStatus: 200,
     originVerified: true,
     originalUrl,
     retrievedAt: new Date().toISOString(),
@@ -499,6 +510,7 @@ export async function runVerification({
       pageEvidence.set(args.windowId, [...(pageEvidence.get(args.windowId) || []), {
         ...record,
         status: 'CODAL_SEARCH_PAGE_VERIFIED',
+        httpStatus: 200,
         upstreamUrl: page.sourceUrl,
         contentType: page.contentType,
         responsePage: page.responsePage,
