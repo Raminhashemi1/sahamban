@@ -141,8 +141,8 @@
    if(revision!==analysisRevision)return;
    productionVerifier=attestor.createVerifier({trustRegistry});
   }catch(error){
-   status.textContent='دریافت سیاست کلیدهای مورد اعتماد ممکن نشد؛ تحلیل متوقف شد: '+String(error?.message||error);
-   return;
+   const message='دریافت سیاست کلیدهای مورد اعتماد ممکن نشد؛ تحلیل مسدود شد: '+String(error?.message||error);
+   productionVerifier={verify:async()=>{throw Object.assign(new Error(message),{code:'DATA_BASIS_UNVERIFIED'});}};
   }
   for(const q of snapshot){
    try{
