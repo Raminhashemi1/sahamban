@@ -665,13 +665,15 @@ function buildAttestationPack(entries, { trustRegistry, now = new Date().toISOSt
       throw error('ATTESTATION_PACK_ENTRY_INVALID');
     }
     const envelope = entry.attestation;
+    if (!isPlainObject(envelope) || !isPlainObject(envelope.payload) ||
+        !isPlainObject(envelope.payload.instrument) ||
+        String(envelope.payload.instrument.insCode) !== String(entry.insCode) ||
+        normalizeSymbol(envelope.payload.instrument.symbol) !== normalizeSymbol(entry.symbol)) {
+      throw error('ATTESTATION_PACK_IDENTITY_MISMATCH');
+    }
     const verified = verifyEnvelopeSignature(envelope, { trustRegistry, now });
     if (!verified.verified) throw error(verified.reason || 'TRUST_REGISTRY_NOT_CONFIGURED');
     const instrument = envelope.payload.instrument;
-    if (String(instrument.insCode) !== String(entry.insCode) ||
-        normalizeSymbol(instrument.symbol) !== normalizeSymbol(entry.symbol)) {
-      throw error('ATTESTATION_PACK_IDENTITY_MISMATCH');
-    }
     const key = normalizeSymbol(instrument.symbol) + '|' + String(instrument.insCode);
     if (seen.has(key)) throw error('ATTESTATION_PACK_DUPLICATE_ENTRY');
     seen.add(key);
