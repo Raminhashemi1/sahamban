@@ -334,6 +334,9 @@ test('server and browser reject non-canonical or extended PEM trust-anchor encod
 test('service worker never falls back to or caches a stale trust registry',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');
  const source=fs.readFileSync('sw.js','utf8');
+ const core=source.match(/const CORE=\[(.*?)\];const OPTIONAL=/s);
+ assert.ok(core,'service worker core asset list must be present');
+ assert.doesNotMatch(core[1],/price-basis-trust-anchors/,'trust registry must not be precached');
  const listeners={};
  let cacheMatches=0,cacheOpens=0,networkCalls=0;
  class MockResponse{
@@ -364,4 +367,52 @@ test('service worker never falls back to or caches a stale trust registry',async
  assert.equal(networkCalls,1);
  assert.equal(cacheMatches,0);
  assert.equal(cacheOpens,0);
+});
+
+
+test('production trust registry fetches are coalesced only while in flight and refreshed next time',async()=>{
+ const fetchDescriptor=Object.getOwnPropertyDescriptor(globalThis,'fetch');
+ const locationDescriptor=Object.getOwnPropertyDescriptor(globalThis,'location');
+ let calls=0;
+ const pending=[];
+ const registry={
+  schema:'sahamban.price-basis-trust-anchors.v1',
+  status:'NOT_CONFIGURED',
+  policy:'No production attestor is trusted until independent owner approval.',
+  algorithm:'Ed25519',
+  keys:[]
+ };
+ const response=()=>({
+  ok:true,redirected:false,url:'https://example.test/config/price-basis-trust-anchors.v1.json',
+  text:async()=>JSON.stringify(registry)
+ });
+ try{
+  Object.defineProperty(globalThis,'location',{
+   configurable:true,value:{href:'https://example.test/app/index.html',origin:'https://example.test'}
+  });
+  Object.defineProperty(globalThis,'fetch',{
+   configurable:true,writable:true,value:(url,options)=>{
+    calls++;
+    assert.equal(String(url),'https://example.test/config/price-basis-trust-anchors.v1.json');
+    assert.equal(options.cache,'no-store');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.redirect,'error');
+    return new Promise(resolve=>pending.push(()=>resolve(response())));
+   }
+  });
+  const first=api.loadProductionRegistry();
+  const concurrent=api.loadProductionRegistry();
+  assert.equal(calls,1);
+  pending.shift()();
+  const [a,b]=await Promise.all([first,concurrent]);
+  assert.equal(a.status,'NOT_CONFIGURED');
+  assert.equal(b.status,'NOT_CONFIGURED');
+  const next=api.loadProductionRegistry();
+  assert.equal(calls,2,'a completed fetch must not remain cached in memory');
+  pending.shift()();
+  assert.equal((await next).status,'NOT_CONFIGURED');
+ }finally{
+  if(fetchDescriptor)Object.defineProperty(globalThis,'fetch',fetchDescriptor);else delete globalThis.fetch;
+  if(locationDescriptor)Object.defineProperty(globalThis,'location',locationDescriptor);else delete globalThis.location;
+ }
 });
