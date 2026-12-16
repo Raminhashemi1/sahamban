@@ -48,6 +48,18 @@ test('historical mirror evidence remains separate from official CODAL provenance
   assert.equal(x.officialCodalOriginVerified,false);
 });
 
+test('latest live TSETMC three-mode fetch is available but total return remains blocked by the unresolved CODAL overlap', () => {
+  const x=evidence.observations.module3LiveThreeMode;
+  assert.equal(x.status,'THREE_MODE_FETCHED_FOR_REVIEW');
+  assert.deepEqual(x.rows,{raw:1668,totalReturnMode:0,capitalOnlyMode:1668});
+  assert.equal(x.events.combinedCount,14);
+  assert.equal(x.events.overlapCount,1);
+  assert.equal(x.totalReturnAvailable,false);
+  assert.equal(x.totalReturnUnavailableReason,'UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL');
+  assert.equal(x.directCodal,false);
+  assert.equal(x.codalSearchSource,'TSETMC_CODAL_MIRROR');
+});
+
 test('Iran relay pilot remains explicitly gated and was not deployed by CI', () => {
   const x=evidence.observations.iranRelayPilot;
   assert.equal(x.status,'NOT_RUN');
