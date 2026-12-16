@@ -479,3 +479,15 @@ All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital
 - Independent legal/effective-date mapping and ratio approval: pending.
 - Total-return candidate: `null`; capital adjustment: disabled; attestation: not issued; trading signals: disabled.
 - Next external dependency remains a changed/working route to official CODAL (or original bytes supplied by an authorized source), followed by independent event review and owner-approved Ed25519 trust configuration.
+
+## Browser attestation integration — 16 December 2026
+
+A separate stacked implementation change is now available in PR #302, based on this CODAL transport/evidence branch.
+
+- Added \`price-basis-attestation-v1.js\`, a browser WebCrypto Ed25519 verifier aligned to the existing server attestor and JSON Schema. The incompatible simplified verifier from the stale PR #293 was not reused.
+- Added local signed-pack intake bound to exact symbol and InsCode. The file is not uploaded; a new TSETMC snapshot invalidates the previous pack and analysis.
+- The decision UI now awaits verification before producing any score, candidate, stop, target, holdout result, or export. The report retains the signed envelope.
+- Temporal holdout and signal audit pass verification only to internally-derived prefixes of the already-verified quote.
+- The focused PR #302 workflow completed 158/158 tests, zero failures, zero skips, and all syntax checks passed.
+
+This is engineering integration only. The trust registry remains \`NOT_CONFIGURED\`; no production key was generated or approved. Direct official CODAL origin and complete legal-event coverage remain blocked as documented above. No production adjustment, trading authorization, release, or store submission is implied.
