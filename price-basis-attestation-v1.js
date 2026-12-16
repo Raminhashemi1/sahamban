@@ -289,7 +289,7 @@
     'validFrom','validUntil','revokedAt','scope'],'TRUST_KEY_RECORD_INVALID');
    if(typeof key.keyId!=='string'||!/^[A-Za-z0-9._:-]{8,128}$/.test(key.keyId)||
       ids.has(key.keyId)||key.algorithm!=='Ed25519'||
-      typeof key.publicKeyPem!=='string'||key.publicKeyPem.length>4096||
+      typeof key.publicKeyPem!=='string'||key.publicKeyPem.length<80||key.publicKeyPem.length>4096||
       !PUBLIC_KEY_PEM.test(key.publicKeyPem)||
       !/^[a-f0-9]{64}$/.test(String(key.fingerprintSha256??''))||
       !['ACTIVE','REVOKED','RETIRED'].includes(key.status)||
