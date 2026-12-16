@@ -111,6 +111,7 @@ function keyFixture() {
     schema: attestor.TRUST_SCHEMA,
     status: 'CONFIGURED',
     algorithm: 'Ed25519',
+    policy: 'Synthetic owner-approved test trust registry; never used in production.',
     keys: [{
       keyId: 'synthetic-test-key-001',
       algorithm: 'Ed25519',
@@ -474,7 +475,7 @@ test('server attestor builds the exact local pack consumed by the browser verifi
   const envelope = await buildEnvelope({ privateKey: keys.privateKey });
   const pack = attestor.buildAttestationPack([{
     symbol: SYMBOL, insCode: INSCODE, attestation: envelope
-  }]);
+  }], { trustRegistry: keys.registry, now: NOW });
   assert.equal(pack.schema, 'sahamban.price-basis-attestation-pack.v1');
   assert.equal(pack.attestations.length, 1);
   assert.equal(pack.attestations[0].symbol, SYMBOL);
