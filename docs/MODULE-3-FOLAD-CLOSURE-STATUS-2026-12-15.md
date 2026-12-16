@@ -510,3 +510,10 @@ The Node attestor now assembles exact local packs with \`buildAttestationPack(en
 A dedicated schema, \`schemas/price-basis-trust-anchors-v1.schema.json\`, now defines the owner-managed trust registry. Node and browser validators enforce matching exact-key structure, unique key IDs, Ed25519-only records, SHA-256 fingerprint format, validity and revocation consistency, and bounded unique symbol/InsCode scopes. The server \`buildAttestationPack\` now requires the configured registry and verifies each envelope's signature, fingerprint, active status, validity and instrument scope before packaging.
 
 Focused run \`49830319632\` passed **167/167 tests**, zero failures/skips/todos, and syntax validation. The production registry remains \`NOT_CONFIGURED\`; no key was generated or approved.
+
+
+## Cache-safe trust registry refresh — 16 December 2026
+
+The trust registry is excluded from service-worker precache and all Cache Storage fallback. If the same-origin network fetch fails or is redirected, the browser receives a non-cacheable 503 and verification fails closed. The loader shares only in-flight fetches; each analysis batch receives one fresh registry snapshot, with a new fetch on the next batch. Node, browser and JSON Schema now share the canonical PEM contract and minimum key length.
+
+Run \`49836596286\` passed **174/174 tests**, with no failures, skips or todos; syntax validation passed. Production trust remains intentionally \`NOT_CONFIGURED\`.
