@@ -409,7 +409,7 @@ No HTTP 403/429 or anti-bot response was observed. Do not repeat this same egres
 
 ### Current engineering validation
 
-At PR head `13d22f0e3e84a0d9ac6706ce12afee8e111b9a1d`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The PR remains Draft because official-origin document verification and independent attestation are not complete.
+At PR head `1d2fea06e8f87dd91f9dc046ac41a68ef13874e2`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The PR remains Draft because official-origin document verification and independent attestation are not complete.
 
 ### Remaining external acceptance dependencies
 
