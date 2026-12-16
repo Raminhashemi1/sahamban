@@ -61,7 +61,7 @@ test('stop verification rejects missing or ambiguous app records', () => {
 });
 
 test('stop verification rejects nonzero, missing, null, empty and whitespace-only scale values', () => {
-  for (const scale of [1, '1', undefined, null, '', '   ', 'not-a-number']) {
+  for (const scale of [1, '1', undefined, null, '', '   ', 'not-a-number', false, true, [], {}]) {
     assert.throws(
       () => verifyLiaraAppStopped([app({ Scale: scale, scale: undefined })], appName),
       /LIARA_APP_STOP_NOT_CONFIRMED/
