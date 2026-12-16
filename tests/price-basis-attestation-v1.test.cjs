@@ -388,7 +388,7 @@ test('production trust registry fetches are coalesced only while in flight and r
  });
  try{
   Object.defineProperty(globalThis,'location',{
-   configurable:true,value:{href:'https://example.test/app/index.html',origin:'https://example.test'}
+   configurable:true,value:{href:'https://example.test/index.html',origin:'https://example.test'}
   });
   Object.defineProperty(globalThis,'fetch',{
    configurable:true,writable:true,value:(url,options)=>{
