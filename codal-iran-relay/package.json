@@ -8,6 +8,6 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test liara-preflight.test.mjs server.test.mjs verify-live-documents.test.mjs verify-live-event-windows.test.mjs workflow-safety.test.mjs"
+    "test": "node --test liara-preflight.test.mjs relay-runtime-config.test.mjs nsincloud-deployment.test.mjs server.test.mjs verify-live-documents.test.mjs verify-live-event-windows.test.mjs workflow-safety.test.mjs"
   }
 }
