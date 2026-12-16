@@ -417,3 +417,18 @@ test('production trust registry fetches are coalesced only while in flight and r
   if(locationDescriptor)Object.defineProperty(globalThis,'location',locationDescriptor);else delete globalThis.location;
  }
 });
+
+
+test('index and service worker pin the refreshed verifier and decision UI assets',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync('index.html','utf8');
+ const worker=fs.readFileSync('sw.js','utf8');
+ for(const asset of [
+  './price-basis-attestation-v1.js?v=1.1',
+  './decision-support-ui-v129.js?v=129.28'
+ ]){
+  assert.ok(html.includes(asset),'index.html must load '+asset);
+  assert.ok(worker.includes(asset),'service worker must precache '+asset);
+ }
+ assert.match(worker,/sahamban-static-v150-79/);
+});
