@@ -163,3 +163,12 @@ Verifier مرورگر، کلید عمومی را از \`config/price-basis-trust
 
 
 آخرین تکمیل مسیر تولید pack: \`buildAttestationPack(entries)\` در attestor سمت سرور و Schema مستقل \`schemas/price-basis-attestation-pack-v1.schema.json\` اضافه شد. تست‌ها سازگاری مستقیم خروجی سرور با \`attachPack\` مرورگر و رد هویت اشتباه/تکراری/فیلد اضافی را بررسی می‌کنند. آخرین run اختصاصی \`49796812938\` تعداد ۱۶۲ تست موفق و صفر ناموفق/skip/todo داشت.
+
+
+## سخت‌سازی Trust Registry و تولید بسته — ۱۶ دسامبر ۲۰۲۶
+
+Schema مستقل کلیدهای مورد اعتماد در \`schemas/price-basis-trust-anchors-v1.schema.json\` تعریف شده است. اعتبارسنج سمت سرور و مرورگر اکنون قرارداد یکسان و exact-key را اعمال می‌کنند: شناسه کلید یکتا، Ed25519، fingerprint با قالب SHA-256، بازه اعتبار معتبر، وضعیت ابطال سازگار و دامنه یکتای نماد/InsCode. فیلد ناشناخته یا دامنه مبهم پذیرفته نمی‌شود.
+
+تابع \`buildAttestationPack(entries, { trustRegistry, now })\` دیگر بدون Trust Registry پیکربندی‌شده بسته تولید نمی‌کند. امضای هر envelope، fingerprint کلید، فعال بودن، تاریخ اعتبار و scope ابزار را پیش از ساخت بسته رمزنگاری‌وار بررسی می‌کند. کنترل تطبیق سه سری قیمت و رویدادهای CODAL همچنان هنگام verify روی quote جاری انجام می‌شود.
+
+آخرین اجرای اختصاصی workflow، run \`49830319632\`، با ۱۶۷ تست موفق و صفر ناموفق/skip/todo و تمام syntax checkها موفق شد.
