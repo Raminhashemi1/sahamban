@@ -143,6 +143,7 @@ jobs:
             try { return JSON.parse(process.env[name] || ''); }
             catch { throw new Error(name + '_INVALID_JSON'); }
           };
+          import { verifyLiaraAppStopped } from './codal-iran-relay/liara-preflight.mjs';
           const appName = process.argv[2];
           const envs = parse('LIARA_ENV_JSON');
           const tokenMatches = envs.filter(item => item?.key === 'CODAL_RELAY_TOKEN');
@@ -150,13 +151,8 @@ jobs:
             throw new Error('LIARA_RELAY_TOKEN_PERSISTENCE_NOT_CONFIRMED');
           }
           const apps = parse('LIARA_APP_LIST_JSON');
-          const matches = apps.filter(app => String(app?.Name ?? app?.name ?? '') === appName);
-          if (matches.length !== 1) throw new Error('LIARA_APP_NOT_FOUND_OR_AMBIGUOUS');
-          const scale = Number(matches[0].Scale ?? matches[0].scale);
-          if (!Number.isFinite(scale) || scale !== 0) {
-            throw new Error('LIARA_APP_STARTED_DURING_ENV_UPDATE');
-          }
-          console.log('PASS: relay token persistence verified without disclosure; app remains stopped.');
+          const result = verifyLiaraAppStopped(apps, appName);
+          console.log('PASS: relay token persistence verified without disclosure; app remains stopped at scale=' + result.scale + '.');
           NODE
       - name: Start the pre-created temporary app
         shell: bash
