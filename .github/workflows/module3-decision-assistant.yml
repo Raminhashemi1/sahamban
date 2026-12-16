@@ -45,6 +45,7 @@ on:
       - 'index.html'
       - 'config/price-basis-trust-anchors.v1.json'
       - 'schemas/price-basis-attestation-v1.schema.json'
+      - 'schemas/price-basis-attestation-pack-v1.schema.json'
       - 'docs/MODULE-3-BROWSER-ATTESTATION-IMPLEMENTATION-2026-12-16.md'
       - 'docs/MODULE-3-INDEPENDENT-ATTESTOR-RUNBOOK-FA.md'
       - 'docs/MODULE-3-FOLAD-CLOSURE-STATUS-2026-12-15.md'
