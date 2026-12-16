@@ -181,7 +181,7 @@ test('14-event original CODAL review manifest preserves mirror provenance and le
   }
 
   for (const item of manifest.eventDocuments) {
-    assert.equal(item.officialCodal.tracingNo, item.mirrorDocument.fileName.match(/codal-mirror-(\\d+)-/)[1]);
+    assert.equal(item.officialCodal.tracingNo, item.mirrorDocument.fileName.match(/codal-mirror-(\d+)-/)[1]);
     assert.equal(item.officialCodal.retrievalStatus, 'NOT_RETRIEVED');
     assert.equal(item.officialCodal.originVerified, false);
     assert.equal(item.officialCodal.sha256, null);
