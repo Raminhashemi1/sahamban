@@ -13,6 +13,7 @@
  const PAYLOAD_SCHEMA='sahamban.price-basis-payload.v1';
  const PACK_SCHEMA='sahamban.price-basis-attestation-pack.v1';
  const TRUST_SCHEMA='sahamban.price-basis-trust-anchors.v1';
+ const PUBLIC_KEY_PEM=/^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/]{1,64}\r?\n)*[A-Za-z0-9+/]{1,63}={0,2}\r?\n-----END PUBLIC KEY-----\r?\n?$/;
  const PRICE_BASIS='TSETMC_ADJUSTED_PRICES_1';
  const RATIO_TOLERANCE=1e-10;
  const EVENT_TYPES=new Set(['CAPITAL_INCREASE','CASH_DIVIDEND']);
@@ -99,7 +100,7 @@
   }catch(_){return null;}
  }
  function pemBytes(value){
-  if(typeof value!=='string'||value.length>4096)return null;
+  if(typeof value!=='string'||value.length>4096||!PUBLIC_KEY_PEM.test(value))return null;
   const body=value.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g,'');
   return decodeBase64(body);
  }
@@ -289,7 +290,7 @@
    if(typeof key.keyId!=='string'||!/^[A-Za-z0-9._:-]{8,128}$/.test(key.keyId)||
       ids.has(key.keyId)||key.algorithm!=='Ed25519'||
       typeof key.publicKeyPem!=='string'||key.publicKeyPem.length>4096||
-      !key.publicKeyPem.includes('BEGIN PUBLIC KEY')||
+      !PUBLIC_KEY_PEM.test(key.publicKeyPem)||
       !/^[a-f0-9]{64}$/.test(String(key.fingerprintSha256??''))||
       !['ACTIVE','REVOKED','RETIRED'].includes(key.status)||
       !validDateTime(key.validFrom)||!validDateTime(key.validUntil)||
