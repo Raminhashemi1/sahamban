@@ -22,7 +22,7 @@ The relay tests one specific hypothesis: an application running in an Iran-regio
 - The 2022 six-day overlap maps to two different mirror documents: 921904 records a 1,700-rial cash dividend (price event 20220803), and 921899 records capital increasing from 293,000 to 530,000 billion rials (share-count event 20220809). This resolves the economic interpretation at mirror-document level, but not official CODAL provenance.
 - The 921904 and 922050 mirror attachments are byte-identical. The mirror metadata labels 922050 as a correction, while the Codal360 third-party listing omits that label; correction status remains unverified.
 - This confirms the runner path is still unusable; it does not prove a geographic block, anti-bot denial, or an HTTP 403/429.
-- The Iran-region Liara relay has not been deployed. The short pilot remains manual-only and requires the owner-approved workflow phrase plus the configured Liara and relay credentials.
+- No Iran-region relay has been deployed. Liara is retained only as a legacy pilot path; the prepared NSIN CLOUD route is a separate owner-controlled ZIP deployment and has not been provisioned.
 
 ## Security boundary
 
@@ -61,7 +61,22 @@ Authenticated official document check (use a real official CODAL URL):
     curl -i -H 'Authorization: Bearer YOUR_RANDOM_TOKEN' \
       'http://127.0.0.1:8080/v1/codal/document?url=URL_ENCODED_OFFICIAL_CODAL_URL'
 
-## Liara pilot deployment
+## NSIN CLOUD Iran-region pilot (preferred alternative)
+
+The relay Dockerfile now uses the official `node:22-alpine` base image and is provider-neutral; it no longer depends on Liara's Docker mirror. A build-only workflow packages the isolated relay directory for NSIN CLOUD:
+
+- Package workflow: `.github/workflows/codal-nsincloud-package.yml`
+- Artifact: `sahamban-codal-relay-nsincloud` (ZIP plus SHA-256)
+- Operator runbook: [NSINCLOUD-DEPLOYMENT-FA.md](./NSINCLOUD-DEPLOYMENT-FA.md)
+- Live verification workflow: `.github/workflows/codal-nsincloud-relay-verify.yml`
+
+The package workflow runs the relay tests, builds the Docker image, and emits the minimal ZIP. It does not create an account, provision a resource, deploy, set a secret, or call the NSIN CLOUD API. The owner uploads the ZIP through the NSIN CLOUD panel, explicitly chooses the Iran region, sets port 8080 and a private `CODAL_RELAY_TOKEN`, and configures a spending cap before starting the app.
+
+After deployment, the owner stores the same relay token as the GitHub Actions secret `CODAL_RELAY_TOKEN` and manually runs the NSIN CLOUD verification workflow with the app's HTTPS root URL. That workflow is restricted to `.nsincloud.ir` hosts and runs the fixed-document and fourteen-event checks. It does not have NSIN CLOUD account credentials and therefore cannot stop the app; the operator must stop the app in the panel immediately after the run.
+
+This is transport verification only. Even a complete 14/14 original-document and SHA-256 match does not automatically finish legal event mapping, OCR/content review, independent attestation, or price adjustment. The gate remains `priceAdjustmentAllowed=false`, and no Production Worker integration is part of this pilot.
+
+## Legacy Liara pilot deployment (not the selected path)
 
 Liara is the selected candidate, not an already-connected or paid service. Its public pricing page currently lists an initial 500,000 toman credit and Iran-region cloud options. Confirm the current plan, region, account verification requirements, traffic charges, and any tax before creating a billable resource.
 
@@ -85,7 +100,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 6. The automated pilot retains the exact-byte check for the three known CODAL PDFs (921899, 921904, and 922050), then runs `module-3-codal-event-search-v165.js` against all 14 TSETMC event dates. Each independent window covers 180 days before through 60 days after its event, with at most three CODAL pages and a 2.2-second minimum interval between relay requests. The report records the exact TSETMC-derived historical manifest path, schema, event IDs, and SHA-256 so the search input is reproducible and is not mistaken for a fresh live TSETMC fetch. The script prioritizes the fourteen tracing numbers already identified in the TSETMC mirror review, but only when those IDs independently appear in the official CODAL search results. It then retrieves the selected original PDF/XLS/XLSX files through the relay and validates the exact official upstream URL, HTTP 200 provenance headers, no-redirect status, file signature, content type, byte length, and SHA-256. Each original is compared with its TSETMC mirror byte/hash baseline. Missing event IDs, incomplete windows, failed original downloads, or any byte mismatch block the pilot acceptance gate; the captured files and per-window evidence are preserved as a GitHub Actions artifact. A successful transport/hash match still does not establish legal event mapping or authorize price adjustment. If CODAL provenance and the document's own SHA-256 are valid but the bytes differ from the mirror baseline, the report preserves `originVerified: true` while the pilot acceptance remains `ok: false`; this is a document discrepancy requiring review, not a reason to relabel an authenticated CODAL response as a failed origin.
 7. If any official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
 
-## Automated short pilot workflow
+## Legacy Liara automated pilot workflow (not used by the NSIN CLOUD path)
 
 A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deployment, it verifies that the exact named app exists, is Docker-based, uses a plan listed by Liara as an available Iran-region plan, and is already stopped (scale=0). It arms cleanup before the first Liara mutation, including `env set` (which may restart an app), writes the private token, verifies that the token persisted without disclosure and that the app remains stopped, then starts the app (required by the current CLI before deployment) and deploys the relay. Once cleanup is armed, `app stop` is attempted on every exit path, even if an intermediate step fails; Liara is queried again and the app must be at scale zero or the workflow fails visibly. Before running it, the account owner must:
 
@@ -113,7 +128,7 @@ Until all of these gates pass, total-return publication, capital adjustment auth
 No Cloudflare deployment, Liara account creation, paid resource, or secret provisioning is performed by this repository change.
 
 
-## Running the manual GitHub Actions pilot safely
+## Running the legacy Liara GitHub Actions pilot safely
 
 The default-branch (`main`) copy of `.github/workflows/codal-iran-relay-pilot.yml` is an older free-text approval form. The prepared branch `fix/codal-original-candidate-tracing-mapping` contains the current safer choice input, defaulting to `SKIP`, with a separate `PREFLIGHT_ONLY` option.
 
