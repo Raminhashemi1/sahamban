@@ -491,3 +491,10 @@ A separate stacked implementation change is now available in PR #302, based on t
 - The focused PR #302 workflow completed 158/158 tests, zero failures, zero skips, and all syntax checks passed.
 
 This is engineering integration only. The trust registry remains \`NOT_CONFIGURED\`; no production key was generated or approved. Direct official CODAL origin and complete legal-event coverage remain blocked as documented above. No production adjustment, trading authorization, release, or store submission is implied.
+
+
+## Additional direct-origin probe — 16 December 2026
+
+A further read-only probe from the current execution runtime attempted the official 921899 PDF on both \`codal.ir\` and \`www.codal.ir\`, plus its official Decision page. Both hostnames failed DNS resolution. Web fetch also could not access the official page/PDF URLs for candidates 921899, 921904 and 922050. No official bytes or hashes were obtained. This records a DNS/access failure only; it does not establish geo-blocking, anti-bot filtering, or an upstream policy. No proxy, paid relay, retry loop, or production Worker change was used.
+
+PR #302 adds the browser-side signed-attestation verifier and immutable quote binding. Its latest focused workflow run \`49796224707\` passed 160/160 tests and all syntax checks. The trust registry remains \`NOT_CONFIGURED\`; official CODAL provenance and legal event mapping remain pending.
