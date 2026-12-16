@@ -39,8 +39,8 @@ test('PREFLIGHT_ONLY validates credentials and reads app/plan without mutation',
   assert.match(block, /secrets\.LIARA_API_TOKEN/);
   assert.match(block, /secrets\.CODAL_RELAY_TOKEN/);
   assert.match(block, /vars\.LIARA_APP_NAME/);
-  assert.match(block, /@liara\\/cli@9\\.7\\.0 app list --output json/);
-  assert.match(block, /@liara\\/cli@9\\.7\\.0 plan list --output json/);
+  assert.ok(block.includes('@liara/cli@9.7.0 app list --output json'));
+  assert.ok(block.includes('@liara/cli@9.7.0 plan list --output json'));
   assert.match(block, /verifyIranDockerApp/);
   assert.doesNotMatch(block, /\b(?:env set|app start|deploy --platform|app stop)\b/i);
   assert.doesNotMatch(block, /echo ["']\$LIARA_API_TOKEN|echo ["']\$CODAL_RELAY_TOKEN/);
