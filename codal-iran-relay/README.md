@@ -12,6 +12,13 @@ The 2026-12-15 checks showed:
 
 The relay tests one specific hypothesis: an application running in an Iran-region data centre may have a different permitted network path to CODAL. It does not bypass login, CAPTCHA, rate limits, or access denials. Explicit 401, 403, and 429 responses are preserved; redirects are rejected.
 
+## Current live status (2026-12-16)
+
+- A bounded, read-only probe checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions.
+- All six requests ended in `UND_ERR_CONNECT_TIMEOUT`; zero official PDF bytes were captured.
+- This confirms the runner path is still unusable; it does not prove a geographic block, anti-bot denial, or an HTTP 403/429.
+- The Iran-region Liara relay has not been deployed. The short pilot remains manual-only and requires the owner-approved workflow phrase plus the configured Liara and relay credentials.
+
 ## Security boundary
 
 - GET only; no POST, upload, mutation, trading, payment, or order endpoints.
