@@ -29,10 +29,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f codal-iran-relay/NSINCLOUD-VERIFY-READY.txt
-          relay_url="$(tr -d '\\r\\n' < codal-iran-relay/NSINCLOUD-VERIFY-READY.txt)"
-          test -n "$relay_url"
-          printf 'CODAL_RELAY_URL=%s\\n' "$relay_url" >> "$GITHUB_ENV"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const relayUrl = fs.readFileSync('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt', 'utf8').trim();
+          if (!relayUrl) throw new Error('CODAL_RELAY_URL_MISSING_FROM_MARKER');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CODAL_RELAY_URL=' + relayUrl + String.fromCharCode(10));
+          NODE
       - name: Validate relay origin and private token without disclosure
         shell: bash
         run: |
