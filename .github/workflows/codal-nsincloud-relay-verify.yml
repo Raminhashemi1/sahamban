@@ -1,12 +1,6 @@
 name: Sahamban CODAL NSIN Cloud relay verification
 
 on:
-  workflow_dispatch:
-    inputs:
-      relay_url:
-        description: HTTPS root URL shown by the NSIN CLOUD app (must end in .nsincloud.ir); optional when CODAL_RELAY_URL repository variable is set
-        required: false
-        type: string
   push:
     branches:
       - fix/codal-original-candidate-tracing-mapping
@@ -25,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CODAL_RELAY_URL: ${{ inputs.relay_url || vars.CODAL_RELAY_URL }}
+      CODAL_RELAY_URL: ${{ vars.CODAL_RELAY_URL }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
     steps:
       - uses: actions/checkout@v5
