@@ -180,7 +180,7 @@ test('rejects a changed public-key fingerprint, expired key and tampered signatu
  expired.registry.keys[0].validUntil='2026-12-13T00:00:00.000Z';
  assert.equal((await verifier(expired.registry).verify(expired.quote)).reason,'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
  const tampered=await signedFixture();
- tampered.quote.priceBasisAttestation.signature='A'.repeat(88);
+ tampered.quote.priceBasisAttestation.signature=Buffer.alloc(64).toString('base64');
  assert.equal((await verifier(tampered.registry).verify(tampered.quote)).reason,'ATTESTATION_SIGNATURE_INVALID');
 });
 
