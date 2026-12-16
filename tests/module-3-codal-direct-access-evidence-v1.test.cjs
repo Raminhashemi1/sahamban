@@ -16,10 +16,11 @@ test('direct CODAL evidence records independent resolver success but TCP/TLS tim
   assert.equal(x.tsetmcCdn.tlsProtocol,'TLSv1.3');
 });
 
-test('both fixed official filing candidates timed out and no official PDF bytes were captured', () => {
+test('all three official filing candidates timed out and no official PDF bytes were captured', () => {
   const x=evidence.observations.directOfficialCandidates;
-  assert.deepEqual(x.tracingNumbers,['921899','922050']);
-  assert.equal(x.boundedGetRequests,4);
+  assert.deepEqual(x.tracingNumbers,['921899','921904','922050']);
+  assert.equal(x.candidateCount,3);
+  assert.equal(x.boundedGetRequests,6);
   assert.ok(x.outcomes.every(v=>v==='CONNECT_TIMEOUT'));
   assert.equal(x.errorCode,'UND_ERR_CONNECT_TIMEOUT');
   assert.equal(x.capturedPdfBytes,0);
@@ -45,6 +46,12 @@ test('historical mirror evidence remains separate from official CODAL provenance
   assert.equal(x.pdfAttachmentsCaptured,28);
   assert.equal(x.source,'TSETMC_CODAL_MIRROR');
   assert.equal(x.officialCodalOriginVerified,false);
+});
+
+test('Iran relay pilot remains explicitly gated and was not deployed by CI', () => {
+  const x=evidence.observations.iranRelayPilot;
+  assert.equal(x.status,'NOT_RUN');
+  assert.match(x.reason,/explicit approval phrase/);
 });
 
 test('final disposition fails closed and does not infer a specific network-block cause', () => {
