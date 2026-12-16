@@ -83,3 +83,22 @@ test('mirror evidence never silently upgrades to official CODAL or production at
   assert.equal(evidence.disposition.attestationIssued,false);
   assert.equal(evidence.disposition.trustRegistry,'NOT_CONFIGURED');
 });
+
+test('2022 mirror filing identity audit separates the dividend and capital increase while preserving 922050 metadata uncertainty', () => {
+  const x=evidence.filingIdentityAudit;
+  assert.equal(x.source,'TSETMC_CODAL_MIRROR');
+  assert.equal(x.officialCodalOriginVerified,false);
+  const capital=x.records.find(item=>item.tracingNo==='921899');
+  const dividend=x.records.find(item=>item.tracingNo==='921904');
+  const duplicate=x.records.find(item=>item.tracingNo==='922050');
+  assert.equal(capital.eventRole,'CAPITAL_INCREASE');
+  assert.equal(capital.capitalBeforeBillionRial,293000);
+  assert.equal(capital.capitalAfterBillionRial,530000);
+  assert.equal(dividend.eventRole,'CASH_DIVIDEND');
+  assert.equal(dividend.cashDividendRialPerShare,1700);
+  assert.equal(duplicate.byteIdenticalTo,'921904');
+  assert.equal(duplicate.pdfSha256,dividend.pdfSha256);
+  assert.match(duplicate.metadataDiscrepancy,/correction classification remains unverified/);
+  assert.equal(x.eventSeparation.interpretation,'MIRROR_DOCUMENT_CONTENT_SUPPORTS_TWO_DISTINCT_CORPORATE_ACTIONS');
+  assert.equal(x.eventSeparation.officialCodalOriginVerified,false);
+});
