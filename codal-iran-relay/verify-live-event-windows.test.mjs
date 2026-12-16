@@ -179,8 +179,10 @@ test('runs the v165 search over all fourteen TSETMC event windows and verifies s
   assert.ok(report.eventWindows.every(window => window.pages[0].pageNumber === 1));
   assert.ok(report.eventWindows.every(window => window.pages[0].responsePage === 1));
   assert.ok(report.eventWindows.every(window => window.pages[0].status === 'CODAL_SEARCH_PAGE_VERIFIED'));
+  assert.ok(report.eventWindows.every(window => window.pages[0].httpStatus === 200));
   assert.ok(report.eventWindows.every(window => window.pages[0].contentType === 'application/json'));
   assert.ok(report.documents.every(document => document.originVerified));
+  assert.ok(report.documents.every(document => document.httpStatus === 200));
   assert.ok(report.documents.every(document => document.mirrorComparison === 'EXACT_BYTE_MATCH_TO_TSETMC_MIRROR'));
   assert.ok(report.documents.every(document => document.candidateAssociationStatus === 'DATE_WINDOW_ONLY_UNVERIFIED'));
   assert.equal(report.legalEventMappingComplete, false);
