@@ -15,8 +15,10 @@ The relay tests one specific hypothesis: an application running in an Iran-regio
 ## Current live status (2026-12-16)
 
 - A bounded, read-only probe checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions.
-- The latest live TSETMC three-mode fetch returned 1,668 raw rows, 0 total-return-mode rows, and 1,668 capital-only rows; one seven-day corporate-action overlap remains unresolved and total-return output stays blocked pending CODAL verification.
-- All six requests ended in `UND_ERR_CONNECT_TIMEOUT`; zero official PDF bytes were captured.
+- The latest live TSETMC three-mode fetch returned 1,668 raw rows, 0 total-return candidate rows exposed (the candidate is withheld by the overlap gate), and 1,668 capital-only adjusted rows.
+- Three PR-synchronization captures made 18 bounded GETs for the three official CODAL page/PDF pairs: 16 connection timeouts and 2 DNS errors; zero official PDF bytes were captured.
+- Mirror PDF content supports two distinct 2022 actions: 921904 records a 1,700-rial cash dividend (price event 20220803), and 921899 records capital increasing from 293,000 to 530,000 billion rials (share-count event 20220809). This resolves the economic interpretation of the six-day temporal overlap at mirror-document level, but not official CODAL provenance.
+- The 921904 and 922050 mirror attachments are byte-identical. The mirror metadata labels 922050 as a correction, while the Codal360 third-party listing omits that label; correction status remains unverified.
 - This confirms the runner path is still unusable; it does not prove a geographic block, anti-bot denial, or an HTTP 403/429.
 - The Iran-region Liara relay has not been deployed. The short pilot remains manual-only and requires the owner-approved workflow phrase plus the configured Liara and relay credentials.
 
