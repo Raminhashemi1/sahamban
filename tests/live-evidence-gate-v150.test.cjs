@@ -24,10 +24,18 @@ function completeReport() {
       }))
     },
     originalDocuments: {
-      complete: true,
-      candidateCount: 1,
-      attemptedCount: 1,
-      results: [{ originVerified: true }]
+      complete: false,
+      candidatePoolCount: 119,
+      candidateCount: 119,
+      selectedCandidateCount: 2,
+      verifiedSelectedDocumentCount: 2,
+      attemptedCount: 2,
+      candidateTransportComplete: true,
+      eventWindowCount: 2,
+      coveredEventWindowCount: 2,
+      eventWindowCoverageComplete: true,
+      legalEventMappingComplete: false,
+      results: [{ tracingNo: '1001', originVerified: true }, { tracingNo: '1002', originVerified: true }]
     },
     attestation: { status: 'NOT_ISSUED' }
   };
@@ -40,7 +48,7 @@ test('fails closed when the live evidence artifact is missing', () => {
   assert.equal(result.checks[0].ok, false);
 });
 
-test('accepts complete evidence with a dynamically sized CODAL window set', () => {
+test('accepts complete source transport evidence when selected CODAL candidates cover every event window', () => {
   const result = evaluateLiveEvidence(completeReport());
   assert.equal(result.ok, true);
   assert.equal(result.checks.length, 5);
@@ -74,10 +82,31 @@ test('rejects missing, partial, mirror-sourced or mismatched CODAL windows', () 
   }
 });
 
-test('rejects incomplete or unverified original CODAL documents', () => {
+test('rejects incomplete or unverified selected CODAL candidate transport', () => {
+  for (const mutate of [
+    report => { report.originalDocuments.candidateTransportComplete = false; },
+    report => { report.originalDocuments.results[0].originVerified = false; },
+    report => { report.originalDocuments.coveredEventWindowCount = 1; },
+    report => { report.originalDocuments.eventWindowCoverageComplete = false; },
+    report => { report.originalDocuments.legalEventMappingComplete = true; },
+    report => { report.originalDocuments.attemptedCount = 1; }
+  ]) {
+    const report = completeReport();
+    mutate(report);
+    const result = evaluateLiveEvidence(report);
+    assert.equal(result.checks.find(x => x.name.includes('candidate documents')).ok, false);
+    assert.equal(result.ok, false);
+  }
+});
+
+test('does not accept legacy all-candidate completion without explicit selected-window transport evidence', () => {
   const report = completeReport();
-  report.originalDocuments.results[0].originVerified = false;
+  delete report.originalDocuments.candidateTransportComplete;
+  delete report.originalDocuments.selectedCandidateCount;
+  delete report.originalDocuments.eventWindowCount;
+  delete report.originalDocuments.coveredEventWindowCount;
+  delete report.originalDocuments.eventWindowCoverageComplete;
   const result = evaluateLiveEvidence(report);
-  assert.equal(result.checks.find(x => x.name.includes('Original CODAL')).ok, false);
+  assert.equal(result.checks.find(x => x.name.includes('candidate documents')).ok, false);
   assert.equal(result.ok, false);
 });
