@@ -51,14 +51,25 @@ function evaluateLiveEvidence(report) {
 
     const docs = report.originalDocuments || {};
     const results = Array.isArray(docs.results) ? docs.results : [];
+    const selectedCount = Number(docs.selectedCandidateCount || 0);
+    const expectedWindows = Number(docs.eventWindowCount || 0);
+    const coveredWindows = Number(docs.coveredEventWindowCount || 0);
     checks.push({
-      name: 'Original CODAL documents',
-      ok: docs.complete === true && docs.candidateCount > 0 &&
-        docs.attemptedCount === docs.candidateCount &&
-        results.length === docs.candidateCount &&
-        results.every(item => item.originVerified === true),
-      detail: String(docs.attemptedCount ?? 0) + '/' +
-        String(docs.candidateCount ?? 0) + ' documents verified'
+      name: 'Selected official CODAL candidate documents (transport only)',
+      ok: docs.candidateTransportComplete === true &&
+        Number.isSafeInteger(selectedCount) && selectedCount > 0 &&
+        docs.attemptedCount === selectedCount &&
+        results.length === selectedCount &&
+        results.every(item => item.originVerified === true) &&
+        Number.isSafeInteger(expectedWindows) && expectedWindows > 0 &&
+        coveredWindows === expectedWindows &&
+        docs.eventWindowCoverageComplete === true &&
+        docs.legalEventMappingComplete === false,
+      detail: String(docs.verifiedSelectedDocumentCount ?? 0) + '/' +
+        String(selectedCount) + ' selected documents verified; ' +
+        String(coveredWindows) + '/' + String(expectedWindows) +
+        ' event windows; ' + String(docs.candidatePoolCount ?? 0) +
+        ' total candidates (not all downloaded)'
     });
   }
 
