@@ -20,9 +20,11 @@ test('all three official filing candidates timed out and no official PDF bytes w
   const x=evidence.observations.directOfficialCandidates;
   assert.deepEqual(x.tracingNumbers,['921899','921904','922050']);
   assert.equal(x.candidateCount,3);
-  assert.equal(x.boundedGetRequests,6);
-  assert.ok(x.outcomes.every(v=>v==='CONNECT_TIMEOUT'));
-  assert.equal(x.errorCode,'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(x.boundedGetRequests,18);
+  assert.deepEqual(x.outcomes,{CONNECT_TIMEOUT:16,DNS:2});
+  assert.deepEqual(x.errorCodes,{UND_ERR_CONNECT_TIMEOUT:16,EAI_AGAIN:1,ENOTFOUND:1});
+  assert.equal(x.captures.length,3);
+  assert.equal(x.captures.reduce((sum,item)=>sum+item.requests,0),18);
   assert.equal(x.capturedPdfBytes,0);
 });
 
