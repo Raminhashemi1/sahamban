@@ -17,8 +17,14 @@ const CANDIDATES = Object.freeze([
     pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
   },
   {
+    tracingNo: '921904',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+  },
+  {
     tracingNo: '922050',
-    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION',
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
     pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D'
   }
@@ -204,7 +210,7 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   const report = {
     schema: 'sahamban.module3.codal-original-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Two pre-identified public CODAL filing candidates; four bounded read-only GET requests; no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
+    scope: 'Three pre-identified public CODAL filing candidates; six bounded read-only GET requests; no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
     candidateCount: CANDIDATES.length,
     requestCount: documents.length,
     capturedPdfByteCount: captured,
