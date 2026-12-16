@@ -102,7 +102,8 @@
  }
  function hex(bytes){return Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');}
  async function sha256(value,subtle){
-  const bytes=new TextEncoder().encode(typeof value==='string'?value:canonicalize(value));
+  const bytes=typeof value==='string'?new TextEncoder().encode(value):
+   value instanceof Uint8Array?value:new TextEncoder().encode(canonicalize(value));
   return hex(new Uint8Array(await subtle.digest('SHA-256',bytes)));
  }
  function calculateDocumentedRatio(calculation){
