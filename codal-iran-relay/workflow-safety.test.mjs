@@ -37,7 +37,7 @@ test('PREFLIGHT_ONLY validates credentials and reads app/plan without mutation',
   const block = jobBlock('preflight-only', 'egress-test');
   assert.match(block, /if: inputs\.approval == 'PREFLIGHT_ONLY'/);
   assert.match(block, /secrets\.LIARA_API_TOKEN/);
-  assert.match(block, /secrets\.CODAL_RELAY_TOKEN/);
+  assert.doesNotMatch(block, /CODAL_RELAY_TOKEN/);
   assert.match(block, /vars\.LIARA_APP_NAME/);
   assert.ok(block.includes('@liara/cli@9.7.0 app list --output json'));
   assert.ok(block.includes('@liara/cli@9.7.0 plan list --output json'));
@@ -50,6 +50,9 @@ test('deployment job is gated by the exact explicit approval choice', () => {
   const block = jobBlock('egress-test');
   assert.match(block, /if: inputs\.approval == 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST'/);
   assert.match(block, /test "\$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST"/);
+  assert.match(block, /secrets\\.CODAL_RELAY_TOKEN/);
+  assert.match(block, /test -n "\\$CODAL_RELAY_TOKEN"/);
+  assert.match(block, /test "\\$\\{#CODAL_RELAY_TOKEN\\}" -ge 32/);
   assert.match(block, /Deploy the relay to the Iran region/);
   assert.match(block, /Stop the temporary app after the egress test/);
   assert.match(block, /env list --app .*--output json/);

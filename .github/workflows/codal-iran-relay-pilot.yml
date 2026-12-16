@@ -29,24 +29,21 @@ jobs:
     timeout-minutes: 8
     env:
       LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
-      CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
       LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Validate required credentials and dedicated app name without printing secrets
+      - name: Validate Liara API credential and dedicated app name without printing secrets
         shell: bash
         run: |
           set -euo pipefail
           test -n "$LIARA_API_TOKEN" || { echo "::error::Missing LIARA_API_TOKEN secret"; exit 1; }
-          test -n "$CODAL_RELAY_TOKEN" || { echo "::error::Missing CODAL_RELAY_TOKEN secret"; exit 1; }
-          test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "::error::CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
-          [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
+              [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
             echo "::error::LIARA_APP_NAME must identify a dedicated sahamban-codal-relay app"; exit 1;
           }
-          echo "PASS: required values are present and formatted; secret values were not printed."
+          echo "PASS: Liara API token and app name are present; relay token is not needed for read-only preflight."
       - name: Verify the existing app is a stopped Iran-region Docker app (read-only Liara API calls)
         shell: bash
         run: |
