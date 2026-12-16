@@ -269,9 +269,44 @@
   return true;
  }
  function validateRegistry(registry){
-  if(!plain(registry)||registry.schema!==TRUST_SCHEMA||registry.status!=='CONFIGURED'||
-     registry.algorithm!=='Ed25519'||!Array.isArray(registry.keys)||registry.keys.length===0)
+  exactKeys(registry,['schema','status','policy','algorithm','keys'],'TRUST_REGISTRY_INVALID');
+  if(registry.schema!==TRUST_SCHEMA||registry.algorithm!=='Ed25519'||
+     typeof registry.policy!=='string'||registry.policy.trim().length<20||registry.policy.length>2000||
+     !Array.isArray(registry.keys)||registry.keys.length>100)
+   throw Error('TRUST_REGISTRY_INVALID');
+  if(registry.status==='NOT_CONFIGURED'){
+   if(registry.keys.length!==0)throw Error('TRUST_REGISTRY_INVALID');
    return false;
+  }
+  if(registry.status!=='CONFIGURED'||registry.keys.length===0)
+   throw Error('TRUST_REGISTRY_INVALID');
+  const ids=new Set();
+  for(const key of registry.keys){
+   exactKeys(key,['keyId','algorithm','publicKeyPem','fingerprintSha256','status',
+    'validFrom','validUntil','revokedAt','scope'],'TRUST_KEY_RECORD_INVALID');
+   if(typeof key.keyId!=='string'||!/^[A-Za-z0-9._:-]{8,128}$/.test(key.keyId)||
+      ids.has(key.keyId)||key.algorithm!=='Ed25519'||
+      typeof key.publicKeyPem!=='string'||key.publicKeyPem.length>4096||
+      !key.publicKeyPem.includes('BEGIN PUBLIC KEY')||
+      !/^[a-f0-9]{64}$/.test(String(key.fingerprintSha256??''))||
+      !['ACTIVE','REVOKED','RETIRED'].includes(key.status)||
+      !validDateTime(key.validFrom)||!validDateTime(key.validUntil)||
+      Date.parse(key.validUntil)<=Date.parse(key.validFrom)||
+      !(key.revokedAt===null||validDateTime(key.revokedAt)))
+    throw Error('TRUST_KEY_RECORD_INVALID');
+   if((key.status==='ACTIVE'&&key.revokedAt!==null)||
+      (key.status==='REVOKED'&&key.revokedAt===null))
+    throw Error('TRUST_KEY_REVOCATION_STATE_INVALID');
+   exactKeys(key.scope,['symbols','insCodes'],'TRUST_KEY_SCOPE_INVALID');
+   if(!Array.isArray(key.scope.symbols)||key.scope.symbols.length<1||key.scope.symbols.length>100||
+      !Array.isArray(key.scope.insCodes)||key.scope.insCodes.length<1||key.scope.insCodes.length>100||
+      key.scope.symbols.some(value=>typeof value!=='string'||!value.trim()||value.length>64)||
+      key.scope.insCodes.some(value=>typeof value!=='string'||!/^\d{8,25}$/.test(value))||
+      new Set(key.scope.symbols.map(normalizeSymbol)).size!==key.scope.symbols.length||
+      new Set(key.scope.insCodes).size!==key.scope.insCodes.length)
+    throw Error('TRUST_KEY_SCOPE_INVALID');
+   ids.add(key.keyId);
+  }
   return true;
  }
  function createVerifier({trustRegistry=EMPTY_REGISTRY,subtle=root?.crypto?.subtle,now=()=>Date.now()}={}){
