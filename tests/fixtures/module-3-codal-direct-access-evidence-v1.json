@@ -70,7 +70,6 @@
         "CONNECT_TIMEOUT": 16,
         "DNS": 2
       },
-      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
       "capturedPdfBytes": 0,
       "candidateCount": 3,
       "errorCodes": {
