@@ -419,8 +419,16 @@
   for(const item of pack.attestations){
    exactKeys(item,['symbol','insCode','attestation'],'ATTESTATION_PACK_ENTRY_INVALID');
    if(!plain(item)||typeof item.symbol!=='string'||!/^\d{8,25}$/.test(String(item.insCode??''))||
-      !plain(item.attestation)||!plain(item.attestation.payload)||typeof item.attestation.signature!=='string')
+      !plain(item.attestation))
     throw Error('ATTESTATION_PACK_ENTRY_INVALID');
+   exactKeys(item.attestation,['schema','algorithm','keyId','payload','signature'],'ATTESTATION_ENVELOPE_INVALID');
+   if(item.attestation.schema!==ENVELOPE_SCHEMA||item.attestation.algorithm!=='Ed25519'||
+      typeof item.attestation.keyId!=='string'||!/^[A-Za-z0-9._:-]{8,128}$/.test(item.attestation.keyId))
+    throw Error('ATTESTATION_ENVELOPE_INVALID');
+   validatePayloadShape(item.attestation.payload);
+   const packSignature=decodeBase64(item.attestation.signature);
+   if(!packSignature||packSignature.length!==64)
+    throw Error('ATTESTATION_SIGNATURE_ENCODING_INVALID');
    const key=normalizeSymbol(item.symbol)+'|'+String(item.insCode);
    if(supplied.has(key))throw Error('ATTESTATION_PACK_DUPLICATE_ENTRY');
    const quote=available.get(key);
