@@ -300,3 +300,18 @@ test('local pack attachment rejects malformed or extended Ed25519 envelopes befo
   attestations:[{...entry,attestation:{...fixture.envelope,signature:'not-base64'}}]
  }),/ATTESTATION_SIGNATURE_ENCODING_INVALID/);
 });
+
+
+test('browser trust scope does not accept a cross-paired symbol and InsCode',async()=>{
+ const fixture=await signedFixture();
+ const crossed=structuredClone(fixture.registry);
+ crossed.keys[0].scope={
+  symbols:[SYMBOL,'نماد دیگر'],
+  insCodes:['99999999999999999',INSCODE]
+ };
+ const result=await verifier(crossed).verify(fixture.quote);
+ assert.equal(result.reason,'TRUST_KEY_SCOPE_MISMATCH');
+ const unequal=structuredClone(fixture.registry);
+ unequal.keys[0].scope.symbols=[SYMBOL,'نماد دیگر'];
+ assert.equal((await verifier(unequal).verify(fixture.quote)).reason,'TRUST_KEY_SCOPE_INVALID');
+});
