@@ -219,3 +219,16 @@ test('rejects unauthenticated tradeActivity or tradedValue fields on decision hi
   assert.equal(result.reason,'DECISION_HISTORY_NOT_ATTESTED_TOTAL_RETURN_SERIES');
  }
 });
+
+
+test('rejects extension fields in the local attestation pack and its entries',async()=>{
+ const fixture=await signedFixture();
+ const entry={symbol:SYMBOL,insCode:INSCODE,attestation:fixture.envelope};
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  schema:'sahamban.price-basis-attestation-pack.v1',attestations:[entry],untrustedExtra:true
+ }),/ATTESTATION_PACK_SCHEMA_INVALID/);
+ assert.throws(()=>api.attachPack([fixture.quote],{
+  schema:'sahamban.price-basis-attestation-pack.v1',
+  attestations:[{...entry,untrustedExtra:true}]
+ }),/ATTESTATION_PACK_ENTRY_INVALID/);
+});
