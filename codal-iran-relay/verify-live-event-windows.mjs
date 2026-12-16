@@ -270,6 +270,10 @@ async function fetchCodalSearchPage({
   const contentType = response.headers.get('content-type') || '';
   if (!/(?:json|xml)/i.test(contentType)) throw failure('CODAL_SEARCH_CONTENT_TYPE_UNVERIFIED');
   const bytes = await readBoundedBytes(response, MAX_SEARCH_BYTES, 'CODAL_SEARCH_RESPONSE');
+  const declaredSearchLength = response.headers.get('content-length');
+  if (declaredSearchLength !== null && Number(declaredSearchLength) !== bytes.length) {
+    throw failure('CODAL_SEARCH_CONTENT_LENGTH_MISMATCH');
+  }
   const raw = bytes.toString('utf8');
   let parsed;
   try { parsed = codal.parsePayload(raw, contentType); }
@@ -405,6 +409,18 @@ async function fetchOriginalCandidate({
       originVerified: false,
       originalUrl,
       reason: safeCode(error?.code || error?.message, 'CODAL_DOCUMENT_READ_FAILED')
+    };
+  }
+  const declaredDocumentLength = response.headers.get('content-length');
+  if (declaredDocumentLength !== null && Number(declaredDocumentLength) !== bytes.length) {
+    return {
+      ...base,
+      status: 'ORIGINAL_DOCUMENT_SIZE_UNVERIFIED',
+      originVerified: false,
+      originalUrl,
+      byteLength: bytes.length,
+      declaredByteLength: /^\d+$/.test(declaredDocumentLength) ? Number(declaredDocumentLength) : null,
+      reason: 'CODAL_DOCUMENT_CONTENT_LENGTH_MISMATCH'
     };
   }
   const format = documentFormat(bytes);
