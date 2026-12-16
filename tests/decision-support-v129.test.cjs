@@ -230,7 +230,8 @@ test('decision UI retains blocked symbols and exports only quotes with signed at
  const window={
   addEventListener:(name,fn)=>{handlers[name]=fn;},
   SahambanPriceBasisAttestationV1:{
-   async verify(q){return q.symbol==='TEST'?{verified:true,status:'PRICE_BASIS_ATTESTED'}:{verified:false,reason:'TEST_ONLY_UNTRUSTED'};},
+   async loadProductionRegistry(){return {schema:'sahamban.price-basis-trust-anchors.v1',status:'NOT_CONFIGURED',policy:'Synthetic test registry remains untrusted.',algorithm:'Ed25519',keys:[]};},
+   createVerifier(){return {async verify(q){return q.symbol==='TEST'?{verified:true,status:'PRICE_BASIS_ATTESTED'}:{verified:false,reason:'TEST_ONLY_UNTRUSTED'};}};},
    attachPack(quotes){return quotes;}
   },
   SahambanDecisionV129:{
