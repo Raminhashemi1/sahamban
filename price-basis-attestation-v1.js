@@ -11,6 +11,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(root){
  const ENVELOPE_SCHEMA='sahamban.price-basis-attestation.v1';
  const PAYLOAD_SCHEMA='sahamban.price-basis-payload.v1';
+ const PACK_SCHEMA='sahamban.price-basis-attestation-pack.v1';
  const TRUST_SCHEMA='sahamban.price-basis-trust-anchors.v1';
  const PRICE_BASIS='TSETMC_ADJUSTED_PRICES_1';
  const RATIO_TOLERANCE=1e-10;
@@ -364,7 +365,7 @@
  }
  function attachPack(quotes,pack){
   if(!Array.isArray(quotes)||quotes.length>100||!plain(pack)||
-     pack.schema!=='sahamban.price-basis-attestation-pack.v1'||
+     pack.schema!==PACK_SCHEMA||
      !Array.isArray(pack.attestations)||!pack.attestations.length||pack.attestations.length>100)
    throw Error('ATTESTATION_PACK_SCHEMA_INVALID');
   exactKeys(pack,['schema','attestations'],'ATTESTATION_PACK_SCHEMA_INVALID');
@@ -402,7 +403,7 @@
   });
  }
  return Object.freeze({
-  envelopeSchema:ENVELOPE_SCHEMA,payloadSchema:PAYLOAD_SCHEMA,
+  envelopeSchema:ENVELOPE_SCHEMA,payloadSchema:PAYLOAD_SCHEMA,packSchema:PACK_SCHEMA,
   trustStatus:'OWNER_APPROVED_KEY_REQUIRED',
   verify:productionVerify,createVerifier,attachPack,loadProductionRegistry,
   canonicalize,validatePayloadShape,validateSeries,reconcileEvents,calculateDocumentedRatio,
