@@ -53,7 +53,9 @@ function upstreamSearchUrl({ symbol, pageNumber, fromDate, toDate }) {
 function createRelayFetch({
   deniedSearchWindow = -1,
   deniedDocumentTracingNo = null,
-  invalidSearchProvenanceWindow = -1
+  invalidSearchProvenanceWindow = -1,
+  paginatedWindow = -1,
+  cappedWindow = -1
 } = {}) {
   const calls = [];
   const fetchImpl = async (input, options = {}) => {
@@ -102,7 +104,15 @@ function createRelayFetch({
             toDate: url.searchParams.get('toDate')
           })
       };
-      return new Response(JSON.stringify({ Total: 1, Page: pageNumber, Letters: [letter] }), {
+      const isPaginated = index === paginatedWindow || index === cappedWindow;
+      const total = index === cappedWindow ? 4 : isPaginated ? 2 : 1;
+      const pageLetter = pageNumber === 1 ? letter : {
+        ...letter,
+        Title: 'اطلاعیه تقسیم سود نقدی',
+        TracingNo: '199900' + index + pageNumber,
+        AttachmentUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DOCID-199900' + index + pageNumber
+      };
+      return new Response(JSON.stringify({ Total: total, Page: pageNumber, Letters: [pageLetter] }), {
         status: 200,
         headers
       });
@@ -163,6 +173,10 @@ test('runs the v165 search over all fourteen TSETMC event windows and verifies s
   assert.equal(report.eventWindowCoverageComplete, true);
   assert.equal(report.ok, true);
   assert.ok(report.eventWindows.every(window => window.expectedMirrorTracingNoFound));
+  assert.ok(report.eventWindows.every(window => window.pages.length === 1));
+  assert.ok(report.eventWindows.every(window => window.pages[0].pageNumber === 1));
+  assert.ok(report.eventWindows.every(window => window.pages[0].status === 'CODAL_SEARCH_PAGE_VERIFIED'));
+  assert.ok(report.eventWindows.every(window => window.pages[0].contentType === 'application/json'));
   assert.ok(report.documents.every(document => document.originVerified));
   assert.ok(report.documents.every(document => document.mirrorComparison === 'EXACT_BYTE_MATCH_TO_TSETMC_MIRROR'));
   assert.ok(report.documents.every(document => document.candidateAssociationStatus === 'DATE_WINDOW_ONLY_UNVERIFIED'));
@@ -183,6 +197,50 @@ test('runs the v165 search over all fourteen TSETMC event windows and verifies s
     assert.equal(request.searchParams.get('pageNumber'), '1');
   }
   assert.ok(calls.every(call => new URL(call.url).origin === ROOT));
+});
+
+test('fetches page two when CODAL reports multiple pages and preserves the exact date-window query', async () => {
+  const { fetchImpl, calls } = createRelayFetch({ paginatedWindow: 0 });
+  const report = await runVerification({
+    relayRoot: ROOT,
+    token: TOKEN,
+    manifest: manifestWithPdfBaselines(),
+    fetchImpl,
+    minimumIntervalMs: 0
+  });
+
+  assert.equal(report.eventWindows[0].complete, true);
+  assert.equal(report.eventWindows[0].pageCount, 2);
+  assert.equal(report.eventWindows[0].pagesFetched, 2);
+  assert.deepEqual(report.eventWindows[0].pages.map(page => page.pageNumber), [1, 2]);
+  assert.ok(report.eventWindows[0].pages.every(page => page.fromDate === WINDOWS[0].fromDate));
+  assert.ok(report.eventWindows[0].pages.every(page => page.toDate === WINDOWS[0].toDate));
+  assert.ok(report.eventWindows[0].pages.every(page => page.upstreamUrl.startsWith('https://search.codal.ir/api/search/v2/q?')));
+  assert.equal(calls.filter(call => call.type === 'search' && call.index === 0).length, 2);
+  assert.equal(calls.filter(call => call.type === 'document').length, 14);
+  assert.equal(report.expectedMirrorTracingNoFetchedCount, 14);
+});
+
+test('stops at the three-page limit and marks a four-page window incomplete', async () => {
+  const { fetchImpl, calls } = createRelayFetch({ cappedWindow: 0 });
+  const report = await runVerification({
+    relayRoot: ROOT,
+    token: TOKEN,
+    manifest: manifestWithPdfBaselines(),
+    fetchImpl,
+    minimumIntervalMs: 0
+  });
+
+  assert.equal(report.eventWindows[0].pageCount, 4);
+  assert.equal(report.eventWindows[0].pagesFetched, 3);
+  assert.deepEqual(report.eventWindows[0].pages.map(page => page.pageNumber), [1, 2, 3]);
+  assert.equal(calls.filter(call => call.type === 'search' && call.index === 0).length, 3);
+  assert.equal(calls.some(call => call.type === 'search' && call.index === 0 && call.pageNumber === 4), false);
+  assert.equal(report.eventWindows[0].complete, false);
+  assert.equal(report.partialWindowCount, 1);
+  assert.equal(report.successfulWindowCount, 13);
+  assert.equal(report.candidateTransportComplete, false);
+  assert.equal(report.priceAdjustmentAllowed, false);
 });
 
 test('403 on one historical window remains a failed window; later windows continue without mirror fallback', async () => {
