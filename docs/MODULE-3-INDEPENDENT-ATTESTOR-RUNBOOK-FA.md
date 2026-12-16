@@ -153,3 +153,10 @@ Verifier مرورگر، کلید عمومی را از \`config/price-basis-trust
 قبل از verify، quote به یک snapshot مستقل از مقادیر JSON تبدیل و به‌صورت عمیق freeze می‌شود. در نتیجه mutation بعد از شروع بررسی امضا نمی‌تواند تاریخچه را تغییر دهد. ردیف‌های \`history\` فقط با کلیدهای \`date\` و \`close\` پذیرفته می‌شوند؛ فیلدهای اضافی و تأییدنشده مانند \`tradeActivity\` و \`tradedValue\` رد می‌شوند. ساختار pack نیز exact-key است.
 
 آخرین اجرای اختصاصی PR #302 با run \`49796224707\`، تعداد ۱۶۰ تست را با ۱۶۰ موفق، صفر ناموفق، صفر skip و صفر todo گذراند و همه syntax checkها موفق بودند.
+
+
+### تولید بسته محلی از envelopeهای امضاشده
+
+تابع \`buildAttestationPack(entries)\` در \`price-basis-attestor-v1.js\` بسته‌ای با schema \`sahamban.price-basis-attestation-pack.v1\` می‌سازد. هر entry باید envelope کامل و امضاشده Ed25519 داشته باشد؛ تابع تطابق نماد و InsCode، یکتایی ابزار، ساختار دقیق و قالب امضا را بررسی می‌کند. قرارداد مستقل JSON Schema در \`schemas/price-basis-attestation-pack-v1.schema.json\` است.
+
+این تابع کلید خصوصی تولید یا ذخیره نمی‌کند و از review packet بدون امضای مستقل pack معتبر نمی‌سازد.
