@@ -42,6 +42,7 @@
         "validUntil": { "type": "string", "format": "date-time" },
         "revokedAt": { "type": ["string", "null"], "format": "date-time" },
         "scope": {
+          "description": "symbols and insCodes are pairwise aligned by array index; index i authorizes only symbols[i] with insCodes[i], never the Cartesian product.",
           "type": "object",
           "additionalProperties": false,
           "required": ["symbols", "insCodes"],
