@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$LIARA_API_TOKEN" || { echo "::error::Missing LIARA_API_TOKEN secret"; exit 1; }
-              [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
+          [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
             echo "::error::LIARA_APP_NAME must identify a dedicated sahamban-codal-relay app"; exit 1;
           }
           echo "PASS: Liara API token and app name are present; relay token is not needed for read-only preflight."

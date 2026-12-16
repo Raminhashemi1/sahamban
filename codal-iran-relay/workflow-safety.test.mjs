@@ -50,9 +50,9 @@ test('deployment job is gated by the exact explicit approval choice', () => {
   const block = jobBlock('egress-test');
   assert.match(block, /if: inputs\.approval == 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST'/);
   assert.match(block, /test "\$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST"/);
-  assert.match(block, /secrets\\.CODAL_RELAY_TOKEN/);
-  assert.match(block, /test -n "\\$CODAL_RELAY_TOKEN"/);
-  assert.match(block, /test "\\$\\{#CODAL_RELAY_TOKEN\\}" -ge 32/);
+  assert.match(block, /secrets\.CODAL_RELAY_TOKEN/);
+  assert.match(block, /test -n "\$CODAL_RELAY_TOKEN"/);
+  assert.match(block, /test "\$\{#CODAL_RELAY_TOKEN\}" -ge 32/);
   assert.match(block, /Deploy the relay to the Iran region/);
   assert.match(block, /Stop the temporary app after the egress test/);
   assert.match(block, /env list --app .*--output json/);
