@@ -77,6 +77,7 @@ function keyFixture(){
  const fingerprintSha256=attestor.sha256(pair.publicKey.export({type:'spki',format:'der'}));
  const registry={
   schema:attestor.TRUST_SCHEMA,status:'CONFIGURED',algorithm:'Ed25519',
+  policy:'Synthetic owner-approved test trust registry; never used in production.',
   keys:[{
    keyId:'synthetic-test-key-001',algorithm:'Ed25519',publicKeyPem,fingerprintSha256,
    status:'ACTIVE',validFrom:'2026-01-01T00:00:00.000Z',
