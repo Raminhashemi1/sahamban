@@ -346,6 +346,7 @@ test('verification rejects expired, revoked, out-of-scope and unknown trust keys
   expired.keys[0].validUntil = '2026-12-13T23:59:59.000Z';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: expired, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
   const revoked = structuredClone(keys.registry);
+  revoked.keys[0].status = 'REVOKED';
   revoked.keys[0].revokedAt = NOW;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: revoked, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_ACTIVE');
   const outOfScope = structuredClone(keys.registry);
@@ -494,7 +495,7 @@ test('server pack builder rejects mismatched, duplicate and extended entries', a
   assert.throws(() => attestor.buildAttestationPack([
     { symbol: SYMBOL, insCode: INSCODE, attestation: envelope },
     { symbol: SYMBOL, insCode: INSCODE, attestation: envelope }
-  ]), { code: 'ATTESTATION_PACK_DUPLICATE_ENTRY' });
+  ], { trustRegistry: keys.registry, now: NOW }), { code: 'ATTESTATION_PACK_DUPLICATE_ENTRY' });
   assert.throws(() => attestor.buildAttestationPack([{
     symbol: SYMBOL, insCode: INSCODE, attestation: envelope, extra: true
   }]), { code: 'ATTESTATION_PACK_ENTRY_INVALID' });
