@@ -380,7 +380,7 @@
  let productionRegistryPromise=null;
  async function loadProductionRegistry(){
   if(productionRegistryPromise)return productionRegistryPromise;
-  productionRegistryPromise=(async()=>{
+  const pending=(async()=>{
    try{
     if(!root?.fetch||!root?.location?.href)return EMPTY_REGISTRY;
     const url=new URL('./config/price-basis-trust-anchors.v1.json',root.location.href);
@@ -397,7 +397,9 @@
     return plain(registry)?registry:EMPTY_REGISTRY;
    }catch(_){return EMPTY_REGISTRY;}
   })();
-  return productionRegistryPromise;
+  productionRegistryPromise=pending;
+  try{return await pending;}
+  finally{if(productionRegistryPromise===pending)productionRegistryPromise=null;}
  }
  async function productionVerify(quote){
   const registry=await loadProductionRegistry();
