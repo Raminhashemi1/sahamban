@@ -25,7 +25,7 @@ jobs:
   egress-test:
     if: inputs.approval == 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
@@ -151,7 +151,13 @@ jobs:
           });
           NODE
       - name: Verify three official CODAL PDFs against TSETMC mirror byte hashes
+        id: fixed-documents
+        continue-on-error: true
         run: node codal-iran-relay/verify-live-documents.mjs
+      - name: Search all fourteen historical TSETMC event windows and fetch selected official CODAL files
+        id: event-windows
+        continue-on-error: true
+        run: node codal-iran-relay/verify-live-event-windows.mjs
       - name: Preserve official CODAL PDF bytes and verification report
         if: always()
         uses: actions/upload-artifact@v6
@@ -160,6 +166,40 @@ jobs:
           path: test-artifacts/codal-official-documents-v1
           if-no-files-found: warn
           retention-days: 30
+      - name: Preserve fourteen-event CODAL originals and event-window coverage
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-fourteen-event-original-documents
+          path: test-artifacts/codal-event-window-documents-v1
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Enforce official CODAL transport and byte-level acceptance gates
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const read = path => {
+            try { return JSON.parse(fs.readFileSync(path, 'utf8')); }
+            catch { return null; }
+          };
+          const fixed = read('test-artifacts/codal-official-documents-v1/codal-official-document-byte-verification-v1.json');
+          const events = read('test-artifacts/codal-event-window-documents-v1/codal-event-window-document-verification-v1.json');
+          const checks = [
+            ['three known CODAL PDFs match their mirror byte baselines', fixed?.ok === true],
+            ['all fourteen historical event windows were searched completely', events?.eventWindowCount === 14 && events?.successfulWindowCount === 14],
+            ['all fourteen expected tracing numbers appeared in their CODAL windows', events?.expectedMirrorTracingNoFoundCount === 14],
+            ['all fourteen expected original files were retrieved with verified origin', events?.expectedMirrorTracingNoFetchedCount === 14 && events?.verifiedOriginalDocumentCount === 14],
+            ['all fourteen original files match their mirror byte baselines', events?.mirrorExactMatchCount === 14 && events?.mirrorByteConsistencyComplete === true],
+            ['selected original-document transport covers every event window', events?.candidateTransportComplete === true && events?.ok === true],
+            ['legal event mapping remains pending', events?.legalEventMappingComplete === false],
+            ['price adjustment remains disabled', events?.priceAdjustmentAllowed === false]
+          ];
+          for (const [label, ok] of checks) console.log((ok ? 'PASS' : 'BLOCKED') + ': ' + label);
+          if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+          NODE
       - name: Stop the temporary app after the egress test to stop compute usage
         if: always() && steps.start-app.outputs.started == 'true'
         continue-on-error: true
