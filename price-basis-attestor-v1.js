@@ -810,7 +810,7 @@ function verifyEnvelopeSignature(envelope, { trustRegistry, now = new Date().toI
   if (signature.length !== 64 || signature.toString('base64') !== envelope.signature) {
     throw error('ATTESTATION_SIGNATURE_ENCODING_INVALID');
   }
-  if (!validateTrustRegistry(trustRegistry)) {
+  if (trustRegistry == null || !validateTrustRegistry(trustRegistry)) {
     return { status: 'NOT_CONFIGURED', verified: false, reason: 'TRUST_REGISTRY_NOT_CONFIGURED' };
   }
   if (!validDateTime(now)) throw error('VERIFICATION_TIME_INVALID');
