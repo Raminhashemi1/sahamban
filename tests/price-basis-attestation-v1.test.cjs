@@ -315,3 +315,17 @@ test('browser trust scope does not accept a cross-paired symbol and InsCode',asy
  unequal.keys[0].scope.symbols=[SYMBOL,'نماد دیگر'];
  assert.equal((await verifier(unequal).verify(fixture.quote)).reason,'TRUST_KEY_SCOPE_INVALID');
 });
+
+
+test('server and browser reject non-canonical or extended PEM trust-anchor encodings',async()=>{
+ const fixture=await signedFixture();
+ const malformed=structuredClone(fixture.registry);
+ malformed.keys[0].publicKeyPem+='junk';
+ assert.throws(()=>attestor.validateTrustRegistry(malformed),{code:'TRUST_KEY_RECORD_INVALID'});
+ const result=await api.createVerifier({
+  trustRegistry:malformed,subtle:crypto.webcrypto.subtle,now:()=>Date.parse(NOW)
+ }).verify(fixture.quote);
+ assert.equal(result.reason,'TRUST_KEY_RECORD_INVALID');
+ const schema=JSON.parse(require('node:fs').readFileSync('schemas/price-basis-trust-anchors-v1.schema.json','utf8'));
+ assert.match(fixture.registry.keys[0].publicKeyPem,new RegExp(schema.$defs.key.properties.publicKeyPem.pattern));
+});
