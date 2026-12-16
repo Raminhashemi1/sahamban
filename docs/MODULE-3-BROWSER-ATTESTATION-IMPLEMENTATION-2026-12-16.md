@@ -73,3 +73,10 @@ The first PR #302 run completed **158/158 tests successfully**, with zero failur
 - Decision-history rows must contain exactly \`date\` and \`close\`; extra unauthenticated fields such as \`tradeActivity\` or \`tradedValue\` are rejected because they could otherwise affect session filtering or ranking without being covered by the signed series fingerprint.
 - The local pack and each pack entry use exact allowlisted keys; extension fields are rejected.
 - The latest focused workflow run \`49796224707\` completed **160/160 tests successfully**, zero failures, zero skips, zero todos, and all syntax checks passed.
+
+
+## Pack generation contract
+
+The Node-side attestor now exports \`buildAttestationPack(entries)\`. It accepts only already-signed Ed25519 envelopes that pass the existing payload-shape checks, binds each envelope to the exact symbol and InsCode, rejects duplicate instruments and extra fields, and emits the same \`sahamban.price-basis-attestation-pack.v1\` shape consumed by the browser. The matching JSON Schema is \`schemas/price-basis-attestation-pack-v1.schema.json\`.
+
+This helper does not create or store a private key, approve a trust anchor, fetch documents on its own, or make an unsigned review packet acceptable. Each input envelope must already have been produced by the independent signing workflow.
