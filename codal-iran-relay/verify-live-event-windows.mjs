@@ -262,7 +262,7 @@ async function fetchCodalSearchPage({
   let parsed;
   try { parsed = codal.parsePayload(raw, contentType); }
   catch (error) { throw failure(safeCode(error?.message, 'CODAL_SEARCH_PAYLOAD_INVALID')); }
-  return normalizeCandidateRows(parsed, symbol, pageNumber, sourceUrl);
+  return { ...normalizeCandidateRows(parsed, symbol, pageNumber, sourceUrl), sourceUrl, contentType };
 }
 
 function isDirectBinaryUrl(raw) {
@@ -471,19 +471,57 @@ export async function runVerification({
     now,
     sleep
   });
+  const pageEvidence = new Map();
+  const trackedFetchPage = async args => {
+    const relayRequest = new URL('/v1/codal/search', root);
+    relayRequest.search = new URLSearchParams({
+      symbol: args.symbol,
+      pageNumber: String(args.pageNumber),
+      fromDate: args.fromDate,
+      toDate: args.toDate
+    }).toString();
+    const record = {
+      pageNumber: args.pageNumber,
+      fromDate: args.fromDate,
+      toDate: args.toDate,
+      relayRequestUrl: relayRequest.href
+    };
+    try {
+      const page = await fetchCodalSearchPage({
+        relayRoot: root,
+        token,
+        fetchImpl,
+        waitForSlot,
+        ...args
+      });
+      pageEvidence.set(args.windowId, [...(pageEvidence.get(args.windowId) || []), {
+        ...record,
+        status: 'CODAL_SEARCH_PAGE_VERIFIED',
+        upstreamUrl: page.sourceUrl,
+        contentType: page.contentType,
+        total: page.total,
+        returned: page.returned,
+        rejected: page.rejected
+      }]);
+      return page;
+    } catch (error) {
+      pageEvidence.set(args.windowId, [...(pageEvidence.get(args.windowId) || []), {
+        ...record,
+        status: 'FAILED',
+        error: safeCode(error?.code || error?.message, 'CODAL_SEARCH_PAGE_FAILED'),
+        httpStatus: Number.isSafeInteger(error?.httpStatus) ? error.httpStatus : null,
+        networkCategory: typeof error?.networkCategory === 'string' ? error.networkCategory : null
+      }]);
+      throw error;
+    }
+  };
   const search = await codalEventSearch.searchEventWindows({
     symbol: manifest.instrument.symbol,
     events,
     lookbackDays: 180,
     lookaheadDays: 60,
     maxPagesPerWindow: MAX_PAGES_PER_WINDOW,
-    fetchPage: args => fetchCodalSearchPage({
-      relayRoot: root,
-      token,
-      fetchImpl,
-      waitForSlot,
-      ...args
-    })
+    fetchPage: trackedFetchPage
   });
   const candidateByTracing = new Map(search.eventCandidates.map(candidate =>
     [String(candidate.tracingNo), candidate]));
@@ -530,6 +568,7 @@ export async function runVerification({
       eventIds: window.eventIds,
       fromDate: window.fromDate,
       toDate: window.toDate,
+      pages: pageEvidence.get(window.windowId) || [],
       status: window.status,
       complete: window.complete === true,
       pagesFetched: window.pagesFetched,
