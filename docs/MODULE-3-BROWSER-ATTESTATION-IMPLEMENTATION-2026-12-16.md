@@ -101,3 +101,12 @@ Latest focused workflow run after the registry-parity tests: \`49830319632\` —
 ### Pairwise instrument scope
 
 For a trust key, \`scope.symbols[i]\` authorizes only \`scope.insCodes[i]\`. The two arrays must have equal length; they are not independent allowlists and do not form a Cartesian product. Both server and browser enforce this rule to prevent an unintended symbol/code cross-pair from inheriting trust.
+
+
+## Cache and revocation hardening — 16 December 2026
+
+The trust-anchor JSON is no longer part of the service-worker precache. Requests for its exact same-origin path bypass Cache Storage entirely: successful network responses are not written to cache, and a network error, redirect, opaque response, or non-2xx response yields a non-cacheable 503 rather than a stale registry. The service-worker cache namespace and the verifier/UI asset query versions were bumped so clients receive the updated policy.
+
+The browser registry loader now coalesces concurrent fetches only while a request is in flight, then clears the promise. A decision run fetches one fresh registry snapshot and reuses that snapshot consistently across its symbol batch; a later run fetches again. Fetches remain same-origin, \`no-store\`, \`credentials: omit\`, and \`redirect: error\`.
+
+The trust-anchor PEM contract is now identical in the JSON Schema, Node validator and browser validator, including canonical PEM framing and the 80-character minimum. Focused workflow run \`49836596286\`: **174/174 tests passed**, with zero failures, skips, or todos; syntax validation passed.
