@@ -14,6 +14,7 @@
 const crypto = require('node:crypto');
 
 const ENVELOPE_SCHEMA = 'sahamban.price-basis-attestation.v1';
+const PACK_SCHEMA = 'sahamban.price-basis-attestation-pack.v1';
 const PAYLOAD_SCHEMA = 'sahamban.price-basis-payload.v1';
 const TRUST_SCHEMA = 'sahamban.price-basis-trust-anchors.v1';
 const PRICE_BASIS = 'TSETMC_ADJUSTED_PRICES_1';
@@ -653,6 +654,42 @@ function signAttestation(payload, { keyId, privateKey } = {}) {
   return { schema: ENVELOPE_SCHEMA, algorithm: 'Ed25519', keyId, payload, signature };
 }
 
+function buildAttestationPack(entries) {
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 100) {
+    throw error('ATTESTATION_PACK_SCHEMA_INVALID');
+  }
+  const seen = new Set();
+  const attestations = entries.map(entry => {
+    assertExactKeys(entry, ['symbol', 'insCode', 'attestation'], 'ATTESTATION_PACK_ENTRY_INVALID');
+    if (!isPlainObject(entry) || typeof entry.symbol !== 'string' ||
+        !/^\d{8,25}$/.test(String(entry.insCode ?? ''))) {
+      throw error('ATTESTATION_PACK_ENTRY_INVALID');
+    }
+    const envelope = entry.attestation;
+    assertExactKeys(envelope, ['schema', 'algorithm', 'keyId', 'payload', 'signature'], 'ATTESTATION_ENVELOPE_INVALID');
+    if (!isPlainObject(envelope) || envelope.schema !== ENVELOPE_SCHEMA || envelope.algorithm !== 'Ed25519' ||
+        typeof envelope.keyId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(envelope.keyId) ||
+        typeof envelope.signature !== 'string') {
+      throw error('ATTESTATION_ENVELOPE_INVALID');
+    }
+    const signature = Buffer.from(envelope.signature, 'base64');
+    if (signature.length !== 64 || signature.toString('base64') !== envelope.signature) {
+      throw error('ATTESTATION_SIGNATURE_ENCODING_INVALID');
+    }
+    validatePayloadShape(envelope.payload);
+    const instrument = envelope.payload.instrument;
+    if (String(instrument.insCode) !== String(entry.insCode) ||
+        normalizeSymbol(instrument.symbol) !== normalizeSymbol(entry.symbol)) {
+      throw error('ATTESTATION_PACK_IDENTITY_MISMATCH');
+    }
+    const key = normalizeSymbol(instrument.symbol) + '|' + String(instrument.insCode);
+    if (seen.has(key)) throw error('ATTESTATION_PACK_DUPLICATE_ENTRY');
+    seen.add(key);
+    return { symbol: instrument.symbol, insCode: instrument.insCode, attestation: envelope };
+  });
+  return { schema: PACK_SCHEMA, attestations };
+}
+
 function validatePayloadShape(payload) {
   assertExactKeys(payload, ['schema', 'attestationId', 'issuer', 'policyVersion', 'issuedAt', 'instrument', 'historyRange', 'priceBasis', 'events', 'sourceDocuments', 'reconciliation', 'review'], 'ATTESTATION_PAYLOAD_INVALID');
   if (!isPlainObject(payload) || payload.schema !== PAYLOAD_SCHEMA ||
@@ -792,6 +829,7 @@ function createQuoteVerifier({ trustRegistry, envelope, now } = {}) {
 
 module.exports = Object.freeze({
   ENVELOPE_SCHEMA,
+  PACK_SCHEMA,
   PAYLOAD_SCHEMA,
   TRUST_SCHEMA,
   MAX_DOCUMENT_BYTES,
@@ -807,6 +845,7 @@ module.exports = Object.freeze({
   buildAttestationPayload,
   createAttestation,
   signAttestation,
+  buildAttestationPack,
   validatePayloadShape,
   verifyAttestation,
   createQuoteVerifier
