@@ -40,7 +40,7 @@ function setup({attestor}={}){
   createElement:tag=>new FakeElement(tag),
   body:new FakeElement('body')
  };
- const windowHandlers={},holdoutCalls=[],verifyCalls=[];
+ const windowHandlers={},holdoutCalls=[],verifyCalls=[],trustLoadCalls=[];
  const window={
   addEventListener:(name,fn)=>{windowHandlers[name]=fn;},
   SahambanDecisionV129:decision,
@@ -57,7 +57,8 @@ function setup({attestor}={}){
  };
  if(attestor){
   window.SahambanPriceBasisAttestationV1={
-   verify:async quote=>{verifyCalls.push(quote);return attestor.verify(quote);},
+   loadProductionRegistry:async()=>{trustLoadCalls.push(true);return {schema:'sahamban.price-basis-trust-anchors.v1',status:'NOT_CONFIGURED',policy:'Synthetic UI test registry is deliberately not trusted.',algorithm:'Ed25519',keys:[]};},
+   createVerifier:()=>({verify:async quote=>{verifyCalls.push(quote);return attestor.verify(quote);}}),
    attachPack:attestor.attachPack
   };
  }
@@ -67,7 +68,7 @@ function setup({attestor}={}){
   URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},
   setTimeout:()=>0
  });
- return {elements,window,windowHandlers,holdoutCalls,verifyCalls};
+ return {elements,window,windowHandlers,holdoutCalls,verifyCalls,trustLoadCalls};
 }
 function emitQuotes(app,quotes){
  app.windowHandlers['sahamban:three-mode-price-history-v163']({detail:{quotes}});
@@ -186,4 +187,16 @@ test('three-mode fetched history remains blocked without a signed attestation an
  assert.equal(app.elements.get('decisionExportV129').disabled,true);
  assert.match(textOf(app.elements.get('decisionTableV129')),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
+});
+
+
+test('decision run loads one fresh trust snapshot and reuses it across the symbol batch',async()=>{
+ const app=setup({attestor:approvedAttestor});
+ emitQuotes(app,[
+  {symbol:'TEST',history:syntheticHistory()},
+  {symbol:'OTHER',history:syntheticHistory()}
+ ]);
+ await click(app,'decisionRunV129');
+ assert.equal(app.trustLoadCalls.length,1);
+ assert.equal(app.verifyCalls.length,2);
 });
