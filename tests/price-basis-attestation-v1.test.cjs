@@ -209,3 +209,13 @@ test('rejects unofficial CODAL URLs inside a signed payload shape',async()=>{
  fixture.envelope.payload.sourceDocuments[0].originalUrl='https://example.com/fake.pdf';
  assert.throws(()=>api.validatePayloadShape(fixture.envelope.payload),/ATTESTATION_CODAL_URL_INVALID/);
 });
+
+
+test('rejects unauthenticated tradeActivity or tradedValue fields on decision history rows',async()=>{
+ for(const field of ['tradeActivity','tradedValue']){
+  const fixture=await signedFixture();
+  fixture.quote.history[1][field]=field==='tradeActivity'?'NO_TRADE':999999;
+  const result=await verifier(fixture.registry).verify(fixture.quote);
+  assert.equal(result.reason,'DECISION_HISTORY_NOT_ATTESTED_TOTAL_RETURN_SERIES');
+ }
+});
