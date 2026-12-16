@@ -159,11 +159,11 @@
       "reason": "Manual-only deployment requires the explicit approval phrase and configured LIARA_API_TOKEN, CODAL_RELAY_TOKEN, and LIARA_APP_NAME; no paid deployment was started."
     },
     "module3LiveThreeMode": {
-      "runId": 49738564090,
-      "artifactId": 16971052691,
-      "artifactZipSha256": "7ffd5067a1232845417872dd3321a66954fde605dea0b64a6976653508a9e661",
-      "jsonSha256": "f6f166eabb2f6a77ccda6744d54b03316e788977b403a33ed0708d702ec9177f",
-      "checkedAt": "2026-12-16T06:53:05.230Z",
+      "runId": 49740315019,
+      "artifactId": 16971918349,
+      "artifactZipSha256": "e149140d0beb01ade321a88c3a91d5a0fdb135b77da03616b22ceb51b12695a5",
+      "jsonSha256": "e62890df378b486c5deeb477973be08e306de9cbfffc83d28a6bc63867fc9893",
+      "checkedAt": "2026-12-16T07:04:20.081Z",
       "symbol": "فولاد",
       "status": "THREE_MODE_FETCHED_FOR_REVIEW",
       "insCode": "46348559193224090",
