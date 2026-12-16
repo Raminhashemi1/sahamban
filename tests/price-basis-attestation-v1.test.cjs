@@ -263,3 +263,26 @@ test('owner trust-anchor JSON schema is strict and matches the verifier registry
  assert.ok(schema.$defs.key.properties.fingerprintSha256.pattern.includes('64'));
  assert.deepEqual(schema.$defs.key.properties.scope.required,['symbols','insCodes']);
 });
+
+
+test('server and browser trust-registry validators reject the same malformed trust records',async()=>{
+ const fixture=await signedFixture();
+ const cases=[
+  ['extra registry property',registry=>({...registry,extra:true}),'TRUST_REGISTRY_INVALID'],
+  ['duplicate key id',registry=>({...registry,keys:[...registry.keys,{...registry.keys[0]}]}),'TRUST_KEY_RECORD_INVALID'],
+  ['duplicate normalized symbol',registry=>({...registry,keys:[{
+   ...registry.keys[0],scope:{symbols:[SYMBOL,' فولاد '],insCodes:[INSCODE]}
+  }]}),'TRUST_KEY_SCOPE_INVALID'],
+  ['active key with revocation timestamp',registry=>({...registry,keys:[{
+   ...registry.keys[0],revokedAt:NOW
+  }]}),'TRUST_KEY_REVOCATION_STATE_INVALID']
+ ];
+ for(const [label,mutate,reason] of cases){
+  const registry=mutate(fixture.registry);
+  assert.throws(()=>attestor.validateTrustRegistry(registry),{code:reason},label);
+  const result=await api.createVerifier({
+   trustRegistry:registry,subtle:crypto.webcrypto.subtle,now:()=>Date.parse(NOW)
+  }).verify(fixture.quote);
+  assert.equal(result.reason,reason,label);
+ }
+});
