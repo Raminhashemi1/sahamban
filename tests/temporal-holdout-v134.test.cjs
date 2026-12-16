@@ -155,3 +155,25 @@ test('holdout refuses unknown price basis before computing signal or passive met
  try{assert.throws(()=>evaluate({symbol:'نماد',history:history()}),e=>e.code==='DATA_BASIS_UNVERIFIED');}
  finally{globalThis.SahambanDecisionV129=old;}
 });
+
+
+test('holdout inherits verification only for internally-derived prefixes of the attested source quote',()=>{
+ const old=globalThis.SahambanDecisionV129;
+ globalThis.SahambanDecisionV129={
+  requireHistoryPriceBasis(q,verify){
+   if(typeof verify!=='function'||verify(q)!==true)
+    throw Object.assign(new Error('basis blocked'),{code:'DATA_BASIS_UNVERIFIED'});
+  },
+  analyze(q,options){
+   this.requireHistoryPriceBasis(q,options.verifyHistoryPriceBasis);
+   return {code:'WAIT'};
+  }
+ };
+ try{
+  const quote={symbol:'TEST',history:history(250)};
+  const result=evaluate(quote,{verifyHistoryPriceBasis:candidate=>candidate===quote});
+  assert.equal(result.skipped,0);
+  assert.ok(result.training.signalDaysEvaluated>0);
+  assert.ok(result.holdout.signalDaysEvaluated>0);
+ }finally{globalThis.SahambanDecisionV129=old;}
+});
