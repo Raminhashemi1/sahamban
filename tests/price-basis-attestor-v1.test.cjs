@@ -566,7 +566,7 @@ test('server trust scope pairs each normalized symbol with its corresponding Ins
     insCodes: ['99999999999999999', INSCODE]
   };
   assert.equal(attestor.validateTrustRegistry(crossed), true);
-  assert.equal(attestor.verifyEnvelopeSignature(envelope, {
+  assert.throws(() => attestor.verifyEnvelopeSignature(envelope, {
     trustRegistry: crossed, now: NOW
-  }).reason, undefined);
+  }), { code: 'TRUST_KEY_SCOPE_MISMATCH' });
 });
