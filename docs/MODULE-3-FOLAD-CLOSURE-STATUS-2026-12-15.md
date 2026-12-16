@@ -379,3 +379,44 @@ The separate TSETMC mirror discovery artifact from run `49591322117` found candi
 The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
 
 **Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.
+
+## Post-snapshot update — 16 December 2026, 07:10 UTC
+
+### Latest live market packet
+
+- Run: `49740315019`; artifact: `16971918349`.
+- Instrument: فولاد / `46348559193224090`.
+- TSETMC history: 1,668 raw rows, from `20200101` to `20261215`.
+- Event set: 7 price-adjustment records + 7 share-count changes = 14 events.
+- Capital-only adjusted rows: 1,668.
+- Total-return candidate rows exposed: 0; the candidate remains withheld by the seven-day overlap gate.
+- The 2022 temporal overlap is economically explained by mirror-document content as two distinct actions: 921904 records a 1,700-rial cash dividend matching the 2022-08-03 price factor; 921899 records capital increasing from 293,000 to 530,000 billion rials matching the 2022-08-09 share-count change. This does not authenticate the mirror documents as original CODAL files.
+
+### Filing attachment identity
+
+- TSETMC mirror PDF 921899: 1,202,066 bytes; SHA-256 `bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0`; page 1 reviewed.
+- TSETMC mirror PDF 921904: 977,483 bytes; SHA-256 `dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803`; page 2 reviewed; 1,700 rial dividend.
+- TSETMC mirror PDF 922050: same 977,483 bytes and same SHA-256 as 921904. The mirror metadata labels it a correction; the third-party Codal360 listing display omits that label. The correction status is not independently established.
+
+### Direct CODAL transport
+
+Three bounded PR-synchronization captures (runs `49739162088`, `49739521746`, and `49739582468`) made 18 GET requests for the three official decision pages and PDF URLs:
+- 16 connection timeouts (`UND_ERR_CONNECT_TIMEOUT`);
+- 2 DNS errors (`EAI_AGAIN`, `ENOTFOUND`);
+- zero official PDF bytes captured.
+
+No HTTP 403/429 or anti-bot response was observed. Do not repeat this same egress path without a material network change.
+
+### Current engineering validation
+
+At PR head `13d22f0e3e84a0d9ac6706ce12afee8e111b9a1d`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The PR remains Draft because official-origin document verification and independent attestation are not complete.
+
+### Remaining external acceptance dependencies
+
+1. Owner-provisioned, dedicated Iran-region Liara Docker app, already stopped (scale 0).
+2. GitHub Actions secrets `LIARA_API_TOKEN` and `CODAL_RELAY_TOKEN` (32+ random characters) and repository variable `LIARA_APP_NAME`.
+3. Explicit manual workflow dispatch using `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`.
+4. Successful official CODAL search and exact retrieval/hash/provenance validation for all three filings.
+5. Complete review of the fourteen event documents, independent ratio review, and owner-approved Ed25519 trust anchor before any signed attestation.
+
+No Liara resource was provisioned or started; no secret was created or assumed; no production Worker or price-basis setting was changed. Until the external evidence and independent trust requirements pass, adjusted-price publication and trading signals remain disabled.
