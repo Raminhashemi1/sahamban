@@ -99,4 +99,13 @@ The workflow starts the existing app, deploys this relay, checks one live offici
 
 Only after a real Iran-region smoke test passes, wire the relay URL and token into the Cloudflare Worker as secrets/configuration. The Worker will remain the only public entry point and will continue to enforce the existing exact PWA origin, per-IP rate limit, strict query validation, and no-store response policy. The PWA must never receive the relay token.
 
+A successful three-document pilot proves transport feasibility only; it does not complete Module 3. Final acceptance still requires:
+- direct official CODAL retrieval for all 14 TSETMC corporate-action events (7 price adjustments and 7 share-count changes), with complete event-window coverage;
+- original filing/PDF identity, issuer, effective date, document page, and SHA-256 provenance checks for every event;
+- complete document review and independent recomputation of every price/dividend and share-count ratio;
+- an independently approved Ed25519 trust anchor and signed price-basis attestation bound to the exact TSETMC history fingerprints;
+- end-to-end regression proving the attested total-return series is the only price basis used for indicators/signals, while raw and capital-only series remain separately inspectable.
+
+Until all of these gates pass, total-return publication, capital adjustment authorization, and trading signals remain disabled.
+
 No Cloudflare deployment, Liara account creation, paid resource, or secret provisioning is performed by this repository change.
