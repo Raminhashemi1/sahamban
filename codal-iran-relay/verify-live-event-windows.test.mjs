@@ -247,3 +247,27 @@ test('unverified upstream search provenance fails only its event window', async 
   assert.equal(calls.filter(call => call.type === 'search').length, 14);
   assert.equal(report.priceAdjustmentAllowed, false);
 });
+
+
+test('official CODAL provenance does not erase a byte mismatch against the TSETMC mirror baseline', async () => {
+  const { fetchImpl } = createRelayFetch();
+  const report = await runVerification({
+    relayRoot: ROOT,
+    token: TOKEN,
+    manifest: DEFAULT_MANIFEST,
+    fetchImpl,
+    minimumIntervalMs: 0
+  });
+
+  assert.equal(report.candidateTransportComplete, true);
+  assert.equal(report.expectedMirrorTracingNoFoundCount, 14);
+  assert.equal(report.expectedMirrorTracingNoFetchedCount, 14);
+  assert.equal(report.verifiedOriginalDocumentCount, 14);
+  assert.equal(report.mirrorExactMatchCount, 0);
+  assert.equal(report.mirrorDiscrepancyCount, 14);
+  assert.equal(report.mirrorByteConsistencyComplete, false);
+  assert.equal(report.ok, false);
+  assert.equal(report.status, 'OFFICIAL_CODAL_EVENT_DOCUMENTS_MIRROR_DISCREPANCY_REVIEW_REQUIRED');
+  assert.equal(report.legalEventMappingComplete, false);
+  assert.equal(report.priceAdjustmentAllowed, false);
+});
