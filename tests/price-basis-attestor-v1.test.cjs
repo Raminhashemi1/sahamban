@@ -555,3 +555,18 @@ test('server trust registry rejects unknown fields, malformed scopes and inconsi
     keys: [{ ...keys.registry.keys[0], revokedAt: '2026-12-01T00:00:00.000Z' }]
   }), { code: 'TRUST_KEY_REVOCATION_STATE_INVALID' });
 });
+
+
+test('server trust scope pairs each normalized symbol with its corresponding InsCode', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const crossed = structuredClone(keys.registry);
+  crossed.keys[0].scope = {
+    symbols: [SYMBOL, 'نماد دیگر'],
+    insCodes: ['99999999999999999', INSCODE]
+  };
+  assert.equal(attestor.validateTrustRegistry(crossed), true);
+  assert.equal(attestor.verifyEnvelopeSignature(envelope, {
+    trustRegistry: crossed, now: NOW
+  }).reason, undefined);
+});
