@@ -137,8 +137,8 @@
       "insCode": "46348559193224090",
       "rows": {
         "raw": 1668,
-        "totalReturnMode": 0,
-        "capitalOnlyMode": 1668
+        "totalReturnCandidate": 0,
+        "capitalOnlyAdjusted": 1668
       },
       "events": {
         "priceAdjustInRangeCount": 7,
