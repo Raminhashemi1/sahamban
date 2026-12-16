@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sahamban:schema:price-basis-attestation-pack:v1",
+  "title": "Sahamban Price Basis Attestation Pack v1",
+  "description": "Local-only container for signed per-instrument price-basis envelopes. It is not itself a trust anchor or trading authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "attestations"],
+  "properties": {
+    "schema": { "const": "sahamban.price-basis-attestation-pack.v1" },
+    "attestations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["symbol", "insCode", "attestation"],
+        "properties": {
+          "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "insCode": { "type": "string", "pattern": "^[0-9]{8,25}$" },
+          "attestation": { "$ref": "price-basis-attestation-v1.schema.json" }
+        }
+      }
+    }
+  }
+}
