@@ -233,3 +233,20 @@ test('rejects extension fields in the local attestation pack and its entries',as
   attestations:[{...entry,untrustedExtra:true}]
  }),/ATTESTATION_PACK_ENTRY_INVALID/);
 });
+
+
+test('browser verifier rejects malformed, extended and ambiguous trust registries',async()=>{
+ const fixture=await signedFixture();
+ const extended={...fixture.registry,unexpected:true};
+ assert.equal((await verifier(extended).verify(fixture.quote)).reason,'TRUST_REGISTRY_INVALID');
+ const duplicate={...fixture.registry,keys:[...fixture.registry.keys,{...fixture.registry.keys[0]}]};
+ assert.equal((await verifier(duplicate).verify(fixture.quote)).reason,'TRUST_KEY_RECORD_INVALID');
+ const badScope={...fixture.registry,keys:[{
+  ...fixture.registry.keys[0],scope:{symbols:[SYMBOL,SYMBOL],insCodes:[INSCODE]}
+ }]};
+ assert.equal((await verifier(badScope).verify(fixture.quote)).reason,'TRUST_KEY_SCOPE_INVALID');
+ const badRevocation={...fixture.registry,keys:[{
+  ...fixture.registry.keys[0],revokedAt:'2026-12-01T00:00:00.000Z'
+ }]};
+ assert.equal((await verifier(badRevocation).verify(fixture.quote)).reason,'TRUST_KEY_REVOCATION_STATE_INVALID');
+});
