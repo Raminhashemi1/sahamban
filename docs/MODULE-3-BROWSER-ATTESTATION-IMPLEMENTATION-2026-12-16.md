@@ -65,3 +65,11 @@ Any missing or invalid condition fails closed: no score, entry candidate, stop, 
 The focused workflow \`.github/workflows/module3-decision-assistant.yml\` runs the browser/server attestation parity tests, decision UI tests, signal-audit and holdout prefix tests, TSETMC and CODAL event-search tests, prospective ledger tests, and syntax checks.
 
 The first PR #302 run completed **158/158 tests successfully**, with zero failures, skips, or todos. This is engineering validation of the verifier and integration, not official-source or trust-anchor acceptance.
+
+
+## Follow-up hardening — 16 December 2026
+
+- Each quote is copied into a JSON-compatible snapshot and deeply frozen before asynchronous signature verification. The decision engine, holdout and audit therefore operate on the exact object that was verified, not a mutable live reference.
+- Decision-history rows must contain exactly \`date\` and \`close\`; extra unauthenticated fields such as \`tradeActivity\` or \`tradedValue\` are rejected because they could otherwise affect session filtering or ranking without being covered by the signed series fingerprint.
+- The local pack and each pack entry use exact allowlisted keys; extension fields are rejected.
+- The latest focused workflow run \`49796224707\` completed **160/160 tests successfully**, zero failures, zero skips, zero todos, and all syntax checks passed.
