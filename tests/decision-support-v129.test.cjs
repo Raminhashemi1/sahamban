@@ -141,7 +141,7 @@ test('fresh market history invalidates visible earlier buy and sell conclusions'
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  assert.match(ui,/reports=\[\];fundamentalReviews\.clear\(\);[\s\S]*?table\.replaceChildren\(\);detail\.replaceChildren\(\);select\.replaceChildren\(\)/);
- assert.match(ui,/مبنای قیمت هنوز با اسناد CODAL تأیید مستقل نشده است/);
+ assert.match(ui,/بسته امضاشده متناظر با همین تاریخچه را دوباره وارد کنید/);
  assert.match(ui,/if\(exportButton\)exportButton\.disabled=true/);
 });
 
