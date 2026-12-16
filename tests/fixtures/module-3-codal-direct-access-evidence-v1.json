@@ -125,6 +125,37 @@
       "workflowFile": ".github/workflows/codal-iran-relay-pilot.yml",
       "status": "NOT_RUN",
       "reason": "Manual-only deployment requires the explicit approval phrase and configured LIARA_API_TOKEN, CODAL_RELAY_TOKEN, and LIARA_APP_NAME; no paid deployment was started."
+    },
+    "module3LiveThreeMode": {
+      "runId": 49738564090,
+      "artifactId": 16971052691,
+      "artifactZipSha256": "7ffd5067a1232845417872dd3321a66954fde605dea0b64a6976653508a9e661",
+      "jsonSha256": "f6f166eabb2f6a77ccda6744d54b03316e788977b403a33ed0708d702ec9177f",
+      "checkedAt": "2026-12-16T06:53:05.230Z",
+      "symbol": "فولاد",
+      "status": "THREE_MODE_FETCHED_FOR_REVIEW",
+      "insCode": "46348559193224090",
+      "rows": {
+        "raw": 1668,
+        "totalReturnMode": 0,
+        "capitalOnlyMode": 1668
+      },
+      "events": {
+        "priceAdjustInRangeCount": 7,
+        "shareChangeInRangeCount": 7,
+        "combinedCount": 14,
+        "overlapCount": 1,
+        "overlapWindowDays": 7
+      },
+      "totalReturnAvailable": false,
+      "totalReturnUnavailableReason": "UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL",
+      "codalSearchSource": "TSETMC_CODAL_MIRROR",
+      "directCodal": false,
+      "fallbackUsed": true,
+      "mirrorEventWindowSearch": "TSETMC_MIRROR_EVENT_WINDOWS_PARTIAL",
+      "mirrorCandidateCount": 20,
+      "directEventWindowSearch": "DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE",
+      "directCompleteWindowCount": 0
     }
   },
   "interpretation": {
