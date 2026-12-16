@@ -31,12 +31,11 @@ test('live verifier is marker-triggered, pins the relay token to NSIN Cloud host
   assert.match(verifyWorkflow, /push:/);
   assert.ok(verifyWorkflow.includes('CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}'));
   assert.match(verifyWorkflow, /Load public relay URL from explicit marker file/);
-  assert.ok(verifyWorkflow.includes('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt'));
-  assert.doesNotMatch(verifyWorkflow, /vars\\.CODAL_RELAY_URL/);
-  assert.ok(verifyWorkflow.includes('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt'));
+  assert.ok(verifyWorkflow.includes("fs.readFileSync('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt'"));
+  assert.ok(verifyWorkflow.includes('CODAL_RELAY_URL='));
+  assert.ok(!verifyWorkflow.includes('vars.CODAL_RELAY_URL'));
   assert.ok(verifyWorkflow.includes(`        run: |
           echo "STOP REQUIRED:`));
-  assert.match(verifyWorkflow, /secrets\.CODAL_RELAY_TOKEN/);
   assert.match(verifyWorkflow, /endsWith\('\.nsincloud\.ir'\)/);
   assert.match(verifyWorkflow, /verify-live-documents\.mjs/);
   assert.match(verifyWorkflow, /verify-live-event-windows\.mjs/);
