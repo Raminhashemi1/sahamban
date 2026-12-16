@@ -16,6 +16,9 @@ on:
       - 'index.html'
       - 'config/price-basis-trust-anchors.v1.json'
       - 'schemas/price-basis-attestation-v1.schema.json'
+      - 'docs/MODULE-3-BROWSER-ATTESTATION-IMPLEMENTATION-2026-12-16.md'
+      - 'docs/MODULE-3-INDEPENDENT-ATTESTOR-RUNBOOK-FA.md'
+      - 'docs/MODULE-3-FOLAD-CLOSURE-STATUS-2026-12-15.md'
       - 'tests/decision-support-v129.test.cjs'
       - 'tests/decision-support-ui-v129.test.cjs'
       - 'tests/price-basis-attestation-v1.test.cjs'
@@ -41,6 +44,9 @@ on:
       - 'index.html'
       - 'config/price-basis-trust-anchors.v1.json'
       - 'schemas/price-basis-attestation-v1.schema.json'
+      - 'docs/MODULE-3-BROWSER-ATTESTATION-IMPLEMENTATION-2026-12-16.md'
+      - 'docs/MODULE-3-INDEPENDENT-ATTESTOR-RUNBOOK-FA.md'
+      - 'docs/MODULE-3-FOLAD-CLOSURE-STATUS-2026-12-15.md'
 jobs:
   module3-attestation:
     runs-on: ubuntu-24.04
