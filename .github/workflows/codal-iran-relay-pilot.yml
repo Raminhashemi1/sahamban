@@ -139,6 +139,16 @@ jobs:
             process.exitCode = 1;
           });
           NODE
+      - name: Verify three official CODAL PDFs against TSETMC mirror byte hashes
+        run: node codal-iran-relay/verify-live-documents.mjs
+      - name: Preserve official CODAL PDF bytes and verification report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-official-document-byte-verification
+          path: test-artifacts/codal-official-documents-v1
+          if-no-files-found: warn
+          retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
         if: always() && steps.start-app.outputs.started == 'true'
         continue-on-error: true
