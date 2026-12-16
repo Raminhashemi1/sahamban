@@ -242,7 +242,7 @@ test('unverified upstream search provenance fails only its event window', async 
 
   assert.equal(report.successfulWindowCount, 13);
   assert.equal(report.failedWindowCount, 1);
-  assert.equal(report.eventWindows[5].error, 'CODAL_RELAY_SEARCH_PROVENANCE_UNVERIFIED');
+  assert.equal(report.eventWindows[5].error, 'CODAL_RELAY_SEARCH_QUERY_PROVENANCE_MISMATCH');
   assert.equal(report.ok, false);
   assert.equal(calls.filter(call => call.type === 'search').length, 14);
   assert.equal(report.priceAdjustmentAllowed, false);
