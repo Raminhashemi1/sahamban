@@ -302,6 +302,7 @@
    exactKeys(key.scope,['symbols','insCodes'],'TRUST_KEY_SCOPE_INVALID');
    if(!Array.isArray(key.scope.symbols)||key.scope.symbols.length<1||key.scope.symbols.length>100||
       !Array.isArray(key.scope.insCodes)||key.scope.insCodes.length<1||key.scope.insCodes.length>100||
+      key.scope.symbols.length!==key.scope.insCodes.length||
       key.scope.symbols.some(value=>typeof value!=='string'||!value.trim()||value.length>64)||
       key.scope.insCodes.some(value=>typeof value!=='string'||!/^\d{8,25}$/.test(value))||
       new Set(key.scope.symbols.map(normalizeSymbol)).size!==key.scope.symbols.length||
@@ -335,9 +336,10 @@
     if(!Number.isFinite(nowMs)||nowMs<Date.parse(trusted.validFrom)||nowMs>Date.parse(trusted.validUntil))
      throw Error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
     const scope=trusted.scope;
+    const scopedIndex=plain(scope)&&Array.isArray(scope.symbols)
+     ?scope.symbols.findIndex(symbol=>normalizeSymbol(symbol)===normalizeSymbol(envelope.payload.instrument.symbol)):-1;
     if(!plain(scope)||!Array.isArray(scope.symbols)||!Array.isArray(scope.insCodes)||
-       !scope.symbols.some(symbol=>normalizeSymbol(symbol)===normalizeSymbol(envelope.payload.instrument.symbol))||
-       !scope.insCodes.includes(envelope.payload.instrument.insCode))
+       scopedIndex<0||scope.insCodes[scopedIndex]!==envelope.payload.instrument.insCode)
      throw Error('TRUST_KEY_SCOPE_MISMATCH');
     const publicDer=pemBytes(trusted.publicKeyPem);
     const signature=decodeBase64(envelope.signature);
