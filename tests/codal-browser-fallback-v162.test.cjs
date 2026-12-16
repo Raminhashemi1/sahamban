@@ -126,3 +126,16 @@ test('Worker 404 attachment routes fall back, while search 404, 429 and 403 do n
   assert.equal(calls,1);
  }
 });
+
+test('browser mirror retries each fixed TSETMC host at most once', async () => {
+ const attempted=[];
+ const fetchImpl=async(url,options)=>{
+  if(url.startsWith(WORKER))return workerFailure();
+  attempted.push(new URL(url).origin);
+  assertBrowserGet(url,options);
+  throw new TypeError('simulated browser network failure');
+ };
+ await assert.rejects(codal.search(SYMBOL,{fetchImpl}),/TSETMC_BROWSER_FETCH_FAILED/);
+ assert.deepEqual(attempted,['https://cdn.tsetmc.com','https://cdn10.tsetmc.com']);
+ assert.equal(new Set(attempted).size,attempted.length);
+});

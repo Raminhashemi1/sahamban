@@ -42,6 +42,12 @@ on:
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
+      - 'codal-iran-relay/**'
+      - '.github/workflows/codal-iran-relay-pilot.yml'
+      - 'tests/live-evidence-gate-v150.cjs'
+      - 'tests/live-evidence-gate-v150.test.cjs'
+      - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
     branches: [main]
     paths:
@@ -67,6 +73,12 @@ on:
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/codal-worker-live-v149.yml'
+      - 'codal-iran-relay/**'
+      - '.github/workflows/codal-iran-relay-pilot.yml'
+      - 'tests/live-evidence-gate-v150.cjs'
+      - 'tests/live-evidence-gate-v150.test.cjs'
+      - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   workflow_dispatch:
     inputs:
       approval:
@@ -92,6 +104,24 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
+      - name: Test fail-closed Module 3 live evidence gate
+        run: node --test tests/live-evidence-gate-v150.test.cjs
+      - name: Verify complete OCR coverage for fourteen Folad mirror PDFs
+        run: node --test tests/module-3-folad-ocr-coverage-v1.test.cjs
+      - name: Test isolated Iran CODAL relay (offline security and schema tests)
+        run: npm --prefix codal-iran-relay test
+      - name: Verify pinned Liara CLI commands without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @liara/cli@9.7.0 --version
+          npx --yes @liara/cli@9.7.0 deploy --help | grep -q -- '--build-location'
+          npx --yes @liara/cli@9.7.0 env set --help | grep -q -- '--force'
+          npx --yes @liara/cli@9.7.0 app start --help | grep -q -- '--app'
+          npx --yes @liara/cli@9.7.0 app stop --help | grep -q -- '--app'
+          npx --yes @liara/cli@9.7.0 app list --help | grep -q -- '--output'
+          npx --yes @liara/cli@9.7.0 plan list --help | grep -q -- '--output'
+          node --check codal-iran-relay/liara-preflight.mjs
       - name: Test CODAL origin DNS TCP TLS transport matrix
         run: node --test tests/codal-origin-transport-matrix-v1.test.cjs
       - name: Verify consolidated Module 3 direct CODAL access evidence and fail-closed disposition
@@ -221,6 +251,25 @@ jobs:
           path: test-artifacts/module-3-live-attestation-v164.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Enforce manual live evidence gate and publish verdict
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { evaluateLiveEvidence } = require('./tests/live-evidence-gate-v150.cjs');
+          const file = 'test-artifacts/module-3-live-attestation-v164.json';
+          let report = null;
+          try { report = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+          const result = evaluateLiveEvidence(report);
+          for (const check of result.checks) {
+            console.log((check.ok ? 'PASS' : 'BLOCKED') + ': ' + check.name + ' — ' + check.detail);
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary);
+          if (!result.ok) {
+            console.error('Manual live evidence gate failed.');
+            process.exitCode = 1;
+          }
+          NODE
 
 
   cloudflare-ephemeral-codal-cleanup:
