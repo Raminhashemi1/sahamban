@@ -17,6 +17,23 @@ test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
 
 test('two fixed historical candidates point to CODAL only', () => {
   assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '922050']);
+  const expected = [
+    {
+      tracingNo: '921899',
+      letterSerial: '8YIDClFbo3ePgKAywImC5A==',
+      attachmentId: 'DRLwcmSkxaOAd9n+pumK2A=='
+    },
+    {
+      tracingNo: '922050',
+      letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==',
+      attachmentId: 'I5bTOMTLjUXy9QPrFLTgsQ=='
+    }
+  ];
+  assert.deepEqual(CANDIDATES.map(candidate => ({
+    tracingNo: candidate.tracingNo,
+    letterSerial: decodeURIComponent(new URL(candidate.pageUrl).searchParams.get('LetterSerial')),
+    attachmentId: decodeURIComponent(new URL(candidate.pdfUrl).searchParams.get('id'))
+  })), expected);
   for (const candidate of CANDIDATES) {
     assert.equal(new URL(candidate.pageUrl).hostname, 'codal.ir');
     assert.equal(new URL(candidate.pdfUrl).hostname, 'codal.ir');
