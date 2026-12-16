@@ -173,6 +173,7 @@ test('runs the v165 search over all fourteen TSETMC event windows and verifies s
   assert.equal(report.candidatePoolCount, 14);
   assert.equal(report.selectedCandidateCount, 14);
   assert.equal(report.verifiedOriginalDocumentCount, 14);
+  assert.equal(report.officialSearchCoverageComplete, true);
   assert.equal(report.candidateTransportComplete, true);
   assert.equal(report.eventWindowCoverageComplete, true);
   assert.equal(report.ok, true);
@@ -289,6 +290,7 @@ test('403 on one historical window remains a failed window; later windows contin
   assert.equal(report.failedWindowCount, 1);
   assert.equal(report.partialWindowCount, 0);
   assert.equal(report.ok, false);
+  assert.equal(report.officialSearchCoverageComplete, false);
   assert.equal(report.candidateTransportComplete, false);
   assert.equal(report.eventWindows[3].status, 'WINDOW_FETCH_FAILED');
   assert.match(report.eventWindows[3].error, /HTTP_403_CODAL_ACCESS_DENIED/);
