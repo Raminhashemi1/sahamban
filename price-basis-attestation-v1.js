@@ -18,7 +18,9 @@
  const EVENT_TYPES=new Set(['CAPITAL_INCREASE','CASH_DIVIDEND']);
  const TSETMC_SOURCES=new Set(['TSETMC_PRICE_ADJUST_LIST','TSETMC_INSTRUMENT_SHARE_CHANGE']);
  const EMPTY_REGISTRY=Object.freeze({
-  schema:TRUST_SCHEMA,status:'NOT_CONFIGURED',algorithm:'Ed25519',keys:Object.freeze([])
+  schema:TRUST_SCHEMA,status:'NOT_CONFIGURED',
+  policy:'No production attestor is trusted until the project owner approves the public key fingerprint out of band.',
+  algorithm:'Ed25519',keys:Object.freeze([])
  });
  const fail=(reason,status='REJECTED')=>Object.freeze({status,verified:false,reason,code:reason});
  const plain=value=>{
