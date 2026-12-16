@@ -32,7 +32,7 @@ class FakeElement{
  remove(){this.removed=true;}
  click(){this.clicked=true;}
 }
-function setup({verifier}={}){
+function setup({attestor}={}){
  const elements=new Map();
  for(const match of uiSource.matchAll(/\$\('([^']+)'\)/g))elements.set(match[1],new FakeElement(match[1]));
  const document={
@@ -40,7 +40,7 @@ function setup({verifier}={}){
   createElement:tag=>new FakeElement(tag),
   body:new FakeElement('body')
  };
- const windowHandlers={},holdoutCalls=[];
+ const windowHandlers={},holdoutCalls=[],verifyCalls=[];
  const window={
   addEventListener:(name,fn)=>{windowHandlers[name]=fn;},
   SahambanDecisionV129:decision,
@@ -55,83 +55,132 @@ function setup({verifier}={}){
    normalizeSymbol:s=>String(s??'').replace(/\s/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک')
   }
  };
- if(verifier!==undefined)window.SahambanHistoryPriceBasisVerifier=verifier;
+ if(attestor){
+  window.SahambanPriceBasisAttestationV1={
+   verify:async quote=>{verifyCalls.push(quote);return attestor.verify(quote);},
+   attachPack:attestor.attachPack
+  };
+ }
  vm.runInNewContext(uiSource,{
   document,window,Intl,Number,String,Map,Date,Object,Array,Math,Set,Error,RegExp,
   Blob:class Blob{constructor(parts,options){this.parts=parts;this.options=options;}},
   URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},
   setTimeout:()=>0
  });
- return {elements,window,windowHandlers,holdoutCalls};
+ return {elements,window,windowHandlers,holdoutCalls,verifyCalls};
 }
 function emitQuotes(app,quotes){
  app.windowHandlers['sahamban:three-mode-price-history-v163']({detail:{quotes}});
 }
-function click(app,id){
+async function click(app,id){
  const fn=app.elements.get(id)?.listeners.click;
  assert.equal(typeof fn,'function','missing click handler for '+id);
- fn();
+ return fn();
 }
 function textOf(node){
  return String(node?.textContent??'')+(node?.children||[]).map(textOf).join(' ');
 }
+const approvedAttestor={
+ verify:async quote=>quote.symbol==='TEST'
+  ?{verified:true,status:'PRICE_BASIS_ATTESTED',priceBasis:'TSETMC_ADJUSTED_PRICES_1'}
+  :{verified:false,status:'REJECTED',reason:'TEST_ONLY_UNTRUSTED'},
+ attachPack:(quotes,pack)=>quotes.map(quote=>({...quote,priceBasisAttestation:pack.attestations[0].attestation}))
+};
 
-test('module 3 stays fail-closed when no app-owned history-basis verifier is installed',()=>{
+test('module 3 stays fail-closed when no signed-attestation verifier is installed',async()=>{
  const app=setup();
  emitQuotes(app,[{symbol:'TEST',history:syntheticHistory()}]);
- click(app,'decisionRunV129');
+ await click(app,'decisionRunV129');
  assert.equal(app.elements.get('decisionExportV129').disabled,true);
  assert.match(textOf(app.elements.get('decisionTableV129')),/مبنای قیمت تأییدنشده/);
  assert.match(textOf(app.elements.get('decisionDetailV129')),/امتیاز، سیگنال خرید یا فروش، حد ضرر، هدف و حجم معامله محاسبه نشده‌اند/);
  assert.match(app.elements.get('decisionStatusV129').textContent,/هیچ امتیاز، نامزد ورود، حد ضرر یا هدفی تولید نشد/);
  assert.equal(app.holdoutCalls.length,0);
- click(app,'decisionSizeV129');
+ await click(app,'decisionSizeV129');
  assert.match(app.elements.get('decisionSizeResultV129').textContent,/فقط برای نامزد ورود/);
 });
 
-test('module 3 passes the exact app-owned verifier to both decision analysis and temporal holdout',()=>{
- const verified=[];
- const verifier=quote=>{verified.push(quote.symbol);return true;};
- const app=setup({verifier});
+test('module 3 verifies the exact quote before decision analysis and holdout evaluation',async()=>{
+ const app=setup({attestor:approvedAttestor});
  emitQuotes(app,[{symbol:'TEST',history:syntheticHistory()}]);
- click(app,'decisionRunV129');
- assert.deepEqual(verified,['TEST']);
+ await click(app,'decisionRunV129');
+ assert.equal(app.verifyCalls.length,1);
+ assert.equal(app.verifyCalls[0].symbol,'TEST');
  assert.equal(app.elements.get('decisionExportV129').disabled,false);
  assert.equal(app.holdoutCalls.length,1);
  assert.equal(app.holdoutCalls[0].quote.symbol,'TEST');
- assert.equal(app.holdoutCalls[0].options.verifyHistoryPriceBasis,verifier);
- assert.match(app.elements.get('decisionStatusV129').textContent,/فقط تاریخچه دارای تأیید مستقل مبنای قیمت تحلیل شد/);
+ assert.equal(app.holdoutCalls[0].options.verifyHistoryPriceBasis(app.holdoutCalls[0].quote),true);
+ assert.match(app.elements.get('decisionStatusV129').textContent,/فقط برای تاریخچه دارای گواهی امضاشده معتبر/);
 });
 
-test('module 3 blocks a verifier rejection and never runs the holdout on rejected history',()=>{
- const app=setup({verifier:()=>false});
- emitQuotes(app,[{symbol:'TEST',history:syntheticHistory()}]);
- click(app,'decisionRunV129');
+test('module 3 blocks a rejected signature and never runs holdout on rejected history',async()=>{
+ const app=setup({attestor:approvedAttestor});
+ emitQuotes(app,[{symbol:'OTHER',history:syntheticHistory()}]);
+ await click(app,'decisionRunV129');
  assert.equal(app.elements.get('decisionExportV129').disabled,true);
  assert.match(textOf(app.elements.get('decisionTableV129')),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
+ assert.match(textOf(app.elements.get('decisionDetailV129')),/TEST_ONLY_UNTRUSTED/);
 });
 
-test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
+test('module 3 imports a local attestation pack and then verifies it against the current quote',async()=>{
+ const app=setup({attestor:approvedAttestor});
+ emitQuotes(app,[{symbol:'TEST',history:syntheticHistory()}]);
+ const input=app.elements.get('decisionPriceBasisAttestationFileV1');
+ const pack={schema:'sahamban.price-basis-attestation-pack.v1',attestations:[{
+  symbol:'TEST',insCode:'12345678901234567',
+  attestation:{schema:'sahamban.price-basis-attestation.v1',algorithm:'Ed25519',keyId:'synthetic-key',payload:{},signature:'test'}
+ }]};
+ input.files=[{size:100,text:async()=>JSON.stringify(pack)}];
+ await input.listeners.change();
+ assert.match(app.elements.get('decisionStatusV129').textContent,/فقط در حافظه همین نشست/);
+ assert.equal(app.elements.get('decisionExportV129').disabled,true);
+ await click(app,'decisionRunV129');
+ assert.equal(app.verifyCalls.length,1);
+ assert.ok(app.verifyCalls[0].priceBasisAttestation);
+ assert.equal(app.elements.get('decisionExportV129').disabled,false);
+});
+
+test('a new TSETMC snapshot cancels an older asynchronous verification result',async()=>{
+ let resolveOld;
+ const attestor={
+  verify:quote=>quote.symbol==='OLD'
+   ?new Promise(resolve=>{resolveOld=resolve;})
+   :Promise.resolve({verified:false,reason:'NOT_TRUSTED'}),
+  attachPack:approvedAttestor.attachPack
+ };
+ const app=setup({attestor});
+ emitQuotes(app,[{symbol:'OLD',history:syntheticHistory()}]);
+ const pending=click(app,'decisionRunV129');
+ await Promise.resolve();
+ emitQuotes(app,[{symbol:'NEW',history:syntheticHistory()}]);
+ resolveOld({verified:true,status:'PRICE_BASIS_ATTESTED'});
+ await pending;
+ assert.equal(app.elements.get('decisionExportV129').disabled,true);
+ assert.match(app.elements.get('decisionStatusV129').textContent,/بسته گواهی قبلی باطل شد/);
+ assert.equal(app.holdoutCalls.length,0);
+});
+
+test('module 3 explicitly selects adjusted TSETMC mode 1 and requires original CODAL review',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const policy=fs.readFileSync('MODULE-3-ADJUSTED-PRICE-BASIS-POLICY-2026-12-14.md','utf8');
  assert.match(html,/تاریخچه تعدیل‌شده TSETMC با افزایش سرمایه و سود نقدی \(حالت ۱\)/);
  assert.match(html,/اصل سند CODAL/);
  assert.match(html,/تا تکمیل تطبیق و تأیید مستقل/);
- assert.match(policy,/\`adjustPrices=1\`/);
- assert.match(policy,/\`adjustPrices=0\`/);
- assert.match(policy,/\`adjustPrices=2\`/);
+ assert.match(html,/decisionPriceBasisAttestationFileV1/);
+ assert.ok(policy.includes('adjustPrices=1'));
+ assert.ok(policy.includes('adjustPrices=0'));
+ assert.ok(policy.includes('adjustPrices=2'));
  assert.match(policy,/PRICE_BASIS_ATTESTED/);
  assert.match(policy,/trust anchor/);
  assert.match(policy,/entryEligible=false/);
 });
 
-
-test("three-mode fetched history remains blocked without CODAL-attested verifier",()=>{
+test('three-mode fetched history remains blocked without a signed attestation and trusted key',async()=>{
  const app=setup();
- emitQuotes(app,[{symbol:"TEST",history:syntheticHistory(),priceBasisStatus:"THREE_MODE_FETCHED_FOR_REVIEW",priceBasisEvidence:{attestation:{codalReconciled:false}}}]);
- click(app,"decisionRunV129");
- assert.equal(app.elements.get("decisionExportV129").disabled,true);
- assert.match(textOf(app.elements.get("decisionTableV129")),/مبنای قیمت تأییدنشده/);
+ emitQuotes(app,[{symbol:'TEST',history:syntheticHistory(),priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',priceBasisEvidence:{attestation:{codalReconciled:false}}}]);
+ await click(app,'decisionRunV129');
+ assert.equal(app.elements.get('decisionExportV129').disabled,true);
+ assert.match(textOf(app.elements.get('decisionTableV129')),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
 });
