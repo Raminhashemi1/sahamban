@@ -29,7 +29,9 @@ test('NSIN Cloud package workflow tests and builds without deploying or using cr
 
 test('live verifier is manual, pins the relay token to NSIN Cloud hosts and preserves all 14-event gates', () => {
   assert.match(verifyWorkflow, /workflow_dispatch:/);
-  assert.match(verifyWorkflow, /relay_url:/);\n  assert.match(verifyWorkflow, /CODAL_RELAY_URL: \\$\\{\\{ inputs\\.relay_url \\|\\| vars\\.CODAL_RELAY_URL \\}\\}/);\n  assert.match(verifyWorkflow, /NSINCLOUD-VERIFY-READY\\.txt/);
+  assert.match(verifyWorkflow, /relay_url:/);
+  assert.match(verifyWorkflow, /CODAL_RELAY_URL: \\$\\{\\{ inputs\\.relay_url \\|\\| vars\\.CODAL_RELAY_URL \\}\\}/);
+  assert.match(verifyWorkflow, /NSINCLOUD-VERIFY-READY\\.txt/);
   assert.match(verifyWorkflow, /secrets\.CODAL_RELAY_TOKEN/);
   assert.match(verifyWorkflow, /endsWith\('\.nsincloud\.ir'\)/);
   assert.match(verifyWorkflow, /verify-live-documents\.mjs/);
@@ -48,6 +50,6 @@ test('operator guide requires Iran region, secret handling, spending cap and man
   assert.match(guide, /۸۰۸۰/);
   assert.match(guide, /سقف هزینه/);
   assert.match(guide, /خاموش/);
-  assert.match(guide, /Production|Production/i);
+  assert.match(guide, /Production/i);
   assert.match(guide, /nsincloud\.ir/);
 });
