@@ -96,3 +96,8 @@ The trust registry now has its own strict JSON Schema: \`schemas/price-basis-tru
 The server-side \`buildAttestationPack(entries, { trustRegistry, now })\` now requires a configured registry and verifies each envelope's Ed25519 signature, key fingerprint, active status, validity interval, and instrument scope before emitting a pack. A missing registry, untrusted key, invalid signature, or ambiguous registry cannot produce a pack. Full quote-series and CODAL event reconciliation remains a separate browser/server quote-verification step.
 
 Latest focused workflow run after the registry-parity tests: \`49830319632\` — **167 passed, 0 failed, 0 skipped, 0 todos**; syntax checks passed.
+
+
+### Pairwise instrument scope
+
+For a trust key, \`scope.symbols[i]\` authorizes only \`scope.insCodes[i]\`. The two arrays must have equal length; they are not independent allowlists and do not form a Cartesian product. Both server and browser enforce this rule to prevent an unintended symbol/code cross-pair from inheriting trust.
