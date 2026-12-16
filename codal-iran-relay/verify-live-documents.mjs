@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { resolveRelayRoot } from './relay-runtime-config.mjs';
 
 export const EXPECTED_OFFICIAL_DOCUMENTS = Object.freeze([
   Object.freeze({
@@ -184,13 +185,15 @@ export async function runLiveVerification({
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const app = process.env.LIARA_APP_NAME || '';
-  if (!/^sahamban-codal-relay(-[a-z0-9]{3,8})?$/.test(app)) {
-    process.stderr.write('LIARA_APP_NAME_INVALID\n');
+  let relayRoot;
+  try {
+    relayRoot = resolveRelayRoot(process.env);
+  } catch (error) {
+    process.stderr.write(String(error?.message || error) + '\n');
     process.exit(1);
   }
   runLiveVerification({
-    relayRoot: 'https://' + app + '.liara.run',
+    relayRoot,
     token: process.env.CODAL_RELAY_TOKEN
   }).then(report => {
     if (!report.ok) process.exitCode = 1;
