@@ -270,6 +270,7 @@ test('server and browser trust-registry validators reject the same malformed tru
  const cases=[
   ['extra registry property',registry=>({...registry,extra:true}),'TRUST_REGISTRY_INVALID'],
   ['duplicate key id',registry=>({...registry,keys:[...registry.keys,{...registry.keys[0]}]}),'TRUST_KEY_RECORD_INVALID'],
+  ['short PEM key',registry=>({...registry,keys:[{...registry.keys[0],publicKeyPem:'-----BEGIN PUBLIC KEY-----\\nAQ==\\n-----END PUBLIC KEY-----'}]}),'TRUST_KEY_RECORD_INVALID'],
   ['duplicate normalized symbol',registry=>({...registry,keys:[{
    ...registry.keys[0],scope:{symbols:[SYMBOL,' فولاد '],insCodes:[INSCODE]}
   }]}),'TRUST_KEY_SCOPE_INVALID'],
