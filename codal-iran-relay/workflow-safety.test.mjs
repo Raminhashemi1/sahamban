@@ -39,8 +39,8 @@ test('PREFLIGHT_ONLY validates credentials and reads app/plan without mutation',
   assert.match(block, /secrets\.LIARA_API_TOKEN/);
   assert.match(block, /secrets\.CODAL_RELAY_TOKEN/);
   assert.match(block, /vars\.LIARA_APP_NAME/);
-  assert.match(block, /app list --output json/);
-  assert.match(block, /plan list --output json/);
+  assert.match(block, /@liara\\/cli@9\\.7\\.0 app list --output json/);
+  assert.match(block, /@liara\\/cli@9\\.7\\.0 plan list --output json/);
   assert.match(block, /verifyIranDockerApp/);
   assert.doesNotMatch(block, /\b(?:env set|app start|deploy --platform|app stop)\b/i);
   assert.doesNotMatch(block, /echo ["']\$LIARA_API_TOKEN|echo ["']\$CODAL_RELAY_TOKEN/);
@@ -52,4 +52,17 @@ test('deployment job is gated by the exact explicit approval choice', () => {
   assert.match(block, /test "\$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST"/);
   assert.match(block, /Deploy the relay to the Iran region/);
   assert.match(block, /Stop the temporary app after the egress test/);
+});
+
+test('cleanup is armed before Liara app start and verifies stop even after failures', () => {
+  const block = jobBlock('egress-test');
+  const start = block.indexOf('      - name: Start the pre-created temporary app');
+  const output = block.indexOf('echo "start_attempted=true" >> "$GITHUB_OUTPUT"', start);
+  const command = block.indexOf('liara app start', start);
+  const stop = block.indexOf('Stop the temporary app after the egress test');
+  const verify = block.indexOf('Verify the temporary app is stopped', stop);
+  assert.ok(start >= 0 && output > start && command > output && stop > command && verify > stop);
+  assert.match(block.slice(stop, verify), /if: always\(\) && steps\.start-app\.outputs\.start_attempted == 'true'/);
+  assert.match(block.slice(stop, verify), /continue-on-error: true/);
+  assert.match(block.slice(verify), /verifyLiaraAppStopped/);
 });
