@@ -3,7 +3,8 @@
   "generatedAt": "2026-12-16",
   "instrument": {
     "symbol": "فولاد",
-    "insCode": "46348559193224090"
+    "insCode": "46348559193224090",
+    "issuerIdentity": null
   },
   "provenance": {
     "currentEvidenceSource": "TSETMC_CODAL_MIRROR",
@@ -15,8 +16,8 @@
     "originalReportVerified": false,
     "legalEventMappingVerified": false,
     "sourceFixture": "tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json",
-    "sourceFixtureSha256": null,
-    "note": "Mirror metadata, mirror PDF bytes, and visual/text review are retained as discovery evidence only; none is represented as an official CODAL original."
+    "note": "Mirror metadata, mirror PDF bytes, and visual/text review are retained as discovery evidence only; none is represented as an official CODAL original.",
+    "sourceFixtureGitBlobSha": "d4a481a7127e6b59fcbf5fa54b61ba545428f734"
   },
   "scope": {
     "eventDocumentCount": 14,
