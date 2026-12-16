@@ -141,7 +141,7 @@ test('fresh market history invalidates visible earlier buy and sell conclusions'
  const fs=require('node:fs');
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  assert.match(ui,/reports=\[\];fundamentalReviews\.clear\(\);[\s\S]*?table\.replaceChildren\(\);detail\.replaceChildren\(\);select\.replaceChildren\(\)/);
- assert.match(ui,/مبنای قیمت هنوز با اسناد CODAL تأیید مستقل نشده است/);
+ assert.match(ui,/بسته امضاشده متناظر با همین تاریخچه را دوباره وارد کنید/);
  assert.match(ui,/if\(exportButton\)exportButton\.disabled=true/);
 });
 
@@ -221,28 +221,46 @@ test('fresh non-trading rows do not refresh stale decision evidence',()=>{
  assert.throws(()=>analyzeWithSyntheticBasis({symbol:'وملل',history:h},{today:'20261103'}),/قدیمی/);
 });
 
-test('decision UI retains blocked symbols without scores, trade plans or fabricated exports',()=>{
+test('decision UI retains blocked symbols and exports only quotes with signed attestation',async()=>{
  const fs=require('node:fs'),vm=require('node:vm'),elements={},handlers={};
- class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(...nodes){this.children.push(...nodes);}setAttribute(){}click(){}remove(){}}
+ class Element{constructor(){this.value='';this.textContent='';this.children=[];this.listeners={};this.disabled=false;this.files=[];}addEventListener(n,f){this.listeners[n]=f;}replaceChildren(){this.children=[];this.textContent='';}append(...nodes){this.children.push(...nodes);}setAttribute(){}click(){}remove(){}}
  const document={body:new Element(),getElementById:id=>elements[id]||(elements[id]=new Element()),createElement:()=>new Element()};
  const good={symbol:'TEST',code:'WAIT',action:'صبر',score:40,last:1000,marketDate:'20261209',reason:'آزمایشی',reasons:[],stop:null,sma20:1000,sma50:1000,rsi:50,hist:0,momentum:0};
  let exported=null;
- const window={addEventListener:(name,fn)=>{handlers[name]=fn;},SahambanDecisionV129:{analyze(q){if(q.symbol==='TEST')return good;throw Error('11 از 32 رکورد قابل استفاده است');},exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}}};
- vm.runInNewContext(fs.readFileSync('decision-support-ui-v129.js','utf8'),{document,window,Intl,Number,String,Map,Date,Object,Blob:class{},URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout(){}});
+ const window={
+  addEventListener:(name,fn)=>{handlers[name]=fn;},
+  SahambanPriceBasisAttestationV1:{
+   async loadProductionRegistry(){return {schema:'sahamban.price-basis-trust-anchors.v1',status:'NOT_CONFIGURED',policy:'Synthetic test registry remains untrusted.',algorithm:'Ed25519',keys:[]};},
+   createVerifier(){return {async verify(q){return q.symbol==='TEST'?{verified:true,status:'PRICE_BASIS_ATTESTED'}:{verified:false,reason:'TEST_ONLY_UNTRUSTED'};}};},
+   attachPack(quotes){return quotes;}
+  },
+  SahambanDecisionV129:{
+   analyze(q){if(q.symbol==='TEST')return good;throw Error('تحلیل نباید برای نماد تأییدنشده اجرا شود.');},
+   exportAudit(rows){exported=rows;return {generatedAt:'2026-12-09T00:00:00Z'};}
+  }
+ };
+ vm.runInNewContext(fs.readFileSync('decision-support-ui-v129.js','utf8'),{
+  document,window,Intl,Number,String,Map,Date,Object,Array,WeakSet,Blob:class{},
+  URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout(){}
+ });
  const emit=quotes=>handlers['sahamban:three-mode-price-history-v163']({detail:{quotes}});
  const textOf=e=>e.textContent+' '+e.children.map(textOf).join(' ');
  emit([{symbol:'TEST',history:[]},{symbol:'وملل',history:[]},{symbol:'خطا',history:null,error:'شبکه ناموفق'}]);
- elements.decisionRunV129.listeners.click();
+ await elements.decisionRunV129.listeners.click();
  assert.deepEqual(elements.decisionSymbolV129.children.map(x=>x.value),['TEST','وملل','خطا']);
- assert.match(textOf(elements.decisionTableV129),/وملل.*—.*داده ناکافی یا تأییدنشده.*—/);
+ assert.match(textOf(elements.decisionTableV129),/وملل.*—.*مبنای قیمت تأییدنشده.*—/);
  assert.equal(elements.decisionExportV129.disabled,false);
  elements.decisionSymbolV129.value='وملل';elements.decisionSymbolV129.listeners.change();
- assert.match(textOf(elements.decisionDetailV129),/11 از 32/);assert.match(textOf(elements.decisionDetailV129),/محاسبه نشده‌اند/);
+ assert.match(textOf(elements.decisionDetailV129),/TEST_ONLY_UNTRUSTED/);
+ assert.match(textOf(elements.decisionDetailV129),/محاسبه نشده‌اند/);
  assert.doesNotMatch(textOf(elements.decisionDetailV129),/SMA20|برنامه مشروط/);
  elements.decisionSizeV129.listeners.click();assert.match(elements.decisionSizeResultV129.textContent,/فقط برای نامزد ورود/);
- elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');assert.match(elements.decisionStatusV129.textContent,/برای دانلود آماده شد/);
+ elements.decisionExportV129.listeners.click();assert.equal(exported.length,1);assert.equal(exported[0].symbol,'TEST');
+ assert.match(elements.decisionStatusV129.textContent,/برای دانلود آماده شد/);
  emit([{symbol:'وملل',history:[]}]);assert.equal(elements.decisionSymbolV129.children.length,0);
- elements.decisionRunV129.listeners.click();assert.equal(elements.decisionExportV129.disabled,true);assert.match(textOf(elements.decisionDetailV129),/وملل/);
+ await elements.decisionRunV129.listeners.click();
+ assert.equal(elements.decisionExportV129.disabled,true);
+ assert.match(textOf(elements.decisionTableV129),/مبنای قیمت تأییدنشده/);
 });
 
 test('Lakma-like history explains last actual trade, raw date, age and limit separately',()=>{
@@ -261,4 +279,21 @@ test('missing, unknown or self-asserted price basis cannot produce scores or tra
  const q={symbol:'TEST',history:history(),historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload-field'}};
  assert.throws(()=>api.analyze(q,{today:'20261103'}),e=>e.code==='DATA_BASIS_UNVERIFIED');
  assert.throws(()=>api.analyze({...q,historyPriceBasis:'UNKNOWN_NOT_ATTESTED'},{today:'20261103',verifyHistoryPriceBasis:()=>false}),e=>e.code==='DATA_BASIS_UNVERIFIED');
+});
+
+
+test('decision reports and JSON audit preserve the exact signed price-basis envelope',()=>{
+ const envelope={
+  schema:'sahamban.price-basis-attestation.v1',algorithm:'Ed25519',
+  keyId:'owner-approved-key-001',
+  payload:{schema:'sahamban.price-basis-payload.v1',priceBasis:'TSETMC_ADJUSTED_PRICES_1'},
+  signature:'synthetic-test-signature'
+ };
+ const quote={symbol:'TEST',history:history(),priceBasisAttestation:envelope};
+ const report=analyzeWithSyntheticBasis(quote,{today:'20261103'});
+ assert.equal(report.priceBasis,'TSETMC_ADJUSTED_PRICES_1');
+ assert.equal(report.priceBasisAttestation,envelope);
+ const audit=api.exportAudit([report],{generatedAt:'2026-11-04T17:00:00.000Z'});
+ assert.equal(audit.results[0].priceBasis,'TSETMC_ADJUSTED_PRICES_1');
+ assert.deepEqual(audit.results[0].priceBasisAttestation,envelope);
 });

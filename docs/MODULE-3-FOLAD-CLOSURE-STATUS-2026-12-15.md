@@ -479,3 +479,41 @@ All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital
 - Independent legal/effective-date mapping and ratio approval: pending.
 - Total-return candidate: `null`; capital adjustment: disabled; attestation: not issued; trading signals: disabled.
 - Next external dependency remains a changed/working route to official CODAL (or original bytes supplied by an authorized source), followed by independent event review and owner-approved Ed25519 trust configuration.
+
+## Browser attestation integration — 16 December 2026
+
+A separate stacked implementation change is now available in PR #302, based on this CODAL transport/evidence branch.
+
+- Added \`price-basis-attestation-v1.js\`, a browser WebCrypto Ed25519 verifier aligned to the existing server attestor and JSON Schema. The incompatible simplified verifier from the stale PR #293 was not reused.
+- Added local signed-pack intake bound to exact symbol and InsCode. The file is not uploaded; a new TSETMC snapshot invalidates the previous pack and analysis.
+- The decision UI now awaits verification before producing any score, candidate, stop, target, holdout result, or export. The report retains the signed envelope.
+- Temporal holdout and signal audit pass verification only to internally-derived prefixes of the already-verified quote.
+- The focused PR #302 workflow completed 158/158 tests, zero failures, zero skips, and all syntax checks passed.
+
+This is engineering integration only. The trust registry remains \`NOT_CONFIGURED\`; no production key was generated or approved. Direct official CODAL origin and complete legal-event coverage remain blocked as documented above. No production adjustment, trading authorization, release, or store submission is implied.
+
+
+## Additional direct-origin probe — 16 December 2026
+
+A further read-only probe from the current execution runtime attempted the official 921899 PDF on both \`codal.ir\` and \`www.codal.ir\`, plus its official Decision page. Both hostnames failed DNS resolution. Web fetch also could not access the official page/PDF URLs for candidates 921899, 921904 and 922050. No official bytes or hashes were obtained. This records a DNS/access failure only; it does not establish geo-blocking, anti-bot filtering, or an upstream policy. No proxy, paid relay, retry loop, or production Worker change was used.
+
+PR #302 adds the browser-side signed-attestation verifier and immutable quote binding. Its latest focused workflow run \`49796224707\` passed 160/160 tests and all syntax checks. The trust registry remains \`NOT_CONFIGURED\`; official CODAL provenance and legal event mapping remain pending.
+
+
+## Server/browser attestation-pack contract — 16 December 2026
+
+The Node attestor now assembles exact local packs with \`buildAttestationPack(entries)\`; the corresponding schema is \`schemas/price-basis-attestation-pack-v1.schema.json\`. Regression tests prove that the server pack attaches in the browser only to the matching symbol/InsCode and reject duplicates and extension fields. The latest focused Module 3 workflow run \`49796812938\` passed 162/162 tests with zero failures, skips, or todos. Official CODAL origin and the owner-approved trust anchor remain unresolved.
+
+
+## Strict trust registry and signed-pack builder — 16 December 2026
+
+A dedicated schema, \`schemas/price-basis-trust-anchors-v1.schema.json\`, now defines the owner-managed trust registry. Node and browser validators enforce matching exact-key structure, unique key IDs, Ed25519-only records, SHA-256 fingerprint format, validity and revocation consistency, and bounded unique symbol/InsCode scopes. The server \`buildAttestationPack\` now requires the configured registry and verifies each envelope's signature, fingerprint, active status, validity and instrument scope before packaging.
+
+Focused run \`49830319632\` passed **167/167 tests**, zero failures/skips/todos, and syntax validation. The production registry remains \`NOT_CONFIGURED\`; no key was generated or approved.
+
+
+## Cache-safe trust registry refresh — 16 December 2026
+
+The trust registry is excluded from service-worker precache and all Cache Storage fallback. If the same-origin network fetch fails or is redirected, the browser receives a non-cacheable 503 and verification fails closed. The loader shares only in-flight fetches; each analysis batch receives one fresh registry snapshot, with a new fetch on the next batch. Node, browser and JSON Schema now share the canonical PEM contract and minimum key length.
+
+Run \`49836596286\` passed **174/174 tests**, with no failures, skips or todos; syntax validation passed. Production trust remains intentionally \`NOT_CONFIGURED\`.

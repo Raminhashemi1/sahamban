@@ -35,6 +35,8 @@
   if(!globalThis.SahambanDecisionV129?.analyze)throw new Error('موتور سیگنال در دسترس نیست.');
   if(!globalThis.SahambanDecisionV129?.requireHistoryPriceBasis)throw new Error('دروازه تأیید مبنای قیمت در دسترس نیست.');
   globalThis.SahambanDecisionV129.requireHistoryPriceBasis(quote,verifyHistoryPriceBasis);
+  // The full source snapshot is attested once; only prefixes created below inherit this run-scoped capability.
+  const verifiedPrefixes=new WeakSet();
   const raw=quote?.history;if(!Array.isArray(raw))throw new RangeError('برای جداسازی زمانی حداقل ۲۰۰ جلسه قیمت پایانی معتبر لازم است.');
   const rawDates=raw.map(x=>String(x?.date??'')),rawPrices=raw.map(x=>Number(x?.close));
   if(rawDates.some((d,i)=>!validDate(d)||(i&&d<=rawDates[i-1]))||rawPrices.some(p=>!Number.isFinite(p)||p<=0))throw new RangeError('داده تاریخی نامعتبر، تکراری یا نامرتب است.');
@@ -51,7 +53,7 @@
    // Crossing-window exclusion prevents contaminating training outcomes with holdout prices.
    if(i<cut&&exitIndex>=cut){excludedBoundary.push(dates[i]);continue;}
    const phase=i<cut?'training':'holdout';
-   let signal;try{signal=globalThis.SahambanDecisionV129.analyze({...quote,history:h.slice(0,i+1)},{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis});}catch(e){skipped++;continue;}
+   let signal;try{const prefix={...quote,history:h.slice(0,i+1)};verifiedPrefixes.add(prefix);signal=globalThis.SahambanDecisionV129.analyze(prefix,{today:dates[i],maxAgeDays:0,verifyHistoryPriceBasis:candidate=>verifiedPrefixes.has(candidate)});}catch(e){skipped++;continue;}
    evaluations[phase]++;
    if(signal.code!=='ENTRY_CANDIDATE')continue;
    const gross=(prices[exitIndex]/prices[entryIndex]-1)*100,event={signalDate:dates[i],entryDate:dates[entryIndex],exitDate:dates[exitIndex],signalIndex:i,entryIndex,exitIndex,grossReturnPct:gross,netReturnPct:gross-costPct,phase};

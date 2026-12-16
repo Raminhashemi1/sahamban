@@ -14,8 +14,10 @@
 const crypto = require('node:crypto');
 
 const ENVELOPE_SCHEMA = 'sahamban.price-basis-attestation.v1';
+const PACK_SCHEMA = 'sahamban.price-basis-attestation-pack.v1';
 const PAYLOAD_SCHEMA = 'sahamban.price-basis-payload.v1';
 const TRUST_SCHEMA = 'sahamban.price-basis-trust-anchors.v1';
+const PUBLIC_KEY_PEM = /^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/]{1,64}\r?\n)*[A-Za-z0-9+/]{1,63}={0,2}\r?\n-----END PUBLIC KEY-----\r?\n?$/;
 const PRICE_BASIS = 'TSETMC_ADJUSTED_PRICES_1';
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const RATIO_TOLERANCE = 1e-10;
@@ -653,6 +655,34 @@ function signAttestation(payload, { keyId, privateKey } = {}) {
   return { schema: ENVELOPE_SCHEMA, algorithm: 'Ed25519', keyId, payload, signature };
 }
 
+function buildAttestationPack(entries, { trustRegistry, now = new Date().toISOString() } = {}) {
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 100) {
+    throw error('ATTESTATION_PACK_SCHEMA_INVALID');
+  }
+  const seen = new Set();
+  const attestations = entries.map(entry => {
+    assertExactKeys(entry, ['symbol', 'insCode', 'attestation'], 'ATTESTATION_PACK_ENTRY_INVALID');
+    if (typeof entry.symbol !== 'string' || !/^\d{8,25}$/.test(String(entry.insCode ?? ''))) {
+      throw error('ATTESTATION_PACK_ENTRY_INVALID');
+    }
+    const envelope = entry.attestation;
+    if (!isPlainObject(envelope) || !isPlainObject(envelope.payload) ||
+        !isPlainObject(envelope.payload.instrument) ||
+        String(envelope.payload.instrument.insCode) !== String(entry.insCode) ||
+        normalizeSymbol(envelope.payload.instrument.symbol) !== normalizeSymbol(entry.symbol)) {
+      throw error('ATTESTATION_PACK_IDENTITY_MISMATCH');
+    }
+    const verified = verifyEnvelopeSignature(envelope, { trustRegistry, now });
+    if (!verified.verified) throw error(verified.reason || 'TRUST_REGISTRY_NOT_CONFIGURED');
+    const instrument = envelope.payload.instrument;
+    const key = normalizeSymbol(instrument.symbol) + '|' + String(instrument.insCode);
+    if (seen.has(key)) throw error('ATTESTATION_PACK_DUPLICATE_ENTRY');
+    seen.add(key);
+    return { symbol: instrument.symbol, insCode: instrument.insCode, attestation: envelope };
+  });
+  return { schema: PACK_SCHEMA, attestations };
+}
+
 function validatePayloadShape(payload) {
   assertExactKeys(payload, ['schema', 'attestationId', 'issuer', 'policyVersion', 'issuedAt', 'instrument', 'historyRange', 'priceBasis', 'events', 'sourceDocuments', 'reconciliation', 'review'], 'ATTESTATION_PAYLOAD_INVALID');
   if (!isPlainObject(payload) || payload.schema !== PAYLOAD_SCHEMA ||
@@ -721,43 +751,101 @@ function validatePayloadShape(payload) {
   return true;
 }
 
+function validateTrustRegistry(registry) {
+  assertExactKeys(registry, ['schema', 'status', 'policy', 'algorithm', 'keys'], 'TRUST_REGISTRY_INVALID');
+  if (registry.schema !== TRUST_SCHEMA || registry.algorithm !== 'Ed25519' ||
+      typeof registry.policy !== 'string' || registry.policy.trim().length < 20 ||
+      registry.policy.length > 2000 || !Array.isArray(registry.keys) || registry.keys.length > 100) {
+    throw error('TRUST_REGISTRY_INVALID');
+  }
+  if (registry.status === 'NOT_CONFIGURED') {
+    if (registry.keys.length !== 0) throw error('TRUST_REGISTRY_INVALID');
+    return false;
+  }
+  if (registry.status !== 'CONFIGURED' || registry.keys.length === 0) {
+    throw error('TRUST_REGISTRY_INVALID');
+  }
+  const keyIds = new Set();
+  for (const key of registry.keys) {
+    assertExactKeys(key, [
+      'keyId', 'algorithm', 'publicKeyPem', 'fingerprintSha256', 'status',
+      'validFrom', 'validUntil', 'revokedAt', 'scope'
+    ], 'TRUST_KEY_RECORD_INVALID');
+    if (typeof key.keyId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(key.keyId) ||
+        keyIds.has(key.keyId) || key.algorithm !== 'Ed25519' ||
+        typeof key.publicKeyPem !== 'string' || key.publicKeyPem.length < 80 || key.publicKeyPem.length > 4096 ||
+        !PUBLIC_KEY_PEM.test(key.publicKeyPem) ||
+        !/^[a-f0-9]{64}$/.test(String(key.fingerprintSha256 ?? '')) ||
+        !['ACTIVE', 'REVOKED', 'RETIRED'].includes(key.status) ||
+        !validDateTime(key.validFrom) || !validDateTime(key.validUntil) ||
+        Date.parse(key.validUntil) <= Date.parse(key.validFrom) ||
+        !(key.revokedAt === null || validDateTime(key.revokedAt))) {
+      throw error('TRUST_KEY_RECORD_INVALID');
+    }
+    if ((key.status === 'ACTIVE' && key.revokedAt !== null) ||
+        (key.status === 'REVOKED' && key.revokedAt === null)) {
+      throw error('TRUST_KEY_REVOCATION_STATE_INVALID');
+    }
+    assertExactKeys(key.scope, ['symbols', 'insCodes'], 'TRUST_KEY_SCOPE_INVALID');
+    if (!Array.isArray(key.scope.symbols) || key.scope.symbols.length < 1 ||
+        key.scope.symbols.length > 100 || !Array.isArray(key.scope.insCodes) ||
+        key.scope.insCodes.length < 1 || key.scope.insCodes.length > 100 ||
+        key.scope.symbols.length !== key.scope.insCodes.length ||
+        key.scope.symbols.some(value => typeof value !== 'string' || !value.trim() || value.length > 64) ||
+        key.scope.insCodes.some(value => typeof value !== 'string' || !/^\d{8,25}$/.test(value)) ||
+        new Set(key.scope.symbols.map(normalizeSymbol)).size !== key.scope.symbols.length ||
+        new Set(key.scope.insCodes).size !== key.scope.insCodes.length) {
+      throw error('TRUST_KEY_SCOPE_INVALID');
+    }
+    keyIds.add(key.keyId);
+  }
+  return true;
+}
+
+function verifyEnvelopeSignature(envelope, { trustRegistry, now = new Date().toISOString() } = {}) {
+  assertExactKeys(envelope, ['schema', 'algorithm', 'keyId', 'payload', 'signature'], 'ATTESTATION_ENVELOPE_INVALID');
+  if (envelope.schema !== ENVELOPE_SCHEMA || envelope.algorithm !== 'Ed25519' ||
+      typeof envelope.keyId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(envelope.keyId) ||
+      typeof envelope.signature !== 'string') {
+    throw error('ATTESTATION_ENVELOPE_INVALID');
+  }
+  validatePayloadShape(envelope.payload);
+  const signature = Buffer.from(envelope.signature, 'base64');
+  if (signature.length !== 64 || signature.toString('base64') !== envelope.signature) {
+    throw error('ATTESTATION_SIGNATURE_ENCODING_INVALID');
+  }
+  if (trustRegistry == null || !validateTrustRegistry(trustRegistry)) {
+    return { status: 'NOT_CONFIGURED', verified: false, reason: 'TRUST_REGISTRY_NOT_CONFIGURED' };
+  }
+  if (!validDateTime(now)) throw error('VERIFICATION_TIME_INVALID');
+  const matches = trustRegistry.keys.filter(key => key.keyId === envelope.keyId);
+  if (matches.length !== 1) throw error(matches.length ? 'TRUST_KEY_ID_AMBIGUOUS' : 'TRUST_KEY_NOT_FOUND');
+  const trusted = matches[0];
+  if (trusted.algorithm !== 'Ed25519' || trusted.status !== 'ACTIVE' || trusted.revokedAt !== null) {
+    throw error('TRUST_KEY_NOT_ACTIVE');
+  }
+  if (Date.parse(now) < Date.parse(trusted.validFrom) || Date.parse(now) > Date.parse(trusted.validUntil)) {
+    throw error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+  }
+  const scopedIndex = trusted.scope.symbols.findIndex(symbol =>
+    normalizeSymbol(symbol) === normalizeSymbol(envelope.payload.instrument.symbol));
+  if (scopedIndex < 0 || trusted.scope.insCodes[scopedIndex] !== envelope.payload.instrument.insCode) {
+    throw error('TRUST_KEY_SCOPE_MISMATCH');
+  }
+  let publicKey;
+  try { publicKey = crypto.createPublicKey(trusted.publicKeyPem); } catch { throw error('TRUST_PUBLIC_KEY_INVALID'); }
+  if (publicKey.asymmetricKeyType !== 'ed25519') throw error('TRUST_KEY_MUST_BE_ED25519');
+  const fingerprint = sha256(publicKey.export({ type: 'spki', format: 'der' }));
+  if (fingerprint !== trusted.fingerprintSha256) throw error('TRUST_KEY_FINGERPRINT_MISMATCH');
+  const valid = crypto.verify(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signature);
+  if (!valid) throw error('ATTESTATION_SIGNATURE_INVALID');
+  return { status: 'SIGNATURE_VERIFIED', verified: true, keyId: envelope.keyId };
+}
+
 function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().toISOString() } = {}) {
   try {
-    assertExactKeys(envelope, ['schema', 'algorithm', 'keyId', 'payload', 'signature'], 'ATTESTATION_ENVELOPE_INVALID');
-    if (!isPlainObject(envelope) || envelope.schema !== ENVELOPE_SCHEMA || envelope.algorithm !== 'Ed25519' ||
-        typeof envelope.keyId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(envelope.keyId) ||
-        typeof envelope.signature !== 'string') throw error('ATTESTATION_ENVELOPE_INVALID');
-    validatePayloadShape(envelope.payload);
-    const signature = Buffer.from(envelope.signature, 'base64');
-    if (signature.length !== 64 || signature.toString('base64') !== envelope.signature) throw error('ATTESTATION_SIGNATURE_ENCODING_INVALID');
-    if (!isPlainObject(trustRegistry) || trustRegistry.schema !== TRUST_SCHEMA ||
-        trustRegistry.status !== 'CONFIGURED' || trustRegistry.algorithm !== 'Ed25519' ||
-        !Array.isArray(trustRegistry.keys) || trustRegistry.keys.length === 0) {
-      return { status: 'NOT_CONFIGURED', verified: false, reason: 'TRUST_REGISTRY_NOT_CONFIGURED' };
-    }
-    if (!validDateTime(now)) throw error('VERIFICATION_TIME_INVALID');
-    const matches = trustRegistry.keys.filter(key => key?.keyId === envelope.keyId);
-    if (matches.length !== 1) throw error(matches.length ? 'TRUST_KEY_ID_AMBIGUOUS' : 'TRUST_KEY_NOT_FOUND');
-    const trusted = matches[0];
-    if (trusted.algorithm !== 'Ed25519' || trusted.status !== 'ACTIVE' || trusted.revokedAt) throw error('TRUST_KEY_NOT_ACTIVE');
-    if (!validDateTime(trusted.validFrom) || !validDateTime(trusted.validUntil) ||
-        Date.parse(now) < Date.parse(trusted.validFrom) || Date.parse(now) > Date.parse(trusted.validUntil)) {
-      throw error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
-    }
-    if (!isPlainObject(trusted.scope) || !Array.isArray(trusted.scope.symbols) || !Array.isArray(trusted.scope.insCodes) ||
-        !trusted.scope.symbols.some(symbol => normalizeSymbol(symbol) === normalizeSymbol(envelope.payload.instrument.symbol)) ||
-        !trusted.scope.insCodes.includes(envelope.payload.instrument.insCode)) {
-      throw error('TRUST_KEY_SCOPE_MISMATCH');
-    }
-    let publicKey;
-    try { publicKey = crypto.createPublicKey(trusted.publicKeyPem); } catch { throw error('TRUST_PUBLIC_KEY_INVALID'); }
-    if (publicKey.asymmetricKeyType !== 'ed25519') throw error('TRUST_KEY_MUST_BE_ED25519');
-    const fingerprint = sha256(publicKey.export({ type: 'spki', format: 'der' }));
-    if (!/^[a-f0-9]{64}$/.test(String(trusted.fingerprintSha256 ?? '')) || fingerprint !== trusted.fingerprintSha256) {
-      throw error('TRUST_KEY_FINGERPRINT_MISMATCH');
-    }
-    const valid = crypto.verify(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signature);
-    if (!valid) throw error('ATTESTATION_SIGNATURE_INVALID');
+    const signatureResult = verifyEnvelopeSignature(envelope, { trustRegistry, now });
+    if (!signatureResult.verified) return signatureResult;
     if (!quote) throw error('CURRENT_TSETMC_QUOTE_REQUIRED');
     const { raw, total, capital, dates } = validateSeries(quote);
     const instrument = quote.priceBasisEvidence.instrument;
@@ -792,6 +880,7 @@ function createQuoteVerifier({ trustRegistry, envelope, now } = {}) {
 
 module.exports = Object.freeze({
   ENVELOPE_SCHEMA,
+  PACK_SCHEMA,
   PAYLOAD_SCHEMA,
   TRUST_SCHEMA,
   MAX_DOCUMENT_BYTES,
@@ -807,7 +896,10 @@ module.exports = Object.freeze({
   buildAttestationPayload,
   createAttestation,
   signAttestation,
+  buildAttestationPack,
   validatePayloadShape,
+  validateTrustRegistry,
+  verifyEnvelopeSignature,
   verifyAttestation,
   createQuoteVerifier
 });

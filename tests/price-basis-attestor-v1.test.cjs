@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const attestationSchema = require('../schemas/price-basis-attestation-v1.schema.json');
 const attestor = require('../price-basis-attestor-v1.js');
+const browserVerifier = require('../price-basis-attestation-v1.js');
 
 const NOW = '2026-12-14T10:00:00.000Z';
 const SYMBOL = 'فولاد';
@@ -110,6 +111,7 @@ function keyFixture() {
     schema: attestor.TRUST_SCHEMA,
     status: 'CONFIGURED',
     algorithm: 'Ed25519',
+    policy: 'Synthetic owner-approved test trust registry; never used in production.',
     keys: [{
       keyId: 'synthetic-test-key-001',
       algorithm: 'Ed25519',
@@ -344,6 +346,7 @@ test('verification rejects expired, revoked, out-of-scope and unknown trust keys
   expired.keys[0].validUntil = '2026-12-13T23:59:59.000Z';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: expired, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
   const revoked = structuredClone(keys.registry);
+  revoked.keys[0].status = 'REVOKED';
   revoked.keys[0].revokedAt = NOW;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: revoked, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_ACTIVE');
   const outOfScope = structuredClone(keys.registry);
@@ -464,4 +467,110 @@ test('review packet rejects malformed TSETMC event rows and inconsistent overlap
   assert.throws(() => attestor.buildCodalReviewPacket(inconsistent), {
     code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
   });
+});
+
+
+
+test('server attestor builds the exact local pack consumed by the browser verifier', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const pack = attestor.buildAttestationPack([{
+    symbol: SYMBOL, insCode: INSCODE, attestation: envelope
+  }], { trustRegistry: keys.registry, now: NOW });
+  assert.equal(pack.schema, 'sahamban.price-basis-attestation-pack.v1');
+  assert.equal(pack.attestations.length, 1);
+  assert.equal(pack.attestations[0].symbol, SYMBOL);
+  assert.equal(pack.attestations[0].insCode, INSCODE);
+  assert.equal(pack.attestations[0].attestation, envelope);
+  const attached = browserVerifier.attachPack([quoteFixture()], pack);
+  assert.equal(attached[0].priceBasisAttestation, envelope);
+});
+
+test('server pack builder rejects mismatched, duplicate and extended entries', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  assert.throws(() => attestor.buildAttestationPack([{
+    symbol: 'نماد دیگر', insCode: INSCODE, attestation: envelope
+  }]), { code: 'ATTESTATION_PACK_IDENTITY_MISMATCH' });
+  assert.throws(() => attestor.buildAttestationPack([
+    { symbol: SYMBOL, insCode: INSCODE, attestation: envelope },
+    { symbol: SYMBOL, insCode: INSCODE, attestation: envelope }
+  ], { trustRegistry: keys.registry, now: NOW }), { code: 'ATTESTATION_PACK_DUPLICATE_ENTRY' });
+  assert.throws(() => attestor.buildAttestationPack([{
+    symbol: SYMBOL, insCode: INSCODE, attestation: envelope, extra: true
+  }]), { code: 'ATTESTATION_PACK_ENTRY_INVALID' });
+});
+
+
+test('server pack builder verifies Ed25519 against the configured trust registry before emitting a pack', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const entry = { symbol: SYMBOL, insCode: INSCODE, attestation: envelope };
+  assert.throws(() => attestor.buildAttestationPack([entry]), {
+    code: 'TRUST_REGISTRY_NOT_CONFIGURED'
+  });
+  const tampered = {
+    ...envelope,
+    signature: Buffer.alloc(64).toString('base64')
+  };
+  assert.throws(() => attestor.buildAttestationPack([{
+    ...entry, attestation: tampered
+  }], { trustRegistry: keys.registry, now: NOW }), {
+    code: 'ATTESTATION_SIGNATURE_INVALID'
+  });
+  const unknownKey = { ...envelope, keyId: 'unknown-test-key-001' };
+  assert.throws(() => attestor.buildAttestationPack([{
+    ...entry, attestation: unknownKey
+  }], { trustRegistry: keys.registry, now: NOW }), {
+    code: 'TRUST_KEY_NOT_FOUND'
+  });
+  const duplicateKeyId = {
+    ...keys.registry,
+    keys: [...keys.registry.keys, { ...keys.registry.keys[0] }]
+  };
+  assert.throws(() => attestor.buildAttestationPack([entry], {
+    trustRegistry: duplicateKeyId, now: NOW
+  }), { code: 'TRUST_KEY_RECORD_INVALID' });
+});
+
+test('server trust registry rejects unknown fields, malformed scopes and inconsistent revocation states', () => {
+  const keys = keyFixture();
+  assert.equal(attestor.validateTrustRegistry(keys.registry), true);
+  assert.equal(attestor.validateTrustRegistry({
+    schema: attestor.TRUST_SCHEMA,
+    status: 'NOT_CONFIGURED',
+    algorithm: 'Ed25519',
+    policy: 'No key is trusted in this environment until owner approval.',
+    keys: []
+  }), false);
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry, unexpected: true
+  }), { code: 'TRUST_REGISTRY_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], scope: { symbols: ['فولاد'], insCodes: [] } }]
+  }), { code: 'TRUST_KEY_SCOPE_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], scope: { symbols: ['فولاد', 'فملی'], insCodes: [INSCODE] } }]
+  }), { code: 'TRUST_KEY_SCOPE_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], revokedAt: '2026-12-01T00:00:00.000Z' }]
+  }), { code: 'TRUST_KEY_REVOCATION_STATE_INVALID' });
+});
+
+
+test('server trust scope pairs each normalized symbol with its corresponding InsCode', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const crossed = structuredClone(keys.registry);
+  crossed.keys[0].scope = {
+    symbols: [SYMBOL, 'نماد دیگر'],
+    insCodes: ['99999999999999999', INSCODE]
+  };
+  assert.equal(attestor.validateTrustRegistry(crossed), true);
+  assert.throws(() => attestor.verifyEnvelopeSignature(envelope, {
+    trustRegistry: crossed, now: NOW
+  }), { code: 'TRUST_KEY_SCOPE_MISMATCH' });
 });
