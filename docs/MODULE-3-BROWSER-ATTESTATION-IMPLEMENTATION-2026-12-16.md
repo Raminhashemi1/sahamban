@@ -80,3 +80,10 @@ The first PR #302 run completed **158/158 tests successfully**, with zero failur
 The Node-side attestor now exports \`buildAttestationPack(entries)\`. It accepts only already-signed Ed25519 envelopes that pass the existing payload-shape checks, binds each envelope to the exact symbol and InsCode, rejects duplicate instruments and extra fields, and emits the same \`sahamban.price-basis-attestation-pack.v1\` shape consumed by the browser. The matching JSON Schema is \`schemas/price-basis-attestation-pack-v1.schema.json\`.
 
 This helper does not create or store a private key, approve a trust anchor, fetch documents on its own, or make an unsigned review packet acceptable. Each input envelope must already have been produced by the independent signing workflow.
+
+
+## Server-side pack assembly and latest validation — 16 December 2026
+
+The server attestor now exports \`buildAttestationPack(entries)\`, and the pack contract has its own JSON Schema at \`schemas/price-basis-attestation-pack-v1.schema.json\`. Tests exercise the server builder directly into the browser's \`attachPack\` function, including exact identity binding, duplicate rejection and extra-field rejection.
+
+Latest focused workflow run: \`49796812938\` — **162 passed, 0 failed, 0 skipped, 0 todos**; syntax checks passed.
