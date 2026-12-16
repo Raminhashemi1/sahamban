@@ -54,7 +54,7 @@ test('deployment job is gated by the exact explicit approval choice', () => {
   assert.match(block, /Stop the temporary app after the egress test/);
   assert.match(block, /env list --app .*--output json/);
   assert.match(block, /LIARA_RELAY_TOKEN_PERSISTENCE_NOT_CONFIRMED/);
-  assert.match(block, /LIARA_APP_STARTED_DURING_ENV_UPDATE/);
+  assert.match(block, /verifyLiaraAppStopped\(apps, appName\)/);
 });
 
 test('cleanup is armed before any Liara mutation and verifies token persistence', () => {
