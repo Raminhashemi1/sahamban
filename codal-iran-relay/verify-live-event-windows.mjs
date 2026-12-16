@@ -485,7 +485,23 @@ export async function runVerification({
       ...args
     })
   });
-  const selected = codalEventSearch.selectCandidatesForDocumentFetch(search, MAX_DOCUMENTS);
+  const candidateByTracing = new Map(search.eventCandidates.map(candidate =>
+    [String(candidate.tracingNo), candidate]));
+  const selectedByTracing = new Map();
+  // Prefer the fourteen tracing numbers already identified in the mirror review,
+  // but only when the independent direct CODAL search returns them in the event pool.
+  for (const item of manifest.eventDocuments) {
+    const tracingNo = String(item?.officialCodal?.tracingNo ?? '');
+    const candidate = candidateByTracing.get(tracingNo);
+    if (candidate && selectedByTracing.size < MAX_DOCUMENTS) selectedByTracing.set(tracingNo, candidate);
+  }
+  for (const candidate of codalEventSearch.selectCandidatesForDocumentFetch(search, MAX_DOCUMENTS)) {
+    const tracingNo = String(candidate.tracingNo);
+    if (!selectedByTracing.has(tracingNo) && selectedByTracing.size < MAX_DOCUMENTS) {
+      selectedByTracing.set(tracingNo, candidate);
+    }
+  }
+  const selected = [...selectedByTracing.values()];
   const documents = [];
   for (const candidate of selected) {
     documents.push(await fetchOriginalCandidate({
@@ -522,6 +538,8 @@ export async function runVerification({
       expectedMirrorTracingNos: expectedTracingNos,
       expectedMirrorTracingNoFound: expectedTracingNos.some(tracingNo =>
         (window.candidateTracingNos || []).includes(String(tracingNo))),
+      expectedMirrorTracingNoFetched: expectedTracingNos.some(tracingNo =>
+        verifiedTracingNos.has(String(tracingNo))),
       error: window.error || null,
       networkCategory: window.networkCategory || null,
       networkDiagnostic: window.networkDiagnostic || null
@@ -534,9 +552,27 @@ export async function runVerification({
     !window.complete && Number(window.pagesFetched || 0) === 0).length;
   const windowsWithCandidates = windows.filter(window => window.candidateCount > 0).length;
   const verifiedDocumentCount = documents.filter(document => document.originVerified === true).length;
-  const status = coverage.selectedCandidateTransportComplete
-    ? 'OFFICIAL_CODAL_EVENT_WINDOW_DOCUMENT_TRANSPORT_COMPLETE_REVIEW_REQUIRED'
-    : 'OFFICIAL_CODAL_EVENT_WINDOW_DOCUMENT_TRANSPORT_INCOMPLETE';
+  const verifiedTracingNos = new Set(documents.filter(document => document.originVerified === true)
+    .map(document => String(document.tracingNo)));
+  const expectedMirrorTracingNoFoundCount = windows.filter(window => window.expectedMirrorTracingNoFound).length;
+  const expectedMirrorTracingNoFetchedCount = windows.filter(window => window.expectedMirrorTracingNoFetched).length;
+  const mirrorExactMatchCount = documents.filter(document =>
+    document.mirrorComparison === 'EXACT_BYTE_MATCH_TO_TSETMC_MIRROR').length;
+  const mirrorDiscrepancyCount = documents.filter(document =>
+    document.mirrorComparison === 'OFFICIAL_BYTES_DIFFER_FROM_TSETMC_MIRROR').length;
+  const expectedEventDocumentsComplete =
+    expectedMirrorTracingNoFoundCount === MAX_EVENT_WINDOWS &&
+    expectedMirrorTracingNoFetchedCount === MAX_EVENT_WINDOWS;
+  const mirrorByteConsistencyComplete =
+    mirrorExactMatchCount === MAX_EVENT_WINDOWS && selected.length === MAX_EVENT_WINDOWS;
+  const status = coverage.selectedCandidateTransportComplete && expectedEventDocumentsComplete &&
+      mirrorByteConsistencyComplete
+    ? 'OFFICIAL_CODAL_FOURTEEN_EVENT_DOCUMENTS_BYTE_VERIFIED_REVIEW_REQUIRED'
+    : coverage.selectedCandidateTransportComplete && expectedEventDocumentsComplete
+      ? 'OFFICIAL_CODAL_EVENT_DOCUMENTS_MIRROR_DISCREPANCY_REVIEW_REQUIRED'
+      : 'OFFICIAL_CODAL_EVENT_WINDOW_DOCUMENT_TRANSPORT_INCOMPLETE';
+  const ok = coverage.selectedCandidateTransportComplete &&
+    expectedEventDocumentsComplete && mirrorByteConsistencyComplete;
   return {
     schema: 'sahamban.module3.folad.iran-relay-event-window-verification.v1',
     checkedAt: new Date().toISOString(),
@@ -562,10 +598,16 @@ export async function runVerification({
     partialWindowCount,
     failedWindowCount,
     windowsWithCandidates,
+    expectedMirrorTracingNoFoundCount,
+    expectedMirrorTracingNoFetchedCount,
     eventWindows: windows,
     candidatePoolCount: search.eventCandidateCount,
     selectedCandidateCount: selected.length,
     verifiedOriginalDocumentCount: verifiedDocumentCount,
+    mirrorExactMatchCount,
+    mirrorDiscrepancyCount,
+    expectedEventDocumentsComplete,
+    mirrorByteConsistencyComplete,
     candidateTransportComplete: coverage.selectedCandidateTransportComplete,
     eventWindowCoverageComplete: coverage.eventWindowCoverageComplete,
     eventWindowCoverage: coverage.windows,
@@ -573,7 +615,7 @@ export async function runVerification({
     searchFailure: search.firstFailure,
     searchNetworkCategories: search.networkCategories,
     status,
-    ok: coverage.selectedCandidateTransportComplete === true,
+    ok: ok === true,
     legalEventMappingComplete: false,
     contentReviewComplete: false,
     independentRatiosApproved: 0,
@@ -614,6 +656,10 @@ export async function runLiveVerification({
     candidatePoolCount: sanitized.candidatePoolCount,
     selectedCandidateCount: sanitized.selectedCandidateCount,
     verifiedOriginalDocumentCount: sanitized.verifiedOriginalDocumentCount,
+    expectedMirrorTracingNoFoundCount: sanitized.expectedMirrorTracingNoFoundCount,
+    expectedMirrorTracingNoFetchedCount: sanitized.expectedMirrorTracingNoFetchedCount,
+    mirrorExactMatchCount: sanitized.mirrorExactMatchCount,
+    mirrorDiscrepancyCount: sanitized.mirrorDiscrepancyCount,
     candidateTransportComplete: sanitized.candidateTransportComplete,
     legalEventMappingComplete: sanitized.legalEventMappingComplete,
     priceAdjustmentAllowed: sanitized.priceAdjustmentAllowed
