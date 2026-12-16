@@ -29,7 +29,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 1. همان مقدار `CODAL_RELAY_TOKEN` را در GitHub Repository با مسیر **Settings → Secrets and variables → Actions → New repository secret** و نام دقیق `CODAL_RELAY_TOKEN` ذخیره کنید. مقدار Secret را در چت نفرستید.
 2. آدرس HTTPS اپ را از پنل NSIN CLOUD کپی کنید. آدرس باید Origin ریشه باشد؛ نمونهٔ ساختاری: `https://APP_NAME.nsincloud.ir`، بدون مسیر، Query یا Fragment.
-3. آدرس HTTPS عمومی اپ را کپی کنید؛ این URL محرمانه نیست. آن را برای ادامهٔ کار به دستیار بدهید، اما توکن را هرگز در چت نفرستید.
+3. فقط همین URL عمومی را برای ادامهٔ کار به دستیار بدهید؛ توکن را هرگز در چت نفرستید.
 4. پس از دریافت URL، فایل `codal-iran-relay/NSINCLOUD-VERIFY-READY.txt` با همان URL عمومی در شاخه `fix/codal-original-candidate-tracing-mapping` ثبت می‌شود. Commit این فایل، Workflow بررسی زنده را اجرا می‌کند. این فایل عمداً از قبل در مخزن نیست تا قبل از آماده‌شدن اپ، جست‌وجوی زنده ناخواسته آغاز نشود.
 5. تنها Secret مورد نیاز GitHub، `CODAL_RELAY_TOKEN` است؛ Workflow URL را از marker عمومی می‌خواند و توکن فقط از Secret دریافت می‌شود.
 
