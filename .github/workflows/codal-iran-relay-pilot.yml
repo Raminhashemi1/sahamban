@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Select RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST only to approve the short Liara deployment; SKIP makes no Liara API calls and creates no resources.
+        description: Select PREFLIGHT_ONLY for read-only credential/app checks, RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST only to approve deployment, or SKIP for no action.
         required: true
         type: choice
         default: SKIP
         options:
           - SKIP
+          - PREFLIGHT_ONLY
           - RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST
 permissions:
   contents: read
@@ -22,6 +23,50 @@ jobs:
     steps:
       - name: Confirm no-deployment selection
         run: echo "SKIP selected; no Liara credentials, APIs, app creation, start, deploy, or payment action will be used."
+  preflight-only:
+    if: inputs.approval == 'PREFLIGHT_ONLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
+      CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+      LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validate required credentials and dedicated app name without printing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$LIARA_API_TOKEN" || { echo "::error::Missing LIARA_API_TOKEN secret"; exit 1; }
+          test -n "$CODAL_RELAY_TOKEN" || { echo "::error::Missing CODAL_RELAY_TOKEN secret"; exit 1; }
+          test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "::error::CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
+          [[ "$LIARA_APP_NAME" =~ ^sahamban-codal-relay(-[a-z0-9]{3,8})?$ ]] || {
+            echo "::error::LIARA_APP_NAME must identify a dedicated sahamban-codal-relay app"; exit 1;
+          }
+          echo "PASS: required values are present and formatted; secret values were not printed."
+      - name: Verify the existing app is a stopped Iran-region Docker app (read-only Liara API calls)
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
+          iran_plans_json="$(npx --yes @liara/cli@9.7.0 plan list --output json --api-token "$LIARA_API_TOKEN")"
+          LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
+            node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
+          import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';
+          const parse = name => {
+            try { return JSON.parse(process.env[name] || ''); }
+            catch { throw new Error(name + '_INVALID_JSON'); }
+          };
+          const result = verifyIranDockerApp(
+            parse('LIARA_APP_LIST_JSON'),
+            parse('LIARA_IRAN_PLANS_JSON'),
+            process.argv[2]
+          );
+          console.log('PASS: existing dedicated Docker app is stopped and uses verified Iran plan ' + result.plan + '.');
+          NODE
   egress-test:
     if: inputs.approval == 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST'
     runs-on: ubuntu-24.04
