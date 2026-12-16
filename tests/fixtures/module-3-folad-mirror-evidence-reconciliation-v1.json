@@ -350,5 +350,77 @@
     "attestationIssued": false,
     "trustRegistry": "NOT_CONFIGURED",
     "reason": "Mirror evidence supports event reconciliation but does not establish official CODAL origin; direct CODAL reads previously timed out. No production attestation or price-basis publication is authorized."
+  },
+  "filingIdentityAudit": {
+    "checkedAt": "2026-12-16",
+    "scope": "Mordad 1401 Folad dividend/capital-increase event pair and duplicate annual-meeting attachment",
+    "source": "TSETMC_CODAL_MIRROR",
+    "officialCodalOriginVerified": false,
+    "records": [
+      {
+        "tracingNo": "921899",
+        "mirrorDocumentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "eventRole": "CAPITAL_INCREASE",
+        "meetingDateJalali": "1401/05/11",
+        "pdfBytes": 1202066,
+        "pdfPages": 3,
+        "pdfSha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+        "reviewedPage": 1,
+        "capitalBeforeBillionRial": 293000,
+        "capitalAfterBillionRial": 530000,
+        "financing": "RETAINED_EARNINGS",
+        "capitalIncreasePercent": 80.88737201365188,
+        "contentReview": "Mirror PDF page 1 states capital increased from 293,000 to 530,000 billion rials; 237,000 billion rials from retained earnings."
+      },
+      {
+        "tracingNo": "921904",
+        "mirrorDocumentType": "ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL",
+        "eventRole": "CASH_DIVIDEND",
+        "meetingDateJalali": "1401/05/11",
+        "pdfBytes": 977483,
+        "pdfPages": 3,
+        "pdfSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "reviewedPage": 2,
+        "cashDividendRialPerShare": 1700,
+        "contentReview": "Mirror PDF page 2 states 1,700 rial cash dividend per share; the page image was visually checked because OCR once misread the number."
+      },
+      {
+        "tracingNo": "922050",
+        "mirrorDocumentType": "ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION",
+        "eventRole": "DUPLICATE_ATTACHMENT_METADATA_ONLY",
+        "pdfBytes": 977483,
+        "pdfPages": 3,
+        "pdfSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+        "byteIdenticalTo": "921904",
+        "eventIdentityStatus": "NOT_AN_INDEPENDENT_ECONOMIC_EVENT",
+        "metadataDiscrepancy": "TSETMC mirror title includes '(اصلاحیه)'; the Codal360 Telegram display text for tracing 922050 omits that label. The third-party display is not authoritative, so the correction classification remains unverified.",
+        "contentReview": "The captured mirror attachment is byte-identical to tracing 921904; do not count it as a separate dividend event."
+      }
+    ],
+    "thirdPartyListing": {
+      "source": "Codal360 Telegram channel (third-party index; not official CODAL evidence)",
+      "url": "https://t.me/s/Codal360_ir/172558",
+      "displayedTitles": {
+        "921904": "تصمیمات مجمع عمومی عادی سالیانه فولاد مبارکه اصفهان دوره ۱۲ ماهه منتهی به ۱۴۰۰/۱۲/۲۹",
+        "922050": "تصمیمات مجمع عمومی عادی سالیانه فولاد مبارکه اصفهان دوره ۱۲ ماهه منتهی به ۱۴۰۰/۱۲/۲۹"
+      },
+      "note": "The third-party listing display omits the correction label for 922050; the TSETMC mirror metadata includes it. This discrepancy is recorded, not resolved."
+    },
+    "eventSeparation": {
+      "priceEventDate": "20220803",
+      "priceEventTracingNo": "921904",
+      "priceEventRole": "CASH_DIVIDEND",
+      "cashDividendRialPerShare": 1700,
+      "priceRatio": 0.8478066248880931,
+      "shareEventDate": "20220809",
+      "shareEventTracingNo": "921899",
+      "shareEventRole": "CAPITAL_INCREASE",
+      "oldShares": 293000000000,
+      "newShares": 530000000000,
+      "shareRatio": 0.5528301886792453,
+      "interpretation": "MIRROR_DOCUMENT_CONTENT_SUPPORTS_TWO_DISTINCT_CORPORATE_ACTIONS",
+      "officialCodalOriginVerified": false
+    },
+    "disposition": "The TSETMC mirror PDF content supports two distinct 2022 corporate actions. The 922050 attachment is a byte-identical duplicate of 921904 despite a correction label in mirror metadata. This is not official CODAL provenance or legal verification; keep totalReturnCandidate null and price adjustment/attestation blocked."
   }
 }
