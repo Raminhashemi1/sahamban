@@ -4,6 +4,16 @@ on:
   schedule:
     # One low-frequency probe per Tehran trading day; avoid aggressive polling.
     - cron: '30 6 * * 6,0-3'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/codal-connectivity-v136.cjs'
+      - 'tests/codal-connectivity-v136.test.cjs'
+      - 'tests/codal-final-acceptance-v144.cjs'
+      - 'tests/codal-final-acceptance-v144.test.cjs'
+      - 'tests/codal-search-quality.cjs'
+      - 'tests/codal-search-quality.test.cjs'
+      - '.github/workflows/codal-monitor-v136.yml'
   push:
     branches: [main]
     paths:
