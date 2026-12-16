@@ -8,13 +8,14 @@ The 2026-12-15 checks showed:
 - direct CODAL search from the GitHub runner timed out;
 - direct CODAL search from the published mobile browser timed out;
 - the TSETMC browser-origin fallback also failed in that run;
-- the Module 3 live packet had 1,667 raw TSETMC history rows and 1,667 capital-only adjusted rows, but no total-return series, one unresolved corporate-action overlap, 0/14 completed official CODAL event windows, and no original CODAL documents.
+- the Module 3 live packet had 1,668 raw TSETMC history rows and 1,668 capital-only adjusted rows, but no total-return series, one unresolved corporate-action overlap, 0/14 completed official CODAL event windows, and no original CODAL documents.
 
 The relay tests one specific hypothesis: an application running in an Iran-region data centre may have a different permitted network path to CODAL. It does not bypass login, CAPTCHA, rate limits, or access denials. Explicit 401, 403, and 429 responses are preserved; redirects are rejected.
 
 ## Current live status (2026-12-16)
 
 - A bounded, read-only probe checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions.
+- The latest live TSETMC three-mode fetch returned 1,668 raw rows, 0 total-return-mode rows, and 1,668 capital-only rows; one seven-day corporate-action overlap remains unresolved and total-return output stays blocked pending CODAL verification.
 - All six requests ended in `UND_ERR_CONNECT_TIMEOUT`; zero official PDF bytes were captured.
 - This confirms the runner path is still unusable; it does not prove a geographic block, anti-bot denial, or an HTTP 403/429.
 - The Iran-region Liara relay has not been deployed. The short pilot remains manual-only and requires the owner-approved workflow phrase plus the configured Liara and relay credentials.
