@@ -87,3 +87,12 @@ This helper does not create or store a private key, approve a trust anchor, fetc
 The server attestor now exports \`buildAttestationPack(entries)\`, and the pack contract has its own JSON Schema at \`schemas/price-basis-attestation-pack-v1.schema.json\`. Tests exercise the server builder directly into the browser's \`attachPack\` function, including exact identity binding, duplicate rejection and extra-field rejection.
 
 Latest focused workflow run: \`49796812938\` — **162 passed, 0 failed, 0 skipped, 0 todos**; syntax checks passed.
+
+
+## Trust-registry hardening — 16 December 2026
+
+The trust registry now has its own strict JSON Schema: \`schemas/price-basis-trust-anchors-v1.schema.json\`. Both Node and browser validators enforce the same allowlisted fields, unique key IDs, Ed25519-only key records, fingerprint syntax, validity windows, revocation-state consistency, and bounded, unique symbol/InsCode scopes. Unknown fields fail closed.
+
+The server-side \`buildAttestationPack(entries, { trustRegistry, now })\` now requires a configured registry and verifies each envelope's Ed25519 signature, key fingerprint, active status, validity interval, and instrument scope before emitting a pack. A missing registry, untrusted key, invalid signature, or ambiguous registry cannot produce a pack. Full quote-series and CODAL event reconciliation remains a separate browser/server quote-verification step.
+
+Latest focused workflow run after the registry-parity tests: \`49830319632\` — **167 passed, 0 failed, 0 skipped, 0 todos**; syntax checks passed.
