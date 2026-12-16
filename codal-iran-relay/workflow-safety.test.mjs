@@ -52,17 +52,23 @@ test('deployment job is gated by the exact explicit approval choice', () => {
   assert.match(block, /test "\$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST"/);
   assert.match(block, /Deploy the relay to the Iran region/);
   assert.match(block, /Stop the temporary app after the egress test/);
+  assert.match(block, /env list --app .*--output json/);
+  assert.match(block, /LIARA_RELAY_TOKEN_PERSISTENCE_NOT_CONFIRMED/);
+  assert.match(block, /LIARA_APP_STARTED_DURING_ENV_UPDATE/);
 });
 
-test('cleanup is armed before Liara app start and verifies stop even after failures', () => {
+test('cleanup is armed before any Liara mutation and verifies token persistence', () => {
   const block = jobBlock('egress-test');
-  const start = block.indexOf('      - name: Start the pre-created temporary app');
-  const output = block.indexOf('echo "start_attempted=true" >> "$GITHUB_OUTPUT"', start);
-  const command = block.indexOf('liara app start', start);
-  const stop = block.indexOf('Stop the temporary app after the egress test');
+  const arm = block.indexOf('      - name: Arm cleanup before any Liara app mutation');
+  const marker = block.indexOf('echo "armed=true" >> "$GITHUB_OUTPUT"', arm);
+  const envSet = block.indexOf('liara/cli@9.7.0 env set', arm);
+  const envVerify = block.indexOf('Verify the relay token was persisted and the app remains stopped', envSet);
+  const appStart = block.indexOf('liara/cli@9.7.0 app start', envVerify);
+  const stop = block.indexOf('Stop the temporary app after the egress test', appStart);
   const verify = block.indexOf('Verify the temporary app is stopped', stop);
-  assert.ok(start >= 0 && output > start && command > output && stop > command && verify > stop);
-  assert.match(block.slice(stop, verify), /if: always\(\) && steps\.start-app\.outputs\.start_attempted == 'true'/);
+  assert.ok(arm >= 0 && marker > arm && envSet > marker && envVerify > envSet && appStart > envVerify && stop > appStart && verify > stop);
+  assert.match(block.slice(stop, verify), /if: always\\(\\) && steps\\.cleanup-arm\\.outputs\\.armed == 'true'/);
   assert.match(block.slice(stop, verify), /continue-on-error: true/);
   assert.match(block.slice(verify), /verifyLiaraAppStopped/);
+  assert.doesNotMatch(block.slice(envVerify, appStart), /console\\.log\\([^\\n]*(?:CODAL_RELAY_TOKEN|LIARA_ENV_JSON)/);
 });
