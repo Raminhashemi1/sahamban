@@ -499,3 +499,58 @@ test('server pack builder rejects mismatched, duplicate and extended entries', a
     symbol: SYMBOL, insCode: INSCODE, attestation: envelope, extra: true
   }]), { code: 'ATTESTATION_PACK_ENTRY_INVALID' });
 });
+
+
+test('server pack builder verifies Ed25519 against the configured trust registry before emitting a pack', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const entry = { symbol: SYMBOL, insCode: INSCODE, attestation: envelope };
+  assert.throws(() => attestor.buildAttestationPack([entry]), {
+    code: 'TRUST_REGISTRY_NOT_CONFIGURED'
+  });
+  const tampered = {
+    ...envelope,
+    signature: Buffer.alloc(64).toString('base64')
+  };
+  assert.throws(() => attestor.buildAttestationPack([{
+    ...entry, attestation: tampered
+  }], { trustRegistry: keys.registry, now: NOW }), {
+    code: 'ATTESTATION_SIGNATURE_INVALID'
+  });
+  const unknownKey = { ...envelope, keyId: 'unknown-test-key-001' };
+  assert.throws(() => attestor.buildAttestationPack([{
+    ...entry, attestation: unknownKey
+  }], { trustRegistry: keys.registry, now: NOW }), {
+    code: 'TRUST_KEY_NOT_FOUND'
+  });
+  const duplicateKeyId = {
+    ...keys.registry,
+    keys: [...keys.registry.keys, { ...keys.registry.keys[0] }]
+  };
+  assert.throws(() => attestor.buildAttestationPack([entry], {
+    trustRegistry: duplicateKeyId, now: NOW
+  }), { code: 'TRUST_KEY_RECORD_INVALID' });
+});
+
+test('server trust registry rejects unknown fields, malformed scopes and inconsistent revocation states', () => {
+  const keys = keyFixture();
+  assert.equal(attestor.validateTrustRegistry(keys.registry), true);
+  assert.equal(attestor.validateTrustRegistry({
+    schema: attestor.TRUST_SCHEMA,
+    status: 'NOT_CONFIGURED',
+    algorithm: 'Ed25519',
+    policy: 'No key is trusted in this environment until owner approval.',
+    keys: []
+  }), false);
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry, unexpected: true
+  }), { code: 'TRUST_REGISTRY_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], scope: { symbols: ['فولاد'], insCodes: [] } }]
+  }), { code: 'TRUST_KEY_SCOPE_INVALID' });
+  assert.throws(() => attestor.validateTrustRegistry({
+    ...keys.registry,
+    keys: [{ ...keys.registry.keys[0], revokedAt: '2026-12-01T00:00:00.000Z' }]
+  }), { code: 'TRUST_KEY_REVOCATION_STATE_INVALID' });
+});
