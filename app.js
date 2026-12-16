@@ -2,6 +2,9 @@
 const $ = id => document.getElementById(id);
 const n = id => Number(String($(id).value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.'));
 const fmt = value => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(value);
+// Release guardrails: amounts are integer rials, share count is whole shares.
+// These generous product limits keep every quantity × price difference below MAX_SAFE_INTEGER.
+const POSITION_SIZE_LIMITS=Object.freeze({maxCapitalRial:100_000_000_000_000,maxBudgetRial:100_000_000_000_000,maxPriceRial:9_000_000,maxQuantity:1_000_000_000,maxRiskFractionDigits:4});
 $('calculate').addEventListener('click',()=>{
  const [capital,risk,entry,stop,target,budget]=['capital','risk','entry','stop','target','budget'].map(n);
  const fail=message=>{$('calcResult').textContent=message;};
@@ -9,16 +12,20 @@ $('calculate').addEventListener('click',()=>{
  const riskMatch=riskText.match(/^(?:(\d+)(?:\.(\d*))?|\.(\d+))$/);
  if(!Number.isFinite(risk)||risk<=0||risk>100||!riskMatch)return fail('درصد ریسک باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
  if(![capital,entry,stop,target,budget].every(Number.isSafeInteger))return fail('مبالغ ریالی باید عدد صحیح در محدوده دقیق محاسبات باشند.');
+ if(capital>POSITION_SIZE_LIMITS.maxCapitalRial||budget>POSITION_SIZE_LIMITS.maxBudgetRial)return fail('حداکثر سرمایه و بودجه مجاز ۱۰۰٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ ریال (۱۰ تریلیون تومان) است.');
+ if(entry>POSITION_SIZE_LIMITS.maxPriceRial||stop>POSITION_SIZE_LIMITS.maxPriceRial||target>POSITION_SIZE_LIMITS.maxPriceRial)return fail('حداکثر قیمت ورود، حد ضرر و حد سود ۹٬۰۰۰٬۰۰۰ ریال (۹۰۰ هزار تومان) است.');
  if(capital<=0||budget<=0||entry<=0)return fail('سرمایه، بودجه و قیمت ورود باید مثبت باشند.');
  if(stop<0||stop>=entry)return fail('حد ضرر باید نامنفی و کمتر از قیمت ورود باشد.');
  if(target<=entry)return fail('حد سود باید بیشتر از قیمت ورود باشد.');
  const riskWhole=riskMatch[1]??'0',riskFraction=riskMatch[2]??riskMatch[3]??'';
+ if(riskFraction.length>POSITION_SIZE_LIMITS.maxRiskFractionDigits)return fail('درصد ریسک حداکثر تا چهار رقم اعشار پشتیبانی می‌شود.');
  const riskScale=10n**BigInt(riskFraction.length),riskNumerator=BigInt(riskWhole+riskFraction);
  if(riskNumerator<=0n||riskNumerator>100n*riskScale)return fail('درصد ریسک باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
  // Floor the monetary risk allowance exactly; do not let binary floating-point rounding add one rial.
  const allowed=Number((BigInt(capital)*riskNumerator)/(100n*riskScale)),delta=entry-stop,limit=Math.min(budget,capital);
  let qty=Math.max(0,Math.floor(Math.min(allowed/delta,limit/entry)));
  if(!Number.isSafeInteger(qty)||!Number.isFinite(allowed))return fail('تعداد سهام خارج از محدوده دقیق محاسبات است.');
+ if(qty>POSITION_SIZE_LIMITS.maxQuantity)return fail('تعداد محاسبه‌شده از سقف مجاز یک میلیارد سهم بیشتر است؛ سرمایه، بودجه یا قیمت‌ها را بررسی کنید.');
  if(qty*delta>allowed||qty*entry>limit)qty--;
  const loss=qty*delta,gain=qty*(target-entry),value=qty*entry,ratio=(target-entry)/delta;
  if(![qty,loss,gain,value].every(Number.isSafeInteger)||!Number.isFinite(ratio)||qty<0||loss>allowed||value>limit)return fail('نتیجه خارج از محدوده دقیق محاسبات است.');
