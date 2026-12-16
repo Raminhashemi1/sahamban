@@ -376,7 +376,7 @@
   }
   const supplied=new Map();
   for(const item of pack.attestations){
-   if(!plain(item)||typeof item.symbol!=='string'||!/^\\d{8,25}$/.test(String(item.insCode??''))||
+   if(!plain(item)||typeof item.symbol!=='string'||!/^\d{8,25}$/.test(String(item.insCode??''))||
       !plain(item.attestation)||!plain(item.attestation.payload)||typeof item.attestation.signature!=='string')
     throw Error('ATTESTATION_PACK_ENTRY_INVALID');
    const key=normalizeSymbol(item.symbol)+'|'+String(item.insCode);
