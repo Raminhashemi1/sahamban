@@ -329,3 +329,39 @@ test('server and browser reject non-canonical or extended PEM trust-anchor encod
  const schema=JSON.parse(require('node:fs').readFileSync('schemas/price-basis-trust-anchors-v1.schema.json','utf8'));
  assert.match(fixture.registry.keys[0].publicKeyPem,new RegExp(schema.$defs.key.properties.publicKeyPem.pattern));
 });
+
+
+test('service worker never falls back to or caches a stale trust registry',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const source=fs.readFileSync('sw.js','utf8');
+ const listeners={};
+ let cacheMatches=0,cacheOpens=0,networkCalls=0;
+ class MockResponse{
+  constructor(body='',options={}){this.body=body;this.status=options.status??200;this.ok=this.status>=200&&this.status<300;
+   this.type=options.type??'basic';this.redirected=options.redirected??false;this.headers=options.headers??{};}
+  clone(){return this;}
+ }
+ const caches={
+  match:async()=>{cacheMatches++;return new MockResponse('stale configured key',{status:200});},
+  open:async()=>{cacheOpens++;return {put:async()=>{},addAll:async()=>{}};}
+ };
+ const self={
+  location:{origin:'https://example.test',href:'https://example.test/sw.js'},
+  addEventListener:(name,handler)=>{listeners[name]=handler;},
+  skipWaiting:async()=>{},clients:{claim:async()=>{}}
+ };
+ vm.runInNewContext(source,{
+  self,caches,URL,Response:MockResponse,Promise,
+  fetch:async()=>{networkCalls++;throw Error('offline');}
+ });
+ let pending;
+ listeners.fetch({
+  request:{method:'GET',url:'https://example.test/config/price-basis-trust-anchors.v1.json',mode:'cors'},
+  respondWith:value=>{pending=value;}
+ });
+ const response=await pending;
+ assert.equal(response.status,503);
+ assert.equal(networkCalls,1);
+ assert.equal(cacheMatches,0);
+ assert.equal(cacheOpens,0);
+});
