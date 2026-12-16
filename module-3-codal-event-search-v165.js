@@ -723,7 +723,7 @@
     const candidateByTracing = new Map();
     for (const candidate of search.eventCandidates) {
       const tracingNo = String(candidate?.tracingNo ?? '');
-      if (!/^\\d{1,25}$/.test(tracingNo) || candidateByTracing.has(tracingNo)) {
+      if (!/^\d{1,25}$/.test(tracingNo) || candidateByTracing.has(tracingNo)) {
         throw new Error('CODAL_DOCUMENT_CANDIDATE_ID_INVALID');
       }
       candidateByTracing.set(tracingNo, candidate);
@@ -757,7 +757,7 @@
       const candidateTracingNos = [...new Set(
         (Array.isArray(window?.candidateTracingNos) ? window.candidateTracingNos : [])
           .map(value => String(value))
-          .filter(value => /^\\d{1,25}$/.test(value))
+          .filter(value => /^\d{1,25}$/.test(value))
       )];
       const selectedTracingNos = candidateTracingNos.filter(tracingNo =>
         selectedByTracing.has(tracingNo));
