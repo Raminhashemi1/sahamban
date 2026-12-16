@@ -654,6 +654,8 @@ export async function runVerification({
     relayTransport: 'iran',
     directCodal: search.directCodal === true,
     officialSearchOriginVerified: search.originVerified === true,
+    officialSearchCoverageComplete: search.complete === true,
+    officialSearchStatus: search.status,
     fallbackUsed: false,
     searchPolicy: {
       basis: 'TSETMC_EVENT_DATE_WINDOWS',
