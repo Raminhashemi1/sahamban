@@ -27,10 +27,11 @@ test('NSIN Cloud package workflow tests and builds without deploying or using cr
   assert.doesNotMatch(packageWorkflow, /secrets\.|CODAL_RELAY_TOKEN|api\.nsincloud\.ir|liara/i);
 });
 
-test('live verifier is manual, pins the relay token to NSIN Cloud hosts and preserves all 14-event gates', () => {
+test('live verifier is marker-triggered, pins the relay token to NSIN Cloud hosts and preserves all 14-event gates', () => {
   assert.match(verifyWorkflow, /push:/);
   assert.ok(verifyWorkflow.includes('CODAL_RELAY_URL: ${{ vars.CODAL_RELAY_URL }}'));
   assert.ok(verifyWorkflow.includes('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt'));
+  assert.match(verifyWorkflow, /run: \\|\\n\\s+echo \"STOP REQUIRED:/);
   assert.match(verifyWorkflow, /secrets\.CODAL_RELAY_TOKEN/);
   assert.match(verifyWorkflow, /endsWith\('\.nsincloud\.ir'\)/);
   assert.match(verifyWorkflow, /verify-live-documents\.mjs/);
