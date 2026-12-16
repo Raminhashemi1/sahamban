@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { DEFAULT_MANIFEST, runVerification } from './verify-live-event-windows.mjs';
+import { DEFAULT_MANIFEST, DEFAULT_MANIFEST_SHA256, runVerification } from './verify-live-event-windows.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -374,6 +374,10 @@ test('official CODAL provenance does not erase a byte mismatch against the TSETM
     minimumIntervalMs: 0
   });
 
+  assert.equal(report.eventInput.source, 'TSETMC_DERIVED_HISTORICAL_REVIEW_MANIFEST');
+  assert.equal(report.eventInput.manifestPath, 'release-evidence/2026-12-16-folad-event-document-review-manifest-v1.json');
+  assert.equal(report.eventInput.manifestSha256, DEFAULT_MANIFEST_SHA256);
+  assert.equal(report.eventInput.eventCount, 14);
   assert.equal(report.candidateTransportComplete, true);
   assert.equal(report.expectedMirrorTracingNoFoundCount, 14);
   assert.equal(report.expectedMirrorTracingNoFetchedCount, 14);
