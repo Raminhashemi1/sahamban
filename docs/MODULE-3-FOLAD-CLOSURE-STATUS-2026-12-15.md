@@ -409,7 +409,7 @@ No HTTP 403/429 or anti-bot response was observed. Do not repeat this same egres
 
 ### Current engineering validation
 
-At PR head `1d2fea06e8f87dd91f9dc046ac41a68ef13874e2`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The PR remains Draft because official-origin document verification and independent attestation are not complete.
+At the latest previously validated PR head `0b8b509f970a466ec94d444f5dbd486e7a9b41dd`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The new supplemental schedule cross-check test is pending CI. The PR remains Draft because official-origin document verification and independent attestation are not complete.
 
 ### Remaining external acceptance dependencies
 
@@ -417,6 +417,46 @@ At PR head `1d2fea06e8f87dd91f9dc046ac41a68ef13874e2`, all 15 active CI checks p
 2. GitHub Actions secrets `LIARA_API_TOKEN` and `CODAL_RELAY_TOKEN` (32+ random characters) and repository variable `LIARA_APP_NAME`.
 3. Explicit manual workflow dispatch using `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`.
 4. Successful official CODAL search and exact retrieval/hash/provenance validation for all three filings.
-5. Complete review of the fourteen event documents, independent ratio review, and owner-approved Ed25519 trust anchor before any signed attestation.
+5. Direct official CODAL retrieval and review for all fourteen event documents (the TSETMC mirror content review is now 14/14 complete), independent legal/effective-date review and ratio recomputation, and owner-approved Ed25519 trust anchor before any signed attestation.
 
 No Liara resource was provisioned or started; no secret was created or assumed; no production Worker or price-basis setting was changed. Until the external evidence and independent trust requirements pass, adjusted-price publication and trading signals remain disabled.
+
+## Full 14-event mirror-level content review — 16 December 2026
+
+Manual review of the relevant pages in the captured TSETMC mirror PDFs now covers all seven price-adjustment events and all seven share-count events. This is content reconciliation only; the captured bytes still originate from TSETMC CDN mirrors, not a successful direct CODAL retrieval.
+
+### Price-adjustment events
+
+| TSETMC date | Mirror filing(s) / page(s) | Dividend per share (rial) | TSETMC raw close | TSETMC factor |
+|---|---|---:|---:|---:|
+| 2020-08-05 | 662313 p.2 | 225 | 20,940 | 0.9892575794 |
+| 2021-08-03 | 779976 p.2 | 400 | 10,950 | 0.9634703196 |
+| 2022-08-03 | 921904 p.2 | 1,700 | 11,170 | 0.8478066249 |
+| 2023-07-22 | 1059109 p.2 | 500 | 5,460 | 0.9084249084 |
+| 2024-07-21 | 1215186 p.2 | 400 | 5,200 | 0.9230769231 |
+| 2025-08-04 | 1388394 p.3; payment schedule 1390163 p.1 | 280 | 2,860 | 0.9020979021 |
+| 2026-08-03 | 1582657 p.2; payment schedule 1583983 p.1 | 55 | 2,604 | 0.9788786482 |
+
+For each event, `rawClose × (1 − TSETMC factor)` reconciles to the mirror document's dividend per share within 0.06 rial. Six events are exact at the recorded precision; the 2020 event has a 0.0537-rial residual. The 2025 and 2026 amounts have additional issuer payment-schedule PDF cross-checks (1390163 and 1583983).
+
+### Share-count / capital events
+
+| TSETMC date | Mirror filing / page | Capital before (billion rial) | Capital after (billion rial) | TSETMC ratio |
+|---|---|---:|---:|---:|
+| 2020-01-12 | 599752 p.2 | 130,000 | 209,000 | 0.6220095694 |
+| 2021-05-24 | 749046 p.1 | 209,000 | 293,000 | 0.7133105802 |
+| 2022-08-09 | 921899 p.1 | 293,000 | 530,000 | 0.5528301887 |
+| 2023-03-19 | 1003037 p.1 | 530,000 | 800,000 | 0.6625000000 |
+| 2024-02-27 | 1154650 p.1 | 800,000 | 1,080,000 | 0.7407407407 |
+| 2025-03-12 | 1314193 p.1 | 1,080,000 | 1,500,000 | 0.7200000000 |
+| 2026-03-30 | 1502445 p.1 | 1,500,000 | 1,935,000 | 0.7751937984 |
+
+All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital chain is continuous from 130,000 to 1,935,000 billion rials.
+
+### Disposition
+
+- Mirror content review: 14/14 event windows (7 price + 7 share) complete.
+- Official CODAL retrieval and provenance: 0/14 complete; the three direct-CODAL captures still ended with 16 timeouts, 2 DNS errors, and zero official PDF bytes.
+- The 2022 six-day overlap is explained at mirror-content level by separate dividend and capital-increase filings; legal identity/effective dates remain unverified against official CODAL.
+- The 922050 mirror attachment remains byte-identical to 921904 despite unresolved correction metadata; the 1580625 original attachment remains a visually blank PDF.
+- `totalReturnCandidate=null`, `priceAdjustmentAllowed=false`, `attestationIssued=false`, and trading signals remain disabled pending official-origin verification, independent legal/financial review, and signed attestation.
