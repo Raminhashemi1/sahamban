@@ -19,13 +19,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CODAL_RELAY_URL: ${{ vars.CODAL_RELAY_URL }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Load public relay URL from explicit marker file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f codal-iran-relay/NSINCLOUD-VERIFY-READY.txt
+          relay_url="$(tr -d '\\r\\n' < codal-iran-relay/NSINCLOUD-VERIFY-READY.txt)"
+          test -n "$relay_url"
+          printf 'CODAL_RELAY_URL=%s\\n' "$relay_url" >> "$GITHUB_ENV"
       - name: Validate relay origin and private token without disclosure
         shell: bash
         run: |
