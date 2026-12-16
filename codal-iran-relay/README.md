@@ -111,3 +111,14 @@ A successful three-document pilot proves transport feasibility only; it does not
 Until all of these gates pass, total-return publication, capital adjustment authorization, and trading signals remain disabled.
 
 No Cloudflare deployment, Liara account creation, paid resource, or secret provisioning is performed by this repository change.
+
+
+## Running the manual GitHub Actions pilot safely
+
+The default-branch (`main`) copy of `.github/workflows/codal-iran-relay-pilot.yml` is an older free-text approval form. The prepared branch `fix/codal-original-candidate-tracing-mapping` contains the current safer choice input, defaulting to `SKIP`.
+
+When opening the workflow's **Run workflow** form, first set **Use workflow from** to `fix/codal-original-candidate-tracing-mapping`. Only then open/submit the form. Confirm that the approval field is a dropdown showing `SKIP` and `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`. If it is a free-text field, or the run summary later shows branch `main`, stop: the old workflow version was selected and the pilot must not be retried from that form.
+
+The `SKIP` option is non-deploying. The deployment option requires the two repository secrets `LIARA_API_TOKEN` and `CODAL_RELAY_TOKEN`, plus repository variable `LIARA_APP_NAME` identifying an already-created, stopped, dedicated Iran-region Docker app. Do not submit the deployment option until those prerequisites have been configured and the app/plan has been verified by the owner. Never put secret values in chat, workflow inputs, commits, or logs.
+
+A successful workflow dispatch request is not a successful deployment. Confirm the selected branch, approval option, preflight result, Liara deployment, official CODAL provenance headers, document hashes, and final stop verification in the run logs and artifacts.
