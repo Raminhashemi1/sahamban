@@ -48,7 +48,7 @@
   else if(score<40){action='فعلاً عدم ورود',code='AVOID',reason='امتیاز شروط روند و مومنتوم پایین است؛ برای ورود عجله نکنید.';}
   const stop=priorLow,riskPerShare=last-stop,target=last+2*riskPerShare;
   const reasons=[['روند صعودی (قیمت بالاتر از SMA20 و SMA20 بالاتر از SMA50)',trend],['RSI در بازه ۵۰ تا ۶۸',healthyRsi],['MACD مثبت و رو به تقویت',positiveMacd],['بازده ۲۰ جلسه مثبت',positiveMomentum],['شکست سقف ۲۰ جلسه قبل',breakout]];
-  return {symbol:q.symbol,marketDate:h.at(-1).date,ageDays:age,last,sma20:s20,sma50:s50,rsi,macd,hist,momentum,priorHigh,priorLow,score,points,action,code,reason,stop:stop<last?stop:null,target:stop<last?target:null,riskPerShare:stop<last?riskPerShare:null,reasons};
+  return {symbol:q.symbol,marketDate:h.at(-1).date,ageDays:age,last,sma20:s20,sma50:s50,rsi,macd,hist,momentum,priorHigh,priorLow,score,points,action,code,reason,stop:stop<last?stop:null,target:stop<last?target:null,riskPerShare:stop<last?riskPerShare:null,reasons,priceBasis:q.priceBasisAttestation?.payload?.priceBasis??null,priceBasisAttestation:q.priceBasisAttestation??null};
  }
  function sizePosition({capital,riskPercent,entry,stop}){
   for(const [k,v] of Object.entries({capital,riskPercent,entry,stop}))
@@ -122,6 +122,7 @@
     throw new TypeError('ردیف گزارش تحلیلی معتبر نیست.');
    return {
     symbol:r.symbol,marketDate:r.marketDate,closingPriceRial:r.last,
+    priceBasis:r.priceBasis??null,priceBasisAttestation:r.priceBasisAttestation??null,
     ruleScore:r.score,classification:r.code,description:r.reason,
     indicators:r.reasons.map(x=>({name:String(x[0]),satisfied:x[1]===true})),
     conditionalDecision:plan.decision,reviewCondition:plan.when,
