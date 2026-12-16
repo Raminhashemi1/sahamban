@@ -45,7 +45,7 @@ test('direct HTTPS bridge with unresolved overlap retains raw/capital series and
  assert.deepEqual(q.history.map(x=>x.close),[1000,1010,1020]);
  assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,false);
  assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
- assert.equal(q.priceBasisEvidence.rows.mode1,0);
+ assert.equal(q.priceBasisEvidence.rows.totalReturnCandidate,0);
  assert.deepEqual(q.priceBasisSeries.raw.map(x=>x.close),[1000,1010,1020]);
  assert.deepEqual(q.priceBasisSeries.capitalOnlyAdjusted.map(x=>x.close),[500,505,1020]);
  assert.equal(q.priceBasisEvidence.events.combined.length,2);
@@ -79,7 +79,7 @@ test('unambiguous event streams produce a review-only total-return candidate wit
  assert.equal(q.priceBasisEvidence.events.overlapCount,0);
  assert.equal(q.priceBasisEvidence.events.totalReturnAvailable,true);
  assert.equal(q.priceBasisSeries.totalReturnCandidate.length,15);
- assert.equal(q.priceBasisEvidence.rows.mode1,15);
+ assert.equal(q.priceBasisEvidence.rows.totalReturnCandidate,15);
  assert.equal(q.history[0].close,450);
  assert.equal(q.history[4].close,520);
  assert.equal(q.history[13].close,1130);
