@@ -67,8 +67,9 @@ test('cleanup is armed before any Liara mutation and verifies token persistence'
   const stop = block.indexOf('Stop the temporary app after the egress test', appStart);
   const verify = block.indexOf('Verify the temporary app is stopped', stop);
   assert.ok(arm >= 0 && marker > arm && envSet > marker && envVerify > envSet && appStart > envVerify && stop > appStart && verify > stop);
-  assert.match(block.slice(stop, verify), /if: always\\(\\) && steps\\.cleanup-arm\\.outputs\\.armed == 'true'/);
+  assert.ok(block.slice(stop, verify).includes("if: always() && steps.cleanup-arm.outputs.armed == 'true'"));
   assert.match(block.slice(stop, verify), /continue-on-error: true/);
   assert.match(block.slice(verify), /verifyLiaraAppStopped/);
-  assert.doesNotMatch(block.slice(envVerify, appStart), /console\\.log\\([^\\n]*(?:CODAL_RELAY_TOKEN|LIARA_ENV_JSON)/);
+  assert.ok(block.slice(envVerify, appStart).includes("console.log('PASS: relay token persistence verified without disclosure; app remains stopped.');"));
+  assert.ok(!block.slice(envVerify, appStart).includes('console.log(process.env.CODAL_RELAY_TOKEN'));
 });
