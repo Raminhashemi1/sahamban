@@ -56,7 +56,8 @@ function createRelayFetch({
   invalidSearchProvenanceWindow = -1,
   paginatedWindow = -1,
   cappedWindow = -1,
-  mismatchedResponsePageWindow = -1
+  mismatchedResponsePageWindow = -1,
+  mismatchedDocumentLengthTracingNo = null
 } = {}) {
   const calls = [];
   const fetchImpl = async (input, options = {}) => {
@@ -136,7 +137,8 @@ function createRelayFetch({
         status: 200,
         headers: {
           'content-type': 'application/pdf',
-          'content-length': String(bytes.length),
+          'content-length': String(bytes.length +
+            (tracingNo === mismatchedDocumentLengthTracingNo ? 1 : 0)),
           'x-sahamban-relay-transport': 'iran',
           'x-sahamban-relay-source': 'CODAL_DIRECT',
           'x-sahamban-relay-upstream-status': '200',
@@ -336,6 +338,29 @@ test('unverified upstream search provenance fails only its event window', async 
   assert.equal(report.priceAdjustmentAllowed, false);
 });
 
+
+test('declared original-document length must equal the bytes actually received', async () => {
+  const tracingNo = String(DEFAULT_MANIFEST.eventDocuments[0].officialCodal.tracingNo);
+  const { fetchImpl, calls } = createRelayFetch({
+    mismatchedDocumentLengthTracingNo: tracingNo
+  });
+  const report = await runVerification({
+    relayRoot: ROOT,
+    token: TOKEN,
+    manifest: manifestWithPdfBaselines(),
+    fetchImpl,
+    minimumIntervalMs: 0
+  });
+
+  const failed = report.documents.find(item => item.tracingNo === tracingNo);
+  assert.equal(failed.originVerified, false);
+  assert.equal(failed.status, 'ORIGINAL_DOCUMENT_SIZE_UNVERIFIED');
+  assert.equal(failed.reason, 'CODAL_DOCUMENT_CONTENT_LENGTH_MISMATCH');
+  assert.equal(failed.byteLength, pdfFor(tracingNo).length);
+  assert.equal(failed.declaredByteLength, pdfFor(tracingNo).length + 1);
+  assert.equal(calls.filter(call => call.type === 'document' && call.tracingNo === tracingNo).length, 1);
+  assert.equal(report.priceAdjustmentAllowed, false);
+});
 
 test('official CODAL provenance does not erase a byte mismatch against the TSETMC mirror baseline', async () => {
   const { fetchImpl } = createRelayFetch();
