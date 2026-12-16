@@ -19,8 +19,8 @@ const CANDIDATES = Object.freeze([
   {
     tracingNo: '922050',
     eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
-    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
-    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D'
   }
 ]);
 
