@@ -2,7 +2,9 @@
 /* v129 read-only decision assistant. Consumes only the separately verified history event. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
- let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0;const exportButton=$('decisionExportV129');
+ let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,analysisRevision=0,verifiedQuotes=new WeakSet();const exportButton=$('decisionExportV129');
+ const historyPriceBasisVerifier=quote=>verifiedQuotes.has(quote);
+ window.SahambanHistoryPriceBasisVerifier=historyPriceBasisVerifier;
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  const dateTehran=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+p.month+p.day;};
  const pretty=d=>String(d||'').replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3').replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[Number(n)]);
@@ -65,25 +67,84 @@
  }catch(e){conditional.textContent='برنامه اجرایی تأیید نشده: '+e.message;}
  detail.append(conditional);
  if(r.stop!==null){const plan=document.createElement('p');plan.textContent='سطح ساختاری زیر نظر: '+fmt(r.stop)+' ریال (کمترین قیمت پایانی ۲۰ جلسه قبل) | هدف آموزشی با نسبت ۲ به ۱: '+fmt(r.target)+' ریال. این سطوح تضمین اجرا یا قیمت قابل معامله نیستند.';detail.append(plan);}else{const plan=document.createElement('p');plan.textContent='سطح حد ضرر ساختاری قابل اتکا از این داده استخراج نشد؛ اندازه موقعیت محاسبه نمی‌شود.';detail.append(plan);}}
- function run(){
-  if(!quotes.length){status.textContent='هنوز تاریخچه تأییدشده‌ای دریافت نشده است. به بخش «تحلیل تکنیکال تاریخی» بروید و «دریافت تاریخچه تأییدشده همه نمادها» را اجرا کنید؛ سپس به این ماژول برگردید.';return;}
-  reports=[];blockedReports=[];if(exportButton)exportButton.disabled=true;
-  for(const q of quotes){
-   try{reports.push(window.SahambanDecisionV129.analyze(q,{today:dateTehran(),maxAgeDays:7,verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier}));}
-   catch(e){
+ async function importPriceBasisPack(){
+  const input=$('decisionPriceBasisAttestationFileV1'),file=input?.files?.[0];
+  if(!file)return;
+  if(file.size<=0||file.size>256*1024){
+   status.textContent='حجم بسته گواهی باید بین ۱ بایت تا ۲۵۶ کیلوبایت باشد.';
+   input.value='';return;
+  }
+  const revision=++analysisRevision;
+  try{
+   if(!quotes.length)throw Error('ابتدا تاریخچه سه‌حالته TSETMC را دریافت کنید؛ سپس بسته گواهی را وارد کنید.');
+   const raw=await file.text();
+   if(revision!==analysisRevision)return;
+   const pack=JSON.parse(raw),attestor=window.SahambanPriceBasisAttestationV1;
+   if(!attestor||typeof attestor.attachPack!=='function')
+    throw Error('ماژول اعتبارسنجی گواهی مبنای قیمت در برنامه بارگذاری نشده است.');
+   const attached=attestor.attachPack(quotes,pack);
+   if(revision!==analysisRevision)return;
+   quotes=attached;reports=[];blockedReports=[];verifiedQuotes=new WeakSet();
+   fundamentalRevision++;fundamentalReviews.clear();
+   table.replaceChildren();detail.replaceChildren();select.replaceChildren();
+   if(exportButton)exportButton.disabled=true;
+   summary.textContent='بسته گواهی به نمادها و شناسه‌های ابزار منطبق متصل شد؛ هنوز هیچ امضایی تأیید نشده است.';
+   status.textContent='بسته فقط در حافظه همین نشست متصل شد. برای بررسی امضا، پوشش سه سری، اسناد CODAL و اقدامات شرکتی، «تحلیل همه نمادها» را اجرا کنید. هیچ داده‌ای ذخیره یا ارسال نشد.';
+  }catch(error){
+   if(revision!==analysisRevision)return;
+   input.value='';
+   status.textContent='بسته گواهی وارد نشد: '+String(error?.message||error);
+  }
+ }
+ async function run(){
+  const revision=++analysisRevision;
+  if(!quotes.length){
+   status.textContent='ابتدا تاریخچه سه‌حالته TSETMC را دریافت کنید؛ سپس بسته گواهی امضاشده را وارد و تحلیل را اجرا کنید.';
+   return;
+  }
+  reports=[];blockedReports=[];verifiedQuotes=new WeakSet();
+  if(exportButton)exportButton.disabled=true;
+  const snapshot=[...quotes];
+  for(const q of snapshot){
+   try{
+    const attestor=window.SahambanPriceBasisAttestationV1;
+    if(!attestor||typeof attestor.verify!=='function')
+     throw Object.assign(new Error('اعتبارسنج امضای مبنای قیمت در برنامه بارگذاری نشده است.'),{code:'DATA_BASIS_UNVERIFIED'});
+    const proof=await attestor.verify(q);
+    if(revision!==analysisRevision)return;
+    if(proof?.verified!==true)
+     throw Object.assign(new Error('گواهی مستقل مبنای قیمت تأیید نشد: '+String(proof?.reason||'UNKNOWN_ATTESTATION_FAILURE')),{code:'DATA_BASIS_UNVERIFIED'});
+    verifiedQuotes.add(q);
+    reports.push(window.SahambanDecisionV129.analyze(q,{
+     today:dateTehran(),maxAgeDays:7,verifyHistoryPriceBasis:historyPriceBasisVerifier
+    }));
+   }catch(e){
+    if(revision!==analysisRevision)return;
     const raw=Array.isArray(q.history)?q.history:[];
-    const basisNote=q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'?' سه حالت TSETMC دریافت و تطبیق خام/حالت صفر انجام شد، اما رویدادهای تعدیل هنوز با اصل اسناد CODAL تطبیق مستقل نشده‌اند.':'';
-    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+basisNote+' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
+    const basisNote=q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW'
+     ?' سه حالت TSETMC دریافت شده، اما گواهی امضاشده و تطبیق مستقل CODAL برای این نماد تأیید نشد.':'';
+    const reason=(q.error?String(q.error)+'؛ ':'')+(e?.message||'تحلیل تأیید نشد')+basisNote+
+     ' (تعداد رکورد خام: '+fmt(raw.length)+'؛ آخرین تاریخ رکورد خام: '+pretty(raw.at(-1)?.date||'ناموجود')+')';
     const basisBlocked=e?.code==='DATA_BASIS_UNVERIFIED';
-    blockedReports.push({symbol:q.symbol,code:basisBlocked?'DATA_BASIS_UNVERIFIED':'DATA_UNAVAILABLE',action:basisBlocked?'مبنای قیمت تأییدنشده':'داده ناکافی یا تأییدنشده',reason,marketDate:''});
+    blockedReports.push({
+     symbol:q.symbol,code:basisBlocked?'DATA_BASIS_UNVERIFIED':'DATA_UNAVAILABLE',
+     action:basisBlocked?'مبنای قیمت تأییدنشده':'داده ناکافی یا تأییدنشده',reason,marketDate:''
+    });
    }
   }
+  if(revision!==analysisRevision)return;
   reports.sort((a,b)=>b.score-a.score);select.replaceChildren();
-  for(const r of visibleReports()){const o=document.createElement('option');o.value=r.symbol;o.textContent=r.symbol+' — '+r.action;select.append(o);}
+  for(const r of visibleReports()){
+   const o=document.createElement('option');o.value=r.symbol;o.textContent=r.symbol+' — '+r.action;select.append(o);
+  }
   renderRows();if(exportButton)exportButton.disabled=reports.length===0;
   if(visibleReports().length){select.value=visibleReports()[0].symbol;showDetail();}
-  summary.textContent='نمادهای دارای تاریخچه کافی و تازه: '+fmt(reports.length)+' از '+fmt(quotes.length)+'. نمادهای بدون تحلیل معتبر: '+fmt(blockedReports.length)+'. '+(blockedReports.length?'همه نمادها در جدول دیده می‌شوند؛ برای علت، ردیف نماد را انتخاب کنید. فایل خروجی فقط تحلیل‌های معتبر را شامل می‌شود.':'همه نمادهای بررسی‌شده داده معتبر داشتند.');
-  status.textContent=reports.length?'تحلیل انجام شد؛ فقط تاریخچه دارای تأیید مستقل مبنای قیمت تحلیل شد. هیچ سفارشی ارسال و هیچ دارایی ذخیره یا تغییر داده نشد.':'هیچ تحلیل یا سیگنال قابل اتکایی تولید نشد؛ مبنای قیمت تاریخچه با مرجع مستقل تأیید نشده است. هیچ امتیاز، نامزد ورود، حد ضرر یا هدفی تولید نشد و هیچ دارایی تغییر نکرد.';
+  summary.textContent='نمادهای دارای گواهی مستقل معتبر، تاریخچه کامل و تازه: '+fmt(reports.length)+' از '+fmt(quotes.length)+
+   '. نمادهای بدون تحلیل معتبر: '+fmt(blockedReports.length)+'. '+
+   (blockedReports.length?'همه نمادها در جدول دیده می‌شوند؛ فایل خروجی فقط تحلیل‌های دارای گواهی معتبر را شامل می‌شود.':'همه نمادهای بررسی‌شده گواهی معتبر داشتند.');
+  status.textContent=reports.length
+   ?'تحلیل فقط برای تاریخچه دارای گواهی امضاشده معتبر انجام شد. هیچ سفارشی ارسال و هیچ دارایی ذخیره یا تغییر داده نشد.'
+   :'هیچ تحلیل یا سیگنال قابل اتکایی تولید نشد؛ گواهی مستقل، کلید مورد اعتماد یا تطبیق اسناد برای این داده‌ها موجود یا معتبر نیست. هیچ امتیاز، نامزد ورود، حد ضرر یا هدفی تولید نشد و هیچ دارایی تغییر نکرد.';
  }
  if(exportButton)exportButton.addEventListener('click',()=>{
   if(!reports.length){status.textContent='برای دریافت گزارش، ابتدا تحلیل نمادها را اجرا کنید.';return;}
@@ -206,12 +267,13 @@
  attestation?.addEventListener('change',()=>{if(!attestation.checked)invalidateFundamentalReview('تأیید اصل اسناد برداشته شد؛ دروازه بنیادی مسدود است.');});
  $('fundamentalReviewRunV150')?.addEventListener('click',runFundamentalReview);
  $('fundamentalReviewClearV150')?.addEventListener('click',clearFundamentalReview);
+ $('decisionPriceBasisAttestationFileV1')?.addEventListener('change',importPriceBasisPack);
  $('decisionRunV129').addEventListener('click',run);select.addEventListener('change',showDetail);$('decisionSizeV129').addEventListener('click',()=>{const r=reports.find(x=>x.symbol===select.value),out=$('decisionSizeResultV129');if(!r||r.code!=='ENTRY_CANDIDATE'||r.stop===null){out.textContent='محاسبه حجم فقط برای نامزد ورود با حد ضرر معتبر فعال است؛ ابتدا شروط ورود را بررسی کنید.';return;}try{const capital=Number($('decisionCapitalV129').value),riskPercent=Number($('decisionRiskV129').value),x=window.SahambanDecisionV129.sizePosition({capital,riskPercent,entry:r.last,stop:r.stop});out.textContent='بودجه ریسک: '+fmt(x.riskBudget)+' ریال | حداکثر تعداد قابل تأمین از سرمایه و بودجه ریسک: '+fmt(x.quantity)+' سهم | ارزش خرید نظری: '+fmt(x.estimatedCost)+' ریال | زیان نظری تا حد ضرر: '+fmt(x.maxLoss)+' ریال | محدودکننده: '+(x.limitedBy==='BOTH_LIMITS'?'سرمایه و بودجه ریسک به‌طور هم‌زمان':x.limitedBy==='AVAILABLE_CASH'?'سرمایه در دسترس':'بودجه ریسک')+'. این محاسبه پیش از کارمزد است و لغزش، صف و محدودیت نقدشوندگی لحاظ نشده‌اند؛ خرید خودکار انجام نمی‌شود.';}catch(e){out.textContent=e.message;}});
- window.addEventListener('sahamban:three-mode-price-history-v163',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
+ window.addEventListener('sahamban:three-mode-price-history-v163',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){analysisRevision++;verifiedQuotes=new WeakSet();const basisFile=$('decisionPriceBasisAttestationFileV1');if(basisFile)basisFile.value='';fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
   const sizeResult=$('decisionSizeResultV129');if(sizeResult)sizeResult.textContent='داده جدید دریافت شد؛ محاسبه قبلی معتبر نیست.';
   const evidenceFile=$('fundamentalEvidenceFileV150');if(evidenceFile)evidenceFile.value='';
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
   const capitalInput=$('fundamentalCapitalActionsV150');if(capitalInput)capitalInput.value='';
   const valuationInput=$('fundamentalValuationSharesV150');if(valuationInput)valuationInput.value='';
-  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='تاریخچه سه‌حالته دریافت شد؛ مبنای قیمت هنوز با اسناد CODAL تأیید مستقل نشده است. تحلیل فقط در صورت وجود verifier معتبر مجاز خواهد بود.';}});
+  table.replaceChildren();detail.replaceChildren();select.replaceChildren();summary.textContent='گزارش‌های قبلی با دریافت داده جدید پاک شدند؛ تحلیل مجدد لازم است.';if(exportButton)exportButton.disabled=true;status.textContent='تاریخچه سه‌حالته جدید دریافت شد؛ بسته گواهی قبلی باطل شد. بسته امضاشده متناظر با همین تاریخچه را دوباره وارد کنید؛ تا تأیید کلید و اسناد CODAL هیچ امتیازی تولید نمی‌شود.';}});
 })();
