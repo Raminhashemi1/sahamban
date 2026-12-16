@@ -170,8 +170,9 @@ async function readBoundedBytes(response, limit, codePrefix) {
 
 function normalizeCandidateRows(parsed, symbol, pageNumber, sourceUrl) {
   if (!Number.isSafeInteger(parsed?.Total) || parsed.Total < 0 ||
+      !Number.isSafeInteger(parsed?.Page) || parsed.Page !== pageNumber ||
       !Array.isArray(parsed.Letters) || parsed.Letters.length > 100) {
-    throw failure('CODAL_METADATA_SCHEMA_INVALID');
+    throw failure('CODAL_METADATA_SCHEMA_OR_PAGE_INVALID');
   }
   const reviewed = codal.review(parsed, symbol);
   const rowsByTracing = new Map();
@@ -200,6 +201,7 @@ function normalizeCandidateRows(parsed, symbol, pageNumber, sourceUrl) {
   });
   return {
     pageNumber,
+    responsePage: parsed.Page,
     total: parsed.Total,
     returned: parsed.Letters.length,
     rejected: reviewed.rejected,
@@ -499,6 +501,7 @@ export async function runVerification({
         status: 'CODAL_SEARCH_PAGE_VERIFIED',
         upstreamUrl: page.sourceUrl,
         contentType: page.contentType,
+        responsePage: page.responsePage,
         total: page.total,
         returned: page.returned,
         rejected: page.rejected
