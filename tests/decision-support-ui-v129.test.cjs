@@ -106,6 +106,9 @@ test('module 3 verifies the exact quote before decision analysis and holdout eva
  await click(app,'decisionRunV129');
  assert.equal(app.verifyCalls.length,1);
  assert.equal(app.verifyCalls[0].symbol,'TEST');
+ assert.equal(Object.isFrozen(app.verifyCalls[0]),true);
+ assert.equal(Object.isFrozen(app.verifyCalls[0].history),true);
+ assert.equal(Object.isFrozen(app.verifyCalls[0].history[0]),true);
  assert.equal(app.elements.get('decisionExportV129').disabled,false);
  assert.equal(app.holdoutCalls.length,1);
  assert.equal(app.holdoutCalls[0].quote.symbol,'TEST');
