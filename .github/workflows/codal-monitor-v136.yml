@@ -80,7 +80,7 @@ jobs:
         run: node tests/codal-connectivity-v136.cjs
       - name: Test final fail-closed CODAL acceptance criteria
         run: node --test tests/codal-final-acceptance-v144.test.cjs
-      - name: Prevent unrelated issuer metadata in Folad acceptance report
+      - name: Test Folad-only direct CODAL diagnostic target and read-only scope
         run: node --test tests/codal-connectivity-v136.test.cjs
       - name: Record final CODAL acceptance verdict from actual probe artifacts
         if: always()
