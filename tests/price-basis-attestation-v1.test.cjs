@@ -250,3 +250,16 @@ test('browser verifier rejects malformed, extended and ambiguous trust registrie
  }]};
  assert.equal((await verifier(badRevocation).verify(fixture.quote)).reason,'TRUST_KEY_REVOCATION_STATE_INVALID');
 });
+
+
+test('owner trust-anchor JSON schema is strict and matches the verifier registry contract',()=>{
+ const fs=require('node:fs');
+ const schema=JSON.parse(fs.readFileSync('schemas/price-basis-trust-anchors-v1.schema.json','utf8'));
+ assert.equal(schema.additionalProperties,false);
+ assert.deepEqual(schema.required,['schema','status','policy','algorithm','keys']);
+ assert.equal(schema.properties.schema.const,'sahamban.price-basis-trust-anchors.v1');
+ assert.equal(schema.properties.algorithm.const,'Ed25519');
+ assert.equal(schema.$defs.key.additionalProperties,false);
+ assert.ok(schema.$defs.key.properties.fingerprintSha256.pattern.includes('64'));
+ assert.deepEqual(schema.$defs.key.properties.scope.required,['symbols','insCodes']);
+});
