@@ -460,3 +460,22 @@ All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital
 - The 2022 six-day overlap is explained at mirror-content level by separate dividend and capital-increase filings; legal identity/effective dates remain unverified against official CODAL.
 - The 922050 mirror attachment remains byte-identical to 921904 despite unresolved correction metadata; the 1580625 original attachment remains a visually blank PDF.
 - `totalReturnCandidate=null`, `priceAdjustmentAllowed=false`, `attestationIssued=false`, and trading signals remain disabled pending official-origin verification, independent legal/financial review, and signed attestation.
+
+## v167 — candidate-document transport coverage correction — 16 December 2026
+
+- Current branch head: `ea372047b74b597f34ed6723a03fef1d96984b48`.
+- PR #300 remains Draft.
+- CI on this head: 15 active checks passed; 2 Cloudflare temporary-worker jobs were intentionally skipped; 0 failed checks.
+- CODAL workflow run `49747502508` completed successfully. Its deterministic CODAL job passed, including 48 tests for historical event search/selection and 6 tests for the live evidence gate. The manual upstream probes were skipped on this PR run.
+- Fixed a structural mismatch in `tests/module-3-live-attestation-v164.cjs`: the previous completion test compared at most 14 selected documents against the entire event-candidate pool. It now reports the candidate pool and selected candidate set separately.
+- Added `assessSelectedCandidateDocumentCoverage`. Candidate transport is complete only if the official event-window search is complete, every event window has a selected candidate, and every selected file is retrieved with verified official-origin provenance.
+- The live artifact now exposes `candidateTransportComplete`, per-window coverage, candidate-pool size and selected-document count. `legalEventMappingComplete` remains `false`; temporal/title selection and file transport do not prove legal event identity.
+- Updated the manual evidence gate and Persian attestor runbook. No change was made to price-basis authorization, the overlap fail-closed rule, trust registry, production Worker, or trading signals.
+
+### Current acceptance state
+
+- TSETMC mirror review: 14/14 events (7 price adjustments and 7 share-count changes); all 36 pages across the 14 retained mirror PDFs have OCR coverage.
+- Official CODAL origin for the 14 event documents: not verified.
+- Independent legal/effective-date mapping and ratio approval: pending.
+- Total-return candidate: `null`; capital adjustment: disabled; attestation: not issued; trading signals: disabled.
+- Next external dependency remains a changed/working route to official CODAL (or original bytes supplied by an authorized source), followed by independent event review and owner-approved Ed25519 trust configuration.
