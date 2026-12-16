@@ -160,3 +160,6 @@ Verifier مرورگر، کلید عمومی را از \`config/price-basis-trust
 تابع \`buildAttestationPack(entries)\` در \`price-basis-attestor-v1.js\` بسته‌ای با schema \`sahamban.price-basis-attestation-pack.v1\` می‌سازد. هر entry باید envelope کامل و امضاشده Ed25519 داشته باشد؛ تابع تطابق نماد و InsCode، یکتایی ابزار، ساختار دقیق و قالب امضا را بررسی می‌کند. قرارداد مستقل JSON Schema در \`schemas/price-basis-attestation-pack-v1.schema.json\` است.
 
 این تابع کلید خصوصی تولید یا ذخیره نمی‌کند و از review packet بدون امضای مستقل pack معتبر نمی‌سازد.
+
+
+آخرین تکمیل مسیر تولید pack: \`buildAttestationPack(entries)\` در attestor سمت سرور و Schema مستقل \`schemas/price-basis-attestation-pack-v1.schema.json\` اضافه شد. تست‌ها سازگاری مستقیم خروجی سرور با \`attachPack\` مرورگر و رد هویت اشتباه/تکراری/فیلد اضافی را بررسی می‌کنند. آخرین run اختصاصی \`49796812938\` تعداد ۱۶۲ تست موفق و صفر ناموفق/skip/todo داشت.
