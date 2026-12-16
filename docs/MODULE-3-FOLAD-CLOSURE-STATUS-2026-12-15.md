@@ -463,7 +463,7 @@ All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital
 
 ## v167 — candidate-document transport coverage correction — 16 December 2026
 
-- Current branch head: `ea372047b74b597f34ed6723a03fef1d96984b48`.
+- Code-validation head before this documentation-only snapshot: `ea372047b74b597f34ed6723a03fef1d96984b48`.
 - PR #300 remains Draft.
 - CI on this head: 15 active checks passed; 2 Cloudflare temporary-worker jobs were intentionally skipped; 0 failed checks.
 - CODAL workflow run `49747502508` completed successfully. Its deterministic CODAL job passed, including 48 tests for historical event search/selection and 6 tests for the live evidence gate. The manual upstream probes were skipped on this PR run.
