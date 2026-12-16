@@ -366,6 +366,7 @@
      pack.schema!=='sahamban.price-basis-attestation-pack.v1'||
      !Array.isArray(pack.attestations)||!pack.attestations.length||pack.attestations.length>100)
    throw Error('ATTESTATION_PACK_SCHEMA_INVALID');
+  exactKeys(pack,['schema','attestations'],'ATTESTATION_PACK_SCHEMA_INVALID');
   const available=new Map();
   for(const quote of quotes){
    if(!plain(quote)||typeof quote.symbol!=='string')throw Error('QUOTE_IDENTITY_INVALID');
@@ -377,6 +378,7 @@
   }
   const supplied=new Map();
   for(const item of pack.attestations){
+   exactKeys(item,['symbol','insCode','attestation'],'ATTESTATION_PACK_ENTRY_INVALID');
    if(!plain(item)||typeof item.symbol!=='string'||!/^\d{8,25}$/.test(String(item.insCode??''))||
       !plain(item.attestation)||!plain(item.attestation.payload)||typeof item.attestation.signature!=='string')
     throw Error('ATTESTATION_PACK_ENTRY_INVALID');
