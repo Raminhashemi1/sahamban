@@ -1,10 +1,10 @@
 function requireZeroScale(app, errorCode) {
   const rawScale = app?.Scale ?? app?.scale;
-  if (rawScale === undefined || rawScale === null ||
-      (typeof rawScale === 'string' && rawScale.trim() === '')) {
-    throw new Error(errorCode);
-  }
-  const scale = Number(rawScale);
+  const numeric = typeof rawScale === 'number' && Number.isFinite(rawScale);
+  const numericString = typeof rawScale === 'string' &&
+    /^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(rawScale.trim());
+  if (!numeric && !numericString) throw new Error(errorCode);
+  const scale = numeric ? rawScale : Number(rawScale.trim());
   if (!Number.isFinite(scale) || scale !== 0) throw new Error(errorCode);
   return scale;
 }
