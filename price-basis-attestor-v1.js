@@ -661,7 +661,7 @@ function buildAttestationPack(entries, { trustRegistry, now = new Date().toISOSt
   const seen = new Set();
   const attestations = entries.map(entry => {
     assertExactKeys(entry, ['symbol', 'insCode', 'attestation'], 'ATTESTATION_PACK_ENTRY_INVALID');
-    if (typeof entry.symbol !== 'string' || !/^\\d{8,25}$/.test(String(entry.insCode ?? ''))) {
+    if (typeof entry.symbol !== 'string' || !/^\d{8,25}$/.test(String(entry.insCode ?? ''))) {
       throw error('ATTESTATION_PACK_ENTRY_INVALID');
     }
     const envelope = entry.attestation;
