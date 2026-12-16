@@ -3,16 +3,27 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short test deployment
+        description: Select RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST only to approve the short Liara deployment; SKIP makes no Liara API calls and creates no resources.
         required: true
-        type: string
+        type: choice
+        default: SKIP
+        options:
+          - SKIP
+          - RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST
 permissions:
   contents: read
 concurrency:
   group: sahamban-codal-iran-relay-test
   cancel-in-progress: false
 jobs:
+  no-deployment:
+    if: inputs.approval == 'SKIP'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Confirm no-deployment selection
+        run: echo "SKIP selected; no Liara credentials, APIs, app creation, start, deploy, or payment action will be used."
   egress-test:
+    if: inputs.approval == 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
