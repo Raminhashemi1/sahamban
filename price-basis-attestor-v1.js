@@ -17,6 +17,7 @@ const ENVELOPE_SCHEMA = 'sahamban.price-basis-attestation.v1';
 const PACK_SCHEMA = 'sahamban.price-basis-attestation-pack.v1';
 const PAYLOAD_SCHEMA = 'sahamban.price-basis-payload.v1';
 const TRUST_SCHEMA = 'sahamban.price-basis-trust-anchors.v1';
+const PUBLIC_KEY_PEM = /^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/]{1,64}\r?\n)*[A-Za-z0-9+/]{1,63}={0,2}\r?\n-----END PUBLIC KEY-----\r?\n?$/;
 const PRICE_BASIS = 'TSETMC_ADJUSTED_PRICES_1';
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const RATIO_TOLERANCE = 1e-10;
@@ -773,7 +774,7 @@ function validateTrustRegistry(registry) {
     if (typeof key.keyId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(key.keyId) ||
         keyIds.has(key.keyId) || key.algorithm !== 'Ed25519' ||
         typeof key.publicKeyPem !== 'string' || key.publicKeyPem.length > 4096 ||
-        !key.publicKeyPem.includes('BEGIN PUBLIC KEY') ||
+        !PUBLIC_KEY_PEM.test(key.publicKeyPem) ||
         !/^[a-f0-9]{64}$/.test(String(key.fingerprintSha256 ?? '')) ||
         !['ACTIVE', 'REVOKED', 'RETIRED'].includes(key.status) ||
         !validDateTime(key.validFrom) || !validDateTime(key.validUntil) ||
