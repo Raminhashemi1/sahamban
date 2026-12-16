@@ -5,6 +5,31 @@
  let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,analysisRevision=0,verifiedQuotes=new WeakSet();const exportButton=$('decisionExportV129');
  const historyPriceBasisVerifier=quote=>verifiedQuotes.has(quote);
  window.SahambanHistoryPriceBasisVerifier=historyPriceBasisVerifier;
+ function cloneQuoteValue(value,seen=new WeakMap()){
+  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
+  if(typeof value==='number'){if(!Number.isFinite(value))throw Error('QUOTE_SNAPSHOT_NON_FINITE_NUMBER');return value;}
+  if(!value||typeof value!=='object')throw Error('QUOTE_SNAPSHOT_UNSUPPORTED_VALUE');
+  if(seen.has(value))throw Error('QUOTE_SNAPSHOT_CYCLIC_VALUE');
+  if(Array.isArray(value)){
+   const copy=[];seen.set(value,copy);
+   for(const item of value)copy.push(cloneQuoteValue(item,seen));
+   seen.delete(value);return copy;
+  }
+  const proto=Object.getPrototypeOf(value);
+  if(proto!==Object.prototype&&proto!==null)throw Error('QUOTE_SNAPSHOT_NON_PLAIN_OBJECT');
+  const copy={};seen.set(value,copy);
+  for(const key of Object.keys(value))copy[key]=cloneQuoteValue(value[key],seen);
+  seen.delete(value);return copy;
+ }
+ function freezeQuoteValue(value,seen=new WeakSet()){
+  if(value&&typeof value==='object'&&!seen.has(value)){
+   seen.add(value);
+   for(const key of Object.keys(value))freezeQuoteValue(value[key],seen);
+   Object.freeze(value);
+  }
+  return value;
+ }
+ function immutableQuoteSnapshot(quote){return freezeQuoteValue(cloneQuoteValue(quote));}
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  const dateTehran=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+p.month+p.day;};
  const pretty=d=>String(d||'').replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3').replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[Number(n)]);
@@ -104,7 +129,9 @@
   }
   reports=[];blockedReports=[];verifiedQuotes=new WeakSet();
   if(exportButton)exportButton.disabled=true;
-  const snapshot=[...quotes];
+  let snapshot;
+  try{snapshot=quotes.map(immutableQuoteSnapshot);quotes=Object.freeze(snapshot);}
+  catch(error){status.textContent='ساخت snapshot تغییرناپذیر برای اعتبارسنجی ممکن نشد: '+String(error?.message||error);return;}
   for(const q of snapshot){
    try{
     const attestor=window.SahambanPriceBasisAttestationV1;
