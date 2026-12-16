@@ -124,4 +124,5 @@ jobs:
           NODE
       - name: Remind operator to stop the billable NSIN CLOUD app
         if: always()
-        run: echo "STOP REQUIRED: open the NSIN CLOUD panel and stop the temporary relay app; this workflow does not hold account-management credentials."
+        run: |
+          echo "STOP REQUIRED: open the NSIN CLOUD panel and stop the temporary relay app; this workflow does not hold account-management credentials."
