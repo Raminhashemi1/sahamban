@@ -14,7 +14,7 @@ The relay tests one specific hypothesis: an application running in an Iran-regio
 
 ## Current live status (2026-12-16)
 
-- A bounded, read-only probe checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions.
+- Three PR-synchronization captures checked the official CODAL page and PDF URLs for tracing numbers 921899, 921904, and 922050 from GitHub Actions (18 bounded GETs total).
 - The latest live TSETMC three-mode fetch returned 1,668 raw rows, 0 total-return candidate rows exposed (the candidate is withheld by the overlap gate), and 1,668 capital-only adjusted rows.
 - Three PR-synchronization captures made 18 bounded GETs for the three official CODAL page/PDF pairs: 16 connection timeouts and 2 DNS errors; zero official PDF bytes were captured.
 - Mirror PDF content supports two distinct 2022 actions: 921904 records a 1,700-rial cash dividend (price event 20220803), and 921899 records capital increasing from 293,000 to 530,000 billion rials (share-count event 20220809). This resolves the economic interpretation of the six-day temporal overlap at mirror-document level, but not official CODAL provenance.
@@ -80,7 +80,8 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
    - X-Sahamban-Relay-Source: CODAL_DIRECT;
    - X-Sahamban-Relay-Upstream-Status: 200;
    - a JSON/XML content type and a valid CODAL schema.
-6. The automated pilot also downloads the three official CODAL minutes PDFs for tracing numbers 921899, 921904, and 922050 through the relay. It verifies the Iran-relay provenance headers, PDF signature, byte count, and SHA-256 against the independently captured TSETMC mirror files. The original 921904 and correction 922050 are expected to be byte-identical. Successful files and the verification report are preserved as a GitHub Actions artifact. A mismatch is a hard failure, not a price-adjustment approval.\n7. If any official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
+6. The automated pilot also downloads the three official CODAL minutes PDFs for tracing numbers 921899, 921904, and 922050 through the relay. It verifies the Iran-relay provenance headers, PDF signature, byte count, and SHA-256 against the independently captured TSETMC mirror files. The 921904 and 922050 TSETMC mirror attachments are byte-identical; mirror metadata labels 922050 as a correction while the third-party Codal360 listing omits that label, so correction status remains unverified. Successful files and the verification report are preserved as a GitHub Actions artifact. A mismatch is a hard failure, not a price-adjustment approval.
+7. If any official request times out, is denied, returns a challenge, or returns malformed content, stop the pilot and do not keep paying for the instance. Do not rotate through public proxies or try to defeat access controls.
 
 ## Automated short pilot workflow
 
