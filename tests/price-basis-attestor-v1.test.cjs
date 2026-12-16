@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const attestationSchema = require('../schemas/price-basis-attestation-v1.schema.json');
 const attestor = require('../price-basis-attestor-v1.js');
+const browserVerifier = require('../price-basis-attestation-v1.js');
 
 const NOW = '2026-12-14T10:00:00.000Z';
 const SYMBOL = 'فولاد';
@@ -464,4 +465,36 @@ test('review packet rejects malformed TSETMC event rows and inconsistent overlap
   assert.throws(() => attestor.buildCodalReviewPacket(inconsistent), {
     code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
   });
+});
+
+
+
+test('server attestor builds the exact local pack consumed by the browser verifier', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const pack = attestor.buildAttestationPack([{
+    symbol: SYMBOL, insCode: INSCODE, attestation: envelope
+  }]);
+  assert.equal(pack.schema, 'sahamban.price-basis-attestation-pack.v1');
+  assert.equal(pack.attestations.length, 1);
+  assert.equal(pack.attestations[0].symbol, SYMBOL);
+  assert.equal(pack.attestations[0].insCode, INSCODE);
+  assert.equal(pack.attestations[0].attestation, envelope);
+  const attached = browserVerifier.attachPack([quoteFixture()], pack);
+  assert.equal(attached[0].priceBasisAttestation, envelope);
+});
+
+test('server pack builder rejects mismatched, duplicate and extended entries', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  assert.throws(() => attestor.buildAttestationPack([{
+    symbol: 'نماد دیگر', insCode: INSCODE, attestation: envelope
+  }]), { code: 'ATTESTATION_PACK_IDENTITY_MISMATCH' });
+  assert.throws(() => attestor.buildAttestationPack([
+    { symbol: SYMBOL, insCode: INSCODE, attestation: envelope },
+    { symbol: SYMBOL, insCode: INSCODE, attestation: envelope }
+  ]), { code: 'ATTESTATION_PACK_DUPLICATE_ENTRY' });
+  assert.throws(() => attestor.buildAttestationPack([{
+    symbol: SYMBOL, insCode: INSCODE, attestation: envelope, extra: true
+  }]), { code: 'ATTESTATION_PACK_ENTRY_INVALID' });
 });
