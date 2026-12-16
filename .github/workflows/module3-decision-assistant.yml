@@ -1,0 +1,78 @@
+name: Sahamban Module 3 signed-attestation integration
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/codal-original-candidate-tracing-mapping
+    paths:
+      - 'decision-support-v129.js'
+      - 'decision-support-ui-v129.js'
+      - 'price-basis-attestation-v1.js'
+      - 'price-basis-attestor-v1.js'
+      - 'temporal-holdout-v134.js'
+      - 'signal-audit-v131.js'
+      - 'candidate-ranking-v133.js'
+      - 'server/prospective-signal-ledger.cjs'
+      - 'index.html'
+      - 'config/price-basis-trust-anchors.v1.json'
+      - 'schemas/price-basis-attestation-v1.schema.json'
+      - 'tests/decision-support-v129.test.cjs'
+      - 'tests/decision-support-ui-v129.test.cjs'
+      - 'tests/price-basis-attestation-v1.test.cjs'
+      - 'tests/price-basis-attestor-v1.test.cjs'
+      - 'tests/temporal-holdout-v134.test.cjs'
+      - 'tests/signal-audit-v132.test.cjs'
+      - 'tests/candidate-ranking-v133.test.cjs'
+      - 'tests/prospective-signal-ledger.test.cjs'
+      - 'tests/fixed-rule-evaluator.test.cjs'
+      - '.github/workflows/module3-decision-assistant.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'decision-support-v129.js'
+      - 'decision-support-ui-v129.js'
+      - 'price-basis-attestation-v1.js'
+      - 'price-basis-attestor-v1.js'
+      - 'temporal-holdout-v134.js'
+      - 'signal-audit-v131.js'
+      - 'candidate-ranking-v133.js'
+      - 'server/prospective-signal-ledger.cjs'
+      - 'index.html'
+      - 'config/price-basis-trust-anchors.v1.json'
+      - 'schemas/price-basis-attestation-v1.schema.json'
+jobs:
+  module3-attestation:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Module 3 attestation and decision regression suite
+        run: >-
+          node --test
+          tests/decision-support-v129.test.cjs
+          tests/decision-support-ui-v129.test.cjs
+          tests/price-basis-attestation-v1.test.cjs
+          tests/price-basis-attestor-v1.test.cjs
+          tests/prospective-signal-ledger.test.cjs
+          tests/fixed-rule-evaluator.test.cjs
+          tests/signal-audit-v132.test.cjs
+          tests/candidate-ranking-v133.test.cjs
+          tests/temporal-holdout-v134.test.cjs
+          tests/decision-support-tsetmc-live-v163.test.cjs
+          tests/module-3-codal-event-search-v165.test.cjs
+          tests/live-evidence-gate-v150.test.cjs
+      - name: Syntax validation
+        run: |
+          node --check decision-support-v129.js
+          node --check decision-support-ui-v129.js
+          node --check price-basis-attestation-v1.js
+          node --check price-basis-attestor-v1.js
+          node --check signal-audit-v131.js
+          node --check temporal-holdout-v134.js
+          node --check candidate-ranking-v133.js
+          node --check server/prospective-signal-ledger.cjs
