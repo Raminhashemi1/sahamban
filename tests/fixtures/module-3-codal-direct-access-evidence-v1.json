@@ -56,27 +56,60 @@
       }
     },
     "directOfficialCandidates": {
-      "runId": 49739162088,
-      "artifactId": 16970574327,
-      "artifactZipSha256": "f1a6b8ab7b2a2371f49f980856e1f18fb02a1a3eba7e688bdd9e8ae5c312641d",
-      "jsonSha256": "10b4460415fb5c7d9ca8650c91250920c1ccc76272ca1b38b50a896d926cc455",
+      "runId": 49739582468,
+      "artifactId": 16972260959,
+      "artifactZipSha256": "b0b22e69ad7bf9b2f4efd1f574786a249ec368a54665c1b01d23929c53f4db78",
+      "jsonSha256": "b5eb8eb5082abeaab9ddbc4966934bed7b39cec5c3677148bcbc252abb5a0c1d",
       "tracingNumbers": [
         "921899",
         "921904",
         "922050"
       ],
-      "boundedGetRequests": 6,
-      "outcomes": [
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT"
-      ],
+      "boundedGetRequests": 18,
+      "outcomes": {
+        "CONNECT_TIMEOUT": 16,
+        "DNS": 2
+      },
       "errorCode": "UND_ERR_CONNECT_TIMEOUT",
       "capturedPdfBytes": 0,
-      "candidateCount": 3
+      "candidateCount": 3,
+      "errorCodes": {
+        "UND_ERR_CONNECT_TIMEOUT": 16,
+        "EAI_AGAIN": 1,
+        "ENOTFOUND": 1
+      },
+      "captures": [
+        {
+          "runId": 49739162088,
+          "artifactId": 16970574327,
+          "checkedAt": "2026-12-16T06:57:29.171Z",
+          "requests": 6,
+          "connectTimeouts": 6,
+          "dnsErrors": 0,
+          "artifactZipSha256": "f1a6b8ab7b2a2371f49f980856e1f18fb02a1a3eba7e688bdd9e8ae5c312641d",
+          "jsonSha256": "10b4460415fb5c7d9ca8650c91250920c1ccc76272ca1b38b50a896d926cc455"
+        },
+        {
+          "runId": 49739521746,
+          "artifactId": 16971786781,
+          "checkedAt": "2026-12-16T07:00:04.160Z",
+          "requests": 6,
+          "connectTimeouts": 4,
+          "dnsErrors": 2,
+          "artifactZipSha256": "27704c5a1de6a2620ab8e089d760e4d001cf057bd417b444d3b88940da06effe",
+          "jsonSha256": "9e1650fed16116b7654b7224b69a1e8ba0be34cbeb8fd4ac87386b7608cf84b4"
+        },
+        {
+          "runId": 49739582468,
+          "artifactId": 16972260959,
+          "checkedAt": "2026-12-16T07:00:37.462Z",
+          "requests": 6,
+          "connectTimeouts": 6,
+          "dnsErrors": 0,
+          "artifactZipSha256": "b0b22e69ad7bf9b2f4efd1f574786a249ec368a54665c1b01d23929c53f4db78",
+          "jsonSha256": "b5eb8eb5082abeaab9ddbc4966934bed7b39cec5c3677148bcbc252abb5a0c1d"
+        }
+      ]
     },
     "cloudflareEphemeralWorker": {
       "runId": 49566343257,
@@ -162,7 +195,7 @@
     "dns": "codal.ir system DNS and both DoH resolvers return an IPv4 address; search.codal.ir system resolver times out, but both DoH resolvers return an IPv4 address.",
     "transport": "TCP and TLS to both resolved CODAL IPv4 endpoints time out from the GitHub runner. TSETMC CDN TCP/TLS succeeds from the same runner.",
     "cloudflare": "A temporary Cloudflare Worker deployment completed and its one official search request failed with an unclassified fetch TypeError; this does not establish a CODAL HTTP 403, 429, anti-bot response, TLS certificate error, or a specific geographic block.",
-    "directDocuments": "All six bounded GET requests for the three selected official CODAL filing pages/PDFs (921899, 921904, 922050) timed out with UND_ERR_CONNECT_TIMEOUT; no official PDF bytes were received. The original 921904 and correction 922050 remain byte-identical only in the independently captured TSETMC mirror, not yet verified from CODAL.",
+    "directDocuments": "Across three PR synchronization captures, all 18 bounded GET requests for the three official CODAL filing pages/PDFs failed before an HTTP response: 16 CONNECT_TIMEOUT and 2 DNS errors (EAI_AGAIN and ENOTFOUND). Zero official PDF bytes were received. The original 921904 and correction 922050 are byte-identical only in the independently captured TSETMC mirror, not yet verified from CODAL. Further automatic probes are disabled until the egress path changes.",
     "limitation": "No evidence currently distinguishes remote origin filtering from upstream routing or Cloudflare/GitHub egress policy. Do not label the cause as geo-blocking or anti-bot without a corresponding response."
   },
   "disposition": {
@@ -173,6 +206,6 @@
     "totalReturnCandidate": null,
     "attestationIssued": false,
     "productionChanged": false,
-    "nextPermittedAction": "Run the owner-approved, temporary Iran-region Liara relay pilot with the required credentials, then fetch all three original CODAL PDFs through the relay and verify exact byte count, SHA-256, official-origin provenance, and page content. Do not repeat the same GitHub/Cloudflare probes absent a changed network path."
+    "nextPermittedAction": "Use the owner-approved, temporary Iran-region Liara relay pilot to test a genuinely different egress path, then fetch the three original CODAL PDFs through the relay and verify exact byte count, SHA-256, official-origin provenance, and page content. Do not repeat GitHub/Cloudflare probes absent a changed network path."
   }
 }
