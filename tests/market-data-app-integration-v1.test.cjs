@@ -88,6 +88,13 @@ test('Module 11 quote alerts require a current Tehran session and a trade within
   assert.doesNotMatch(app, /if\(freshness\.ok&&verification\.ok/);
 });
 
+test('Module 11 watchlist alerts use the same fail-closed freshness contract', () => {
+  const match = app.match(/async function verifyWatchQuote\(code,info,price\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'verifyWatchQuote must exist');
+  assert.match(match[0], /classifyTehranQuoteFreshness/);
+  assert.match(match[0], /maxAgeMinutes:15/);
+  assert.match(match[0], /sessionFreshness\.status!=='FRESH'/);
+});
 test('Module 16 provenance summary distinguishes complete declarations from missing metadata', () => {
   const match = app.match(/function historyMetadata\(\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'historyMetadata must exist');
