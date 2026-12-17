@@ -37,6 +37,15 @@ test('single quote and watchlist comparison share the strict daily-history valid
   assert.match(app, /const difference=Math\.abs\(price-last\.close\)\/last\.close\*100/);
 });
 
+test('live probe preserves network, access, rate-limit and history failure states', () => {
+  const probe = fs.readFileSync('tests/live-market-connectivity.cjs', 'utf8');
+  assert.match(probe, /classifyFetchFailure/);
+  assert.match(probe, /normalizeDailyHistory\(historyPayload\?\.closingPriceDaily/);
+  assert.match(probe, /UNVERIFIED_AMBIGUOUS_INSTRUMENT/);
+  assert.match(probe, /UNVERIFIED_HISTORY_NOT_PUBLISHED/);
+  assert.doesNotMatch(probe, /Candidate rejected/);
+});
+
 test('validator loads before app.js and is included in the offline cache', () => {
   const validatorScript = index.indexOf('./market-data-quality-v1.js?v=1.0');
   const appScript = index.indexOf('./app.js?v=152.6');
