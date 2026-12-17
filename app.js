@@ -632,7 +632,7 @@ $('marketHistory').addEventListener('click',async()=>{
   const prices=normalized.rows.map(x=>x.close);
   $('historyText').value=['date,close',...normalized.rows.map(x=>x.date+','+x.close)].join('\n');
   $('historyUnit').value='RIAL';
-  $('historyBasis').value='RAW';
+  $('historyBasis').value='UNKNOWN'; // TSETMC pClosing basis is not independently established here.
   $('historySource').value='TSETMC GetClosingPriceDailyList / pClosing (اعلام منبع؛ تأیید مستقل نشده)';
   renderHistoryMetadata();
   analyze(prices);
