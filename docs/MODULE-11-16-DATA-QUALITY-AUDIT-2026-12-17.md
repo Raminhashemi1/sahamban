@@ -213,3 +213,37 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Module 16: **PARTIAL** — اعتبارسنجی ساختار تاریخچه و CSV در CI PASS است؛ منشأ، واحد، مبنای قیمت (Raw/Adjusted) و تطبیق با مرجع مستقل هنوز تأیید نشده‌اند.
 - خروجی CSV و تاریخچه فعلاً توصیفی است و نباید سیگنال معاملاتی معتبر تولید کند.
 - PR #304 همچنان Draft باقی می‌ماند؛ هیچ merge، تغییر main، Production deployment یا هزینه زیرساختی انجام نشده است.
+
+
+## تکمیل ممیزی پس از آزمون Worker و گیت مبنای CSV — ۱۷ دسامبر ۲۰۲۶
+
+این بخش آخرین وضعیت کد و پذیرش را ثبت می‌کند. HEAD کد آزمایش‌شده `d1f9df6ffb56e425c064e7728a0b3e39b9fd9111` است؛ commit بعدی این سند فقط مستندات ممیزی را به‌روز می‌کند و منطق اجرایی را تغییر نمی‌دهد.
+
+### اصلاحات نهایی در محدوده ماژول‌های ۱۱ و ۱۶
+- خطای نمایشی مقایسه قیمت همان‌روز در `app.js` از `last.price` به `last.close` اصلاح شد و تست رگرسیون آن اضافه شد.
+- parser تاریخچه CSV دیگر `Adj Close` / `adjclose` / `adjustedclose` را به‌عنوان قیمت پایانی خام نمی‌پذیرد، مگر آنکه ستون مستقل `Close` نیز وجود داشته باشد؛ در صورت وجود هر دو، ستون صریح `Close` انتخاب می‌شود.
+- برای CSV دارای فقط قیمت تعدیل‌شده، وضعیت `PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED` صادر می‌شود؛ بنابراین مبنای تعدیل‌شده و خام بی‌صدا با هم مخلوط نمی‌شوند.
+- آزمون جدید Worker فقط از endpoint ثابت موجود، درخواست GET، Origin دقیق PWA و سه منبع عمومی جست‌وجو/قیمت/تاریخچه استفاده می‌کند. هیچ داده سبد، storage، سفارش، مسیر پرداخت یا درخواست نوشتنی در آن وجود ندارد.
+- آزمون Worker صرفاً تشخیصی است؛ هیچ Worker یا Production deployment انجام نشده است.
+
+### CI روی HEAD کد
+- HEAD کد: `d1f9df6ffb56e425c064e7728a0b3e39b9fd9111`.
+- نتیجه PR-triggered Actions: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
+- Smoke run: `50016755150`؛ jobهای `smoke`، `browser` و `module-3-live-three-mode` همگی موفق شدند.
+- مجموعه `market-data-quality-v1` + integration + after-close: **32 PASS / 0 FAIL**.
+- تست قرارداد probe مسیر Worker: **5 PASS / 0 FAIL**.
+- تست‌های market validation، freshness، Tehran-date، Android build/security و WebKit/Chromium proxy نیز موفق شدند.
+- سبز بودن CI فقط پذیرش کد و تست‌ها را نشان می‌دهد؛ به‌هیچ‌وجه پذیرش داده زنده یا دستگاه فیزیکی نیست.
+
+### نتایج زنده روی همان HEAD
+- اتصال مستقیم CDN در run `50016755150`، artifact `17099135155`: `UNVERIFIED_NETWORK`، کد `UND_ERR_CONNECT_TIMEOUT`، HTTP status خالی.
+- آزمون Worker در همان run، artifact `17097223421`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502، خطای `UPSTREAM_NETWORK_ERROR` در مرحله `instrument-search`. به‌دلیل توقف در جست‌وجوی نماد، درخواست quote و history ارسال نشدند.
+- در پاسخ Worker خطای `ORIGIN_NOT_ALLOWED` یا `RATE_LIMITED` ثبت نشد؛ مسیر تا مرحله خطای upstream پیش رفت. `networkCategory` در Worker برابر null بود، پس ریشه دقیق خطای بالادستی از این شاهد مشخص نیست.
+- Browser diagnostic در run `50016755237`، artifact همان اجرا: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node `UND_ERR_CONNECT_TIMEOUT` و Browser `TimeoutError / signal timed out`، با `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. بنابراین CORS failure اثبات نشده است.
+- این سه شاهد از هم مستقل‌اند: timeout مستقیم CDN، timeout مرورگر، و HTTP 502 بالادستی در Worker.
+
+### تصمیم پذیرش
+- Module 11: **PARTIAL** — اعتبارسنج هویت نماد، quote/history، خطاهای شبکه و تست‌های CI موفق‌اند؛ دریافت واقعی TSETMC از مسیر مستقیم و Worker هنوز برقرار نشده و پذیرش فیزیکی گوشی انجام نشده است.
+- Module 16: **PARTIAL** — تاریخ، ترتیب، یکتایی، قیمت مثبت، CSV quoted/column-width و گیت Adj Close پوشش داده شده‌اند؛ منشأ CSV، واحد و مبنای Raw/Adjusted و تطبیق با مرجع مستقل هنوز تأیید نشده‌اند.
+- تا تأیید مستقل مبنای قیمت، خروجی تاریخچه/CSV فقط برای بررسی توصیفی است و نباید سیگنال معاملاتی معتبر تلقی شود.
+- PR #304 همچنان OPEN / DRAFT / NOT MERGED است؛ review از نوع APPROVED ثبت نشده، main تغییر نکرده و Production deploy انجام نشده است.
