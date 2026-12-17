@@ -201,6 +201,9 @@ async function main() {
       stage: error.stage || stage,
       httpStatus: error.status ?? null,
       workerError: error.code || null,
+      workerDiagnostics: typeof error.details?.networkCategory === 'string'
+        ? 'AVAILABLE'
+        : 'UNAVAILABLE_OR_LEGACY',
       networkCategory: error.details?.networkCategory || null,
       upstreamStatus: error.details?.upstreamStatus ?? null,
       upstreamErrorName: error.details?.errorName || null,
