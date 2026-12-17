@@ -4,10 +4,20 @@ on:
     branches: [main]
     paths:
       - 'tests/tsetmc-browser-cors-v149.cjs'
+      - 'tests/live-market-connectivity.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'app.js'
+      - 'index.html'
+      - 'market-data-quality-v1.js'
       - '.github/workflows/tsetmc-browser-cors-v149.yml'
   push:
     paths:
       - 'tests/tsetmc-browser-cors-v149.cjs'
+      - 'tests/live-market-connectivity.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'app.js'
+      - 'index.html'
+      - 'market-data-quality-v1.js'
       - '.github/workflows/tsetmc-browser-cors-v149.yml'
   workflow_dispatch:
 permissions:
