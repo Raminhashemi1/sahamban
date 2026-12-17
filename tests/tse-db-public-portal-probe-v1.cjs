@@ -49,18 +49,23 @@ async function readBounded(response){
  }finally{try{reader.releaseLock();}catch(_){}}
 }
 function safePaths(attribute,tag,html){
- const re=new RegExp('<'+tag+'\\b[^>]*?\\b'+attribute+'\\s*=\\s*["\\']([^"\\']{1,500})["\\']','gi');
+ const patterns=[
+  new RegExp('<'+tag+'\\b[^>]*?\\b'+attribute+'\\s*=\\s*"([^"]{1,500})"','gi'),
+  new RegExp("<"+tag+"\\b[^>]*?\\b"+attribute+"\\s*=\\s*'([^']{1,500})'","gi")
+ ];
  const values=[];
- for(const match of html.matchAll(re)){
-  const value=match[1].trim();
-  if(!value||value.startsWith('//'))continue;
-  try{
-   const url=new URL(value,TARGET);
-   if(url.origin==='https://www.tse.ir')values.push(url.pathname);
-  }catch(_){}
-  if(values.length>=30)break;
+ for(const re of patterns){
+  for(const match of html.matchAll(re)){
+   const value=match[1].trim();
+   if(!value||value.startsWith('//'))continue;
+   try{
+    const url=new URL(value,TARGET);
+    if(url.origin==='https://www.tse.ir')values.push(url.pathname);
+   }catch(_){}
+   if(values.length>=30)break;
+  }
  }
- return [...new Set(values)];
+ return [...new Set(values)].slice(0,30);
 }
 (async()=>{
  try{
