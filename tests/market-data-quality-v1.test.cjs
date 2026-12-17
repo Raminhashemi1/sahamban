@@ -21,6 +21,7 @@ test('normalizes Gregorian YYYYMMDD, ISO date and Persian digits strictly', () =
 test('normalizes daily history, sorts chronologically and reports reordering', () => {
   const result = quality.normalizeDailyHistory(daily.slice().reverse(), {
     expectedInsCode: '12345678901234567',
+  assert.throws(() => quality.parsePriceCsv('date\\n20261101\\n20261102', { minRows: 1 }), /PRICE_CSV_CLOSE_COLUMN_MISSING/);
     minRows: 15
   });
   assert.equal(result.rowCount, 15);
