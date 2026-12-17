@@ -38,7 +38,7 @@ test('single quote and watchlist comparison share the strict daily-history valid
 });
 
 test('invalid quote identity or malformed daily history cannot be shown as verified', () => {
-  assert.match(app, /verification\.invalid\|\|verification\.ok/);
+  assert.match(app, /!freshness\.ok\|\|verification\.invalid/);
   assert.match(app, /if\(info\?\.insCode!==undefined&&String\(info\.insCode\)!==String\(code\)\)/);
   assert.match(app, /state:invalid\?'نامعتبر':'در انتظار تطبیق'/);
 });
