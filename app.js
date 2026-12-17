@@ -595,7 +595,7 @@ $('marketQuote').addEventListener('click',async()=>{
    const rows=history.closingPriceDaily;
    const normalized=quality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:1});
    const last=normalized.rows.at(-1);
-   const diff=Math.abs(last.price-price)/last.price*100;
+   const diff=Math.abs(last.close-price)/last.close*100;
    if(quoteDate!==last.date){
     const q=marketDateCheck(quoteDate),h=marketDateCheck(last.date);
     const qMs=Date.parse(quoteDate.slice(0,4)+'-'+quoteDate.slice(4,6)+'-'+quoteDate.slice(6,8)+'T00:00:00Z');
