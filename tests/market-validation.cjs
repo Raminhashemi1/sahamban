@@ -16,6 +16,7 @@ const info={dEven:Number(date),pClosing:2100};
 let response={closingPriceDaily:[{dEven:Number(date),pClosing:2100}]};
 let fail=false;
 const context={
+ SahambanMarketDataQualityV1:require('../market-data-quality-v1.js'),
  fmt:n=>String(n),
  marketDateCheck:raw=>{
   const x=String(raw);
