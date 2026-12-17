@@ -160,3 +160,56 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 3. اجرای read-only از مسیر شبکه‌ای مجاز و ثبت quote، تاریخچه همان روز، InsCode، واحد و زمان آخرین معامله.
 4. پذیرش دستی روی گوشی واقعی؛ APK آزمایشی یا مرورگر جایگزین این مرحله نیست.
 5. تأیید مستقل واحد و مبنای قیمت هر فایل CSV پیش از استفاده در تحلیل مالی.
+
+
+## ثبت نهایی اجرای CI روی HEAD فعلی — ۱۷ دسامبر ۲۰۲۶
+
+این بخش جدیدترین وضعیت معتبر PR #304 را ثبت می‌کند و بر هر وضعیت قدیمی‌تر «در انتظار CI» یا «یک تست ناموفق» در همین سند اولویت دارد.
+
+### شناسه و وضعیت شاخه
+- PR: #304 — OPEN / DRAFT / NOT MERGED.
+- Base: `main`، SHA `001b61fb1657c3d4403d0bfdfcc25786c479fb27`.
+- HEAD تأییدشده برای این اجرا: `16616021849ce07e31e4daedb807e0ac4ed9a23d`.
+- مقایسه شاخه: 48 commit جلوتر از main و صفر commit عقب‌تر؛ 16 فایل تغییرکرده.
+- GitHub وضعیت mergeable را true گزارش کرد؛ این وضعیت به معنی approval یا مجوز merge نیست.
+- یک اجرای پیشین روی HEAD پیش از اصلاح regex تست، در تست جدید integration شکست خورد. Commit `16616021849ce07e31e4daedb807e0ac4ed9a23d` فقط الگوی regex assertion را اصلاح کرد؛ اجرای جدید روی همین HEAD نتیجه کامل موفق داد.
+
+### CI نهایی روی HEAD فعلی
+- اجرای PR-triggered: 19 از 19 Workflow با conclusion برابر `success`؛ هیچ run در وضعیت queued یا in_progress باقی نماند.
+- Smoke run: `50014382727`؛ هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند.
+- در job اصلی smoke:
+  - syntax check فایل‌های validator، app و live probe موفق بود؛
+  - `tests/market-data-quality-v1.test.cjs`، `tests/market-data-app-integration-v1.test.cjs` و `tests/after-close-summary.test.cjs` اجرا شدند؛ مجموع تست‌های مجموعه کیفیت داده 30 PASS و صفر FAIL بود و مجموعه summary نیز 3 PASS و صفر FAIL ثبت کرد؛
+  - `tests/market-validation.cjs`، `tests/market-freshness-v111.test.cjs` و `tests/market-date-tehran-v127.test.cjs` موفق شدند؛
+  - اجرای live probe به‌درستی نتیجه داده‌ای را `UNVERIFIED_NETWORK` ثبت کرد و workflow آن را به‌عنوان PASS بازار تفسیر نکرد.
+- Android run: `50014382752`؛ regressionهای watchlist، امنیت بسته، bridge، backup، ساخت TEST-ONLY APK، هویت بسته و بررسی signature/digest موفق شدند. این یک build/CI acceptance است و تست نصب و کارکرد روی گوشی واقعی نیست.
+- Worker build verification: `50014382724` موفق شد؛ این فقط بررسی build است و هیچ deploy جدیدی انجام نشده است.
+
+### شواهد زنده همان HEAD
+- Live artifact: run `50014382727`، artifact `17095839984`، زمان `2026-12-17T08:52:34.477Z`.
+  - status: `UNVERIFIED_NETWORK`
+  - error: `TypeError / fetch failed`
+  - code: `UND_ERR_CONNECT_TIMEOUT`
+  - category: `NETWORK`
+  - HTTP status: null
+  - منبع: `https://cdn.tsetmc.com/api`
+  - نماد مورد آزمون: فولاد
+- Browser-origin diagnostic: run `50014382822`، artifact `17097067045`، زمان `2026-12-17T08:53:00.282Z`.
+  - status: `UNVERIFIED_BROWSER_TIMEOUT`
+  - Node: `UND_ERR_CONNECT_TIMEOUT`
+  - Browser: `TimeoutError / signal timed out`
+  - `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`
+  - بنابراین CORS failure اثبات نشده است؛ نتیجه، timeout شبکه‌ای است.
+- Android artifactها TEST-ONLY و debug هستند؛ digest و signature بررسی شده‌اند اما پذیرش فیزیکی دستگاه انجام نشده است.
+
+### قرارداد REST رسمی و تصمیم مهاجرت
+- اطلاعیه منتشرشده در ۶ دی ۱۴۰۴ که به اعلام شرکت مدیریت فناوری بورس تهران استناد می‌کند، عرضه وب‌سرویس REST جدید و راهنمای آن در `https://api.tsetmc.com/docs/` را اعلام می‌کند؛ همان اطلاعیه می‌گوید سرویس قبلی و جدید تا اطلاع ثانوی هم‌زمان پشتیبانی می‌شوند، ولی توسعه‌های جدید روی REST API انجام می‌شود.
+- در این بررسی، صفحه مستندات رسمی `api.tsetmc.com/docs/` از ابزار مرور وب قابل دریافت نبود؛ بنابراین schema، endpointها، authentication، rate limit و semantics آن هنوز از منبع رسمی قابل بازبینی نشده‌اند.
+- endpointهای `cdn.tsetmc.com/api` که در برنامه فعلی استفاده می‌شوند را نباید بدون تطبیق رسمی با API جدید یکسان فرض کرد.
+- تصمیم: هیچ مهاجرت endpoint، حدس مسیر، تغییر قرارداد یا deploy انجام نشود تا مستندات رسمی قابل دریافت و مقایسه شوند و پاسخ read-only واقعی از مسیر مجاز به دست آید.
+
+### وضعیت پذیرش پس از CI
+- Module 11: **PARTIAL** — همه تست‌های کد و CI روی HEAD فعلی PASS هستند؛ دسترسی مستقیم به منبع زنده، quote/history همان‌روز، تازگی معامله و پذیرش فیزیکی دستگاه هنوز تأیید نشده‌اند.
+- Module 16: **PARTIAL** — اعتبارسنجی ساختار تاریخچه و CSV در CI PASS است؛ منشأ، واحد، مبنای قیمت (Raw/Adjusted) و تطبیق با مرجع مستقل هنوز تأیید نشده‌اند.
+- خروجی CSV و تاریخچه فعلاً توصیفی است و نباید سیگنال معاملاتی معتبر تولید کند.
+- PR #304 همچنان Draft باقی می‌ماند؛ هیچ merge، تغییر main، Production deployment یا هزینه زیرساختی انجام نشده است.
