@@ -238,7 +238,7 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 ### نتایج زنده روی همان HEAD
 - اتصال مستقیم CDN در run `50016755150`، artifact `17099135155`: `UNVERIFIED_NETWORK`، کد `UND_ERR_CONNECT_TIMEOUT`، HTTP status خالی.
 - آزمون Worker در همان run، artifact `17097223421`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502، خطای `UPSTREAM_NETWORK_ERROR` در مرحله `instrument-search`. به‌دلیل توقف در جست‌وجوی نماد، درخواست quote و history ارسال نشدند.
-- در پاسخ Worker خطای `ORIGIN_NOT_ALLOWED` یا `RATE_LIMITED` ثبت نشد؛ مسیر تا مرحله خطای upstream پیش رفت. `networkCategory` در Worker برابر null بود، پس ریشه دقیق خطای بالادستی از این شاهد مشخص نیست.
+- در پاسخ Worker خطای `ORIGIN_NOT_ALLOWED` یا `RATE_LIMITED` ثبت نشد؛ مسیر تا مرحله خطای upstream پیش رفت. `networkCategory` و علت شبکه در پاسخ null/غایب بود، چون نسخه مستقرشده روی commit `dd05751e1b9b67c7a1c65fa7ff6463c6cf09f613` از helper تشخیصی جدید استفاده نمی‌کند؛ بنابراین نبود این فیلدها محدودیت telemetry نسخه مستقرشده است و علت دقیق upstream را مشخص نمی‌کند.
 - Browser diagnostic در run `50016755237`، artifact همان اجرا: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node `UND_ERR_CONNECT_TIMEOUT` و Browser `TimeoutError / signal timed out`، با `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. بنابراین CORS failure اثبات نشده است.
 - این سه شاهد از هم مستقل‌اند: timeout مستقیم CDN، timeout مرورگر، و HTTP 502 بالادستی در Worker.
 
