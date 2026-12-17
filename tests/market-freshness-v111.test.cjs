@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { classifyTehranQuoteFreshness, parseTradeTime, tehranParts } =
   require('./market-freshness-v111.cjs');
 
@@ -50,5 +52,14 @@ assert.equal(classifyTehranQuoteFreshness({
   marketDate: '20261102', lastTradeTime: 112001,
   now: duringSession
 }).status, 'UNVERIFIED_STALE_TRADE');
+
+test('same freshness contract is exposed to the browser without a second implementation', () => {
+  const source = fs.readFileSync(require.resolve('../market-freshness-v111.js'), 'utf8');
+  const sandbox = { Intl, Date, Set, Number, String, TypeError };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  assert.equal(typeof sandbox.SahambanMarketFreshnessV111.classifyTehranQuoteFreshness, 'function');
+  assert.equal(typeof sandbox.SahambanMarketFreshnessV111.parseTradeTime, 'function');
+});
 
 console.log('PASS v111 market freshness: same-session date, last-trade age, outside-session and malformed/missing timestamps');
