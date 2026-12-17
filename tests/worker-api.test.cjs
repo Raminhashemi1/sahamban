@@ -337,12 +337,24 @@ test('TSETMC proxy falls back to the fixed CDN mirror after transient network or
  assert.equal(serverRecovered.status,200);
  calls=0;
  const failed=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>{
-  calls++;throw new TypeError('network unavailable');
+  calls++;throw new TypeError('fetch failed',{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}});
  });
  assert.equal(calls,2);
  assert.equal(failed.status,502);
  assert.equal(failed.body.error,'UPSTREAM_NETWORK_ERROR');
  assert.equal(failed.body.attempts,2);
+ assert.equal(failed.body.networkCategory,'CONNECT_TIMEOUT');
+ assert.equal(failed.body.errorName,'TypeError');
+ assert.equal(failed.body.causeCode,'UND_ERR_CONNECT_TIMEOUT');
+ calls=0;
+ const unclassified=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>{
+  calls++;throw new TypeError('fetch failed');
+ });
+ assert.equal(calls,2);
+ assert.equal(unclassified.status,502);
+ assert.equal(unclassified.body.networkCategory,'FETCH_FAILED_UNCLASSIFIED');
+ assert.equal(unclassified.body.errorName,'TypeError');
+ assert.equal(unclassified.body.causeCode,null);
 });
 
 test('TSETMC proxy rejects rate limits, invalid content type, invalid JSON and oversized responses',async()=>{
