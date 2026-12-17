@@ -88,6 +88,21 @@ test('Module 11 quote alerts require a current Tehran session and a trade within
   assert.doesNotMatch(app, /if\(freshness\.ok&&verification\.ok/);
 });
 
+test('Module 16 provenance summary distinguishes complete declarations from missing metadata', () => {
+  const match = app.match(/function historyMetadata\(\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'historyMetadata must exist');
+  let values = {historyUnit:{value:'RIAL'},historyBasis:{value:'RAW'},historySource:{value:'TSEDB export'}};
+  const context = {$:id=>values[id],String,Boolean};
+  vm.createContext(context);
+  vm.runInContext(match[0]+';this.historyMetadata=historyMetadata;',context);
+  const declared = context.historyMetadata();
+  assert.equal(declared.complete,true);
+  assert.match(declared.text,/اعلام‌شده، اما تأیید مستقل نشده/);
+  values = {historyUnit:{value:'UNKNOWN'},historyBasis:{value:'UNKNOWN'},historySource:{value:''}};
+  const incomplete = context.historyMetadata();
+  assert.equal(incomplete.complete,false);
+  assert.match(incomplete.text,/ناقص\/نامشخص/);
+});
 test('Module 16 analysis labels unit, price basis and source as unverified declarations', () => {
   assert.match(index, /id="historyUnit"/);
   assert.match(index, /id="historyBasis"/);
