@@ -77,6 +77,15 @@ function rsi(a,n=14){if(a.length<n+1)return null;let gain=0,loss=0;
  for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];gain=(gain*(n-1)+Math.max(d,0))/n;loss=(loss*(n-1)+Math.max(-d,0))/n;}
  return loss===0?(gain===0?50:100):100-100/(1+gain/loss);
 }
+function validateHistoryUnitDeclaration(){
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ const detected=quality?.detectPriceCsvUnit?.($('historyText').value)||'UNKNOWN';
+ const selected=$('historyUnit').value||'UNKNOWN';
+ if(detected!=='UNKNOWN'&&selected!=='UNKNOWN'&&detected!==selected){
+  throw Error('واحد انتخاب‌شده با سرستون صریح CSV سازگار نیست؛ واحد '+(detected==='RIAL'?'ریال':'تومان')+' لازم است.');
+ }
+ if(detected!=='UNKNOWN')$('historyUnit').value=detected;
+}
 function historyMetadata(){
  const unit=$('historyUnit')?.value||'UNKNOWN';
  const basis=$('historyBasis')?.value||'UNKNOWN';
@@ -107,6 +116,7 @@ function chart(a,unitLabel=''){
  $('priceChart').innerHTML='<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="'+points+'" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">'+fmt(min)+' تا '+fmt(max)+' '+unitLabel+' — آخرین '+last.length+' رکورد</text></svg>';
 }
 function analyze(a){
+ validateHistoryUnitDeclaration();
  let last=a.at(-1),m20=sma(a,20),m50=sma(a,50),r=rsi(a),chg=(last/a[0]-1)*100;
  const metadata=historyMetadata();
  let observations=[];
