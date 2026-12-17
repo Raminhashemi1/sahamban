@@ -26,7 +26,7 @@ const context={
   if(!/^\d{8}$/.test(x))return {ok:false,text:'invalid date'};
   const yr=Number(x.slice(0,4)),m=Number(x.slice(4,6)),d=Number(x.slice(6,8));
   const stamp=new Date(Date.UTC(yr,m-1,d));
-  const now=new Date();
+  const now=new Date(fixedInstant);
   const age=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-stamp.getTime())/86400000);
   return {ok:stamp.getUTCFullYear()===yr&&stamp.getUTCMonth()===m-1&&stamp.getUTCDate()===d&&age>=0&&age<=7,text:'date check'};
  },
