@@ -63,4 +63,14 @@ test('same freshness contract is exposed to the browser without a second impleme
   assert.equal(typeof sandbox.SahambanMarketFreshnessV111.parseTradeTime, 'function');
 });
 
+test('rejects last-trade times outside the regular Tehran session', () => {
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 85900, now: duringSession
+  }).status, 'UNVERIFIED_TRADE_OUTSIDE_SESSION');
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 123000,
+    now: new Date('2026-11-02T08:30:00.000Z')
+  }).status, 'UNVERIFIED_TRADE_OUTSIDE_SESSION');
+});
+
 console.log('PASS v111 market freshness: same-session date, last-trade age, outside-session and malformed/missing timestamps');
