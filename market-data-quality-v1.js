@@ -1,0 +1,147 @@
+'use strict';
+
+(function attachMarketDataQuality(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.SahambanMarketDataQualityV1 = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function createMarketDataQuality() {
+  const MAX_DAILY_ROWS = 10000;
+  const MAX_CSV_ROWS = 20000;
+  const MAX_CSV_CHARS = 1024 * 1024;
+
+  function normalizeDigits(value) {
+    return String(value ?? '')
+      .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  }
+
+  function normalizeDate(value) {
+    let source = normalizeDigits(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(source)) source = source.replaceAll('-', '');
+    if (!/^\d{8}$/.test(source)) throw new Error('MARKET_HISTORY_INVALID_DATE');
+    const year = Number(source.slice(0, 4));
+    const month = Number(source.slice(4, 6));
+    const day = Number(source.slice(6, 8));
+    const stamp = new Date(Date.UTC(year, month - 1, day));
+    if (stamp.getUTCFullYear() !== year ||
+        stamp.getUTCMonth() !== month - 1 ||
+        stamp.getUTCDate() !== day) {
+      throw new Error('MARKET_HISTORY_INVALID_DATE');
+    }
+    return source;
+  }
+
+  function normalizeDailyHistory(payload, {
+    expectedInsCode = null,
+    minRows = 1,
+    maxRows = MAX_DAILY_ROWS
+  } = {}) {
+    if (!Array.isArray(payload) ||
+        !Number.isSafeInteger(minRows) || minRows < 1 ||
+        !Number.isSafeInteger(maxRows) || maxRows < minRows ||
+        payload.length < minRows || payload.length > maxRows) {
+      throw new Error('MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE');
+    }
+
+    const seen = new Set();
+    const rows = payload.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new Error('MARKET_HISTORY_ROW_INVALID_' + index);
+      }
+      const date = normalizeDate(item.dEven ?? item.date);
+      if (expectedInsCode !== null && expectedInsCode !== undefined &&
+          item.insCode !== null && item.insCode !== undefined &&
+          String(item.insCode) !== String(expectedInsCode)) {
+        throw new Error('MARKET_HISTORY_INSCODE_MISMATCH');
+      }
+      if (seen.has(date)) throw new Error('MARKET_HISTORY_DUPLICATE_DATE');
+      seen.add(date);
+      const price = Number(item.pClosing ?? item.close ?? item.price);
+      if (!Number.isFinite(price) || price <= 0) {
+        throw new Error('MARKET_HISTORY_INVALID_CLOSE');
+      }
+      return { date, close: price };
+    });
+
+    const sourceDates = rows.map(row => row.date);
+    rows.sort((left, right) => left.date.localeCompare(right.date));
+    return {
+      rows,
+      rowCount: rows.length,
+      firstDate: rows[0].date,
+      lastDate: rows.at(-1).date,
+      reordered: sourceDates.some((date, index) => date !== rows[index].date)
+    };
+  }
+
+  function parsePriceCsv(raw, {
+    minRows = 15,
+    maxRows = MAX_CSV_ROWS,
+    maxChars = MAX_CSV_CHARS
+  } = {}) {
+    const source = String(raw ?? '').replace(/^\uFEFF/, '').trim();
+    if (!source || source.length > maxChars) throw new Error('PRICE_CSV_EMPTY_OR_TOO_LARGE');
+
+    const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (!lines.length) throw new Error('PRICE_CSV_EMPTY');
+    const separator = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+    const cells = line => line.split(separator).map(value => value.trim().replace(/^"|"$/g, ''));
+    const header = cells(lines[0]);
+    const normalizedHeader = header.map(value => value.toLowerCase().replace(/[_\s-]/g, ''));
+    const closeAliases = ['close', 'closingprice', 'adjclose', 'قیمتپایانی', 'پایانی'];
+    const dateAliases = ['date', 'marketdate', 'deven', 'تاریخ'];
+    let closeColumn = normalizedHeader.findIndex(value => closeAliases.includes(value));
+    const dateColumn = normalizedHeader.findIndex(value => dateAliases.includes(value));
+    let firstDataLine = 0;
+    if (closeColumn >= 0) {
+      firstDataLine = 1;
+    } else {
+      if (header.length > 1) {
+        throw new Error('برای CSV چندستونی، ستون close یا قیمت پایانی لازم است.');
+      }
+      closeColumn = 0;
+    }
+
+    const parsed = [];
+    const seenDates = new Set();
+    for (let index = firstDataLine; index < lines.length; index++) {
+      const row = cells(lines[index]);
+      if (row.every(value => !value)) continue;
+      const rawPrice = row[closeColumn];
+      if (rawPrice === undefined || !rawPrice.trim()) {
+        throw new Error('PRICE_CSV_ROW_INCOMPLETE_' + (index + 1));
+      }
+      const digits = normalizeDigits(rawPrice).replace(/[٬,]/g, '').replace(/٫/g, '.');
+      const close = Number(digits);
+      if (!Number.isFinite(close) || close <= 0) {
+        throw new Error('قیمت نامعتبر در سطر ' + (index + 1));
+      }
+
+      let date = null;
+      if (dateColumn >= 0) {
+        if (row[dateColumn] === undefined || !row[dateColumn].trim()) {
+          throw new Error('PRICE_CSV_DATE_MISSING_' + (index + 1));
+        }
+        date = normalizeDate(row[dateColumn]);
+        if (seenDates.has(date)) throw new Error('PRICE_CSV_DUPLICATE_DATE');
+        seenDates.add(date);
+      }
+      parsed.push({ date, close });
+      if (parsed.length > maxRows) throw new Error('PRICE_CSV_TOO_MANY_ROWS');
+    }
+
+    if (parsed.length < minRows) {
+      throw new Error('برای RSI حداقل ۱۵ قیمت پایانی معتبر لازم است.');
+    }
+    if (dateColumn >= 0) parsed.sort((left, right) => left.date.localeCompare(right.date));
+    return parsed;
+  }
+
+  return {
+    MAX_DAILY_ROWS,
+    MAX_CSV_ROWS,
+    normalizeDate,
+    normalizeDailyHistory,
+    parsePriceCsv
+  };
+});
