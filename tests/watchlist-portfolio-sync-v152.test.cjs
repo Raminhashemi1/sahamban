@@ -34,12 +34,12 @@ assert.match(app,/saveLimits\.textContent='ثبت حدود'/,'users can configur
 assert.match(app,/حدود تعیین نشده؛ هشدار صادر نمی‌شود/,'unset thresholds must never trigger alerts');
 assert.match(app,/unconfiguredItems/,'unconfigured symbols are reported separately');
 assert.match(app,/فهرست هشدار تغییر نکرد/,'failed sync must leave the watchlist unchanged');
-assert.ok(html.includes('app.js?v=152.6'),'browser cache must load the updated script');
+assert.ok(html.includes('app.js?v=152.9'),'browser cache must load the updated script');
 assert.match(sw,/const CACHE='sahamban-static-v150-\d+'/,'service worker cache must be versioned and rotated');
 assert.ok(!sw.includes("const CACHE='sahamban-static-v150-70'"),'service worker cache must not retain the previous cache key');
-assert.ok(sw.includes('./app.js?v=152.6'),'service worker precache must use the updated script');
-assert.ok(html.includes('market-data-quality-v1.js?v=1.0'),'browser must load the shared market-data validator');
-assert.ok(sw.includes('./market-data-quality-v1.js?v=1.0'),'service worker must precache the shared market-data validator');
+assert.ok(sw.includes('./app.js?v=152.9'),'service worker precache must use the updated script');
+assert.ok(html.includes('market-data-quality-v1.js?v=1.2'),'browser must load the shared market-data validator');
+assert.ok(sw.includes('./market-data-quality-v1.js?v=1.2'),'service worker must precache the shared market-data validator');
 assert.match(app,/for\(let i=0;i<candidates\.length;i\+\+\)/,'each broker symbol must be attempted');
 assert.match(app,/unresolved\.push\(position\.symbol/,'failed symbols must be isolated and reported');
 console.log('watchlist broker sync without risk limits static checks passed');
