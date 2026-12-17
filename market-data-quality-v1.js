@@ -18,7 +18,7 @@
   function normalizeSymbol(value) {
     return String(value ?? '')
       .normalize('NFKC')
-      .replace(/[\\u200c\\u200e\\u200f\\uFEFF\\s]/g, '')
+      .replace(/[\u200c\u200e\u200f\uFEFF\s]/g, '')
       .replace(/ي/g, 'ی')
       .replace(/ك/g, 'ک')
       .toUpperCase();
