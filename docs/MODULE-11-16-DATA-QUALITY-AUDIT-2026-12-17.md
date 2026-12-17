@@ -387,3 +387,75 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
   - **PARTIAL / NOT VERIFIED (data provenance)**؛ واحد، منبع و مبنای Raw/Adjusted هیچ فایل یا منبع مستقلی attestation نشده‌اند. برای تاریخچه TSETMC نیز مبنا عمداً UNKNOWN باقی می‌ماند. تحلیل همچنان توصیفی است و نباید سیگنال معاملاتی تلقی شود.
 - نتیجه: هر دو ماژول از نظر تغییرات کد و CI این HEAD تکمیل و آزمون شده‌اند، اما پذیرش عملیاتی و داده‌ای هر دو **PARTIAL** می‌ماند؛ timeout یا سبز بودن CI به معنی تأیید quote/history نیست.
 - PR #304 همچنان Draft می‌ماند تا دسترسی مجاز به منبع، قرارداد رسمی REST، تطبیق مستقل داده و پذیرش واقعی دستگاه فراهم شود. هیچ merge، تغییر main، deploy Worker یا Production و هیچ تغییر سفارش/سبد انجام نشده است.
+
+
+## افزوده ممیزی مستقل — HEAD جاری PR #304 در ۱۷ دسامبر ۲۰۲۶، ساعت ۱۵:۰۵ UTC
+
+این افزوده، snapshotهای قدیمی‌تر همین سند را برای HEAD جاری PR به‌روزرسانی می‌کند. هیچ کد اجرایی در این تغییر مستنداتی عوض نشده است.
+
+### شناسه و وضعیت دقیق مخزن
+- Repository: `Raminhashemi1/sahamban`
+- Base: `main` — `001b61fb1657c3d4403d0bfdfcc25786c479fb27`
+- PR: `#304` — `OPEN / DRAFT / NOT MERGED`
+- Branch: `feat/modules-11-16-market-data-validation-v1`
+- HEAD بررسی‌شده: `928b1b48b5e0bf24c001057a457f029155018176`
+- مقایسه با main: `ahead_by=136`, `behind_by=0`; تعداد فایل‌های تغییرکرده در PR: 29.
+- اجرای PR-triggered Actions روی همین HEAD: `19/19 SUCCESS`. این عدد تعداد workflow run است، نه تعداد نمادهای بازار.
+- Smoke run: `50083609138`; jobهای اصلی smoke، browser و module-3-live-three-mode موفق شدند.
+- در job اصلی smoke:
+  - market-data-quality + app integration + after-close: **40 PASS / 0 FAIL**؛
+  - market-history v113: **7 PASS / 0 FAIL**؛
+  - market-validation: **6 PASS**؛
+  - Tehran freshness: **2 PASS / 0 FAIL**؛
+  - Tehran market-date: **3 PASS / 0 FAIL**؛
+  - Worker live contract: **5 PASS / 0 FAIL**؛
+  - watchlist portfolio sync: **7 PASS / 0 FAIL**.
+- Android debug build و browser workflow موفق‌اند؛ APKهای تولیدشده TEST-ONLY هستند و جایگزین پذیرش گوشی واقعی نیستند.
+
+### شواهد زنده روی همین HEAD
+- Direct CDN، artifact `17129468639`، زمان `2026-12-17T15:05:24.039Z`:
+  - `UNVERIFIED_NETWORK`
+  - `UND_ERR_CONNECT_TIMEOUT`
+  - HTTP status دریافت نشده است.
+  - نماد آزمون: فولاد؛ منبع: `https://cdn.tsetmc.com/api`.
+- Worker، artifact `17129468633`، زمان `2026-12-17T15:05:24.294Z`:
+  - `UNVERIFIED_WORKER_UPSTREAM_NETWORK`
+  - HTTP 502 / `UPSTREAM_NETWORK_ERROR`
+  - مرحله شکست: `instrument-search`
+  - telemetry نسخه مستقرشده `UNAVAILABLE_OR_LEGACY` است؛ علت دقیق upstream قابل تعیین نیست.
+- Browser-origin، artifact `17129697766`، زمان `2026-12-17T15:05:48.337Z`:
+  - `UNVERIFIED_BROWSER_TIMEOUT`
+  - Node: `UND_ERR_CONNECT_TIMEOUT`
+  - Browser: `TimeoutError / signal timed out`
+  - `consoleErrors=[]`, `failedRequests=[]`, `corsConsoleEvidence=false`.
+  - این شواهد CORS failure را اثبات نمی‌کنند.
+- TSEDB، artifact `17129968224`، زمان `2026-12-17T15:05:35.939Z`:
+  - GET محدود و فقط‌خواندنی به `https://www.tse.ir/tsedb/main-page`
+  - `UNVERIFIED_NETWORK_TIMEOUT`؛ HTTP status و HTML دریافت نشد.
+  - schema، واحد، مبنای قیمت، پوشش تاریخی، شرایط دسترسی و هزینه از این اجرا قابل تأیید نیستند.
+
+### وضعیت پذیرش ماژول‌ها
+- **Module 11 — PARTIAL**
+  - PASS در سطح کد برای انتخاب هویت دقیق نماد، اعتبارسنجی سخت‌گیرانه تاریخچه، کنترل تاریخ/قیمت تکراری و نامعتبر، تطبیق quote/history و گیت هشدار با تاریخ تهران و معامله حداکثر ۱۵ دقیقه قبل.
+  - PARTIAL در سطح عملیاتی: دریافت زنده از CDN timeout، مسیر Worker با 502 و مرورگر با timeout روبه‌رو است. CORS اثبات نشده و پذیرش کامل روی گوشی واقعی انجام نشده است.
+- **Module 16 — PARTIAL**
+  - PASS در سطح کد برای chronology، تاریخ یکتا، قیمت مثبت، CSV quoted، تطبیق تعداد ستون‌ها، رد Adj Close به‌عنوان Close خام و تشخیص واحد فقط از header صریح.
+  - PARTIAL در سطح منشأ داده: واحد، منبع و مبنای RAW/ADJUSTED/CAPITAL_ONLY/TOTAL_RETURN هنوز از مرجع مستقل تأیید نشده‌اند. metadata واردشده توسط کاربر attestation محسوب نمی‌شود.
+  - خروجی همچنان صرفاً توصیفی است؛ تا تأیید مبنای قیمت، سیگنال معاملاتی معتبر نباید صادر شود.
+
+### منابع مستقل جدید برای بررسی، بدون فعال‌سازی یا هزینه
+1. **وب‌سرویس REST رسمی TSETMC:** اعلام عمومی شرکت مدیریت فناوری بورس تهران می‌گوید نسخه REST منتشر شده، هر دو سرویس قدیمی و جدید تا اطلاع ثانوی پشتیبانی می‌شوند و توسعه‌های جدید روی REST انجام خواهد شد. راهنمای معرفی‌شده: `https://api.tsetmc.com/docs/`. این مستندات در محیط این ممیزی قابل دریافت نبودند؛ هیچ endpoint یا schema از روی منابع reverse-engineered حدس زده نشود.
+2. **پایگاه داده رسمی بورس تهران (TSEDB):** اطلاعیه رسمی بورس تهران دسترسی مستقیم به بیش از ۲۳۰۰ متغیر در دسته‌هایی شامل متغیرهای قیمت و بنیادی را اعلام می‌کند: `https://www.tse.ir/tsedb/main-page`. این منبع candidate مناسبی برای تطبیق مستقل است، اما تا دریافت یک فایل/پاسخ واقعی، بررسی schema و مشخص‌شدن واحد، مبنا و شرایط دسترسی، مرجع عددی پذیرفته‌شده نیست.
+3. **سرویس داده‌ای رایان بورس (سدرا):** خبر منتشرشده به نقل از سنا، API ساختاریافته و ثبت‌نام/فعال‌سازی از وب‌سایت رایان بورس را معرفی می‌کند. دریافت رایگان داده برای پژوهشگران، استادان و دانشجویان از مسیر درخواست رسمی به مدیریت پژوهش سازمان بورس ذکر شده است؛ رایگان‌بودن برای استفاده عمومی/تجاری تأیید نشده است. هیچ حساب، credential، درخواست رسمی یا سرویس پولی فعال نشده است. منبع: `https://jeebnews.com/fa/news/166383/`.
+4. **محدودیت‌های CODAL:** توضیح منتشرشده به نقل از سنا، تداوم دسترسی عمومی و در عین حال محدودیت درخواست‌های ماشینی پرتکرار و نمایش موردی CAPTCHA را اعلام می‌کند. مسیر مستقیم باید با نرخ درخواست محدود و احترام به 403/429 کار کند؛ bypass یا retry تهاجمی مجاز نیست. منبع: `https://dailyfeed.ir/news/`.
+
+### اقدامات بعدی مبتنی بر شواهد
+1. مستند رسمی REST TSETMC از مسیر قابل دسترس دریافت و قرارداد جست‌وجو، quote و history با endpoint جاری مقایسه شود؛ تا آن زمان مهاجرت یا حدس endpoint انجام نشود.
+2. برای TSEDB یا SADRA، فقط پس از تأیید شرایط دسترسی و بدون هزینه/credential تأییدنشده، یک نمونه خام برای فولاد دریافت شود؛ فایل/پاسخ، timestamp، schema، واحد، basis، منبع و SHA-256 نگهداری و با TSETMC تطبیق داده شود.
+3. پذیرش فیزیکی Module 11 باید quote و history هم‌تاریخ و تازگی معامله را روی دستگاه واقعی نشان دهد؛ تصویر صرفِ انتخاب نماد و InsCode کافی نیست.
+4. تا دریافت مرجع مستقل و تطبیق بازتولیدپذیر، وضعیت هر دو ماژول PARTIAL باقی بماند.
+
+### محدودیت تغییرات
+- این افزوده فقط مستندات PR #304 را به‌روز می‌کند.
+- هیچ کد اجرایی، main، Worker مستقرشده یا Production تغییر نکرده است.
+- هیچ PR ادغام نشده، هیچ deploy انجام نشده و هیچ هزینه/زیرساخت پولی یا credential جدیدی فعال نشده است.
