@@ -45,6 +45,9 @@
   if(String(marketDate??'')!==local.date)return {status:'UNVERIFIED_STALE_SESSION_DATE',reason:'quote_date_is_not_current_tehran_trading_date',...base};
   const trade=parseTradeTime(lastTradeTime);
   if(!trade)return {status:'UNVERIFIED_MISSING_TRADE_TIME',reason:'official_last_trade_time_missing_or_invalid',...base};
+  if(trade.secondsOfDay<SESSION_START_SECONDS||trade.secondsOfDay>=SESSION_END_SECONDS){
+   return {status:'UNVERIFIED_TRADE_OUTSIDE_SESSION',reason:'last_trade_time_is_outside_regular_tehran_session',lastTradeTime:trade.time,...base};
+  }
   const ageSeconds=local.secondsOfDay-trade.secondsOfDay;
   if(ageSeconds<0||ageSeconds>maxAgeMinutes*60)return {
    status:'UNVERIFIED_STALE_TRADE',reason:'last_trade_time_is_outside_freshness_window',
