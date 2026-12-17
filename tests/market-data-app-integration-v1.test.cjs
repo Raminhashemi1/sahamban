@@ -105,7 +105,7 @@ test('Module 11 watchlist alerts use the same fail-closed freshness contract', (
 test('Module 16 rejects a user-selected unit that conflicts with an explicit CSV header', () => {
   const match = app.match(/function validateHistoryUnitDeclaration\(\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'validateHistoryUnitDeclaration must exist');
-  const values = {historyText:{value:'date,close_rial\\n20261101,100'},historyUnit:{value:'UNKNOWN'}};
+  const values = {historyText:{value:'date,close_rial\n20261101,100'},historyUnit:{value:'UNKNOWN'}};
   const context = {globalThis:{SahambanMarketDataQualityV1:quality},$:id=>values[id],Error};
   vm.createContext(context);
   vm.runInContext(match[0]+';this.validateHistoryUnitDeclaration=validateHistoryUnitDeclaration;',context);
