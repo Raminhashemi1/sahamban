@@ -262,9 +262,9 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - بنابراین تغییر telemetry فقط در شاخه و تست‌های CI قرار دارد. هیچ deploy جدیدی انجام نشده و پاسخ زنده همچنان از نسخه قبلی Worker می‌آید.
 
 ### اجرای نهایی روی HEAD فعلی PR
-- HEAD فعلی PR: `b0503da75b7b9c66f07d458ca30c87d8e7d0fc48`.
-- اجرای PR-triggered Actions: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
-- Smoke run `50020613142`: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز موفق شد، اما فقط `PASS_PROXY_ONLY` است و پذیرش دستگاه واقعی محسوب نمی‌شود.
+- HEAD فعلی PR: `181c28dd1ffe93c1681f317659a6bf1c9f1af88e`؛ این commit فقط متن ممیزی را با شواهد تازه همگام می‌کند و کد اجرایی را تغییر نمی‌دهد.
+- آخرین HEAD کد اجرایی، `b0503da75b7b9c66f07d458ca30c87d8e7d0fc48`، **19/19 Actions SUCCESS** داشت؛ صفر failure، صفر queued و صفر in_progress. اجرای CI برای commit مستنداتی `181c28d` باید جداگانه تأیید شود.
+- Smoke run `50020613142` روی HEAD کد: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز موفق شد، اما فقط `PASS_PROXY_ONLY` است و پذیرش دستگاه واقعی محسوب نمی‌شود.
 - Worker offline build، تست‌های `worker-api`، TSETMC diagnostics، market-data quality/integration و adjusted-close regression موفق شدند؛ build verification فقط bundle محلی و D1 محلی را بررسی می‌کند و deploy انجام نمی‌دهد.
 
 ### آخرین شواهد زنده روی HEAD فعلی
