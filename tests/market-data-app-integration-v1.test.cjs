@@ -64,11 +64,11 @@ test('live probe preserves network, access, rate-limit and history failure state
 test('validator loads before app.js and is included in the offline cache', () => {
   const validatorScript = index.indexOf('./market-data-quality-v1.js?v=1.2');
   const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.1');
-  const appScript = index.indexOf('./app.js?v=152.8');
+  const appScript = index.indexOf('./app.js?v=152.9');
   assert.ok(validatorScript >= 0 && freshnessScript > validatorScript && appScript > freshnessScript);
-  assert.match(worker, /const CACHE='sahamban-static-v150-80'/);
+  assert.match(worker, /const CACHE='sahamban-static-v150-81'/);
   assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.2') < worker.indexOf('./market-freshness-v111.js?v=111.1'));
-  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.8'));
+  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.9'));
   assert.match(freshness, /SahambanMarketFreshnessV111/);
 });
 
