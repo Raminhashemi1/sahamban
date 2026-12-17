@@ -247,3 +247,34 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Module 16: **PARTIAL** — تاریخ، ترتیب، یکتایی، قیمت مثبت، CSV quoted/column-width و گیت Adj Close پوشش داده شده‌اند؛ منشأ CSV، واحد و مبنای Raw/Adjusted و تطبیق با مرجع مستقل هنوز تأیید نشده‌اند.
 - تا تأیید مستقل مبنای قیمت، خروجی تاریخچه/CSV فقط برای بررسی توصیفی است و نباید سیگنال معاملاتی معتبر تلقی شود.
 - PR #304 همچنان OPEN / DRAFT / NOT MERGED است؛ review از نوع APPROVED ثبت نشده، main تغییر نکرده و Production deploy انجام نشده است.
+
+
+## الحاقیه نهایی: طبقه‌بندی امن خطای upstream و وضعیت CI — ۱۷ دسامبر ۲۰۲۶
+
+### اصلاح telemetry در کد Worker
+- در `proxyTsetmcRequest`، مسیر TSETMC اکنون از helper موجود `codalNetworkDiagnostics` استفاده می‌کند.
+- در صورت موجود بودن، پاسخ Worker فقط این metadataهای امن را برمی‌گرداند: `networkCategory`، `errorName`، `errorCode`، `causeName` و `causeCode`. متن خام خطا یا اطلاعات حساس برگردانده نمی‌شود.
+- تست‌ها دو حالت را پوشش می‌دهند: `TypeError` با cause برابر `UND_ERR_CONNECT_TIMEOUT` باید `CONNECT_TIMEOUT` شود؛ `TypeError('fetch failed')` بدون cause باید `FETCH_FAILED_UNCLASSIFIED` شود.
+- probe زنده در صورت نبود telemetry تشخیصی در نسخه مستقرشده، `workerDiagnostics=UNAVAILABLE_OR_LEGACY` ثبت می‌کند و فیلدهای خالی را به‌عنوان تشخیص قطعی تعبیر نمی‌کند.
+
+### تأیید نسخه مستقرشده
+- فایل Worker روی ref مستقرشده `dd05751e1b9b67c7a1c65fa7ff6463c6cf09f613`، blob SHA برابر `b5b3ad27da5810f17f572bfb4049a9d2b46d8577` دارد و هنوز از `codalNetworkCategory` استفاده می‌کند؛ helper تشخیصی جدید در نسخه مستقرشده فعال نیست.
+- بنابراین تغییر telemetry فقط در شاخه و تست‌های CI قرار دارد. هیچ deploy جدیدی انجام نشده و پاسخ زنده همچنان از نسخه قبلی Worker می‌آید.
+
+### اجرای نهایی روی HEAD مستندات
+- HEAD فعلی PR: `9fc333886585bd018a3aba326c8c83d94bb05e97`؛ آخرین تغییر اجرایی در `1d1b874610ddf9c9b33201e4cff37588676eea92` و commit پس از آن فقط اصلاح متن ممیزی است.
+- اجرای PR-triggered Actions: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
+- Smoke run `50020101453`: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز `PASS_PROXY_ONLY` بود و پذیرش دستگاه واقعی محسوب نمی‌شود.
+- Worker build verification و تست‌های `worker-api` موفق شدند؛ این workflow فقط bundle محلی، تست‌ها و D1 محلی را بررسی می‌کند و deploy انجام نمی‌دهد.
+
+### آخرین شواهد زنده
+- Worker artifact `17099299766` در `2026-12-17T09:24:54Z`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502، مرحله `instrument-search` و `workerDiagnostics=UNAVAILABLE_OR_LEGACY`. بنابراین علت دقیق شبکه از نسخه مستقرشده قابل استخراج نیست.
+- Browser artifact `17098838513` در `2026-12-17T09:25:08Z`: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شد؛ `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. خطای CORS اثبات نشده است.
+- Direct CDN همچنان با `UND_ERR_CONNECT_TIMEOUT` تأییدنشده است.
+- صفحه رسمی مستندات REST در `https://api.tsetmc.com/docs/` از محیط بررسی قابل دریافت نبود. اطلاعیه ۶ دی ۱۴۰۴ فقط انتشار REST API و هم‌زیستی موقت سرویس قدیم و جدید را اعلام می‌کند؛ schema و قرارداد endpointها هنوز از منبع رسمی بررسی نشده است.
+
+### تصمیم نهایی این دور
+- Module 11 و Module 16 هر دو **PARTIAL** می‌مانند.
+- هشدار صوتی بر اساس قیمت پایانی با پنجره هفت‌روزه بدون تأیید مالک تغییر نکرده است؛ freshness سخت‌گیرانه ۱۵ دقیقه‌ای فقط در diagnostic اعمال می‌شود.
+- پذیرش نصب و کارکرد روی گوشی واقعی هنوز انجام نشده است.
+- PR #304 همچنان OPEN / DRAFT / NOT MERGED است؛ main و Production بدون تغییر هستند.
