@@ -67,4 +67,12 @@ test('validator loads before app.js and is included in the offline cache', () =>
   assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.0') < worker.indexOf('./app.js?v=152.6'));
 });
 
+
+test('same-day quote mismatch message uses the normalized close field', () => {
+  const match = app.match(/else if\\(diff>0\\.01\\)verification=\\{ok:false,note:([\\s\\S]*?)\\};/);
+  assert.ok(match, 'same-day quote mismatch branch must remain explicit');
+  assert.match(match[0], /fmt\\(last\\.close\\)/);
+  assert.doesNotMatch(match[0], /last\\.price/);
+});
+
 console.log('PASS module 11/16 integration: shared validation is loaded, cached and used by quote/history/CSV paths');
