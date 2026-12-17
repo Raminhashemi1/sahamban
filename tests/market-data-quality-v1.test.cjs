@@ -144,6 +144,25 @@ test('rejects CSV rows with extra or missing cells rather than silently truncati
   );
 });
 
+test('parses valid quoted CSV fields, escaped quotes and comma thousands', () => {
+  const result = quality.parsePriceCsv(
+    'symbol,date,close\n"Foo, ""Bar""",20261115,"1,234"',
+    { minRows: 1 }
+  );
+  assert.deepEqual(result, [{ date: '20261115', close: 1234 }]);
+});
+
+test('rejects malformed quoted CSV fields instead of truncating their values', () => {
+  assert.throws(
+    () => quality.parsePriceCsv('date,close\n20261115,"1,234', { minRows: 1 }),
+    /PRICE_CSV_QUOTE_UNCLOSED/
+  );
+  assert.throws(
+    () => quality.parsePriceCsv('date,close\n20261115,"1,234"x', { minRows: 1 }),
+    /PRICE_CSV_QUOTE_INVALID/
+  );
+});
+
 test('dated CSV rejects incomplete rows rather than changing the time-series alignment', () => {
   const raw = ['date,close', '20261101,100', '20261102,', ...Array.from({ length: 13 }, (_, i) => `202611${String(i + 3).padStart(2, '0')},${102 + i}`)].join('\n');
   assert.throws(() => quality.parsePriceCsv(raw), /PRICE_CSV_ROW_INCOMPLETE/);
