@@ -203,4 +203,18 @@ test('classifies network, DNS, TLS, 403, 429 and malformed upstream responses se
   assert.equal(classify(new Error('TSETMC_JSON_INVALID')).status, 'UNVERIFIED_INVALID_JSON');
 });
 
+test('detects explicit rial/toman units from closing-price CSV headers without guessing plain close', () => {
+  assert.equal(quality.detectPriceCsvUnit('date,close_rial\\n20261101,100'), 'RIAL');
+  assert.equal(quality.detectPriceCsvUnit('date;closing_price_toman\\n20261101;100'), 'TOMAN');
+  assert.equal(quality.detectPriceCsvUnit('date,close\\n20261101,100'), 'UNKNOWN');
+  assert.deepEqual(
+    quality.parsePriceCsv('date,close_rial\\n20261101,100', { minRows: 1 }),
+    [{ date: '20261101', close: 100 }]
+  );
+  assert.deepEqual(
+    quality.parsePriceCsv('date,close_toman\\n20261101,100', { minRows: 1 }),
+    [{ date: '20261101', close: 100 }]
+  );
+});
+
 console.log('PASS market data quality v1: strict dates, identity, unique daily rows and date-aware CSV chronology');
