@@ -7,12 +7,14 @@ const start=app.indexOf('async function verifyWatchQuote(');
 const end=app.indexOf('\n}\n',start);
 assert.ok(start>=0&&end>start,'quote validator not found');
 const source=app.slice(start,end+3);
-const today=new Date();
-const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('');
+const fixedInstant='2026-12-16T07:30:00.000Z'; // Wednesday, 11:00 Asia/Tehran
+class FixedDate extends Date { constructor(...args){super(...(args.length?args:[fixedInstant]));} static now(){return Date.parse(fixedInstant);} }
+const today=new Date(fixedInstant);
+const day=d=>[d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,'0'),String(d.getUTCDate()).padStart(2,'0')].join('');
 const date=day(today);
 const old=new Date(today);old.setDate(old.getDate()-15);
 const oldDate=day(old);
-const info={dEven:Number(date),pClosing:2100};
+const info={insCode:'46348559193224090',dEven:Number(date),pClosing:2100,lastHEven:105900};
 let response={closingPriceDaily:[{dEven:Number(date),pClosing:2100}]};
 let fail=false;
 const context={
