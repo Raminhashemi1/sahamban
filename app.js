@@ -621,7 +621,7 @@ $('marketQuote').addEventListener('click',async()=>{
     else if(lag!==null&&lag<0)verification={ok:false,note:'رکورد تاریخچه از تاریخ قیمت تکی جدیدتر است ('+last.date+' در برابر '+quoteDate+'). قیمت تکی ممکن است قدیمی باشد؛ هشدار صوتی غیرفعال است.'};
     else verification={ok:false,note:'تاریخ دو پاسخ سازگار نیست یا نامعتبر است ('+quoteDate+' در برابر '+last.date+'). هشدار صوتی غیرفعال است.'};
    }
-   else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.price)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
+   else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.close)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
    else verification={ok:true,note:'قیمت و تاریخ با آخرین رکورد تاریخچه همان نماد تطبیق داده شد.'};
   }catch(err){verification={ok:false,invalid:/^MARKET_HISTORY_/.test(String(err.message||'')),note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
   const validationState=!freshness.ok||verification.invalid?'نامعتبر':verification.ok?'تأییدشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
