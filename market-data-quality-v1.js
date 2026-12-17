@@ -101,6 +101,9 @@
       }
       closeColumn = 0;
     }
+    if (dateColumn >= 0 && dateColumn === closeColumn) {
+      throw new Error('PRICE_CSV_CLOSE_COLUMN_MISSING');
+    }
 
     const parsed = [];
     const seenDates = new Set();
