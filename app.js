@@ -91,6 +91,11 @@ function historyMetadata(){
 }
 function renderHistoryMetadata(){const node=$('historyProvenanceStatus');if(node)node.textContent=historyMetadata().text;}
 ['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',renderHistoryMetadata));
+$('historyText').addEventListener('input',()=>{
+ $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+ $('historySource').value='ورودی دستی؛ منبع اعلام نشده';
+ renderHistoryMetadata();
+});
 function chart(a,unitLabel=''){
  let last=a.slice(-150),min=Math.min(...last),max=Math.max(...last),range=max-min||1;
  let points=last.map((v,i)=>(i*680/Math.max(1,last.length-1)).toFixed(1)+','+(155-(v-min)/range*135).toFixed(1)).join(' ');
@@ -115,10 +120,11 @@ $('historyFile').addEventListener('change',async e=>{
  if(f.size>1024*1024){$('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';return;}
  try{
   $('historyText').value=await f.text();
-  if(!$('historySource').value.trim())$('historySource').value='فایل محلی: '+f.name;
   const quality=globalThis.SahambanMarketDataQualityV1;
-  const detected=quality?.detectPriceCsvUnit?.($('historyText').value);
-  if(detected&&detected!=='UNKNOWN'&&$('historyUnit').value==='UNKNOWN')$('historyUnit').value=detected;
+  const detected=quality?.detectPriceCsvUnit?.($('historyText').value)||'UNKNOWN';
+  $('historyUnit').value=detected;
+  $('historyBasis').value='UNKNOWN';
+  $('historySource').value='فایل محلی: '+f.name;
   renderHistoryMetadata();analyze(parsePrices($('historyText').value));
  }catch(err){$('analysisResult').textContent=err.message;}
 });
