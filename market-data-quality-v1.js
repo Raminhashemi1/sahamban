@@ -140,11 +140,43 @@
     return parsed;
   }
 
+  function classifyFetchFailure(error) {
+    const code = error?.cause?.code || error?.code || null;
+    const message = String(error?.message || '');
+    const statusMatch = typeof code === 'string' ? code.match(/^TSETMC_HTTP_(\\d{3})$/) : null;
+    const httpStatus = Number(error?.status || statusMatch?.[1] || 0) || null;
+    if (httpStatus === 403) return { status: 'UNVERIFIED_ACCESS_DENIED', category: 'ACCESS_DENIED', code, httpStatus };
+    if (httpStatus === 429) return { status: 'UNVERIFIED_RATE_LIMITED', category: 'RATE_LIMIT', code, httpStatus };
+    if (code === 'TSETMC_NON_JSON_RESPONSE' || message === 'TSETMC_NON_JSON_RESPONSE') {
+      return { status: 'UNVERIFIED_NON_JSON_RESPONSE', category: 'INVALID_RESPONSE', code, httpStatus };
+    }
+    if (code === 'TSETMC_JSON_INVALID' || message === 'TSETMC_JSON_INVALID') {
+      return { status: 'UNVERIFIED_INVALID_JSON', category: 'INVALID_RESPONSE', code, httpStatus };
+    }
+    if (['ENOTFOUND', 'EAI_AGAIN', 'EAI_FAIL', 'ENODATA'].includes(code)) {
+      return { status: 'UNVERIFIED_DNS_ERROR', category: 'DNS', code, httpStatus };
+    }
+    if (typeof code === 'string' &&
+        (/^ERR_TLS_/.test(code) || /^ERR_SSL_/.test(code) ||
+         /^CERT_/.test(code) || ['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'].includes(code))) {
+      return { status: 'UNVERIFIED_TLS_ERROR', category: 'TLS', code, httpStatus };
+    }
+    if (error?.name === 'AbortError' ||
+        ['UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'ETIMEDOUT', 'ECONNREFUSED',
+         'ECONNRESET', 'ENETUNREACH', 'EHOSTUNREACH', 'EPIPE'].includes(code) ||
+        error instanceof TypeError && !httpStatus) {
+      return { status: 'UNVERIFIED_NETWORK', category: 'NETWORK', code, httpStatus };
+    }
+    if (httpStatus) return { status: 'UNVERIFIED_UPSTREAM_HTTP_ERROR', category: 'HTTP', code, httpStatus };
+    return { status: 'UNVERIFIED_UPSTREAM_ERROR', category: 'UPSTREAM', code, httpStatus };
+  }
+
   return {
     MAX_DAILY_ROWS,
     MAX_CSV_ROWS,
     normalizeDate,
     normalizeDailyHistory,
-    parsePriceCsv
+    parsePriceCsv,
+    classifyFetchFailure
   };
 });
