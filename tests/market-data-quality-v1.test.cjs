@@ -203,6 +203,15 @@ test('classifies network, DNS, TLS, 403, 429 and malformed upstream responses se
   assert.equal(classify(new Error('TSETMC_JSON_INVALID')).status, 'UNVERIFIED_INVALID_JSON');
 });
 
+test('rejects CSVs with multiple closing-price columns instead of mismatching the selected unit', () => {
+  const ambiguous = 'date,close_toman,close_rial\n20261101,100,1000';
+  assert.equal(quality.detectPriceCsvUnit(ambiguous), 'UNKNOWN');
+  assert.throws(
+    () => quality.parsePriceCsv(ambiguous, { minRows: 1 }),
+    /PRICE_CSV_AMBIGUOUS_CLOSE_COLUMNS/
+  );
+});
+
 test('detects explicit rial/toman units from closing-price CSV headers without guessing plain close', () => {
   assert.equal(quality.detectPriceCsvUnit('date,close_rial\n20261101,100'), 'RIAL');
   assert.equal(quality.detectPriceCsvUnit('date;closing_price_toman\n20261101;100'), 'TOMAN');

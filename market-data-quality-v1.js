@@ -149,7 +149,12 @@
     const closeAliases = ['close', 'closingprice', 'closerial', 'closingpricerial', 'closetoman', 'closingpricetoman', 'قیمتپایانی', 'پایانی'];
     const adjustedCloseAliases = ['adjclose', 'adjustedclose', 'adjustedclosingprice'];
     const dateAliases = ['date', 'marketdate', 'deven', 'تاریخ'];
-    let closeColumn = normalizedHeader.findIndex(value => closeAliases.includes(value));
+    const closeColumns = normalizedHeader.reduce((columns, value, index) => {
+      if (closeAliases.includes(value)) columns.push(index);
+      return columns;
+    }, []);
+    if (closeColumns.length > 1) throw new Error('PRICE_CSV_AMBIGUOUS_CLOSE_COLUMNS');
+    let closeColumn = closeColumns[0] ?? -1;
     const adjustedCloseColumn = normalizedHeader.findIndex(value => adjustedCloseAliases.includes(value));
     const dateColumn = normalizedHeader.findIndex(value => dateAliases.includes(value));
     if (closeColumn < 0 && adjustedCloseColumn >= 0) {
@@ -235,9 +240,10 @@
     }
     headers.push(value.trim());
     const normalized = headers.map(item => item.toLowerCase().replace(/[_\s-]/g, ''));
-    if (normalized.some(item => ['closerial', 'closingpricerial'].includes(item))) return 'RIAL';
-    if (normalized.some(item => ['closetoman', 'closingpricetoman'].includes(item))) return 'TOMAN';
-    return 'UNKNOWN';
+    const hasRial = normalized.some(item => ['closerial', 'closingpricerial'].includes(item));
+    const hasToman = normalized.some(item => ['closetoman', 'closingpricetoman'].includes(item));
+    if (hasRial === hasToman) return 'UNKNOWN';
+    return hasRial ? 'RIAL' : 'TOMAN';
   }
 
   function classifyFetchFailure(error) {

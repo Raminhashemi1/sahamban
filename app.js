@@ -601,6 +601,12 @@ $('marketSearch').addEventListener('click',async()=>{
   }
  }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV آفلاین استفاده کنید.');}
 });
+$('marketSymbol').addEventListener('input',()=>{
+ $('marketCode').value='';
+ $('marketMatches').replaceChildren();
+ tseStatus('نام نماد تغییر کرده است؛ شناسه قبلی باطل شد. برای ادامه، دوباره جست‌وجو و انتخاب کنید.');
+ $('quoteStatus').textContent='نام نماد تغییر کرده است؛ قیمت قبلی دیگر به این نماد منتسب نیست.';
+});
 $('marketMatches').addEventListener('change',()=>{
  const code=$('marketMatches').value;
  $('marketCode').value=code;

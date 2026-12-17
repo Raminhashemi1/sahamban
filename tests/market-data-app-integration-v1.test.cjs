@@ -31,6 +31,30 @@ test('market symbol search auto-selects only one exact identity and otherwise re
   assert.match(app, /selected\?\.dataset\?\.symbol/);
 });
 
+test('changing the market symbol clears the prior InsCode and quote status', () => {
+  const match = app.match(/\$\('marketSymbol'\)\.addEventListener\('input',\(\)=>\{[\s\S]*?\n\}\);/);
+  assert.ok(match, 'marketSymbol input must invalidate the previous instrument selection');
+  const handlers = {};
+  let cleared = false;
+  const nodes = {
+    marketSymbol: { addEventListener: (event, handler) => { handlers[event] = handler; } },
+    marketCode: { value: '46348559193224090' },
+    marketMatches: { replaceChildren: () => { cleared = true; } },
+    quoteStatus: { textContent: 'قیمت قبلی' },
+    marketStatus: { textContent: '' }
+  };
+  const context = {
+    $: id => nodes[id],
+    tseStatus: message => { nodes.marketStatus.textContent = message; }
+  };
+  vm.createContext(context);
+  vm.runInContext(match[0], context);
+  handlers.input();
+  assert.equal(nodes.marketCode.value, '');
+  assert.equal(cleared, true);
+  assert.match(nodes.quoteStatus.textContent, /قیمت قبلی دیگر به این نماد منتسب نیست/);
+});
+
 test('market history retrieval validates InsCode, date, close and unique rows before analysis', () => {
   assert.match(app, /normalizeDailyHistory\(rows,\{expectedInsCode:code,minRows:15\}\)/);
   assert.match(app, /\['date,close',\.\.\.normalized\.rows\.map\(x=>x\.date\+','\+x\.close\)\]/);
