@@ -10,6 +10,12 @@ const daily = Array.from({ length: 15 }, (_, index) => ({
   pClosing: 1000 + index
 }));
 
+test('normalizes instrument identity across Arabic/Persian letters and whitespace', () => {
+  assert.equal(quality.normalizeSymbol(' فولاد '), quality.normalizeSymbol('فولاد'));
+  assert.equal(quality.normalizeSymbol('ونيرو'), quality.normalizeSymbol('ونیرو'));
+  assert.equal(quality.normalizeSymbol('ك'), quality.normalizeSymbol('ک'));
+});
+
 test('normalizes Gregorian YYYYMMDD, ISO date and Persian digits strictly', () => {
   assert.equal(quality.normalizeDate(20261102), '20261102');
   assert.equal(quality.normalizeDate('2026-11-02'), '20261102');
