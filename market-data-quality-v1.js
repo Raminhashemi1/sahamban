@@ -15,6 +15,15 @@
       .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
   }
 
+  function normalizeSymbol(value) {
+    return String(value ?? '')
+      .normalize('NFKC')
+      .replace(/[\\u200c\\u200e\\u200f\\uFEFF\\s]/g, '')
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .toUpperCase();
+  }
+
   function normalizeDate(value) {
     let source = normalizeDigits(value).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(source)) source = source.replaceAll('-', '');
@@ -175,6 +184,7 @@
     MAX_DAILY_ROWS,
     MAX_CSV_ROWS,
     normalizeDate,
+    normalizeSymbol,
     normalizeDailyHistory,
     parsePriceCsv,
     classifyFetchFailure
