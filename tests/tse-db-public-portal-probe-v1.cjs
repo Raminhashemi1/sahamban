@@ -24,7 +24,7 @@ function write(status,details={}){
 }
 function classify(error){
  const code=error?.cause?.code||error?.code||null;
- if(error?.name==='AbortError'||code==='UND_ERR_CONNECT_TIMEOUT'||code==='UND_ERR_HEADERS_TIMEOUT'||code==='ETIMEDOUT')
+ if(error?.name==='AbortError'||error?.name==='TimeoutError'||code==='UND_ERR_CONNECT_TIMEOUT'||code==='UND_ERR_HEADERS_TIMEOUT'||code==='ETIMEDOUT')
   return {status:'UNVERIFIED_NETWORK_TIMEOUT',errorName:error?.name||null,errorCode:code};
  if(['ENOTFOUND','EAI_AGAIN','EAI_FAIL','ENODATA'].includes(code))
   return {status:'UNVERIFIED_DNS',errorName:error?.name||null,errorCode:code};
