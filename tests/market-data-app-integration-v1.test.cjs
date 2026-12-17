@@ -37,6 +37,12 @@ test('single quote and watchlist comparison share the strict daily-history valid
   assert.match(app, /const difference=Math\.abs\(price-last\.close\)\/last\.close\*100/);
 });
 
+test('invalid quote identity or malformed daily history cannot be shown as verified', () => {
+  assert.match(app, /verification\.invalid\|\|verification\.ok/);
+  assert.match(app, /if\(info\?\.insCode!==undefined&&String\(info\.insCode\)!==String\(code\)\)/);
+  assert.match(app, /state:invalid\?'نامعتبر':'در انتظار تطبیق'/);
+});
+
 test('live probe preserves network, access, rate-limit and history failure states', () => {
   const probe = fs.readFileSync('tests/live-market-connectivity.cjs', 'utf8');
   assert.match(probe, /classifyFetchFailure/);
