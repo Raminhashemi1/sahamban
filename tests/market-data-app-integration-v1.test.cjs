@@ -69,10 +69,10 @@ test('validator loads before app.js and is included in the offline cache', () =>
 
 
 test('same-day quote mismatch message uses the normalized close field', () => {
-  const match = app.match(/else if\\(diff>0\\.01\\)verification=\\{ok:false,note:([\\s\\S]*?)\\};/);
+  const match = app.match(/else if\(diff>0\.01\)verification=\{ok:false,note:([\s\S]*?)\};/);
   assert.ok(match, 'same-day quote mismatch branch must remain explicit');
-  assert.match(match[0], /fmt\\(last\\.close\\)/);
-  assert.doesNotMatch(match[0], /last\\.price/);
+  assert.match(match[0], /fmt\(last\.close\)/);
+  assert.doesNotMatch(match[0], /last\.price/);
 });
 
 console.log('PASS module 11/16 integration: shared validation is loaded, cached and used by quote/history/CSV paths');
