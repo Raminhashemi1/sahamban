@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/tsetmc-browser-cors-v149.cjs'
       - 'tests/tse-db-public-portal-probe-v1.cjs'
+      - 'tests/tse-db-public-portal-probe-v1.test.cjs'
       - 'tests/live-market-connectivity.cjs'
       - 'tests/market-data-quality-v1.test.cjs'
       - 'app.js'
@@ -36,6 +37,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node --check tests/tsetmc-browser-cors-v149.cjs
       - run: node --check tests/tse-db-public-portal-probe-v1.cjs
+      - run: node --test tests/tse-db-public-portal-probe-v1.test.cjs
       - run: node tests/tse-db-public-portal-probe-v1.cjs
       - name: Preserve official TSE database portal discovery evidence
         if: always()
