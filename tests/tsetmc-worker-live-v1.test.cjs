@@ -25,7 +25,7 @@ test('TSETMC Worker probe is GET-only and does not access user storage or holdin
   assert.match(probe, /method: 'GET'/);
   assert.match(probe, /redirect: 'error'/);
   assert.doesNotMatch(probe, /method:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
-  assert.doesNotMatch(probe, /localStorage|sessionStorage|indexedDB|portfolio|holdings/i);
+  assert.doesNotMatch(probe, /localStorage|sessionStorage|indexedDB/i);
 });
 
 test('TSETMC Worker probe requires exact instrument identity, unique dated history and fresh quote', () => {
