@@ -603,7 +603,12 @@ $('marketQuote').addEventListener('click',async()=>{
   const quality=globalThis.SahambanMarketDataQualityV1;
   if(!quality||typeof quality.normalizeDailyHistory!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
   const quoteDate=quality.normalizeDate(info.dEven??info.date??info.lastDate);
-  const freshness=marketDateCheck(quoteDate);
+  const dateFreshness=marketDateCheck(quoteDate);
+  const freshnessApi=globalThis.SahambanMarketFreshnessV111;
+  const sessionFreshness=typeof freshnessApi?.classifyTehranQuoteFreshness==='function'
+   ?freshnessApi.classifyTehranQuoteFreshness({marketDate:quoteDate,lastTradeTime:info.lastHEven,now:new Date(),maxAgeMinutes:15})
+   :{status:'UNVERIFIED_FRESHNESS_VALIDATOR_MISSING',reason:'shared_freshness_validator_unavailable'};
+  const alertFreshnessOk=dateFreshness.ok&&sessionFreshness.status==='FRESH';
   let verification={ok:false,note:'تأیید قیمت با تاریخچه انجام نشد؛ هشدار صوتی غیرفعال است.'};
   try{
    const history=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
@@ -624,12 +629,15 @@ $('marketQuote').addEventListener('click',async()=>{
    else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.close)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
    else verification={ok:true,note:'قیمت و تاریخ با آخرین رکورد تاریخچه همان نماد تطبیق داده شد.'};
   }catch(err){verification={ok:false,invalid:/^MARKET_HISTORY_/.test(String(err.message||'')),note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
-  const validationState=!freshness.ok||verification.invalid?'نامعتبر':verification.ok?'تأییدشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
+  const validationState=!dateFreshness.ok||verification.invalid?'نامعتبر':verification.ok&&alertFreshnessOk?'تأییدشده':verification.ok?'تأییدنشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
   const label=$('marketSymbol').value.trim()||'نماد انتخابی';
   const state=price<=stop?'عبور از حد پایین':price>=target?'عبور از حد بالا':'بدون عبور از حدود';
-  const message=`وضعیت اعتبار: ${validationState} | ${label}؛ قیمت پایانی گزارش‌شده ${fmt(price)} ریال؛ ${freshness.text}؛ نتیجه مقایسه: ${state}. ${freshness.ok?'تاریخ داده در بازه هفت روزه است.':'هشدار صوتی به دلیل تاریخ نامعتبر یا قدیمی غیرفعال است.'} ${verification.note} زمان دریافت روی دستگاه: ${new Date().toLocaleString('fa-IR')}. این قیمت لحظه‌ای نیست.`;
+  const freshnessText=dateFreshness.text+'؛ تازگی جلسه: '+sessionFreshness.status+
+   (Number.isFinite(sessionFreshness.ageMinutes)?' ('+fmt(sessionFreshness.ageMinutes)+' دقیقه از آخرین معامله)':'')+
+   '؛ هشدار فقط در جلسه رسمی تهران و با معامله حداکثر ۱۵ دقیقه قبل مجاز است.';
+  const message=`وضعیت اعتبار: ${validationState} | ${label}؛ قیمت پایانی گزارش‌شده ${fmt(price)} ریال؛ ${freshnessText}؛ نتیجه مقایسه: ${state}. ${alertFreshnessOk?'قیمت از نظر تاریخ و تازگی جلسه واجد شرط هشدار است.':'هشدار صوتی به دلیل تاریخ/زمان معامله نامعتبر، خارج از جلسه یا قدیمی غیرفعال است.'} ${verification.note} زمان دریافت روی دستگاه: ${new Date().toLocaleString('fa-IR')}. این قیمت لحظه‌ای نیست.`;
   output.textContent=message;
-  if(freshness.ok&&verification.ok&&(price<=stop||price>=target)){output.classList.add('alarm');speak(`هشدار سهام بان. ${label}. ${state}. قیمت پایانی ${fmt(price)} ریال.`);try{navigator.vibrate?.([150,90,150]);}catch(e){}}
+  if(alertFreshnessOk&&verification.ok&&(price<=stop||price>=target)){output.classList.add('alarm');speak(`هشدار سهام بان. ${label}. ${state}. قیمت پایانی ${fmt(price)} ریال.`);try{navigator.vibrate?.([150,90,150]);}catch(e){}}
   else output.classList.remove('alarm');
  }catch(e){output.classList.remove('alarm');output.textContent='دریافت قیمت ناموفق: '+(e.name==='AbortError'?'مهلت اتصال به پایان رسید':e.message)+'. هیچ هشدار معتبری صادر نشد؛ ممکن است دسترسی شبکه یا CORS محدود باشد.';}
  finally{quoteInFlight=false;$('marketQuote').disabled=false;}
