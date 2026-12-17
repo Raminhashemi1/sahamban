@@ -548,7 +548,7 @@ $('marketSearch').addEventListener('click',async()=>{
 $('marketMatches').addEventListener('change',()=>{
  const code=$('marketMatches').value;
  $('marketCode').value=code;
- const selected=select.selectedOptions?.[0];
+ const selected=$('marketMatches').selectedOptions?.[0];
  const symbol=selected?.dataset?.symbol||'';
  const quality=globalThis.SahambanMarketDataQualityV1;
  if(!symbol||!quality||typeof quality.normalizeSymbol!=='function'||!/^[0-9]{8,25}$/.test(code))return;
