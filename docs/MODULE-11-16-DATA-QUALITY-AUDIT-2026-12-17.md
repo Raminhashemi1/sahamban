@@ -459,3 +459,17 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - این افزوده فقط مستندات PR #304 را به‌روز می‌کند.
 - هیچ کد اجرایی، main، Worker مستقرشده یا Production تغییر نکرده است.
 - هیچ PR ادغام نشده، هیچ deploy انجام نشده و هیچ هزینه/زیرساخت پولی یا credential جدیدی فعال نشده است.
+### Addendum — 2026-12-17 acceptance-only corrections (PR #304)
+- Commit 6948696ab88b8861fe01c11db0998764255e354f invalidates the previously selected InsCode and clears the result selection when the user edits the symbol name. The previous quote status is explicitly marked as no longer attributable to the new symbol.
+- The same commit makes the existing CSV parser reject multiple closing-price columns with PRICE_CSV_AMBIGUOUS_CLOSE_COLUMNS. Unit detection now returns UNKNOWN when both RIAL and TOMAN headers are present; it no longer labels a TOMAN-first/RIAL-second CSV as RIAL while parsing the first column.
+- Regression coverage added to the existing market-data unit/integration tests. The browser test input order was corrected in commit bf0be1711a6951b4a27aca1f6bf584e314663f90 to follow the valid symbol-then-InsCode workflow; this is a test-sequence correction, not a feature addition.
+- On bf0be1711a6951b4a27aca1f6bf584e314663f90, the existing PR check suite completed with 21 successes, 2 intentionally skipped manual Cloudflare deployment/probe checks, 0 failures and 0 in-progress checks. The combined market-data unit/integration group reported 42/42 passing; smoke, Chromium browser, WebKit mobile proxy, mocked-market browser and diagnostic-safety checks passed.
+- These CI results establish software regression status only. They do not establish live market-data acceptance or physical-device field acceptance.
+- Latest read-only external artifacts:
+  - TSETMC CDN: UNVERIFIED_NETWORK / UND_ERR_CONNECT_TIMEOUT.
+  - Existing Worker: HTTP 502 / UPSTREAM_NETWORK_ERROR.
+  - Browser-origin TSETMC: UNVERIFIED_BROWSER_TIMEOUT; no console or failed-request evidence establishes CORS as the cause.
+  - TSEDB public portal: UNVERIFIED_NETWORK_TIMEOUT; no HTTP response, page schema or data export was received.
+  - Module 3 three-mode run: INSUFFICIENT_EVIDENCE; no event windows or attestation produced in this run.
+- Module 11 and Module 16 remain PARTIAL. The code-level input/CSV defects above are corrected, but no current raw-price sample from TSEDB or another accepted independent numeric reference has been received and reconciled. No trading signal is authorized.
+- PR #304 remains Draft and open. main remains at 001b61fb1657c3d4403d0bfdfcc25786c479fb27. No PR was merged, no deployment was performed, and no paid infrastructure or credentials were activated.
