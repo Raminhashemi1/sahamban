@@ -110,6 +110,12 @@ test('Module 16 provenance summary distinguishes complete declarations from miss
   assert.equal(incomplete.complete,false);
   assert.match(incomplete.text,/ناقص\/نامشخص/);
 });
+test('Module 16 clears stale analysis when input or provenance metadata changes', () => {
+  assert.match(app, /function invalidateHistoryAnalysis\(\)/);
+  assert.match(app, /addEventListener\('input',\(\)=>\{/);
+  assert.match(app, /priceChart'\)\.replaceChildren\(\)/);
+  assert.match(app, /addEventListener\(id==='historySource'\?'input':'change',invalidateHistoryAnalysis\)/);
+});
 test('Module 16 analysis labels unit, price basis and source as unverified declarations', () => {
   assert.match(index, /id="historyUnit"/);
   assert.match(index, /id="historyBasis"/);
