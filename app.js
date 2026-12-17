@@ -690,20 +690,29 @@ $('marketQuote').addEventListener('click',async()=>{
 
 
 async function verifyWatchQuote(code,info,price){
- const freshness=marketDateCheck(info?.dEven??info?.date??info?.lastDate);
- if(!freshness.ok)return {state:'نامعتبر',ok:false,note:freshness.text};
+ const dateFreshness=marketDateCheck(info?.dEven??info?.date??info?.lastDate);
+ if(!dateFreshness.ok)return {state:'نامعتبر',ok:false,note:dateFreshness.text};
  if(info?.insCode!==undefined&&String(info.insCode)!==String(code))return {state:'نامعتبر',ok:false,note:'شناسه ابزار پاسخ قیمت با درخواست تطبیق ندارد'};
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ if(!quality||typeof quality.normalizeDailyHistory!=='function')return {state:'نامعتبر',ok:false,note:'اعتبارسنج تاریخچه بازار بارگذاری نشده است.'};
+ const quoteDate=quality.normalizeDate(info?.dEven??info?.date??info?.lastDate);
+ const freshnessApi=globalThis.SahambanMarketFreshnessV111;
+ const sessionFreshness=typeof freshnessApi?.classifyTehranQuoteFreshness==='function'
+  ?freshnessApi.classifyTehranQuoteFreshness({marketDate:quoteDate,lastTradeTime:info?.lastHEven,now:new Date(),maxAgeMinutes:15})
+  :{status:'UNVERIFIED_FRESHNESS_VALIDATOR_MISSING'};
+ if(sessionFreshness.status!=='FRESH')return {
+  state:'تأییدنشده',ok:false,note:'تازگی معامله تأیید نشد: '+sessionFreshness.status+
+   '. هشدار فقط در جلسه رسمی تهران و با معامله حداکثر ۱۵ دقیقه قبل مجاز است.'
+ };
  try{
   const data=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
   const rows=data.closingPriceDaily;
-  const quality=globalThis.SahambanMarketDataQualityV1;
-  if(!quality||typeof quality.normalizeDailyHistory!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
   const history=quality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:1}).rows;
-  const last=history.at(-1),quoteDate=quality.normalizeDate(info?.dEven??info?.date??info?.lastDate);
+  const last=history.at(-1);
   if(last.date!==quoteDate)return {state:'در انتظار تطبیق',ok:false,note:'تاریخ قیمت تکی '+quoteDate+' و آخرین تاریخچه '+last.date+' متفاوت است'};
   const difference=Math.abs(price-last.close)/last.close*100;
   if(difference>0.01)return {state:'نامعتبر',ok:false,note:'اختلاف قیمت یک روز: تکی '+fmt(price)+'، تاریخچه '+fmt(last.close)+' ریال'};
-  return {state:'تأییدشده',ok:true,note:'تاریخ و قیمت با آخرین رکورد تاریخچه تطبیق دارند'};
+  return {state:'تأییدشده',ok:true,note:'تاریخ و قیمت با آخرین رکورد تاریخچه تطبیق دارند؛ تازگی جلسه و معامله نیز تأیید شد'};
  }catch(e){const invalid=/^MARKET_HISTORY_/.test(String(e.message||''));return {state:invalid?'نامعتبر':'در انتظار تطبیق',ok:false,note:'تطبیق تاریخچه ممکن نشد: '+(e.name==='AbortError'?'پایان مهلت درخواست':e.message)};}
 }
 // نسخه شش: بررسی دستی چند نماد؛ هیچ پایش خودکار یا زمان‌بندی در پس‌زمینه ندارد.
