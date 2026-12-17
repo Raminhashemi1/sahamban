@@ -102,6 +102,21 @@ test('Module 11 watchlist alerts use the same fail-closed freshness contract', (
   assert.match(match[0], /maxAgeMinutes:15/);
   assert.match(match[0], /sessionFreshness\.status!=='FRESH'/);
 });
+test('Module 16 rejects a user-selected unit that conflicts with an explicit CSV header', () => {
+  const match = app.match(/function validateHistoryUnitDeclaration\(\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'validateHistoryUnitDeclaration must exist');
+  const values = {historyText:{value:'date,close_rial\\n20261101,100'},historyUnit:{value:'UNKNOWN'}};
+  const context = {globalThis:{SahambanMarketDataQualityV1:quality},$:id=>values[id],Error};
+  vm.createContext(context);
+  vm.runInContext(match[0]+';this.validateHistoryUnitDeclaration=validateHistoryUnitDeclaration;',context);
+  context.validateHistoryUnitDeclaration();
+  assert.equal(values.historyUnit.value,'RIAL');
+  values.historyUnit.value='TOMAN';
+  let error=null;
+  try{context.validateHistoryUnitDeclaration();}catch(e){error=e;}
+  assert.ok(error,'conflicting declared unit must be rejected');
+  assert.match(error.message,/واحد انتخاب‌شده با سرستون صریح CSV سازگار نیست/);
+});
 test('Module 16 provenance summary distinguishes complete declarations from missing metadata', () => {
   const match = app.match(/function historyMetadata\(\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'historyMetadata must exist');
