@@ -207,7 +207,7 @@ test('detects explicit rial/toman units from closing-price CSV headers without g
   assert.equal(quality.detectPriceCsvUnit('date,close_rial\n20261101,100'), 'RIAL');
   assert.equal(quality.detectPriceCsvUnit('date;closing_price_toman\n20261101;100'), 'TOMAN');
   assert.equal(quality.detectPriceCsvUnit('"date";"closing_price_toman"\n20261101;100'), 'TOMAN');
-  assert.equal(quality.detectPriceCsvUnit('date\\tclose_rial\n20261101\\t100'), 'RIAL');
+  assert.equal(quality.detectPriceCsvUnit('date\tclose_rial\n20261101\t100'), 'RIAL');
   assert.equal(quality.detectPriceCsvUnit('date,close\n20261101,100'), 'UNKNOWN');
   assert.deepEqual(
     quality.parsePriceCsv('date,close_rial\n20261101,100', { minRows: 1 }),
