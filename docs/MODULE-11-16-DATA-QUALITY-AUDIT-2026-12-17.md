@@ -261,17 +261,17 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - فایل Worker روی ref مستقرشده `dd05751e1b9b67c7a1c65fa7ff6463c6cf09f613`، blob SHA برابر `b5b3ad27da5810f17f572bfb4049a9d2b46d8577` دارد و هنوز از `codalNetworkCategory` استفاده می‌کند؛ helper تشخیصی جدید در نسخه مستقرشده فعال نیست.
 - بنابراین تغییر telemetry فقط در شاخه و تست‌های CI قرار دارد. هیچ deploy جدیدی انجام نشده و پاسخ زنده همچنان از نسخه قبلی Worker می‌آید.
 
-### اجرای نهایی روی HEAD مستندات
-- HEAD فعلی PR: `9fc333886585bd018a3aba326c8c83d94bb05e97`؛ آخرین تغییر اجرایی در `1d1b874610ddf9c9b33201e4cff37588676eea92` و commit پس از آن فقط اصلاح متن ممیزی است.
+### اجرای نهایی روی HEAD فعلی PR
+- HEAD فعلی PR: `b0503da75b7b9c66f07d458ca30c87d8e7d0fc48`.
 - اجرای PR-triggered Actions: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
-- Smoke run `50020101453`: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز `PASS_PROXY_ONLY` بود و پذیرش دستگاه واقعی محسوب نمی‌شود.
-- Worker build verification و تست‌های `worker-api` موفق شدند؛ این workflow فقط bundle محلی، تست‌ها و D1 محلی را بررسی می‌کند و deploy انجام نمی‌دهد.
+- Smoke run `50020613142`: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز موفق شد، اما فقط `PASS_PROXY_ONLY` است و پذیرش دستگاه واقعی محسوب نمی‌شود.
+- Worker offline build، تست‌های `worker-api`، TSETMC diagnostics، market-data quality/integration و adjusted-close regression موفق شدند؛ build verification فقط bundle محلی و D1 محلی را بررسی می‌کند و deploy انجام نمی‌دهد.
 
-### آخرین شواهد زنده
-- Worker artifact `17099299766` در `2026-12-17T09:24:54Z`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502، مرحله `instrument-search` و `workerDiagnostics=UNAVAILABLE_OR_LEGACY`. بنابراین علت دقیق شبکه از نسخه مستقرشده قابل استخراج نیست.
-- Browser artifact `17098838513` در `2026-12-17T09:25:08Z`: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شد؛ `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. خطای CORS اثبات نشده است.
-- Direct CDN همچنان با `UND_ERR_CONNECT_TIMEOUT` تأییدنشده است.
-- صفحه رسمی مستندات REST در `https://api.tsetmc.com/docs/` از محیط بررسی قابل دریافت نبود. اطلاعیه ۶ دی ۱۴۰۴ فقط انتشار REST API و هم‌زیستی موقت سرویس قدیم و جدید را اعلام می‌کند؛ schema و قرارداد endpointها هنوز از منبع رسمی بررسی نشده است.
+### آخرین شواهد زنده روی HEAD فعلی
+- Worker artifact `17099902146` در `2026-12-17T09:27:52Z`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502 در مرحله `instrument-search` و `workerDiagnostics=UNAVAILABLE_OR_LEGACY`. نسخه مستقرشده telemetry جدید را ندارد؛ علت دقیق upstream از این پاسخ قابل استخراج نیست.
+- Browser-origin artifact `17099807550` در `2026-12-17T09:27:46Z`: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شدند؛ `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. خطای CORS اثبات نشده است.
+- Direct CDN artifact `17100226204` در `2026-12-17T09:27:51Z`: `UNVERIFIED_NETWORK` با `UND_ERR_CONNECT_TIMEOUT` و `TypeError: fetch failed`؛ HTTP status دریافت نشد.
+- صفحه رسمی مستندات REST در `https://api.tsetmc.com/docs/` از محیط بررسی قابل دریافت نبود. اطلاعیه ۶ دی ۱۴۰۴ انتشار REST API و هم‌زیستی موقت سرویس قدیم و جدید را اعلام می‌کند، اما schema و قرارداد endpointها هنوز از منبع رسمی بررسی نشده است.
 
 ### تصمیم نهایی این دور
 - Module 11 و Module 16 هر دو **PARTIAL** می‌مانند.
