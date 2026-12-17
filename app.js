@@ -77,21 +77,56 @@ function rsi(a,n=14){if(a.length<n+1)return null;let gain=0,loss=0;
  for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];gain=(gain*(n-1)+Math.max(d,0))/n;loss=(loss*(n-1)+Math.max(-d,0))/n;}
  return loss===0?(gain===0?50:100):100-100/(1+gain/loss);
 }
-function chart(a){let last=a.slice(-150), min=Math.min(...last),max=Math.max(...last),range=max-min||1;
- let points=last.map((v,i)=>`${(i*680/Math.max(1,last.length-1)).toFixed(1)},${(155-(v-min)/range*135).toFixed(1)}`).join(' ');
- $('priceChart').innerHTML=`<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="${points}" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">${fmt(min)} تا ${fmt(max)} — آخرین ${last.length} رکورد</text></svg>`;
+function historyMetadata(){
+ const unit=$('historyUnit')?.value||'UNKNOWN';
+ const basis=$('historyBasis')?.value||'UNKNOWN';
+ const source=String($('historySource')?.value||'').trim();
+ const unitLabel={RIAL:'ریال',TOMAN:'تومان',UNKNOWN:'نامشخص'}[unit]||'نامشخص';
+ const basisLabel={RAW:'خام / تعدیل‌نشده',ADJUSTED:'تعدیل‌شده',CAPITAL_ONLY:'فقط تعدیل افزایش سرمایه',TOTAL_RETURN:'کل‌بازده',UNKNOWN:'نامشخص'}[basis]||'نامشخص';
+ const complete=unit!=='UNKNOWN'&&basis!=='UNKNOWN'&&Boolean(source);
+ const text='واحد: '+unitLabel+' | مبنا: '+basisLabel+' | منبع/فایل: '+(source||'نامشخص')+
+  ' | وضعیت منشأ و مبنا: '+(complete?'اعلام‌شده، اما تأیید مستقل نشده':'ناقص/نامشخص؛ تأییدنشده')+
+  '. این انتخاب‌ها ادعای کاربر/فایل‌اند و اصالت، واحد یا مبنای قیمت را اثبات نمی‌کنند.';
+ return {unit,basis,source,unitLabel,basisLabel,complete,text};
 }
-function analyze(a){let last=a.at(-1),m20=sma(a,20),m50=sma(a,50),r=rsi(a),chg=(last/a[0]-1)*100;
+function renderHistoryMetadata(){const node=$('historyProvenanceStatus');if(node)node.textContent=historyMetadata().text;}
+['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',renderHistoryMetadata));
+function chart(a,unitLabel=''){
+ let last=a.slice(-150),min=Math.min(...last),max=Math.max(...last),range=max-min||1;
+ let points=last.map((v,i)=>(i*680/Math.max(1,last.length-1)).toFixed(1)+','+(155-(v-min)/range*135).toFixed(1)).join(' ');
+ $('priceChart').innerHTML='<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="'+points+'" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">'+fmt(min)+' تا '+fmt(max)+' '+unitLabel+' — آخرین '+last.length+' رکورد</text></svg>';
+}
+function analyze(a){
+ let last=a.at(-1),m20=sma(a,20),m50=sma(a,50),r=rsi(a),chg=(last/a[0]-1)*100;
+ const metadata=historyMetadata();
  let observations=[];
  if(m20!==null)observations.push(last>m20?'قیمت بالاتر از میانگین ۲۰ دوره است.':last<m20?'قیمت پایین‌تر از میانگین ۲۰ دوره است.':'قیمت برابر میانگین ۲۰ دوره است.');
  if(m50!==null&&m20!==null)observations.push(m20>m50?'میانگین ۲۰ دوره بالاتر از ۵۰ دوره است.':'میانگین ۲۰ دوره بالاتر از ۵۰ دوره نیست.');
  observations.push(r>70?'RSI بالای ۷۰ است؛ امکان اشباع خرید مطرح می‌شود.':r<30?'RSI زیر ۳۰ است؛ امکان اشباع فروش مطرح می‌شود.':'RSI بین ۳۰ و ۷۰ است.');
- $('analysisResult').textContent=`تعداد رکورد: ${fmt(a.length)} | آخرین قیمت: ${fmt(last)} | تغییر کل بازه: ${fmt(chg)}٪ | SMA20: ${m20===null?'داده ناکافی':fmt(m20)} | SMA50: ${m50===null?'داده ناکافی':fmt(m50)} | RSI14: ${fmt(r)}. ${observations.join(' ')} این مشاهدات به‌تنهایی سیگنال معامله نیستند.`;
- chart(a);
+ $('analysisResult').textContent='تعداد رکورد: '+fmt(a.length)+' | آخرین قیمت: '+fmt(last)+' '+metadata.unitLabel+
+  ' | تغییر کل بازه: '+fmt(chg)+'٪ | SMA20: '+(m20===null?'داده ناکافی':fmt(m20)+' '+metadata.unitLabel)+
+  ' | SMA50: '+(m50===null?'داده ناکافی':fmt(m50)+' '+metadata.unitLabel)+' | RSI14: '+fmt(r)+'. '+
+  observations.join(' ')+ ' '+metadata.text+' این مشاهدات به‌تنهایی سیگنال معامله نیستند.';
+ renderHistoryMetadata();chart(a,metadata.unitLabel);
 }
 $('analyze').addEventListener('click',()=>{try{analyze(parsePrices($('historyText').value));}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
-$('historyFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;if(f.size>1024*1024){$('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';return;}try{$('historyText').value=await f.text();analyze(parsePrices($('historyText').value));}catch(err){$('analysisResult').textContent=err.message;}});
-$('demo').addEventListener('click',()=>{let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));$('historyText').value=a.join('\n');analyze(a);});
+$('historyFile').addEventListener('change',async e=>{
+ let f=e.target.files[0];if(!f)return;
+ if(f.size>1024*1024){$('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';return;}
+ try{
+  $('historyText').value=await f.text();
+  if(!$('historySource').value.trim())$('historySource').value='فایل محلی: '+f.name;
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  const detected=quality?.detectPriceCsvUnit?.($('historyText').value);
+  if(detected&&detected!=='UNKNOWN'&&$('historyUnit').value==='UNKNOWN')$('historyUnit').value=detected;
+  renderHistoryMetadata();analyze(parsePrices($('historyText').value));
+ }catch(err){$('analysisResult').textContent=err.message;}
+});
+$('demo').addEventListener('click',()=>{
+ let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));
+ $('historyText').value=a.join('\n');$('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+ $('historySource').value='داده نمایشی ساختگی';renderHistoryMetadata();analyze(a);
+});
 
 
 // گزارش محلی ریسک سبد؛ بدون ارسال داده به اینترنت و بدون ذخیره سبد.
