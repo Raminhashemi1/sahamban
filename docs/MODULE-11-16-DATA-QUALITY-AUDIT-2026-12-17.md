@@ -346,3 +346,44 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - وضعیت کلی هر دو ماژول همچنان **PARTIAL** است؛ هیچ داده زنده یا مرجع مستقلی جعل یا از روی snippet جست‌وجو استنتاج نشده است.
 - تصمیم معماری issue `#253` پابرجاست: اتصال عملیاتی Fundai و هرگونه credential/budget تا پس از اولین انتشار و مجوز صریح مالک شروع نمی‌شود. این PR فقط کد اعتبارسنجی/ایمنی و تشخیص read-only را تغییر می‌دهد.
 - PR #304 همچنان OPEN / DRAFT / NOT MERGED است؛ main، Worker مستقرشده و Production بدون تغییر هستند.
+
+
+## ثبت پذیرش نهایی کد و شواهد شبکه — HEAD مورخ ۱۷ دسامبر ۲۰۲۶
+
+### شاخه و وضعیت PR
+- PR #304: **OPEN / DRAFT / NOT MERGED**؛ HEAD: `08ec6f86b0883c87bdbbb53f92f0393e6afc614c`.
+- Base SHA: `001b61fb1657c3d4403d0bfdfcc25786c479fb27`. GitHub وضعیت mergeable را true گزارش کرد؛ review تأییدشده (APPROVED) وجود ندارد.
+- اجرای PR-triggered Actions روی همین HEAD: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
+- Smoke run: `50082805250`؛ jobهای `smoke`، `browser` و `module-3-live-three-mode` هر سه موفق شدند. اجرای `tests/browser.cjs` نیز موفق بود؛ بخش quote با تاریخ ثابت چهارشنبه و ساعت ۱۱:۰۰ تهران و پاسخ‌های mock اجرا شد، نه با داده زنده.
+- در job اصلی smoke:
+  - market-data-quality + app integration + after-close: **40 PASS / 0 FAIL**؛
+  - public market-history v113: **7 PASS / 0 FAIL**؛
+  - market-validation: **6 سناریو PASS**؛
+  - Tehran freshness: **2 PASS / 0 FAIL**؛ Tehran market-date: **3 PASS / 0 FAIL**؛
+  - Worker live contract: **5 PASS / 0 FAIL**؛
+  - watchlist portfolio sync: **7 PASS / 0 FAIL**.
+- در workflow تشخیص TSETMC/TSEDB، قرارداد probe محدود و فقط‌خواندنی **2 PASS / 0 FAIL** شد. این PASS فقط صحت قرارداد و کنترل‌های probe را ثابت می‌کند، نه دسترسی یا دریافت داده از پورتال.
+- Android debug APK و Worker build verification موفق شدند؛ APK صرفاً TEST-ONLY است و هیچ deploy جدیدی انجام نشد.
+
+### شواهد زنده روی همین HEAD
+- Direct CDN artifact: run `50082805250`، artifact `17129102491`، زمان `2026-12-17T15:01:47.381Z`:
+  - `UNVERIFIED_NETWORK`؛ `UND_ERR_CONNECT_TIMEOUT`، بدون HTTP status.
+- Worker artifact: همان run، artifact `17131010929`، زمان `2026-12-17T15:01:47.732Z`:
+  - `UNVERIFIED_WORKER_UPSTREAM_NETWORK`؛ HTTP 502، کد `UPSTREAM_NETWORK_ERROR`، مرحله `instrument-search`.
+  - telemetry نسخه مستقرشده `UNAVAILABLE_OR_LEGACY` است؛ علت دقیق upstream از این پاسخ قابل استخراج نیست.
+- Browser-origin artifact: run `50082805133`، artifact `17129822042`، زمان `2026-12-17T15:02:02.039Z`:
+  - `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شدند.
+  - `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`؛ بنابراین CORS failure اثبات نشده است.
+- TSEDB artifact: همان run، artifact `17130052041`، زمان `2026-12-17T15:01:50.466Z`:
+  - یک GET محدود به صفحه عمومی رسمی `https://www.tse.ir/tsedb/main-page` با `UNVERIFIED_NETWORK_TIMEOUT` پایان یافت؛ HTTP status و HTML دریافت نشد. schema، واحد، مبنای قیمت، بازه تاریخی و شرایط استفاده قابل تأیید نیستند.
+- Module 3 live artifact `17131100644` نیز `INSUFFICIENT_EVIDENCE` ثبت کرد؛ دریافت TSETMC از CDN و CDN10 در آن اجرا ناموفق بود. این نتیجه جایگزین پذیرش ماژول ۱۱ نیست.
+
+### وضعیت نهایی ماژول‌ها
+- Module 11:
+  - **PASS (code-level)** برای تطبیق هویت نماد، اعتبارسنج تاریخچه، مقایسه quote/history، گیت تاریخ جاری تهران، جلسه شنبه تا چهارشنبه ۰۹:۰۰ تا ۱۲:۳۰، زمان آخرین معامله داخل همان جلسه و حداکثر ۱۵ دقیقه تازگی، و fail-closed بودن هشدار قیمت تکی و watchlist.
+  - **PARTIAL / NOT VERIFIED (operational)**؛ CDN مستقیم timeout می‌دهد، Worker از upstream خطای 502 می‌گیرد، مرورگر timeout دارد و CORS اثبات نشده است. پذیرش روی گوشی فیزیکی نیز انجام نشده است.
+- Module 16:
+  - **PASS (code-level)** برای تاریخ و ترتیب زمانی، یکتایی و اعتبار قیمت‌ها، CSV quoted و تطبیق تعداد ستون‌ها، رد Adj Close به‌عنوان Close خام، تشخیص واحد فقط از سرستون صریح Rial/Toman، و نمایش مبنا/منبع به‌صورت metadata اظهارشده و تأییدنشده. تغییر ورودی یا metadata نتیجه و نمودار قبلی را باطل می‌کند.
+  - **PARTIAL / NOT VERIFIED (data provenance)**؛ واحد، منبع و مبنای Raw/Adjusted هیچ فایل یا منبع مستقلی attestation نشده‌اند. برای تاریخچه TSETMC نیز مبنا عمداً UNKNOWN باقی می‌ماند. تحلیل همچنان توصیفی است و نباید سیگنال معاملاتی تلقی شود.
+- نتیجه: هر دو ماژول از نظر تغییرات کد و CI این HEAD تکمیل و آزمون شده‌اند، اما پذیرش عملیاتی و داده‌ای هر دو **PARTIAL** می‌ماند؛ timeout یا سبز بودن CI به معنی تأیید quote/history نیست.
+- PR #304 همچنان Draft می‌ماند تا دسترسی مجاز به منبع، قرارداد رسمی REST، تطبیق مستقل داده و پذیرش واقعی دستگاه فراهم شود. هیچ merge، تغییر main، deploy Worker یا Production و هیچ تغییر سفارش/سبد انجام نشده است.
