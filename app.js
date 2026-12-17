@@ -610,6 +610,10 @@ $('marketHistory').addEventListener('click',async()=>{
   const last=normalized.rows.at(-1);
   const prices=normalized.rows.map(x=>x.close);
   $('historyText').value=['date,close',...normalized.rows.map(x=>x.date+','+x.close)].join('\n');
+  $('historyUnit').value='RIAL';
+  $('historyBasis').value='RAW';
+  $('historySource').value='TSETMC GetClosingPriceDailyList / pClosing (اعلام منبع؛ تأیید مستقل نشده)';
+  renderHistoryMetadata();
   analyze(prices);
   tseStatus('تاریخچه '+normalized.rowCount+' رکورد معتبر و یکتا دریافت شد. آخرین تاریخ معامله ثبت‌شده در پاسخ: '+last.date+' (میلادی YYYYMMDD). آخرین قیمت پایانی: '+fmt(last.close)+' ریال.'+(normalized.reordered?' ترتیب ورودی اصلاح و بر اساس تاریخ مرتب شد.':'')+' زمان دریافت: '+new Date().toLocaleString('fa-IR')+' (دستگاه). این قیمت، قیمت لحظه‌ای نیست.');
  }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV آفلاین استفاده کنید.');}
