@@ -1,0 +1,27 @@
+name: Sahamban Lakma trading freshness diagnostic v162
+on:
+  pull_request:
+    paths:
+      - 'tests/lakma-history-readonly-v162.cjs'
+      - '.github/workflows/lakma-history-readonly-v162.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-history-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check tests/lakma-history-readonly-v162.cjs
+      - run: node tests/lakma-history-readonly-v162.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: lakma-history-v162
+          path: test-artifacts/lakma-history-v162.json
+          retention-days: 14
+          if-no-files-found: warn
