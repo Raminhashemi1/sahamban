@@ -9,6 +9,7 @@ const quality = require('../market-data-quality-v1.js');
 const app = fs.readFileSync('app.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
+const diagnostics = fs.readFileSync('market-connectivity-test.html', 'utf8');
 const freshness = fs.readFileSync('market-freshness-v111.js', 'utf8');
 
 test('app CSV analysis delegates to the shared date-aware parser', () => {
@@ -88,6 +89,12 @@ test('Module 11 quote alerts require a current Tehran session and a trade within
   assert.doesNotMatch(app, /if\(freshness\.ok&&verification\.ok/);
 });
 
+test('Module 11 browser diagnostic reuses the shared Tehran freshness validator', () => {
+  assert.match(diagnostics, /market-freshness-v111\.js\?v=111\.1/);
+  assert.match(diagnostics, /helper\.classifyTehranQuoteFreshness/);
+  assert.match(diagnostics, /UNVERIFIED_TRADE_OUTSIDE_SESSION/);
+  assert.doesNotMatch(diagnostics, /function tehranMarketNow\(\)/);
+});
 test('Module 11 watchlist alerts use the same fail-closed freshness contract', () => {
   const match = app.match(/async function verifyWatchQuote\(code,info,price\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'verifyWatchQuote must exist');
