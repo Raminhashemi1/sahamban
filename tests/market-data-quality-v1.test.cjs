@@ -126,7 +126,7 @@ test('rejects adjusted-close-only CSV instead of silently treating it as raw clo
   const adjusted = [
     'date,Adj Close',
     ...Array.from({ length: 15 }, (_, i) => '202611' + String(i + 1).padStart(2, '0') + ',' + (1000 + i))
-  ].join('\\n');
+  ].join('\n');
   assert.throws(
     () => quality.parsePriceCsv(adjusted, { minRows: 1 }),
     /PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED/
@@ -137,7 +137,7 @@ test('prefers the explicit close column when both adjusted and unadjusted column
   const raw = [
     'date,Adj Close,Close',
     ...Array.from({ length: 15 }, (_, i) => '202611' + String(i + 1).padStart(2, '0') + ',' + (2000 + i) + ',' + (1000 + i))
-  ].join('\\n');
+  ].join('\n');
   const result = quality.parsePriceCsv(raw, { minRows: 1 });
   assert.equal(result[0].close, 1000);
   assert.equal(result.at(-1).close, 1014);
