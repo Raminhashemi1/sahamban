@@ -128,4 +128,16 @@ test('dated CSV rejects incomplete rows rather than changing the time-series ali
   assert.throws(() => quality.parsePriceCsv(raw), /PRICE_CSV_ROW_INCOMPLETE/);
 });
 
+
+test('classifies network, DNS, TLS, 403, 429 and malformed upstream responses separately', () => {
+  const classify = quality.classifyFetchFailure;
+  assert.equal(classify(Object.assign(new Error('timeout'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } })).status, 'UNVERIFIED_NETWORK');
+  assert.equal(classify(Object.assign(new Error('dns'), { cause: { code: 'EAI_AGAIN' } })).status, 'UNVERIFIED_DNS_ERROR');
+  assert.equal(classify(Object.assign(new Error('tls'), { cause: { code: 'ERR_TLS_CERT_ALTNAME_INVALID' } })).status, 'UNVERIFIED_TLS_ERROR');
+  assert.equal(classify(Object.assign(new Error('denied'), { status: 403, code: 'TSETMC_HTTP_403' })).status, 'UNVERIFIED_ACCESS_DENIED');
+  assert.equal(classify(Object.assign(new Error('limited'), { status: 429, code: 'TSETMC_HTTP_429' })).status, 'UNVERIFIED_RATE_LIMITED');
+  assert.equal(classify(new Error('TSETMC_NON_JSON_RESPONSE')).status, 'UNVERIFIED_NON_JSON_RESPONSE');
+  assert.equal(classify(new Error('TSETMC_JSON_INVALID')).status, 'UNVERIFIED_INVALID_JSON');
+});
+
 console.log('PASS market data quality v1: strict dates, identity, unique daily rows and date-aware CSV chronology');
