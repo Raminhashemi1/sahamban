@@ -203,6 +203,10 @@ async function main() {
       workerError: error.code || null,
       networkCategory: error.details?.networkCategory || null,
       upstreamStatus: error.details?.upstreamStatus ?? null,
+      upstreamErrorName: error.details?.errorName || null,
+      upstreamErrorCode: error.details?.errorCode || null,
+      upstreamCauseName: error.details?.causeName || null,
+      upstreamCauseCode: error.details?.causeCode || null,
       errorName: error.name || null,
       errorCode: error.cause?.code || null,
       errorMessage: String(error.message || error).slice(0, 240)
