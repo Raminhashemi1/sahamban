@@ -119,6 +119,9 @@
     for (let index = firstDataLine; index < lines.length; index++) {
       const row = cells(lines[index]);
       if (row.every(value => !value)) continue;
+      if (row.length !== header.length) {
+        throw new Error('PRICE_CSV_COLUMN_COUNT_MISMATCH_' + (index + 1));
+      }
       const rawPrice = row[closeColumn];
       if (rawPrice === undefined || !rawPrice.trim()) {
         throw new Error('PRICE_CSV_ROW_INCOMPLETE_' + (index + 1));
@@ -152,7 +155,7 @@
   function classifyFetchFailure(error) {
     const code = error?.cause?.code || error?.code || null;
     const message = String(error?.message || '');
-    const statusMatch = typeof code === 'string' ? code.match(/^TSETMC_HTTP_(\\d{3})$/) : null;
+    const statusMatch = typeof code === 'string' ? code.match(/^TSETMC_HTTP_(\d{3})$/) : null;
     const httpStatus = Number(error?.status || statusMatch?.[1] || 0) || null;
     if (httpStatus === 403) return { status: 'UNVERIFIED_ACCESS_DENIED', category: 'ACCESS_DENIED', code, httpStatus };
     if (httpStatus === 429) return { status: 'UNVERIFIED_RATE_LIMITED', category: 'RATE_LIMIT', code, httpStatus };
