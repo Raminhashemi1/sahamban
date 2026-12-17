@@ -74,6 +74,17 @@ jobs:
       - run: node tests/market-freshness-v111.test.cjs
       - run: node --test tests/market-date-tehran-v127.test.cjs
       - run: node tests/live-market-connectivity.cjs
+      - run: node --check tests/tsetmc-worker-live-v1.cjs
+      - run: node --test tests/tsetmc-worker-live-v1.test.cjs
+      - run: node tests/tsetmc-worker-live-v1.cjs
+      - name: Preserve explicit Worker TSETMC status
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-worker-live-v1-outcome
+          path: test-artifacts/tsetmc-worker-live-v1.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Preserve explicit live-market status (including network skip)
         if: always()
         uses: actions/upload-artifact@v6
