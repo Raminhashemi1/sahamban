@@ -146,7 +146,7 @@
     };
     const header = cells(lines[0]);
     const normalizedHeader = header.map(value => value.toLowerCase().replace(/[_\s-]/g, ''));
-    const closeAliases = ['close', 'closingprice', 'قیمتپایانی', 'پایانی'];
+    const closeAliases = ['close', 'closingprice', 'closerial', 'closingpricerial', 'closetoman', 'closingpricetoman', 'قیمتپایانی', 'پایانی'];
     const adjustedCloseAliases = ['adjclose', 'adjustedclose', 'adjustedclosingprice'];
     const dateAliases = ['date', 'marketdate', 'deven', 'تاریخ'];
     let closeColumn = normalizedHeader.findIndex(value => closeAliases.includes(value));
@@ -206,6 +206,40 @@
     return parsed;
   }
 
+  function detectPriceCsvUnit(raw) {
+    const source = String(raw ?? '').replace(/^\\uFEFF/, '');
+    const line = source.split(/\\r?\\n/, 1)[0] || '';
+    const separator = line.includes(';') ? ';' : line.includes('\\t') ? '\\t' : ',';
+    const headers = [];
+    let value = '';
+    let quoted = false;
+    for (let index = 0; index < line.length; index++) {
+      const character = line[index];
+      if (quoted) {
+        if (character === '"' && line[index + 1] === '"') {
+          value += '"';
+          index++;
+        } else if (character === '"') {
+          quoted = false;
+        } else {
+          value += character;
+        }
+      } else if (character === separator) {
+        headers.push(value.trim());
+        value = '';
+      } else if (character === '"' && !value.trim()) {
+        quoted = true;
+      } else {
+        value += character;
+      }
+    }
+    headers.push(value.trim());
+    const normalized = headers.map(item => item.toLowerCase().replace(/[_\\s-]/g, ''));
+    if (normalized.some(item => ['closerial', 'closingpricerial'].includes(item))) return 'RIAL';
+    if (normalized.some(item => ['closetoman', 'closingpricetoman'].includes(item))) return 'TOMAN';
+    return 'UNKNOWN';
+  }
+
   function classifyFetchFailure(error) {
     const code = error?.cause?.code || error?.code || null;
     const message = String(error?.message || '');
@@ -244,6 +278,7 @@
     normalizeSymbol,
     normalizeDailyHistory,
     parsePriceCsv,
+    detectPriceCsvUnit,
     classifyFetchFailure
   };
 });
