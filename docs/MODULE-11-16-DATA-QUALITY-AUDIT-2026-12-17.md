@@ -105,3 +105,12 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - اصلاحات فوق فقط در شاخهٔ PR انجام شده‌اند؛ `main` و Production تغییر نکرده‌اند.
 - هیچ قیمت زنده‌ای تأیید نشده است. timeout به معنی نبود داده بازار نیست و موفقیت job به معنی تأیید quote/history نیست.
 - وضعیت پذیرش ماژول‌های ۱۱ و ۱۶ تا زمان CI مجدد، بررسی مستندات رسمی REST، آزمون مجاز منبع و پذیرش روی دستگاه واقعی همچنان `PARTIAL / NOT VERIFIED` است.
+
+## نتیجه بازاجرای CI پس از اصلاح — ۱۷ دسامبر ۲۰۲۶
+- commit بررسی‌شده: `cf28a354bbea5b933c4274b639d159d79ae80516`؛ هر ۱۹ اجرای PR-triggered Actions با نتیجه success پایان یافتند.
+- `Sahamban smoke tests` شامل jobهای `smoke`، `browser` و `module-3-live-three-mode` موفق شد؛ آزمون‌های جدید market-data و syntax checks نیز در job اصلی اجرا شدند.
+- اجرای Android با شناسه `50011067238` موفق شد؛ آزمون watchlist partial-sync، ساخت APK آزمایشی، بررسی هویت بسته و signature/digest همگی PASS شدند.
+- اجرای Worker build verification با شناسه `50011067095` نیز موفق بود؛ این build verification است و به معنی deploy نیست.
+- آخرین artifact زنده در اجرای `50011067264`، زمان `2026-12-17T08:34:21.143Z`، همچنان `UNVERIFIED_NETWORK / UND_ERR_CONNECT_TIMEOUT` را ثبت کرد.
+- آخرین artifact مرورگر در اجرای `50011067106`، زمان `2026-12-17T08:34:10.187Z`، وضعیت `UNVERIFIED_BROWSER_TIMEOUT` و `corsConsoleEvidence=false` را ثبت کرد؛ خطای CORS اثبات نشده است.
+- بنابراین آزمون‌های کد و CI سبز هستند، اما پذیرش داده زنده و پذیرش میدانی دستگاه هنوز انجام نشده‌اند. PR همچنان draft است و main/Production تغییر نکرده‌اند.
