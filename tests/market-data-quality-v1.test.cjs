@@ -118,7 +118,7 @@ test('rejects duplicate, missing and impossible dates in dated CSV', () => {
 
 test('requires a closing-price column for multi-column CSV and enforces row/size limits', () => {
   assert.throws(() => quality.parsePriceCsv('date,volume\n20261101,10'), /ستون close/);
-  assert.throws(() => quality.parsePriceCsv('date\\n20261101\\n20261102', { minRows: 1 }), /PRICE_CSV_CLOSE_COLUMN_MISSING/);
+  assert.throws(() => quality.parsePriceCsv('date\n20261101\n20261102', { minRows: 1 }), /PRICE_CSV_CLOSE_COLUMN_MISSING/);
   assert.throws(() => quality.parsePriceCsv('1\n2\n3', { minRows: 15 }), /حداقل ۱۵/);
   assert.throws(() => quality.parsePriceCsv('1\n2\n3', { maxChars: 2 }), /PRICE_CSV_EMPTY_OR_TOO_LARGE/);
 });
