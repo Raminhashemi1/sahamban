@@ -129,6 +129,21 @@ test('requires a closing-price column for multi-column CSV and enforces row/size
   assert.throws(() => quality.parsePriceCsv('1\n2\n3', { maxChars: 2 }), /PRICE_CSV_EMPTY_OR_TOO_LARGE/);
 });
 
+test('rejects CSV rows with extra or missing cells rather than silently truncating prices', () => {
+  assert.throws(
+    () => quality.parsePriceCsv('date,close\n20261101,1,234', { minRows: 1 }),
+    /PRICE_CSV_COLUMN_COUNT_MISMATCH/
+  );
+  assert.throws(
+    () => quality.parsePriceCsv('date,close,volume\n20261101,100', { minRows: 1 }),
+    /PRICE_CSV_COLUMN_COUNT_MISMATCH/
+  );
+  assert.deepEqual(
+    quality.parsePriceCsv('date;close\n20261101;1,234', { minRows: 1 }),
+    [{ date: '20261101', close: 1234 }]
+  );
+});
+
 test('dated CSV rejects incomplete rows rather than changing the time-series alignment', () => {
   const raw = ['date,close', '20261101,100', '20261102,', ...Array.from({ length: 13 }, (_, i) => `202611${String(i + 3).padStart(2, '0')},${102 + i}`)].join('\n');
   assert.throws(() => quality.parsePriceCsv(raw), /PRICE_CSV_ROW_INCOMPLETE/);
@@ -142,6 +157,8 @@ test('classifies network, DNS, TLS, 403, 429 and malformed upstream responses se
   assert.equal(classify(Object.assign(new Error('tls'), { cause: { code: 'ERR_TLS_CERT_ALTNAME_INVALID' } })).status, 'UNVERIFIED_TLS_ERROR');
   assert.equal(classify(Object.assign(new Error('denied'), { status: 403, code: 'TSETMC_HTTP_403' })).status, 'UNVERIFIED_ACCESS_DENIED');
   assert.equal(classify(Object.assign(new Error('limited'), { status: 429, code: 'TSETMC_HTTP_429' })).status, 'UNVERIFIED_RATE_LIMITED');
+  assert.equal(classify(Object.assign(new Error('denied'), { code: 'TSETMC_HTTP_403' })).status, 'UNVERIFIED_ACCESS_DENIED');
+  assert.equal(classify(Object.assign(new Error('limited'), { code: 'TSETMC_HTTP_429' })).status, 'UNVERIFIED_RATE_LIMITED');
   assert.equal(classify(new Error('TSETMC_NON_JSON_RESPONSE')).status, 'UNVERIFIED_NON_JSON_RESPONSE');
   assert.equal(classify(new Error('TSETMC_JSON_INVALID')).status, 'UNVERIFIED_INVALID_JSON');
 });
