@@ -120,7 +120,7 @@
             result.push(value.trim());
             value = '';
             afterQuote = false;
-          } else if (/\\s/.test(character)) {
+          } else if (character.trim() === '') {
             continue;
           } else {
             throw new Error('PRICE_CSV_QUOTE_INVALID');
