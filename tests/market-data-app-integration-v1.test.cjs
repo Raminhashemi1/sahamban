@@ -9,6 +9,7 @@ const quality = require('../market-data-quality-v1.js');
 const app = fs.readFileSync('app.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
+const freshness = fs.readFileSync('market-freshness-v111.js', 'utf8');
 
 test('app CSV analysis delegates to the shared date-aware parser', () => {
   const match = app.match(/function parsePrices\(raw\)\{[\s\S]*?\n\}/);
@@ -61,10 +62,13 @@ test('live probe preserves network, access, rate-limit and history failure state
 
 test('validator loads before app.js and is included in the offline cache', () => {
   const validatorScript = index.indexOf('./market-data-quality-v1.js?v=1.0');
-  const appScript = index.indexOf('./app.js?v=152.6');
-  assert.ok(validatorScript >= 0 && appScript > validatorScript);
-  assert.match(worker, /const CACHE='sahamban-static-v150-77'/);
-  assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.0') < worker.indexOf('./app.js?v=152.6'));
+  const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.1');
+  const appScript = index.indexOf('./app.js?v=152.7');
+  assert.ok(validatorScript >= 0 && freshnessScript > validatorScript && appScript > freshnessScript);
+  assert.match(worker, /const CACHE='sahamban-static-v150-78'/);
+  assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.0') < worker.indexOf('./market-freshness-v111.js?v=111.1'));
+  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.7'));
+  assert.match(freshness, /SahambanMarketFreshnessV111/);
 });
 
 
@@ -73,6 +77,25 @@ test('same-day quote mismatch message uses the normalized close field', () => {
   assert.ok(match, 'same-day quote mismatch branch must remain explicit');
   assert.match(match[0], /fmt\(last\.close\)/);
   assert.doesNotMatch(match[0], /last\.price/);
+});
+
+
+test('Module 11 quote alerts require a current Tehran session and a trade within 15 minutes', () => {
+  assert.match(app, /classifyTehranQuoteFreshness/);
+  assert.match(app, /lastTradeTime:info\.lastHEven/);
+  assert.match(app, /maxAgeMinutes:15/);
+  assert.match(app, /if\(alertFreshnessOk&&verification\.ok/);
+  assert.doesNotMatch(app, /if\(freshness\.ok&&verification\.ok/);
+});
+
+test('Module 16 analysis labels unit, price basis and source as unverified declarations', () => {
+  assert.match(index, /id="historyUnit"/);
+  assert.match(index, /id="historyBasis"/);
+  assert.match(index, /id="historySource"/);
+  assert.match(app, /function historyMetadata\(\)/);
+  assert.match(app, /اعلام‌شده، اما تأیید مستقل نشده/);
+  assert.match(app, /منبع\/فایل:/);
+  assert.match(app, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
 });
 
 console.log('PASS module 11/16 integration: shared validation is loaded, cached and used by quote/history/CSV paths');
