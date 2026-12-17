@@ -90,11 +90,16 @@ function historyMetadata(){
  return {unit,basis,source,unitLabel,basisLabel,complete,text};
 }
 function renderHistoryMetadata(){const node=$('historyProvenanceStatus');if(node)node.textContent=historyMetadata().text;}
-['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',renderHistoryMetadata));
+function invalidateHistoryAnalysis(){
+ renderHistoryMetadata();
+ $('analysisResult').textContent='داده یا فراداده تغییر کرده است؛ برای به‌روزرسانی نتیجه، «تحلیل داده‌ها» را بزنید.';
+ $('priceChart').replaceChildren();
+}
+['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',invalidateHistoryAnalysis));
 $('historyText').addEventListener('input',()=>{
  $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
  $('historySource').value='ورودی دستی؛ منبع اعلام نشده';
- renderHistoryMetadata();
+ invalidateHistoryAnalysis();
 });
 function chart(a,unitLabel=''){
  let last=a.slice(-150),min=Math.min(...last),max=Math.max(...last),range=max-min||1;
