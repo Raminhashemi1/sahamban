@@ -207,9 +207,9 @@
   }
 
   function detectPriceCsvUnit(raw) {
-    const source = String(raw ?? '').replace(/^\\uFEFF/, '');
-    const line = source.split(/\\r?\\n/, 1)[0] || '';
-    const separator = line.includes(';') ? ';' : line.includes('\\t') ? '\\t' : ',';
+    const source = String(raw ?? '').replace(/^\uFEFF/, '');
+    const line = source.split(/\r?\n/, 1)[0] || '';
+    const separator = line.includes(';') ? ';' : line.includes('\t') ? '\t' : ',';
     const headers = [];
     let value = '';
     let quoted = false;
@@ -234,7 +234,7 @@
       }
     }
     headers.push(value.trim());
-    const normalized = headers.map(item => item.toLowerCase().replace(/[_\\s-]/g, ''));
+    const normalized = headers.map(item => item.toLowerCase().replace(/[_\s-]/g, ''));
     if (normalized.some(item => ['closerial', 'closingpricerial'].includes(item))) return 'RIAL';
     if (normalized.some(item => ['closetoman', 'closingpricetoman'].includes(item))) return 'TOMAN';
     return 'UNKNOWN';
