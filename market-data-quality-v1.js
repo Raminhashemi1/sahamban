@@ -94,7 +94,56 @@
     const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (!lines.length) throw new Error('PRICE_CSV_EMPTY');
     const separator = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
-    const cells = line => line.split(separator).map(value => value.trim().replace(/^"|"$/g, ''));
+    const cells = line => {
+      const result = [];
+      let value = '';
+      let inQuotes = false;
+      let afterQuote = false;
+      for (let index = 0; index < line.length; index++) {
+        const character = line[index];
+        if (inQuotes) {
+          if (character === '"') {
+            if (line[index + 1] === '"') {
+              value += '"';
+              index++;
+            } else {
+              inQuotes = false;
+              afterQuote = true;
+            }
+          } else {
+            value += character;
+          }
+          continue;
+        }
+        if (afterQuote) {
+          if (character === separator) {
+            result.push(value.trim());
+            value = '';
+            afterQuote = false;
+          } else if (/\\s/.test(character)) {
+            continue;
+          } else {
+            throw new Error('PRICE_CSV_QUOTE_INVALID');
+          }
+          continue;
+        }
+        if (character === separator) {
+          result.push(value.trim());
+          value = '';
+          continue;
+        }
+        if (character === '"') {
+          if (value.trim()) throw new Error('PRICE_CSV_QUOTE_INVALID');
+          value = '';
+          inQuotes = true;
+          continue;
+        }
+        value += character;
+      }
+      if (inQuotes) throw new Error('PRICE_CSV_QUOTE_UNCLOSED');
+      result.push(value.trim());
+      return result;
+    };
     const header = cells(lines[0]);
     const normalizedHeader = header.map(value => value.toLowerCase().replace(/[_\s-]/g, ''));
     const closeAliases = ['close', 'closingprice', 'adjclose', 'قیمتپایانی', 'پایانی'];
