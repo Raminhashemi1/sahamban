@@ -262,19 +262,25 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - بنابراین تغییر telemetry فقط در شاخه و تست‌های CI قرار دارد. هیچ deploy جدیدی انجام نشده و پاسخ زنده همچنان از نسخه قبلی Worker می‌آید.
 
 ### اجرای نهایی روی HEAD فعلی PR
-- HEAD پیشین PR، پیش از این اصلاح مستندات: `181c28dd1ffe93c1681f317659a6bf1c9f1af88e`؛ این revision نیز فقط متن ممیزی را با شواهد تازه همگام می‌کند و کد اجرایی را تغییر نمی‌دهد.
-- آخرین HEAD کد اجرایی، `b0503da75b7b9c66f07d458ca30c87d8e7d0fc48`، **19/19 Actions SUCCESS** داشت؛ صفر failure، صفر queued و صفر in_progress. اجرای CI برای commit مستنداتی `181c28d` باید جداگانه تأیید شود.
-- Smoke run `50020613142` روی HEAD کد: هر سه job یعنی `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. آزمون Chromium تحت محدودیت شبکه/CPU نیز موفق شد، اما فقط `PASS_PROXY_ONLY` است و پذیرش دستگاه واقعی محسوب نمی‌شود.
-- Worker offline build، تست‌های `worker-api`، TSETMC diagnostics، market-data quality/integration و adjusted-close regression موفق شدند؛ build verification فقط bundle محلی و D1 محلی را بررسی می‌کند و deploy انجام نمی‌دهد.
+- HEAD بررسی‌شده PR: `eb386d099b39550fcd4b973e854e41170a0cfd8d`.
+- اجرای PR-triggered Actions روی همین HEAD: **19/19 SUCCESS**؛ صفر failure، صفر queued و صفر in_progress.
+- Smoke run `50022596204`: jobهای `smoke`، `browser` و `module-3-live-three-mode` موفق شدند. اجرای سه‌حالته Module 3 همچنان `INSUFFICIENT_EVIDENCE` است، زیرا دریافت TSETMC از CDN و CDN10 در آن اجرا شکست خورد؛ موفقیت workflow به معنی تأیید داده زنده نیست.
+- Worker offline build و تست‌های worker، diagnostics، کیفیت/یکپارچگی داده بازار و regressionهای CSV/Adjusted Close موفق شدند. هیچ deploy در این workflow انجام نشده است.
+- Android debug APK به‌صورت artifact با برچسب `TEST-ONLY` ساخته شد؛ این نتیجه، نصب یا پذیرش روی گوشی فیزیکی را اثبات نمی‌کند.
 
 ### آخرین شواهد زنده روی HEAD فعلی
-- Worker artifact `17099902146` در `2026-12-17T09:27:52Z`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502 در مرحله `instrument-search` و `workerDiagnostics=UNAVAILABLE_OR_LEGACY`. نسخه مستقرشده telemetry جدید را ندارد؛ علت دقیق upstream از این پاسخ قابل استخراج نیست.
-- Browser-origin artifact `17099807550` در `2026-12-17T09:27:46Z`: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شدند؛ `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. خطای CORS اثبات نشده است.
-- Direct CDN artifact `17100226204` در `2026-12-17T09:27:51Z`: `UNVERIFIED_NETWORK` با `UND_ERR_CONNECT_TIMEOUT` و `TypeError: fetch failed`؛ HTTP status دریافت نشد.
-- صفحه رسمی مستندات REST در `https://api.tsetmc.com/docs/` از محیط بررسی قابل دریافت نبود. اطلاعیه ۶ دی ۱۴۰۴ انتشار REST API و هم‌زیستی موقت سرویس قدیم و جدید را اعلام می‌کند، اما schema و قرارداد endpointها هنوز از منبع رسمی بررسی نشده است.
+- Worker artifact `17100541446` در `2026-12-17T09:39:30.142Z`: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`، HTTP 502 در مرحله `instrument-search` و `workerDiagnostics=UNAVAILABLE_OR_LEGACY`. نسخه مستقرشده telemetry جدید را ندارد؛ علت دقیق upstream قابل استخراج نیست.
+- Browser-origin artifact `17099364139` در `2026-12-17T09:39:14.311Z`: `UNVERIFIED_BROWSER_TIMEOUT`؛ Node با `UND_ERR_CONNECT_TIMEOUT` و مرورگر با `TimeoutError / signal timed out` متوقف شدند؛ `consoleErrors=[]`، `failedRequests=[]` و `corsConsoleEvidence=false`. خطای CORS اثبات نشده است.
+- Direct CDN artifact `17100636489` در `2026-12-17T09:39:29.746Z`: `UNVERIFIED_NETWORK` با `UND_ERR_CONNECT_TIMEOUT`، `TypeError: fetch failed` و بدون HTTP status.
+- Module 3 live artifact `17099649709` در `2026-12-17T09:39:07.857Z`: `INSUFFICIENT_EVIDENCE`؛ هر دو میزبان CDN و CDN10 در دریافت TSETMC ناموفق بودند. این شاهد نیز CORS را اثبات نمی‌کند.
+- Chromium و WebKit holdings UI matrix در artifactهای `17101375786` و `17101171483` برای viewportهای 320، 360، 390، 520 و 768 موفق شدند؛ آزمون‌ها synthetic هستند، داده بازار را تأیید نمی‌کنند و هیچ تغییری در storage پایدار انجام نمی‌دهند.
+- ممیزی دسترس‌پذیری Chromium/WebKit در artifactهای `17100461718` و `17101635737` در شش state هیچ violation ثبت نکرد؛ موارد incomplete باقی مانده‌اند و `physical_screen_reader=false` و `real_device=false` هستند.
+- Android low-end proxy artifact `17101670403` با شبکه شبیه‌سازی‌شده 1.5 Mbps و CPU slowdown برابر 4، `PASS_PROXY_ONLY` است؛ device فیزیکی استفاده نشده است. PWA install proxy نیز prompt واقعی نصب را فعال نکرده است.
+- مستندات رسمی `https://api.tsetmc.com/docs/` و صفحه راهنمای رسمی وب‌سرویس از محیط بررسی قابل دریافت نبودند. فهرست endpointهای موجود در مخازن عمومی، مستند رسمی TSETMC محسوب نمی‌شود؛ بنابراین هیچ مسیر جدیدی از روی منابع reverse-engineered حدس زده یا در کد فعال نشده است.
 
 ### تصمیم نهایی این دور
 - Module 11 و Module 16 هر دو **PARTIAL** می‌مانند.
+- اتصال زنده TSETMC همچنان به علت timeout/502 تأیید نشده است؛ قیمت یا تاریخچه قابل استفاده به‌عنوان داده معاملاتی معتبر اعلام نمی‌شود.
 - هشدار صوتی بر اساس قیمت پایانی با پنجره هفت‌روزه بدون تأیید مالک تغییر نکرده است؛ freshness سخت‌گیرانه ۱۵ دقیقه‌ای فقط در diagnostic اعمال می‌شود.
-- پذیرش نصب و کارکرد روی گوشی واقعی هنوز انجام نشده است.
+- پذیرش نصب و کارکرد روی گوشی واقعی و screen reader فیزیکی هنوز انجام نشده است.
 - PR #304 همچنان OPEN / DRAFT / NOT MERGED است؛ main و Production بدون تغییر هستند.
