@@ -520,28 +520,43 @@ $('marketSearch').addEventListener('click',async()=>{
   const data=await tseFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(name));
   const records=data.instrumentSearch;
   if(!Array.isArray(records)||!records.length)throw Error('هیچ نمادی بازگردانده نشد؛ ممکن است منبع محدود باشد.');
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  if(!quality||typeof quality.normalizeSymbol!=='function')throw Error('اعتبارسنج هویت نماد بارگذاری نشده است.');
+  const unique=[...new Map(records.filter(x=>/^\d{8,25}$/.test(String(x?.insCode??''))).map(x=>[String(x.insCode),x])).values()].slice(0,70);
+  const exact=unique.filter(x=>quality.normalizeSymbol(x.lVal18AFC??'')===quality.normalizeSymbol(name));
+  const visible=exact.length?exact:unique;
   let count=0;
-  for(const x of records.slice(0,70)){
-    const code=String(x.insCode??'');if(!/^\d{8,25}$/.test(code))continue;
+  for(const x of visible){
+    const code=String(x.insCode);
     const option=document.createElement('option');option.value=code;
+    option.dataset.symbol=String(x.lVal18AFC||'');
     option.textContent=(x.lVal18AFC||x.lVal30||'نماد')+' — '+(x.lVal30||'')+' — '+code;
     select.appendChild(option);count++;
   }
   if(!count)throw Error('نتایج دارای شناسه معتبر نبودند.');
-  $('marketCode').value=select.value;
-  tseStatus(count+' نتیجه دریافت شد. یک نماد انتخاب کنید، سپس تاریخچه را بارگیری کنید. دریافت در '+new Date().toLocaleString('fa-IR')+' (زمان دستگاه)؛ این زمان، زمان آخرین معامله نیست.');
+  if(exact.length===1){
+    select.value=String(exact[0].insCode);
+    $('marketCode').value=select.value;
+    tseStatus('یک هویت دقیق و یکتا برای نماد پیدا شد. شناسه انتخاب شد؛ تاریخچه را جداگانه بارگیری کنید. دریافت در '+new Date().toLocaleString('fa-IR')+' (زمان دستگاه).');
+  }else{
+    select.selectedIndex=-1;
+    $('marketCode').value='';
+    tseStatus((exact.length>1?'چند هویت دقیق برای این نام پیدا شد؛ انتخاب دستی لازم است. ':'تطبیق دقیق نام پیدا نشد؛ موارد مشابه فقط برای انتخاب دستی نمایش داده شدند. ')+count+' گزینه نمایش داده شد. هیچ شناسه‌ای خودکار انتخاب نشد.');
+  }
  }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV آفلاین استفاده کنید.');}
 });
 $('marketMatches').addEventListener('change',()=>{
  const code=$('marketMatches').value;
  $('marketCode').value=code;
- const symbol=$('marketSymbol').value.trim();
- if(!symbol||!/^[0-9]{8,25}$/.test(code))return;
+ const selected=select.selectedOptions?.[0];
+ const symbol=selected?.dataset?.symbol||'';
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ if(!symbol||!quality||typeof quality.normalizeSymbol!=='function'||!/^[0-9]{8,25}$/.test(code))return;
  try{
   const key='sahamban-instrument-mappings-v1';
   const saved=JSON.parse(localStorage.getItem(key)||'{}');
   if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('ساختار نگاشت قبلی معتبر نیست.');
-  saved[symbol]=code;
+  saved[quality.normalizeSymbol(symbol)]=code;
   const serialized=JSON.stringify(saved);
   localStorage.setItem(key,serialized);
   if(localStorage.getItem(key)!==serialized)throw Error('ذخیره شناسه روی این دستگاه تأیید نشد.');
