@@ -19,6 +19,7 @@ let response={closingPriceDaily:[{dEven:Number(date),pClosing:2100}]};
 let fail=false;
 const context={
  SahambanMarketDataQualityV1:require('../market-data-quality-v1.js'),
+ SahambanMarketFreshnessV111:require('../market-freshness-v111.js'),
  fmt:n=>String(n),
  marketDateCheck:raw=>{
   const x=String(raw);
@@ -30,7 +31,7 @@ const context={
   return {ok:stamp.getUTCFullYear()===yr&&stamp.getUTCMonth()===m-1&&stamp.getUTCDate()===d&&age>=0&&age<=7,text:'date check'};
  },
  tseFetch:async path=>{assert.match(path,/GetClosingPriceDailyList/);if(fail)throw Error('offline');return response;},
- String,Number,Math,Array,Date,RegExp
+ String,Number,Math,Array,Date:FixedDate,RegExp
 };
 vm.createContext(context);
 vm.runInContext(source,context);
