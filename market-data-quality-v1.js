@@ -146,10 +146,15 @@
     };
     const header = cells(lines[0]);
     const normalizedHeader = header.map(value => value.toLowerCase().replace(/[_\s-]/g, ''));
-    const closeAliases = ['close', 'closingprice', 'adjclose', 'قیمتپایانی', 'پایانی'];
+    const closeAliases = ['close', 'closingprice', 'قیمتپایانی', 'پایانی'];
+    const adjustedCloseAliases = ['adjclose', 'adjustedclose', 'adjustedclosingprice'];
     const dateAliases = ['date', 'marketdate', 'deven', 'تاریخ'];
     let closeColumn = normalizedHeader.findIndex(value => closeAliases.includes(value));
+    const adjustedCloseColumn = normalizedHeader.findIndex(value => adjustedCloseAliases.includes(value));
     const dateColumn = normalizedHeader.findIndex(value => dateAliases.includes(value));
+    if (closeColumn < 0 && adjustedCloseColumn >= 0) {
+      throw new Error('PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED');
+    }
     let firstDataLine = 0;
     if (closeColumn >= 0) {
       firstDataLine = 1;
