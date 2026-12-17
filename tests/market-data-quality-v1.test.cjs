@@ -1,0 +1,130 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const quality = require('../market-data-quality-v1.js');
+
+const daily = Array.from({ length: 15 }, (_, index) => ({
+  insCode: '12345678901234567',
+  dEven: 20261101 + index,
+  pClosing: 1000 + index
+}));
+
+test('normalizes Gregorian YYYYMMDD, ISO date and Persian digits strictly', () => {
+  assert.equal(quality.normalizeDate(20261102), '20261102');
+  assert.equal(quality.normalizeDate('2026-11-02'), '20261102');
+  assert.equal(quality.normalizeDate('۲۰۲۶۱۱۰۲'), '20261102');
+  assert.throws(() => quality.normalizeDate('20260230'), /MARKET_HISTORY_INVALID_DATE/);
+  assert.throws(() => quality.normalizeDate('1405/09/26'), /MARKET_HISTORY_INVALID_DATE/);
+});
+
+test('normalizes daily history, sorts chronologically and reports reordering', () => {
+  const result = quality.normalizeDailyHistory(daily.slice().reverse(), {
+    expectedInsCode: '12345678901234567',
+    minRows: 15
+  });
+  assert.equal(result.rowCount, 15);
+  assert.equal(result.firstDate, '20261101');
+  assert.equal(result.lastDate, '20261115');
+  assert.equal(result.reordered, true);
+  assert.deepEqual(result.rows.slice(0, 2), [
+    { date: '20261101', close: 1000 },
+    { date: '20261102', close: 1001 }
+  ]);
+});
+
+test('accepts a one-row quote/history comparison when the caller sets minRows to one', () => {
+  const result = quality.normalizeDailyHistory([
+    { dEven: 20261102, pClosing: 1234 }
+  ], { minRows: 1 });
+  assert.equal(result.lastDate, '20261102');
+  assert.equal(result.rows[0].close, 1234);
+});
+
+test('rejects empty, malformed and oversized daily-history payloads', () => {
+  assert.throws(() => quality.normalizeDailyHistory(null), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
+  assert.throws(() => quality.normalizeDailyHistory([]), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
+  assert.throws(() => quality.normalizeDailyHistory(daily, { minRows: 16 }), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
+  assert.throws(() => quality.normalizeDailyHistory(daily, { maxRows: 14 }), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
+});
+
+test('rejects impossible dates, duplicate dates and malformed rows instead of silently dropping them', () => {
+  assert.throws(() => quality.normalizeDailyHistory([{ dEven: 20260230, pClosing: 100 }]), /MARKET_HISTORY_INVALID_DATE/);
+  assert.throws(() => quality.normalizeDailyHistory([
+    { dEven: 20261102, pClosing: 100 },
+    { dEven: 20261102, pClosing: 100 }
+  ]), /MARKET_HISTORY_DUPLICATE_DATE/);
+  assert.throws(() => quality.normalizeDailyHistory([null]), /MARKET_HISTORY_ROW_INVALID/);
+});
+
+test('rejects instrument identity mismatch and invalid/non-positive closes', () => {
+  assert.throws(() => quality.normalizeDailyHistory([
+    { insCode: '99999999999999999', dEven: 20261102, pClosing: 100 }
+  ], { expectedInsCode: '12345678901234567' }), /MARKET_HISTORY_INSCODE_MISMATCH/);
+  for (const pClosing of [0, -1, NaN, Infinity, 'invalid', null]) {
+    assert.throws(() => quality.normalizeDailyHistory([
+      { insCode: '12345678901234567', dEven: 20261102, pClosing }
+    ], { expectedInsCode: '12345678901234567' }), /MARKET_HISTORY_INVALID_CLOSE/);
+  }
+});
+
+test('parses legacy one-column price input without inventing dates', () => {
+  const raw = Array.from({ length: 15 }, (_, index) => String(1000 + index)).join('\n');
+  const result = quality.parsePriceCsv(raw);
+  assert.equal(result.length, 15);
+  assert.equal(result[0].date, null);
+  assert.equal(result[0].close, 1000);
+  assert.equal(result.at(-1).close, 1014);
+});
+
+test('parses dated CSV, normalizes Persian digits and aligns prices after chronological sorting', () => {
+  const raw = [
+    'date,close',
+    '۲۰۲۶-۱۱-۰۳,۱۰۰۳',
+    '2026-11-01,1001',
+    '20261102,1002',
+    '20261104,1004',
+    '20261105,1005',
+    '20261106,1006',
+    '20261107,1007',
+    '20261108,1008',
+    '20261109,1009',
+    '20261110,1010',
+    '20261111,1011',
+    '20261112,1012',
+    '20261113,1013',
+    '20261114,1014',
+    '20261115,1015'
+  ].join('\n');
+  const result = quality.parsePriceCsv(raw);
+  assert.equal(result.length, 15);
+  assert.deepEqual(result.slice(0, 3), [
+    { date: '20261101', close: 1001 },
+    { date: '20261102', close: 1002 },
+    { date: '20261103', close: 1003 }
+  ]);
+});
+
+test('rejects duplicate, missing and impossible dates in dated CSV', () => {
+  const duplicate = ['date,close', '20261101,100', '20261101,101', ...Array.from({ length: 13 }, (_, i) => `202611${String(i + 2).padStart(2, '0')},${102 + i}`)].join('\n');
+  assert.throws(() => quality.parsePriceCsv(duplicate), /PRICE_CSV_DUPLICATE_DATE/);
+
+  const missing = ['date,close', '20261101,100', ',101', ...Array.from({ length: 13 }, (_, i) => `202611${String(i + 2).padStart(2, '0')},${102 + i}`)].join('\n');
+  assert.throws(() => quality.parsePriceCsv(missing), /PRICE_CSV_DATE_MISSING/);
+
+  const impossible = ['date,close', '20260230,100', ...Array.from({ length: 14 }, (_, i) => `202603${String(i + 1).padStart(2, '0')},${101 + i}`)].join('\n');
+  assert.throws(() => quality.parsePriceCsv(impossible), /MARKET_HISTORY_INVALID_DATE/);
+});
+
+test('requires a closing-price column for multi-column CSV and enforces row/size limits', () => {
+  assert.throws(() => quality.parsePriceCsv('date,volume\n20261101,10'), /ستون close/);
+  assert.throws(() => quality.parsePriceCsv('1\n2\n3', { minRows: 15 }), /حداقل ۱۵/);
+  assert.throws(() => quality.parsePriceCsv('1\n2\n3', { maxChars: 2 }), /PRICE_CSV_EMPTY_OR_TOO_LARGE/);
+});
+
+test('dated CSV rejects incomplete rows rather than changing the time-series alignment', () => {
+  const raw = ['date,close', '20261101,100', '20261102,', ...Array.from({ length: 13 }, (_, i) => `202611${String(i + 3).padStart(2, '0')},${102 + i}`)].join('\n');
+  assert.throws(() => quality.parsePriceCsv(raw), /PRICE_CSV_ROW_INCOMPLETE/);
+});
+
+console.log('PASS market data quality v1: strict dates, identity, unique daily rows and date-aware CSV chronology');
