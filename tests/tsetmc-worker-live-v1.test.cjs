@@ -35,6 +35,8 @@ test('TSETMC Worker probe requires exact instrument identity, unique dated histo
   assert.match(probe, /classifyTehranQuoteFreshness/);
   assert.match(probe, /WORKER_QUOTE_HISTORY_FRESH_MATCH/);
   assert.match(probe, /UNVERIFIED_HISTORY_NOT_PUBLISHED/);
+  assert.match(probe, /upstreamCauseCode: error\.details\?\.causeCode/);
+  assert.match(probe, /upstreamErrorName: error\.details\?\.errorName/);
 });
 
 test('smoke workflow executes the Worker probe and preserves its outcome artifact', () => {
