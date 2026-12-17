@@ -122,6 +122,27 @@ test('rejects duplicate, missing and impossible dates in dated CSV', () => {
   assert.throws(() => quality.parsePriceCsv(impossible), /MARKET_HISTORY_INVALID_DATE/);
 });
 
+test('rejects adjusted-close-only CSV instead of silently treating it as raw close', () => {
+  const adjusted = [
+    'date,Adj Close',
+    ...Array.from({ length: 15 }, (_, i) => '202611' + String(i + 1).padStart(2, '0') + ',' + (1000 + i))
+  ].join('\\n');
+  assert.throws(
+    () => quality.parsePriceCsv(adjusted, { minRows: 1 }),
+    /PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED/
+  );
+});
+
+test('prefers the explicit close column when both adjusted and unadjusted columns exist', () => {
+  const raw = [
+    'date,Adj Close,Close',
+    ...Array.from({ length: 15 }, (_, i) => '202611' + String(i + 1).padStart(2, '0') + ',' + (2000 + i) + ',' + (1000 + i))
+  ].join('\\n');
+  const result = quality.parsePriceCsv(raw, { minRows: 1 });
+  assert.equal(result[0].close, 1000);
+  assert.equal(result.at(-1).close, 1014);
+});
+
 test('requires a closing-price column for multi-column CSV and enforces row/size limits', () => {
   assert.throws(() => quality.parsePriceCsv('date,volume\n20261101,10'), /ستون close/);
   assert.throws(() => quality.parsePriceCsv('date\n20261101\n20261102', { minRows: 1 }), /PRICE_CSV_CLOSE_COLUMN_MISSING/);
