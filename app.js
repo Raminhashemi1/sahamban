@@ -608,8 +608,8 @@ $('marketQuote').addEventListener('click',async()=>{
    }
    else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.price)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
    else verification={ok:true,note:'قیمت و تاریخ با آخرین رکورد تاریخچه همان نماد تطبیق داده شد.'};
-  }catch(err){verification={ok:false,note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
-  const validationState=!freshness.ok?'نامعتبر':verification.ok?'تأییدشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
+  }catch(err){verification={ok:false,invalid:/^MARKET_HISTORY_/.test(String(err.message||'')),note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
+  const validationState=!freshness.ok||verification.invalid?'نامعتبر':verification.ok?'تأییدشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
   const label=$('marketSymbol').value.trim()||'نماد انتخابی';
   const state=price<=stop?'عبور از حد پایین':price>=target?'عبور از حد بالا':'بدون عبور از حدود';
   const message=`وضعیت اعتبار: ${validationState} | ${label}؛ قیمت پایانی گزارش‌شده ${fmt(price)} ریال؛ ${freshness.text}؛ نتیجه مقایسه: ${state}. ${freshness.ok?'تاریخ داده در بازه هفت روزه است.':'هشدار صوتی به دلیل تاریخ نامعتبر یا قدیمی غیرفعال است.'} ${verification.note} زمان دریافت روی دستگاه: ${new Date().toLocaleString('fa-IR')}. این قیمت لحظه‌ای نیست.`;
@@ -624,6 +624,7 @@ $('marketQuote').addEventListener('click',async()=>{
 async function verifyWatchQuote(code,info,price){
  const freshness=marketDateCheck(info?.dEven??info?.date??info?.lastDate);
  if(!freshness.ok)return {state:'نامعتبر',ok:false,note:freshness.text};
+ if(info?.insCode!==undefined&&String(info.insCode)!==String(code))return {state:'نامعتبر',ok:false,note:'شناسه ابزار پاسخ قیمت با درخواست تطبیق ندارد'};
  try{
   const data=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
   const rows=data.closingPriceDaily;
@@ -635,7 +636,7 @@ async function verifyWatchQuote(code,info,price){
   const difference=Math.abs(price-last.close)/last.close*100;
   if(difference>0.01)return {state:'نامعتبر',ok:false,note:'اختلاف قیمت یک روز: تکی '+fmt(price)+'، تاریخچه '+fmt(last.close)+' ریال'};
   return {state:'تأییدشده',ok:true,note:'تاریخ و قیمت با آخرین رکورد تاریخچه تطبیق دارند'};
- }catch(e){return {state:'در انتظار تطبیق',ok:false,note:'تطبیق تاریخچه ممکن نشد: '+(e.name==='AbortError'?'پایان مهلت درخواست':e.message)};}
+ }catch(e){const invalid=/^MARKET_HISTORY_/.test(String(e.message||''));return {state:invalid?'نامعتبر':'در انتظار تطبیق',ok:false,note:'تطبیق تاریخچه ممکن نشد: '+(e.name==='AbortError'?'پایان مهلت درخواست':e.message)};}
 }
 // نسخه شش: بررسی دستی چند نماد؛ هیچ پایش خودکار یا زمان‌بندی در پس‌زمینه ندارد.
 const WATCH_KEY='sahamban-watchlist-v6';
