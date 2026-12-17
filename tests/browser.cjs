@@ -498,8 +498,8 @@ async function main(){
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
   await page.evaluate(()=>{location.hash='marketSection'});
-  await page.locator('#marketCode').fill('46348559193224090');
   await page.locator('#marketSymbol').fill('فولاد');
+  await page.locator('#marketCode').fill('46348559193224090');
   await page.locator('#liveStop').fill('2000');
   await page.locator('#liveTarget').fill('2050'); // price crosses upper threshold, but history is mismatched
   await page.locator('#marketQuote').click();
