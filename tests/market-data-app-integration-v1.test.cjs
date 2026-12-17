@@ -22,6 +22,13 @@ test('app CSV analysis delegates to the shared date-aware parser', () => {
   assert.deepEqual(Array.from(context.parsePrices(csv)), Array.from({ length: 15 }, (_, i) => 1000 + i));
 });
 
+test('market symbol search auto-selects only one exact identity and otherwise requires manual choice', () => {
+  assert.match(app, /quality\.normalizeSymbol\(x\.lVal18AFC\?\?' '\)/);
+  assert.match(app, /if\(exact\.length===1\)/);
+  assert.match(app, /select\.selectedIndex=-1/);
+  assert.match(app, /selected\?\.dataset\?\.symbol/);
+});
+
 test('market history retrieval validates InsCode, date, close and unique rows before analysis', () => {
   assert.match(app, /normalizeDailyHistory\(rows,\{expectedInsCode:code,minRows:15\}\)/);
   assert.match(app, /\['date,close',\.\.\.normalized\.rows\.map\(x=>x\.date\+','\+x\.close\)\]/);
