@@ -223,6 +223,29 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.primaryEvidence.tsetmcPriceAdjustPayloadCaptured, false);
   assert.equal(resolution.primaryEvidence.tsetmcShareChangePayloadCaptured, false);
   assert.equal(resolution.primaryEvidence.searchMissIsProofOfAbsence, false);
+  assert.equal(resolution.pdfTimingConstraint.sourceTrackingNo, '921899');
+  assert.equal(resolution.pdfTimingConstraint.localZipMember, 'codal-921904-main-report.pdf');
+  assert.equal(resolution.pdfTimingConstraint.pageNumber, 2);
+  assert.equal(resolution.pdfTimingConstraint.sha256, '86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d');
+  assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingTrackingNo, '921904');
+  assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingDateTimeJalali, '1401/05/11 10:00');
+  assert.equal(resolution.pdfTimingConstraint.exactRegistrationDateProvided, false);
+  assert.equal(resolution.primaryTsetmcLivePacket.captureRunId, 49573025960);
+  assert.equal(resolution.primaryTsetmcLivePacket.packetStatus, 'THREE_MODE_FETCHED_FOR_REVIEW');
+  assert.equal(resolution.primaryTsetmcLivePacket.shareChange.dateJalali, '1401/05/18');
+  assert.equal(resolution.primaryTsetmcLivePacket.shareChange.oldShares, 293000000000);
+  assert.equal(resolution.primaryTsetmcLivePacket.shareChange.newShares, 530000000000);
+  assert.equal(resolution.primaryTsetmcLivePacket.priceAdjustment.dateJalali, '1401/05/12');
+  assert.equal(resolution.primaryTsetmcLivePacket.priceAdjustment.ratio, 0.8478066248880931);
+  assert.equal(resolution.primaryTsetmcLivePacket.normalizedEventRowsCaptured, true);
+  assert.equal(resolution.primaryTsetmcLivePacket.rawResponseBodyRetained, false);
+  assert.equal(resolution.primaryTsetmcLivePacket.legalRegistrationDateProven, false);
+  assert.equal(resolution.primaryTsetmcLivePacket.exDateProven, false);
+  assert.equal(resolution.primaryEvidence.normalizedTsetmcEventRowsCaptured, true);
+  assert.equal(resolution.disposition.marketShareCountChangeDateJalali, '1401/05/18');
+  assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
+  assert.equal(resolution.disposition.doNotPromote1401_05_18ToLegalRegistrationDate, true);
+
   assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
   assert.equal(resolution.disposition.effectiveExDateJalali, null);
   assert.equal(resolution.disposition.doNotPromote1401_05_18ToLegalRegistrationDate, true);
@@ -300,6 +323,8 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(market.shareCountChange.sharesBefore, 293000000000);
   assert.equal(market.shareCountChange.sharesAfter, 530000000000);
   assert.equal(market.shareCountChange.legalRegistrationDateProven, false);
+  assert.equal(market.directTsetmcCorporateActionFeedVerified, true);
+  assert.equal(market.directTsetmcEvidenceRunId, 49573025960);
   assert.equal(market.priceAdjustmentObservation.dateJalali, '1401/05/12');
   assert.equal(market.priceAdjustmentObservation.reportedFactor, 0.8478);
   assert.equal(market.priceAdjustmentObservation.causeIdentifiedBySource, false);
