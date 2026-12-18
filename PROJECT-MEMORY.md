@@ -733,3 +733,14 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - PR304 head at the crosswalk commit: `cb4a668f0d01c11ba78fefda9bd34f2fc54af4d2`; its 19/19 PR workflows completed successfully. The targeted market-data quality test batch passed 67/67, including 403/429 classification and malformed CSV row-count regressions.
 - PR301 and PR304 remain OPEN / DRAFT. Four overlapping paths: `app.js`, `index.html`, `sw.js`, and `tests/watchlist-portfolio-sync-v152.test.cjs`. Do not merge either independently; cache-busting, script/precache inventory and shared test assertions require a coordinated integration pass.
 - No main, Production, Worker, or live price data was changed.
+
+
+## Folad pre-2020 secondary-source chronology audit — 2026-12-18
+
+- Added chronology/provenance qualification to `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`.
+- The arithmetic result remains 11/11 rounded-price-difference × 10 = reported DPS; it must not be described as 11/11 verified event/date matches.
+- SENA-reported evidence shows the 1392/04/29 annual AGM (DPS 650 rial) and extraordinary capital-increase meeting were held on the same day at 16:00 and 17:30. Keep dividend and capital actions separate; the later 1392/05/05 secondary share-change date is not automatically the legal effective date.
+- The 1394 newsletter/PDF metadata is mixed: header says issue 9 dated 1394/06/10, another page says issue 961 dated 1394/11/10, while a summary box says presentation date 1394/07/28 and DPS 450 rial. Correct the earlier misdescription; the amount is secondary evidence only and its link to the 1394/05/03 price-adjustment row is unverified.
+- The 1388/04/02 row's 600-rial arithmetic match is amount-level only; exact AGM and ex-date were not visible in the accessible reprint.
+- No CODAL original bytes, tracing numbers, official ex-dates, adjustment formula, or independent attestation were obtained. `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; trading signals remain disabled.
+- No price data, application code, main, Worker, Production, or deployment was changed.
