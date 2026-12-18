@@ -800,3 +800,15 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - 921904 and 922050 have matching displayed AGM summary fields; the archive publication timestamps differ by 16h34m58s. Relationship/correction status remains unresolved; never count them as two dividend events.
 - All three rows retain `official_original_captured=false`, blank official SHA-256, blank legal effective/ex-dates, and closed adjustment/total-return gates.
 - The 19/19 success result belongs to commit `e2e40fddcf623786455cdfb19fdfa518df50c3f9`. A later docs-only head `5904ed7fe729382118e2702970d87d10d4a7cde3` triggered a new 19-run cycle; at last check 15 were queued and 4 in progress. Do not attribute either result to newer commits unless queried for their exact SHA.
+
+
+## Alternate broker cross-check — 2026-12-18
+
+- Latest inspected PR304 head before this documentation commit: `be721f6010ef074774243ff99bcc1af49f7b9526`. Smoke run `50323544585` produced artifact `17239665976` (`live-broker-market-connectivity.json`; ZIP SHA-256 `62444f191d4e2d776d9a6bda6cc14ed6f8b9a5b408feb6f3baccd1fc063f07fa`; JSON SHA-256 `52f223e837373f3474668b244f853f70069747cd7f82c0d83bd3ee082f9b477c`).
+- Agah Research read-only endpoints returned HTTP 200 for `فولاد` / ISIN `IRO1FOLD0001`: base info and 30-row daily history from 2026-11-07 through 2026-12-16; zero invalid dates and duplicate dates. Latest row: last price 5,880 rial, close 6,000 rial, 1,645,145,764 quantity, 27,583 trades. Quote and latest history date/close reconcile.
+- Last-trade time is reported as `00:00:00`; exact trade time/freshness is not verified. TSE web gateway MarketWatch and MarketDate both timed out after ~10.5 seconds (`UND_ERR_CONNECT_TIMEOUT`).
+- The 1405/09/24 (2026-12-15) close of 5,950 rial equals the script's expected value, but `expectedCloseRial=5950` is hard-coded in the diagnostic. This is only a comparison against the previously recorded TSEDB baseline value, not a fresh workbook read. The workbook binary remains absent from repo and current conversation file search.
+- The same smoke run's TSETMC three-mode artifact `17238017930` says `INSUFFICIENT_EVIDENCE`; both TSETMC CDN hosts failed and no TSETMC events were available in target window 1401/05.
+- PR CODAL regression job `50323545273` passed 45 + 28 + 5 offline regression tests. Actual live CODAL probes in `.github/workflows/codal-worker-live-v149.yml` are gated behind explicit `workflow_dispatch` choices and were not run in PR CI. The Iran Liara relay workflow requires separate explicit approval/secrets and was not run.
+- Module 11 disposition: PARTIAL (Agah quote/history internally reconciles, trade time unverified; primary TSE/TSETMC unavailable). Module 16: UNVERIFIED (numeric equality against a hard-coded TSEDB baseline only; no original workbook reread or source attestation).
+- Added `docs/MODULE-11-16-ALTERNATE-BROKER-CROSSCHECK-2026-12-18.md`. No app code, market price data, original workbook, main, Worker, Production, deployment, account, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
