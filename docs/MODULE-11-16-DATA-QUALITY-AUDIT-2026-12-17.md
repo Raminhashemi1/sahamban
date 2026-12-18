@@ -567,3 +567,26 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Module 11 remains **PARTIAL**: code-level freshness gates and regression coverage pass; direct live quote/history access and physical-device quote/freshness evidence remain blocked.
 - Module 16 is **PARTIAL**: unit and raw-close field mapping are now supported by three cross-published row matches; official file-origin attestation and an independent upstream numeric reference remain open. No adjusted/total-return series is inferred.
 - No new API key, account, paid credit, proxy, Worker deployment, Production deployment, or main-branch change was created or activated.
+
+
+## Addendum — 2026-12-18: latest integrated verification and external blockers
+
+### Executable code head and regression results
+- Executable code head: `ee32673830790e6acd6f9aca9600fb10ed170e75`.
+- PR-triggered GitHub Actions: **19/19 workflows SUCCESS**, zero failed workflows.
+- Module 11/16 quality + app integration + TSEDB XLSX + CODAL XLSX preview + after-close suite: **64/64 PASS**.
+- Direct quote/history application validation: **7/7 PASS**, including same-day price/date mismatch, stale/future last-trade time, outside-session trade time, and request failure.
+- Tehran freshness boundary regression: **PASS** for exactly 15 minutes, 15m01s, future timestamp, 09:00 inclusive start, 08:59:59 pre-open rejection and 12:30 exclusive end.
+- Browser, WebKit and Module 3 CI jobs succeeded. These are code/browser proxy checks; they do not prove live TSETMC data acceptance.
+
+### Latest read-only external diagnostics
+- TSEDB official landing page artifact `17203986358`, checked `2026-12-18T07:03:32Z`: `UNVERIFIED_NETWORK_TIMEOUT`, no HTTP response or export.
+- TSETMC browser-origin artifact `17203591556`, checked `2026-12-18T07:03:44Z`: `UNVERIFIED_BROWSER_TIMEOUT`; Node `UND_ERR_CONNECT_TIMEOUT`, browser `TimeoutError`, no console errors, no failed requests and `corsConsoleEvidence=false`. Do not classify this as a proven CORS failure.
+- TSETMC direct quote/history artifact `17202723860`, checked `2026-12-18T07:02:59Z`: `UNVERIFIED_NETWORK`, `UND_ERR_CONNECT_TIMEOUT`, no HTTP status.
+- Existing Worker artifact `17202818658`, checked `2026-12-18T07:02:59Z`: HTTP 502 `UPSTREAM_NETWORK_ERROR` at instrument search; `workerDiagnostics=UNAVAILABLE_OR_LEGACY`.
+- These are bounded read-only diagnostics. No new proxy, account, API key, credential, paid credit or Worker deployment was created.
+
+### Updated disposition
+- **Module 11 — PARTIAL:** code and regression acceptance PASS; direct live quote/history, current-session reconciliation and physical-device quote/freshness acceptance remain unverified because the available network paths time out or return upstream 502.
+- **Module 16 — PARTIAL:** recognized TSEDB schema maps to RIAL / RAW closing-price semantics and is cross-checked against three published TSETMC-derived rows. The third-party display uses TSETMC as its source, so it is not an independent upstream reference. Official origin attestation and an independent upstream numeric reference remain open.
+- PR #304 remains **OPEN / DRAFT / NOT MERGED**. No `main` change, Worker deployment or Production deployment was made.
