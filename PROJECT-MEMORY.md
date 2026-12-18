@@ -754,3 +754,13 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - Secondary AGM dates used where available: 1389/04/14 for FY1388; 1390/04/28 for FY1389; 1391/04/28 for FY1390; 1392/04/29 for FY1391; 1393/04/29 for FY1392; 1395/04/29 for FY1394; 1396/04/28 for FY1395; 1397/04/30 for FY1396; 1398/04/30 for FY1397. FY1387 and FY1393 AGM dates remain unknown in the evidence collected.
 - The repo tree was checked: `data/market/folad/` contains only `README.md`; `TSDBtablereport.xlsx` is not present in the repository. The README's expected file size (258,759 bytes) and SHA-256 are metadata only; the original workbook remains outside the repo.
 - All evidence remains secondary pending official CODAL originals, tracing metadata, correction chains, legal effective dates, and independent attestation. No adjusted-price factor, total-return series, or trading signal is authorized. No source data, application code, main, Worker, Production, or deployment changed.
+
+
+## Folad pre-2020 machine-readable evidence ledger — 2026-12-18
+
+- Created `data/market/folad/pre2020-secondary-event-ledger.csv` with 16 rows: five capital-increase leads and eleven DPS amount leads. It keeps secondary adjustment dates, AGM dates, date gaps, share counts/ratios, DPS amounts, compound-action flags, and official-evidence gates in separate columns.
+- CSV is explicitly an evidence-lead register, not an adjustment input. All 16 rows have `official_codal_original_captured=false`, blank legal effective/ex-dates, `adjustment_factor_authorized=false`, and `total_return_approved=false`.
+- Updated `data/market/folad/README.md` and the Module 3 crosswalk to document the schema and point to the CSV.
+- One browser retrieval attempt for the archived FY1397 CODAL download URL returned inaccessible/internal error. This does not establish that the CODAL record is absent; the official original bytes and SHA-256 remain uncaptured. Do not repeat the same URL probe absent a genuinely new authorized retrieval route.
+- The latest PR304 head is undergoing a new 19-workflow validation cycle after documentation/data-ledger commits. Previous 19/19 success applies to commit `5e4dc98feace216eb7f31d16d63a01107e8eac80`, not automatically to the newer head.
+- PR304 remains OPEN / DRAFT; no merge, main change, application-code change, Worker change, Production change, or deployment was performed.
