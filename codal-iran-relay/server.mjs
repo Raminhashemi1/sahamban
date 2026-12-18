@@ -111,10 +111,14 @@ function relayHeaders(sourceUrl, upstreamStatus, contentType, extra = {}) {
 
 function buildSearchUrl(params) {
   const keys = [...params.keys()];
-  if (keys.some(key => !['symbol', 'pageNumber', 'fromDate', 'toDate'].includes(key))) return null;
+  if (keys.some(key => !['symbol', 'pageNumber', 'fromDate', 'toDate', 'tracingNo'].includes(key))) return null;
   if (params.getAll('symbol').length !== 1) return null;
   const symbol = params.get('symbol');
   if (!validSymbol(symbol)) return null;
+  const tracingNoValues = params.getAll('tracingNo');
+  if (tracingNoValues.length > 1) return null;
+  const tracingNo = tracingNoValues[0] ?? '-1';
+  if (tracingNo !== '-1' && !/^[1-9]\\d{5,11}$/.test(tracingNo)) return null;
   const pageRaw = params.get('pageNumber') ?? '1';
   if (!/^[1-9]\d?$/.test(pageRaw)) return null;
   const pageNumber = Number(pageRaw);
@@ -126,7 +130,7 @@ function buildSearchUrl(params) {
   const url = new URL('https://' + SEARCH_HOST + '/api/search/v2/q');
   url.search = new URLSearchParams({
     Symbol: symbol, PageNumber: String(pageNumber), LetterType: '-1',
-    Category: '-1', TracingNo: '-1', search: 'true',
+    Category: '-1', TracingNo: tracingNo, search: 'true',
     ...(from !== null ? { FromDate: from, ToDate: to } : {})
   }).toString();
   return url;
