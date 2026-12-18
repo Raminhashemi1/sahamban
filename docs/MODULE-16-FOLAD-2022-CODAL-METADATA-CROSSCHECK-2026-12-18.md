@@ -112,3 +112,12 @@ The prior version of this note (and the earlier ledger/test edit) incorrectly re
 The capture bundle's original member names were generated from the incorrect candidate labels. The actual content mapping is: the PDF named `codal-921904-main-report.pdf` contains tracking number 921899 and the extraordinary-meeting decision; the PDF named `codal-921899-main-report.pdf` contains tracking number 921904 and the annual-meeting decision. The scan named `codal-921904-assembly-minutes.pdf` is the extraordinary-meeting minutes; `codal-921899-assembly-minutes.pdf` is the annual-meeting minutes. The 921899-labelled and 922050-labelled annual-minutes PDFs are byte-identical (SHA-256 `dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803`).
 
 The candidate source, regression tests, ledger and machine-readable capture audit have now been aligned to the content-resolved mapping. The original ZIP members have not been renamed or modified. This correction establishes identity/content correspondence for the captured bytes; it does not prove a legal registration/effective date, establish the 921904/922050 correction chain, or authorize a price adjustment.
+
+
+## ۹. تفکیک تاریخ ثبت حقوقی از تاریخ رویداد بازار — ۱۸ دسامبر ۲۰۲۶
+
+بازبینی PDF اصلی 921899 (عضو محلی ZIP با نام `codal-921904-main-report.pdf`، SHA-256=`86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d`) در صفحه ۲ نشان می‌دهد افزایش سرمایه تا زمان برگزاری مجمع عادی سالیانه نزد مرجع ثبت شرکت‌ها ثبت نخواهد شد. مجمع عادی 921904 در 1401/05/11 ساعت 10:00 برگزار شده است. این عبارت حد زمانی می‌دهد، نه تاریخ ثبت نهایی.
+
+بسته زنده Module 3 در 2026-12-15 (run `49573025960`, artifact `16896636815`) ردیف‌های نرمال‌شده TSETMC را برای price adjustment در 2022-08-03 با نسبت 0.8478066248880931 و share change در 2022-08-09 با 293,000,000,000 به 530,000,000,000 سهم ثبت کرده است. بدنه خام JSON در artifact نگهداری نشده؛ re-probe مورخ 2026-12-18 با CONNECT_TIMEOUT شکست خورد. بنابراین تاریخ 1401/05/18 تاریخ رویداد تغییر تعداد سهام در TSETMC است، نه تاریخ حقوقی ثبت افزایش سرمایه.
+
+گزارش 984139 سرمایه 530,000,000 میلیون ریال را برای پایان دوره 1401/06/31 نشان می‌دهد، اما آگهی ثبت نیست. حکم: `legal_registration_date=UNRESOLVED`، `ex_date=UNVERIFIED`، `priceAdjustmentAllowed=false` و `totalReturnApproved=false`. جزئیات در `docs/MODULE-16-FOLAD-REGISTRATION-DATE-RESOLUTION-2026-12-18.md` آمده است.
