@@ -180,24 +180,27 @@
       "codalUrls": [
         {
           "trackingNo": "921899",
-          "letterSerial": "8YIDClFbo3ePgKAywImC5A==",
-          "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0",
-          "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22",
-          "minutesAttachmentId": "DRLwcmSkxaOAd9n+pumK2A=="
-        },
-        {
-          "trackingNo": "921904",
           "letterSerial": "mrtzW2jwxRIc2tDPLpJVxg==",
           "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0",
           "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20",
-          "minutesAttachmentId": "NfPp8NDziP3bmXn0JB67tA=="
+          "minutesAttachmentId": "NfPp8NDziP3bmXn0JB67tA==",
+          "pageFinalPathObserved": "/Reports/ExtraAssembly.aspx"
+        },
+        {
+          "trackingNo": "921904",
+          "letterSerial": "8YIDClFbo3ePgKAywImC5A==",
+          "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0",
+          "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22",
+          "minutesAttachmentId": "DRLwcmSkxaOAd9n+pumK2A==",
+          "pageFinalPathObserved": "/Reports/Decision.aspx"
         },
         {
           "trackingNo": "922050",
           "letterSerial": "dUFz+szGGVoQmQ1nCyQYxw==",
           "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0",
           "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20",
-          "minutesAttachmentId": "I5bTOMTLjUXy9QPrFLTgsQ=="
+          "minutesAttachmentId": "I5bTOMTLjUXy9QPrFLTgsQ==",
+          "pageFinalPathObserved": "/Reports/Decision.aspx"
         }
       ],
       "directCodalUrlsRecoveredFromRelay": true,
@@ -370,5 +373,55 @@
         "interpretation": "Both direct TSETMC endpoints timed out from the GitHub Actions runner. No official event payload was received."
       }
     }
-  }
+  },
+  "resolvedDocumentMapping": [
+    {
+      "trackingNo": "921899",
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "mrtzW2jwxRIc2tDPLpJVxg==",
+      "letterType": "20",
+      "minutesAttachmentId": "NfPp8NDziP3bmXn0JB67tA==",
+      "mainReportFile": "codal-921904-main-report.pdf",
+      "mainReportSha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "minutesFile": "codal-921904-assembly-minutes.pdf",
+      "minutesSha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+      "evidence": [
+        "PDF body prints tracking number 921899 and identifies extraordinary general meeting",
+        "page URL resolves to /Reports/ExtraAssembly.aspx",
+        "minutes OCR identifies extraordinary general meeting and 293,000 to 530,000 billion rial capital increase"
+      ]
+    },
+    {
+      "trackingNo": "921904",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "8YIDClFbo3ePgKAywImC5A==",
+      "letterType": "22",
+      "minutesAttachmentId": "DRLwcmSkxaOAd9n+pumK2A==",
+      "mainReportFile": "codal-921899-main-report.pdf",
+      "mainReportSha256": "200b322075229e867e68eaf0ecdad577de99c5603f63beb6a1c805f498014138",
+      "minutesFile": "codal-921899-assembly-minutes.pdf",
+      "minutesSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "evidence": [
+        "PDF body prints tracking number 921904 and identifies annual general meeting",
+        "page URL remains /Reports/Decision.aspx",
+        "minutes OCR identifies annual general meeting and DPS 1,700 rial per share"
+      ]
+    },
+    {
+      "trackingNo": "922050",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "dUFz+szGGVoQmQ1nCyQYxw==",
+      "letterType": "20",
+      "minutesAttachmentId": "I5bTOMTLjUXy9QPrFLTgsQ==",
+      "mainReportFile": "codal-922050-main-report.pdf",
+      "mainReportSha256": "cc95e21f850abf6c3bddbe504f3efdb32f9bd7a5841b43ef1c71efee2c5a9cfd",
+      "minutesFile": "codal-922050-assembly-minutes.pdf",
+      "minutesSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "evidence": [
+        "PDF body prints tracking number 922050 and identifies annual general meeting",
+        "minutes bytes are identical to the annual-meeting minutes captured under the 921904 candidate label"
+      ]
+    }
+  ],
+  "identityResolutionNote": "The original capture candidate labels for 921899 and 921904 were reversed. The PDF body tracking numbers, assembly type, scanned minutes OCR, and the 921899 candidate page redirect to /Reports/ExtraAssembly.aspx establish the corrected mapping above. Original ZIP member names remain unchanged; resolvedDocumentMapping links each true filing to the actual captured member and hash."
 }
