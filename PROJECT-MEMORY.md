@@ -766,3 +766,15 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - PR304 remains OPEN / DRAFT; no merge, main change, application-code change, Worker change, Production change, or deployment was performed.
 
 - Also linked the five capital-action leads to the same normalized CSV from `docs/MODULE-3-FOLAD-PRE2020-CORPORATE-ACTION-LEADS-2026-12-18.md`; capital ratios and dividend DPS remain separate event classes.
+
+
+## Latest-head CI and live evidence verification — 2026-12-18
+
+- Verified commit `de2c0b3282c59567ee83e106b3eba45f652f40d2`: 19/19 PR-triggered GitHub Actions runs completed successfully.
+- Added `docs/MODULE-11-16-CI-LIVE-VERIFICATION-2026-12-18.md` with run-level evidence and explicit distinction between CI PASS and live acceptance.
+- CODAL/Worker regression suites: 45 + 28 + 5 tests passed. Local PDF/OCR suite: 24 passed; Persian Tesseract smoke sample confidence 89, but no Folad original was uploaded or attested.
+- Browser intake checks passed but explicitly used TSETMC mirror metadata; selected sample PDF was 37 bytes and unverified. Do not treat it as an official CODAL document.
+- Live three-mode artifact: TSETMC fetch failed; CODAL search unavailable; no event results in the 1401/05 window.
+- Alternative market endpoints: TSE Gateway and Agah Research all timed out (`UND_ERR_CONNECT_TIMEOUT`); no quote/history rows. Live TSETMC quote diagnostic also timed out.
+- Module 11 and 16 live acceptance remain UNVERIFIED. CODAL originals, legal effective dates/ex-dates, and independent attestation remain missing. Adjustment, total-return, and trading gates remain closed.
+- No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed.
