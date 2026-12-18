@@ -33,3 +33,15 @@
 - صفحهٔ تشخیص مستقل از Worker استفاده می‌کند؛ مسیر اصلی `app.js` همچنان مستقیماً به CDN درخواست می‌فرستد. این PR مسیر production را به Worker تغییر نمی‌دهد.
 - هر deploy بعدی باید با بازبینی و تأیید صریح مالک از workflow دستی انجام شود؛ در این کار deploy تازه‌ای انجام نشده است.
 - این واسط تضمین پایداری یا مجوز رسمی استفاده از منبع TSETMC نیست. پاسخ قیمت فقط دادهٔ عمومی است و به‌تنهایی توصیه خرید/فروش یا قیمت زندهٔ تأییدشده محسوب نمی‌شود.
+
+
+## ممیزی فقط‌خواندنی 502 — ۱۸ دسامبر ۲۰۲۶
+
+گزارش تفصیلی: `docs/MODULE-11-TSETMC-WORKER-502-READONLY-AUDIT-2026-12-18.md`.
+
+- آخرین probe موجود Worker در run `50282398935` و artifact `17221160106` در `2026-12-18T11:08:24Z`: مرحله `instrument-search`، HTTP 502، `UPSTREAM_NETWORK_ERROR`. quote و daily-history هنوز از Worker دریافت نشده‌اند.
+- deploy قبلی `49490050969` در ۱۵ دسامبر: deploy و health check موفق؛ اولین read بالادستی TSETMC با همان 502 شکست خورد.
+- پاسخ 502 از route پس از عبور از Origin و Rate Limiter می‌آید؛ خطای Origin برابر 403، نبود/خرابی limiter برابر 503 و رد سهمیه برابر 429 است. شواهد فعلی ایراد CORS/limiter/D1 را نشان نمی‌دهند.
+- `proxyTsetmcRequest` دو hostname ثابت TSETMC را با timeout هفت‌ثانیه‌ای و fallback محدود امتحان می‌کند. علت دقیق TypeError هنوز معلوم نیست؛ DNS/TLS/connect/redirect از artifact فعلی قابل تفکیک نیست.
+- شاخه فعلی diagnosticهای `codalNetworkDiagnostics` را به catch اضافه کرده است؛ این تغییر صرفاً observability است و Worker مستقر آن را ندارد. هیچ کد یا config تغییر نکرده و deploy جدید انجام نشده است.
+- Module 11 همچنان BLOCKED/UNVERIFIED؛ گام بعدی فقط پس از merge و تأیید صریح مالک برای workflow دستی Cloudflare روی main و یک read-only probe محدود مجاز است.
