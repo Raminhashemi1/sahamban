@@ -105,7 +105,10 @@ function invalidateHistoryAnalysis(){
  $('priceChart').replaceChildren();
 }
 ['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',invalidateHistoryAnalysis));
+let historyImportGeneration=0;
 $('historyText').addEventListener('input',()=>{
+ historyImportGeneration++;
+ if($('historyImportSummary'))$('historyImportSummary').textContent='';
  $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
  $('historySource').value='ورودی دستی؛ منبع اعلام نشده';
  invalidateHistoryAnalysis();
@@ -131,19 +134,63 @@ function analyze(a){
 }
 $('analyze').addEventListener('click',()=>{try{analyze(parsePrices($('historyText').value));}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
 $('historyFile').addEventListener('change',async e=>{
- let f=e.target.files[0];if(!f)return;
- if(f.size>1024*1024){$('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';return;}
+ const f=e.target.files?.[0];if(!f)return;
+ const generation=++historyImportGeneration;
+ const summary=$('historyImportSummary');
+ $('analysisResult').textContent='در حال خواندن فایل تاریخچه…';
+ $('priceChart').replaceChildren();
+ $('historyText').value='';
+ $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';$('historySource').value='';
+ if(summary)summary.textContent='در حال بررسی ساختار فایل و هویت نماد…';
  try{
-  $('historyText').value=await f.text();
+  if(f.size>5*1024*1024)throw Error('حجم فایل باید کمتر از پنج مگابایت باشد.');
+  if(/\.xlsx$/i.test(f.name||'')){
+   const importer=globalThis.SahambanMarketHistoryXlsxV1;
+   if(!importer?.extractTseDbHistory)throw Error('مبدل امن XLSX تاریخچه بازار بارگذاری نشده است.');
+   const expectedSymbol=$('marketSymbol')?.value?.trim()||'';
+   const result=await importer.extractTseDbHistory(f,{expectedSymbol,minRows:15});
+   if(generation!==historyImportGeneration)return;
+   const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
+   $('historyText').value=csv;
+   $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+')';
+   if(summary)summary.textContent=[
+    'نماد شناسایی‌شده: '+result.symbol+' | کاربرگ: '+result.sheet,
+    'کل رکوردها: '+fmt(result.rowCount)+' | روزهای دارای معامله: '+fmt(result.tradingDayCount)+' | بدون معامله: '+fmt(result.nonTradingDayCount),
+    'بازه: '+result.firstDate+' تا '+result.lastDate+' ('+(result.calendar==='JALALI'?'شمسی':'میلادی')+'؛ تاریخ پایان نرمال‌شده: '+result.lastDateKey+')',
+    'آخرین روز معاملاتی: '+result.lastTradingRow.date+' | پایانی: '+fmt(result.lastTradingRow.close)+' | حجم: '+fmt(result.lastTradingRow.volume)+' | ارزش: '+fmt(result.lastTradingRow.value)+' | تعداد معاملات: '+fmt(result.lastTradingRow.tradeCount),
+    'تفاوت قیمت پایانی با دامنه کمینه/بیشینه در '+fmt(result.closeOutsideRangeCount)+' روز معاملاتی مشاهده شد؛ مبنای قیمت نیازمند بررسی است.',
+    'اندیکاتورها فقط روی روزهای دارای معامله محاسبه می‌شوند. واحد و مبنای قیمت نامشخص/تأییدنشده‌اند؛ سیگنال معاملاتی فعال نیست.',
+    'فایل تفکیک حقیقی/حقوقی ندارد؛ ورود پول حقیقی/حقوقی یا رفتار قطعی خریدار/فروشنده از آن قابل استنتاج نیست.'
+   ].join('\n');
+   renderHistoryMetadata();
+   analyze(parsePrices(csv));
+   return;
+  }
+  if(!/\.(csv|txt)$/i.test(f.name||''))throw Error('فقط CSV یا فایل XLSX خروجی TSEDB پذیرفته می‌شود.');
+  if(f.size>1024*1024)throw Error('حجم CSV باید کمتر از یک مگابایت باشد.');
+  const raw=await f.text();
+  if(generation!==historyImportGeneration)return;
+  $('historyText').value=raw;
   const quality=globalThis.SahambanMarketDataQualityV1;
-  const detected=quality?.detectPriceCsvUnit?.($('historyText').value)||'UNKNOWN';
-  $('historyUnit').value=detected;
-  $('historyBasis').value='UNKNOWN';
+  const detected=quality?.detectPriceCsvUnit?.(raw)||'UNKNOWN';
+  $('historyUnit').value=detected;$('historyBasis').value='UNKNOWN';
   $('historySource').value='فایل محلی: '+f.name;
-  renderHistoryMetadata();analyze(parsePrices($('historyText').value));
- }catch(err){$('analysisResult').textContent=err.message;}
+  if(summary)summary.textContent='CSV محلی بارگذاری شد. واحد و مبنای قیمت فقط در صورت اعلام صریح سرستون قابل تشخیص‌اند؛ اصالت و مبنا تأیید مستقل نشده است.';
+  renderHistoryMetadata();analyze(parsePrices(raw));
+ }catch(err){
+  if(generation!==historyImportGeneration)return;
+  $('historyText').value='';
+  $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';$('historySource').value='';
+  if(summary)summary.textContent='ورود فایل ناموفق بود؛ داده قبلی پاک شد و هیچ نتیجه‌ای حفظ نشد.';
+  renderHistoryMetadata();
+  $('analysisResult').textContent=err.message;
+  $('priceChart').replaceChildren();
+ }
 });
 $('demo').addEventListener('click',()=>{
+ historyImportGeneration++;
+ if($('historyImportSummary'))$('historyImportSummary').textContent='داده نمایشی ساختگی است و نباید به‌عنوان داده بازار تفسیر شود.';
  let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));
  $('historyText').value=a.join('\n');$('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
  $('historySource').value='داده نمایشی ساختگی';renderHistoryMetadata();analyze(a);
@@ -599,7 +646,7 @@ $('marketSearch').addEventListener('click',async()=>{
     $('marketCode').value='';
     tseStatus((exact.length>1?'چند هویت دقیق برای این نام پیدا شد؛ انتخاب دستی لازم است. ':'تطبیق دقیق نام پیدا نشد؛ موارد مشابه فقط برای انتخاب دستی نمایش داده شدند. ')+count+' گزینه نمایش داده شد. هیچ شناسه‌ای خودکار انتخاب نشد.');
   }
- }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV آفلاین استفاده کنید.');}
+ }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV یا XLSX خروجی TSEDB آفلاین استفاده کنید.');}
 });
 $('marketSymbol').addEventListener('input',()=>{
  $('marketCode').value='';
@@ -626,6 +673,7 @@ $('marketMatches').addEventListener('change',()=>{
  }catch(error){tseStatus('شناسه انتخاب شد اما ذخیره نگاشت انجام نشد: '+error.message);}
 });
 $('marketHistory').addEventListener('click',async()=>{
+ historyImportGeneration++;if($('historyImportSummary'))$('historyImportSummary').textContent='';
  const code=$('marketCode').value.trim();if(!/^\d{8,25}$/.test(code)){tseStatus('ابتدا شناسه معتبر نماد را از جست‌وجو انتخاب یا وارد کنید.');return;}
  tseStatus('در حال درخواست داده تاریخی از منبع؛ هنوز داده‌ای دریافت نشده است...');
  try{
@@ -643,7 +691,7 @@ $('marketHistory').addEventListener('click',async()=>{
   renderHistoryMetadata();
   analyze(prices);
   tseStatus('تاریخچه '+normalized.rowCount+' رکورد معتبر و یکتا دریافت شد. آخرین تاریخ معامله ثبت‌شده در پاسخ: '+last.date+' (میلادی YYYYMMDD). آخرین قیمت پایانی: '+fmt(last.close)+' ریال.'+(normalized.reordered?' ترتیب ورودی اصلاح و بر اساس تاریخ مرتب شد.':'')+' زمان دریافت: '+new Date().toLocaleString('fa-IR')+' (دستگاه). این قیمت، قیمت لحظه‌ای نیست.');
- }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV آفلاین استفاده کنید.');}
+ }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV یا XLSX خروجی TSEDB آفلاین استفاده کنید.');}
 });
 
 
