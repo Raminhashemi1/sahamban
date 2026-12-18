@@ -280,6 +280,21 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.disposition.marketShareCountChangeDateJalali, '1401/05/18');
   assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
   assert.equal(resolution.disposition.doNotPromote1401_05_18ToLegalRegistrationDate, true);
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates.length, 2);
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[0].tracingNo, '944069');
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[0].publishedDateJalali, '1401/07/16');
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[0].hasPdf, false);
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[1].tracingNo, '948692');
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[1].publishedDateJalali, '1401/07/30');
+  assert.equal(resolution.secondaryRegistrationNoticeCandidates[1].hasPdf, true);
+  assert.equal(resolution.secondaryCandidateRegistrationWindow.evidenceClass, 'SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY');
+  assert.equal(resolution.disposition.registrationDateCandidateWindowJalali.after, '1401/07/16');
+  assert.equal(resolution.disposition.registrationDateCandidateWindowJalali.onOrBefore, '1401/07/30');
+  assert.equal(resolution.disposition.registrationNoticeCandidateTracingNo, '948692');
+  assert.equal(resolution.disposition.registrationDelayNoticeCandidateTracingNo, '944069');
+  assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
+  assert.equal(capture.publicCrossChecks.registrationNoticeCandidates.primaryOfficialCodalBytesCaptured, false);
+
 
   assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
   assert.equal(resolution.disposition.effectiveExDateJalali, null);
