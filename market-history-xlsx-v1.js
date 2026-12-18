@@ -172,7 +172,11 @@
       reordered: sourceOrder.some((date, index) => date !== sorted[index].dateKey),
       closeOutsideRangeCount: tradingRows.filter(row => row.closeOutsideRange).length,
       closeOutsideRangeSample: tradingRows.filter(row => row.closeOutsideRange).slice(0, 10).map(row => ({ date: row.date, high: row.high, low: row.low, close: row.close })),
-      unit: 'UNKNOWN', basis: 'UNKNOWN', originVerified: false, independentReference: false, tradingSignalsEnabled: false,
+      unit: 'RIAL', basis: 'RAW',
+      unitBasisEvidence: 'TSEDB_FIELD_SCHEMA_CROSSCHECKED_AGAINST_PUBLISHED_TSETMC_ROWS',
+      closingPriceSemantics: 'RAW_TSETMC_CLOSE_WITH_BASE_VOLUME',
+      closeOutsideRangeMeaning: 'NOT_A_DATA_ERROR_BY_ITSELF_BASE_VOLUME_CAN_SEPARATE_CLOSE_FROM_EXECUTED_RANGE',
+      originVerified: false, independentReference: false, tradingSignalsEnabled: false,
       financialEvidence: 'INSUFFICIENT_EVIDENCE', headerMapping: { date: dateHeader.col, ...fields }
     };
   }
