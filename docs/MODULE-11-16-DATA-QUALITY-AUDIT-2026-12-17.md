@@ -822,3 +822,14 @@ The full reproducible report is `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.m
 ### یادداشت تکمیلی درباره فاصله مشاهدات — ۱۸ دسامبر ۲۰۲۶
 
 در crosswalk رویدادهای پیش از ۲۰۲۰، درصد تغییر close بین دو ردیف متوالی فایل محاسبه شده است، نه الزاماً بین دو جلسه معاملاتی پشت‌سرهم. فاصله تقویمی در این رویدادها ۸ تا ۱۳ روز و در مورد 1394/06/18 برابر ۵۶ روز (از 1394/04/24) است. بنابراین این درصدها را نباید بدون بررسی توقف/روزهای مفقود به‌عنوان بازده یک‌روزه یا ضریب خالص اقدام شرکتی تفسیر کرد. برای 1394، فاصله 1394/06/18 تا سرنخ 1394/07/26 برابر ۳۹ روز است.
+
+
+## نتیجه ممیزی Worker ماژول ۱۱ — ۱۸ دسامبر ۲۰۲۶
+
+- گزارش: `docs/MODULE-11-TSETMC-WORKER-502-READONLY-AUDIT-2026-12-18.md`.
+- آخرین probe Worker در ۱۸ دسامبر: `instrument-search` با HTTP 502 / `UPSTREAM_NETWORK_ERROR`; دریافت quote و daily history هنوز شروع نشده است.
+- اجرای deploy قبلی Cloudflare، Worker deploy و health check را با موفقیت انجام داده بود، ولی نخستین fetch از CDN بالادستی شکست خورد.
+- route از Origin و Rate Limiter عبور کرده؛ پاسخ‌های این دو گیت در کد به‌ترتیب 403 و 429/503 هستند. شواهدی برای ایراد CORS، binding سهمیه یا D1 وجود ندارد.
+- تابع TSETMC دو hostname ثابت را با retry محدود امتحان می‌کند. خطای فعلی یک fetch exception است؛ artifact مستقر cause کافی برای تفکیک DNS/TLS/connect/redirect ندارد.
+- شاخه جاری diagnostics را برای نام خطا و cause اضافه کرده، اما این تغییر فقط observability است و در Worker مستقر فعال نشده است.
+- تصمیم: هیچ تنظیم/timeout/redirect/fallback جدیدی تغییر نکند؛ Module 11 BLOCKED بماند. برای diagnostic کامل‌تر، merge و deploy فقط با تأیید صریح مالک و اجرای workflow دستی مجاز است. هیچ کد Worker یا Production در این ممیزی تغییر نکرد.
