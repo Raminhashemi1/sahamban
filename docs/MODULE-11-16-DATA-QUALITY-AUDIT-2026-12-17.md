@@ -639,3 +639,31 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - **Module 16 — PARTIAL:** TSEDB XLSX structural validation, RIAL/RAW field mapping, local SHA-256 fingerprinting and regression tests pass. The uploaded workbook's official origin and an independent upstream numeric reference remain unverified; no adjusted, Capital-Only or Total-Return series is inferred.
 - `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. No trading signal is enabled.
 - PR #304 remains **OPEN / DRAFT / NOT MERGED**. No change was made to main or Production; no Worker deployment, marketplace submission, credential, account, proxy or paid service was activated.
+
+
+## Addendum — 2026-12-18: Agah history normalization and cross-provider numeric match
+
+### Diagnostic parser correction
+- The Agah diagnostic's `dateOnly` matcher had an over-escaped digit pattern, which caused valid ISO dates to be ignored. This is corrected.
+- Added a no-network unit-testable normalizer for Agah `dateOnly` rows. It validates real ISO calendar dates, sorts chronologically, and reports invalid-date and duplicate-date counts. Acceptance remains fail-closed unless both counts are zero.
+- The smoke workflow now runs `tests/live-broker-market-connectivity.test.cjs` before the bounded public-source probe. The diagnostic remains read-only and does not change the production app's quote source.
+
+### Latest Agah evidence
+- Latest diagnostic artifact: `17207175483`, checked at `2026-12-18T08:00:51Z`.
+- Agah Research returned HTTP 200 for both the public stock-card and daily-history endpoints. Instrument identity matched `فولاد / IRO1FOLD0001`.
+- History contained **30** valid rows, **0** invalid dates and **0** duplicate dates, from `2026-11-07` through `2026-12-16`.
+- Latest history row (`2026-12-16`): last price **5,880 Rial**, close **6,000 Rial**, volume **1,645,145,764**, traded capital **9,866,459,042,240 Rial**, trade count **27,583**. The Agah quote's date and closing price matched this latest history row.
+- The quote timestamp was `2026-12-16T00:00:00`; `00:00:00` is an unknown/midnight sentinel, not a verified execution time. Therefore this does **not** satisfy Module 11's 15-minute freshness gate.
+- Agah's daily-history row for `2026-12-15` (۱۴۰۵/۰۹/۲۴) reported a closing price of **5,950 Rial**, exactly matching the registered TSEDB export value of **5,950 Rial** for that date. The diagnostic status is `SECONDARY_BROKER_NUMERIC_MATCH_1405_09_24_ORIGIN_STILL_UNVERIFIED`.
+- This is a useful second-publication-path numeric match, but Agah's upstream independence from TSETMC has not been established. Do not set `independentReference=true` or `originVerified=true` on this evidence alone.
+- TSETMC direct CDN and both TSE web-gateway endpoints timed out during the same run. The Agah route has now returned HTTP 200 on more than one run, but it remains an intermittent secondary path, not an accepted live quote source.
+
+### Latest executable verification and remaining acceptance
+- Executable code head: `8021a9851a701510291cbbc0854413ddc7784f51`.
+- PR-triggered GitHub Actions: **19/19 SUCCESS**, zero failed workflows.
+- Combined Module 11/16 quality + app integration + TSEDB XLSX + CODAL XLSX preview + after-close suite: **67/67 PASS**, zero failures. Market validation scenarios: **7/7 PASS**. The new Agah history normalizer has three offline unit tests.
+- The shared market-history validator now rejects conflicting date aliases and conflicting closing-price aliases instead of silently choosing one. Asset versions: `market-data-quality-v1.js?v=1.4`, `market-history-xlsx-v1.js?v=1.2`, `app.js?v=152.12`, service-worker cache `sahamban-static-v150-85`.
+- The registered TSEDB export record lists SHA-256 `dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5`, 4,040 rows, and date range ۱۳۸۷/۰۹/۱۶–۱۴۰۵/۰۹/۲۴. The app now displays the SHA-256 of the exact local XLSX bytes it parses; the actual re-uploaded workbook has not yet been compared with this registered hash.
+- **Module 11 — PARTIAL:** broker quote/history date and close reconcile, but the last-trade time remains an unverified midnight sentinel; TSETMC is unreachable from CI and physical-device acceptance is open.
+- **Module 16 — PARTIAL:** one secondary broker daily close matches the TSEDB value on ۱۴۰۵/۰۹/۲۴, and local XLSX fingerprinting is implemented. The uploaded file still needs hash comparison; official TSEDB origin and Agah upstream independence remain unverified. No adjusted, Capital-Only or Total-Return series is inferred.
+- `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. PR #304 is still **OPEN / DRAFT / NOT MERGED**; main and Production are unchanged.
