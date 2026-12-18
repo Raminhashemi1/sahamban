@@ -154,3 +154,8 @@ Workflow آماده `.github/workflows/codal-iran-relay-pilot.yml` فقط پس �
 - capture runner فقط وقتی exit code موفق می‌دهد که هر شش سند، منشأ Iran/CODAL، URL/status upstream، MIME، امضای PDF و SHA-256 معتبر داشته باشند.
 - در workflow دستی، خطای capture دیگر با continue-on-error پنهان نمی‌شود؛ با این حال artifact manifest و cleanup/توقف app به‌واسطه if: always() اجرا می‌شوند. بنابراین شکست دریافت به‌صورت CI failure قابل مشاهده است و پاک‌سازی همچنان اجرا می‌شود.
 - فقط تست‌ها و کنترل‌های کد تغییر کرده‌اند؛ workflow دستی اجرا نشده، app/secret/payment/deploy ساخته یا استفاده نشده است.
+
+
+## پوشش حالت شکست نیمه‌کاره در شروع Liara — ۱۸ دسامبر ۲۰۲۶
+
+بازبینی چرخه cleanup یک edge case را مشخص کرد: ممکن است فرمان `liara app start` پس از شروع ناقص منابع، exit code ناموفق برگرداند و خروجی `started=true` را ننویسد. شرط stop/verify از خروجی موفق به `steps.start-app.outcome` تغییر کرد تا پس از هر دو حالت success و failure در خود مرحله start، cleanup اجرا شود. اگر مرحله start اصلاً اجرا نشده باشد، cleanup فراخوانی نمی‌شود. آزمون زنده/دپلوی انجام نشده است.

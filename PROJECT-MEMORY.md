@@ -886,3 +886,9 @@ The four screenshots attached at the start of this continuation were opened and 
 - The runner exits non-zero unless all six documents pass Iran/CODAL provenance, exact upstream URL/status, MIME, PDF signature, and SHA-256 checks.
 - Manual pilot no longer masks capture failure with `continue-on-error`. Artifact upload and app stop/scale-zero verification still run with `if: always()`.
 - Offline tests were expanded for fixed-candidate enforcement, streaming size caps, and declared/actual byte-length mismatch. No live workflow dispatch, Liara app, secret, payment, deployment, Worker or Production change was performed.
+
+
+## Liara cleanup edge-case hardening — 2026-12-18
+
+- Temporary CODAL pilot stop and scale-zero verification now run when the app-start step outcome is either success or failure, not only when the step wrote its `started=true` output. This covers a CLI failure after a possible partial start.
+- Cleanup remains skipped if the start step itself never ran (e.g. preflight failure). No Liara workflow dispatch or deployment was performed.
