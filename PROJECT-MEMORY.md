@@ -858,3 +858,10 @@ The four screenshots attached at the start of this continuation were opened and 
 - Smoke artifact from run `50328704124` reports 211 Agah intraday candle entries for the latest daily row. First candle: `09:00|6030`; last candle: `12:30|5880`. Last candle price matches lastPrice 5,880 rial.
 - This is secondary-source last-candle evidence, not an exact last-trade timestamp and not primary TSETMC acceptance. The diagnostic keeps `lastTradeTimeVerified=false`.
 - Module 16 comparison now explicitly labels 5,950 rial as a hard-coded previously recorded TSEDB baseline with `baselineIsHardCoded=true` and `originalWorkbookReRead=false`.
+
+
+## Agah source stability correction — 2026-12-18
+
+- A third read-only smoke sample at `2026-12-18T15:47:37.348Z` timed out on both Agah Research endpoints (`UND_ERR_CONNECT_TIMEOUT`, ~10.5s each) and both TSE web gateway endpoints. The prior two Agah HTTP 200 samples therefore do not establish a stable secondary route.
+- The third artifact `17242371373` records Module 11 acceptance as `UNVERIFIED`; no current quote/history rows were received. Keep Agah classified as intermittent secondary evidence, not a production fallback.
+- On the prior successful sample, the 211-candle array had first candle `09:00|6030` and last `12:30|5880`; this remains a historical secondary-source observation, not current live data.
