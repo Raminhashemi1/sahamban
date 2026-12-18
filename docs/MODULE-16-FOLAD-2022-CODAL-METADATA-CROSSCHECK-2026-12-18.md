@@ -69,6 +69,8 @@ The capital action and cash dividend must remain separate event classes. A later
 
 This is a secondary-source metadata cross-check. It does not replace CODAL originals, legal filings, exchange notices, or independent financial review.
 
+The three archive records and their separate official URL targets are normalized in `data/market/folad/2022-08-codal-tracking-ledger.csv`. That CSV is a metadata ledger only; it is not an adjustment input.
+
 
 ## ۶. Additional archive-field consistency check — 18 December 2026
 
