@@ -169,3 +169,13 @@
 - تا دریافت و تطبیق اصل صفحه و فایل CODAL، امضای attestation و مجوز تعدیل سرمایه‌ای صادر نمی‌شود.
 
 بسته ماشین‌خوان این تطبیق در tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json ثبت شده است. تست‌ها نسبت‌های هفت افزایش سرمایه، هفت سود نقدی، هم‌پوشانی 2022، ناهنجاری هش و قفل منشأ رسمی را بازتولید می‌کنند.
+
+
+## ۸. اجرای مستقیم TSETMC بدون رله — ۱۸ دسامبر ۲۰۲۶
+
+Workflow عمومی read-only در GitHub Actions، run ID=`50356030464`، دو endpoint رسمی CDN را برای شناسه ابزار `46348559193224090` و پنجره 2022-08-01 تا 2022-08-20 آزمایش کرد:
+
+- `GetPriceAdjustList/46348559193224090`: `NETWORK_ERROR`, `CONNECT_TIMEOUT`, زمان حدود 10.5 ثانیه.
+- `GetInstrumentShareChange/46348559193224090`: `NETWORK_ERROR`, `CONNECT_TIMEOUT`, زمان حدود 10.5 ثانیه.
+
+هیچ JSON رسمی دریافت نشد. این وضعیت نه پاسخ خالی و نه فقدان رویداد است؛ فقط timeout شبکه runner است. `priceAdjustmentAllowed=false` و `totalReturnSeriesApproved=false` باقی می‌مانند. گزارش ماشین‌خوان: `release-evidence/2026-12-18-folad-live-network-probe-v1.json`.
