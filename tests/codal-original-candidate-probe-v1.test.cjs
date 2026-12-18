@@ -57,7 +57,7 @@ test('four fixed CODAL records map to their own official LetterSerials and docum
 
 test('Folad CODAL tracking ledger preserves the correct 921899 and 921904 filing identities', () => {
   const csvPath = path.join(__dirname, '..', 'data', 'market', 'folad', '2022-08-codal-tracking-ledger.csv');
-  const lines = fs.readFileSync(csvPath, 'utf8').trimEnd().split(/\\r?\\n/);
+  const lines = fs.readFileSync(csvPath, 'utf8').trimEnd().split(/\r?\n/);
   const row = trackingNo => {
     const line = lines.find(value => value.startsWith(trackingNo + ','));
     assert.ok(line, 'missing tracking ledger row ' + trackingNo);
