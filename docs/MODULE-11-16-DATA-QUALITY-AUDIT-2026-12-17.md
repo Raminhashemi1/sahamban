@@ -817,3 +817,8 @@ The full reproducible report is `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.m
 - Interpretation: medium-term trend remains upward; short-term state is neutral-to-corrective/consolidating. Near support 5,760–5,820; dynamic SMA20 support near 5,678; resistance 5,990–6,140 and 6,220–6,300.
 
 **Module 16 refinement:** offline workbook structure and recent indicator reproducibility PASS; event economics are only partially/arithmetically reconciled; official CODAL provenance and a continuous adjusted-price basis remain BLOCKED/UNVERIFIED. No signal or price-adjustment permission is enabled.
+
+
+### یادداشت تکمیلی درباره فاصله مشاهدات — ۱۸ دسامبر ۲۰۲۶
+
+در crosswalk رویدادهای پیش از ۲۰۲۰، درصد تغییر close بین دو ردیف متوالی فایل محاسبه شده است، نه الزاماً بین دو جلسه معاملاتی پشت‌سرهم. فاصله تقویمی در این رویدادها ۸ تا ۱۳ روز و در مورد 1394/06/18 برابر ۵۶ روز (از 1394/04/24) است. بنابراین این درصدها را نباید بدون بررسی توقف/روزهای مفقود به‌عنوان بازده یک‌روزه یا ضریب خالص اقدام شرکتی تفسیر کرد. برای 1394، فاصله 1394/06/18 تا سرنخ 1394/07/26 برابر ۳۹ روز است.
