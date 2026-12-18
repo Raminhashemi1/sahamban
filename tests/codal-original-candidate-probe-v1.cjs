@@ -12,17 +12,17 @@ const MAX_REDIRECTS = 3;
 const CANDIDATES = Object.freeze([
   {
     tracingNo: '921899',
-    eventType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
-    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
-    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20',
-    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
-  },
-  {
-    tracingNo: '921904',
     eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0',
     pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22',
     minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
+  },
+  {
+    tracingNo: '921904',
+    eventType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
   },
   {
     tracingNo: '922050',
@@ -30,7 +30,7 @@ const CANDIDATES = Object.freeze([
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
     pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20',
     minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D',
-    relationNote: 'Same displayed AGM summary as 921904 in the secondary archive; republication, correction, duplicate bytes and legal precedence remain unresolved. Do not count as a second dividend event.'
+    relationNote: 'Same AGM date/time and core dividend figures as 921904. The captured main reports differ in board-attendance fee and other-matters text; the captured assembly-minutes PDFs are byte-identical. Publication/correction precedence remains unresolved. Do not count as a second dividend event.'
   }
 ]);
 
