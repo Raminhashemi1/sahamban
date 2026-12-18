@@ -142,5 +142,77 @@
     "priceAdjustmentAllowed": false,
     "attestationIssued": false,
     "note": "The bundle is byte-integrity checked and its content was extracted/OCR-reviewed. This does not constitute a legal attestation, a verified correction chain, proof of registration/effective dates, or approval of an adjusted price series."
+  },
+  "publicCrossChecks": {
+    "codal360PublicationChronology": {
+      "sourceUrl": "https://t.me/s/Codal360_ir?after=172474",
+      "posts": [
+        {
+          "trackingNo": "921899",
+          "publishedAtJalali": "1401-05-11 23:09:47",
+          "meetingAtJalali": "1401/05/11 09:00",
+          "eventType": "EXTRAORDINARY_GENERAL_MEETING"
+        },
+        {
+          "trackingNo": "921904",
+          "publishedAtJalali": "1401-05-11 23:39:48",
+          "meetingAtJalali": "1401/05/11 10:00",
+          "eventType": "ANNUAL_GENERAL_MEETING"
+        },
+        {
+          "trackingNo": "922050",
+          "publishedAtJalali": "1401-05-12 16:14:46",
+          "meetingAtJalali": "1401/05/11 10:00",
+          "eventType": "ANNUAL_GENERAL_MEETING"
+        }
+      ],
+      "laterPostGapSeconds": 59698,
+      "sameAnnualMeetingSummaryFields": [
+        "meetingAtJalali",
+        "registeredCapital",
+        "epsRial",
+        "dpsRial",
+        "retainedEarnings"
+      ],
+      "correctionChainProven": false,
+      "interpretation": "The 922050 relay post appears 16h34m58s after 921904. Both summaries describe the same meeting and key EPS/DPS figures. Publication chronology alone does not establish a formal correction or legal precedence."
+    },
+    "capitalIncreaseApprovalSecondary": {
+      "sourceUrl": "https://t.me/s/afzayeshs/8105?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF",
+      "proposalCorrectionDateJalali": "1401/03/10",
+      "priorProposedIncreaseRial": 277000000000,
+      "correctedProposedIncreaseRial": 237000000000,
+      "regulatorPermissionDateJalali": "1401/04/08",
+      "regulatorPermissionCode": "DPM-IOP-01A-036",
+      "approvedIncreaseRial": 237000000000,
+      "evidenceClass": "SECONDARY_RELAY_OF_CODAL_TEXT",
+      "officialCodalRegistrationNoticeCaptured": false,
+      "interpretation": "Useful corroboration of the corrected 237bn-rial proposal and regulator permission; this relay is not the registration notice and does not prove the registry date."
+    },
+    "marketDataSecondary": {
+      "sourceUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
+      "shareCountChange": {
+        "dateJalali": "1401/05/18",
+        "sharesBefore": 293000000000,
+        "sharesAfter": 530000000000,
+        "reportedIncreasePercent": 80.89,
+        "sourceLabel": "تاریخ تغییر تعداد سهام",
+        "legalRegistrationDateProven": false,
+        "exDateProven": false
+      },
+      "priceAdjustmentObservation": {
+        "dateJalali": "1401/05/12",
+        "closeBeforeAdjustmentToman": 1117,
+        "adjustedCloseToman": 947,
+        "reportedFactor": 0.8478,
+        "causeIdentifiedBySource": false,
+        "sourceWarning": "The source explicitly says its adjustment table does not identify whether an adjustment was caused by cash dividend or capital increase."
+      },
+      "evidenceClass": "SECONDARY_MARKET_DATA_CROSS_CHECK",
+      "directTsetmcCorporateActionFeedVerified": false,
+      "officialRegistrationNoticeCaptured": false,
+      "priceAdjustmentAllowed": false,
+      "interpretation": "The secondary page distinguishes a 12-Mordad price-adjustment observation from an 18-Mordad share-count change. Neither date is accepted as the legal registration date or official ex-date without primary CODAL/registry/TSETMC evidence."
+    }
   }
 }
