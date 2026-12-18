@@ -91,6 +91,23 @@ test('previously audited TSEDB price jumps map to two separate 2026 TSETMC event
   assert.equal(x.disposition.priceAdjustmentAllowed,false);
   assert.equal(x.disposition.totalReturnCandidate,null);
   assert.equal(x.disposition.attestationIssued,false);
+  const registry=evidence.registryNotice2026;
+  assert.equal(registry.tracingNo,'1502666');
+  assert.equal(registry.registryOffice,'اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان');
+  assert.equal(registry.meetingDateJalali,'1404/12/23');
+  assert.equal(registry.receiptDateJalali,'1404/12/24');
+  assert.equal(registry.issueDateJalali,'1404/12/24');
+  assert.equal(registry.issueTime,'12:35');
+  assert.equal(registry.capitalBeforeBillionRial,1500000);
+  assert.equal(registry.capitalAfterBillionRial,1935000);
+  assert.equal(registry.pdfByteCount,320515);
+  assert.equal(registry.pdfSha256,'6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed');
+  assert.equal(registry.documentStatedLegalRegistrationDateJalali,'1404/12/24');
+  assert.equal(registry.officialRegistryOriginIndependentlyVerified,false);
+  assert.equal(registry.ssaaElectronicVerificationCompleted,false);
+  assert.equal(registry.embeddedDigitalSignatureVerified,false);
+  assert.equal(x.disposition.documentStatedLegalRegistrationDate2026,'1404/12/24');
+  assert.equal(x.disposition.registryNotice2026OriginIndependentlyVerified,false);
 });
 test('attachment duplicate and blank-page anomalies remain explicit', () => {
   const a=evidence.attachmentAnomalies;
