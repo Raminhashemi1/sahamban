@@ -20,7 +20,7 @@ test('three fixed filing records map to their own official CODAL LetterSerials a
   assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
   const expected = {
     '921899': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
-    '921899': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
+    '921904': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
     '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' }
   };
   for (const candidate of CANDIDATES) {
