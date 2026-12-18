@@ -205,7 +205,7 @@
   }
 
   async function extractTseDbHistory(file, options = {}) {
-    if (!file || !Number.isSafeInteger(file.size) || file.size < 22 || file.size > MAX_FILE_BYTES || !/\\.xlsx$/i.test(file.name || '') || typeof file.arrayBuffer !== 'function') {
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 22 || file.size > MAX_FILE_BYTES || !/\.xlsx$/i.test(file.name || '') || typeof file.arrayBuffer !== 'function') {
       fail('TSEDB_XLSX_FILE_REQUIRED');
     }
     if (!xlsx || typeof xlsx.extract !== 'function') fail('TSEDB_XLSX_PARSER_UNAVAILABLE');
