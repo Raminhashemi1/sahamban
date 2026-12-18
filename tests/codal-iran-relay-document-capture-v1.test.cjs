@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const {buildRelayRoot,officialPdfUrl,captureDocuments}=require('./codal-iran-relay-document-capture-v1.cjs');
+const {buildRelayRoot,officialPdfUrl,boundedResponseBytes,isFixedCandidateSet,MAX_DOCUMENT_BYTES,captureDocuments}=require('./codal-iran-relay-document-capture-v1.cjs');
 const {CANDIDATES}=require('./codal-original-candidate-probe-v1.cjs');
 const TOKEN='test-relay-token-0123456789-abcdef';
 const PDF=Buffer.from('%PDF-1.7 relay-capture-test');
@@ -128,6 +128,39 @@ test('HTML challenge and wrong MIME or format never become captured documents',a
   assert.equal(report.documents[1].status,'UNVERIFIED_DOCUMENT_CONTENT_TYPE_OR_FORMAT');
   assert.equal(report.capturedPdfDocumentCount,4);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('candidate set is pinned to the three reviewed official filing records',()=>{
+ assert.equal(isFixedCandidateSet(CANDIDATES),true);
+ const changed=CANDIDATES.map(item=>({...item}));
+ changed[0].pdfUrl='https://codal.ir/DownloadFile.aspx?id=unreviewed';
+ assert.equal(isFixedCandidateSet(changed),false);
+ assert.equal(isFixedCandidateSet(CANDIDATES.slice(0,2)),false);
+});
+
+test('document body is streamed and capped before exceeding 15 MiB',async()=>{
+ const body=new ReadableStream({
+  start(controller){
+   controller.enqueue(new Uint8Array(MAX_DOCUMENT_BYTES));
+   controller.enqueue(new Uint8Array(1));
+   controller.close();
+  }
+ });
+ const response={headers:new Headers(),body};
+ assert.equal(await boundedResponseBytes(response),null);
+});
+
+test('rejects invalid or oversized declared lengths without reading the body',async()=>{
+ let reads=0;
+ const body={getReader(){reads++;throw new Error('BODY_MUST_NOT_BE_READ');},cancel:async()=>{}};
+ assert.equal(await boundedResponseBytes({headers:new Headers({'content-length':'not-a-number'}),body}),null);
+ assert.equal(await boundedResponseBytes({headers:new Headers({'content-length':String(MAX_DOCUMENT_BYTES+1)}),body}),null);
+ assert.equal(reads,0);
+});
+
+test('rejects a declared length that differs from streamed bytes',async()=>{
+ const response=new Response(Buffer.from('%PDF-1.7'),{headers:{'content-length':'99'}});
+ assert.equal(await boundedResponseBytes(response),null);
 });
 
 test('rejects short tokens before any request',async()=>{

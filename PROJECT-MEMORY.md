@@ -877,3 +877,12 @@ The four screenshots attached at the start of this continuation were opened and 
 - Two intermediate diagnostic commits had a syntax/test-fixture failure; both were fixed in subsequent commits. The final tested code/data head c2a76... is 19/19 successful.
 - PR304 remains OPEN/DRAFT; 292 commits ahead of main, 0 behind. No merge, production deployment, paid app, secret, or trading authorization.
 - Module 11: PARTIAL/UNVERIFIED. Module 16: UNVERIFIED. Adjustment, total-return and trading signals remain disabled.
+
+
+## CODAL capture runner hardening — 2026-12-18
+
+- PDF capture now reads response bodies incrementally with a hard 15 MiB streaming cap; invalid, oversized, or content-length-mismatched responses are rejected and streams cancelled.
+- Capture input is pinned to the exact three reviewed candidate records and six official CODAL PDF URLs; callers cannot substitute arbitrary same-host URLs.
+- The runner exits non-zero unless all six documents pass Iran/CODAL provenance, exact upstream URL/status, MIME, PDF signature, and SHA-256 checks.
+- Manual pilot no longer masks capture failure with `continue-on-error`. Artifact upload and app stop/scale-zero verification still run with `if: always()`.
+- Offline tests were expanded for fixed-candidate enforcement, streaming size caps, and declared/actual byte-length mismatch. No live workflow dispatch, Liara app, secret, payment, deployment, Worker or Production change was performed.

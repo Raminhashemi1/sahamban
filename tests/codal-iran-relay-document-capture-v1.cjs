@@ -24,11 +24,40 @@ function officialPdfUrl(raw){
 }
 async function boundedResponseBytes(response){
  const declared=response.headers.get('content-length');
- if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_DOCUMENT_BYTES))return null;
- let bytes;
- try{bytes=Buffer.from(await response.arrayBuffer());}catch{return null;}
- if(bytes.length===0||bytes.length>MAX_DOCUMENT_BYTES)return null;
- return bytes;
+ if(declared!==null&&(!/^\d+$/.test(declared)||!Number.isSafeInteger(Number(declared))||Number(declared)>MAX_DOCUMENT_BYTES)){
+  try{await response.body?.cancel();}catch{}
+  return null;
+ }
+ if(!response.body||typeof response.body.getReader!=='function')return null;
+ const reader=response.body.getReader();
+ const chunks=[];
+ let total=0;
+ try{
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   if(!value)continue;
+   const chunk=Buffer.from(value);
+   total+=chunk.length;
+   if(total>MAX_DOCUMENT_BYTES){
+    try{await reader.cancel();}catch{}
+    return null;
+   }
+   chunks.push(chunk);
+  }
+ }catch{return null;}
+ finally{try{reader.releaseLock();}catch{}}
+ if(total===0||(declared!==null&&total!==Number(declared)))return null;
+ return Buffer.concat(chunks,total);
+}
+function isFixedCandidateSet(candidates){
+ return Array.isArray(candidates)&&candidates.length===CANDIDATES.length&&
+  candidates.every((candidate,index)=>{
+   const fixed=CANDIDATES[index];
+   return candidate&&candidate.tracingNo===fixed.tracingNo&&
+    candidate.eventType===fixed.eventType&&candidate.pdfUrl===fixed.pdfUrl&&
+    candidate.minutesUrl===fixed.minutesUrl;
+  });
 }
 function delay(ms){return ms>0?new Promise(resolve=>setTimeout(resolve,ms)):Promise.resolve();}
 async function captureDocuments({
@@ -43,7 +72,7 @@ async function captureDocuments({
 }={}){
  const root=buildRelayRoot(appName);
  if(typeof token!=='string'||token.length<TOKEN_MIN_LENGTH)throw new Error('CODAL_RELAY_TOKEN_INVALID');
- if(!Array.isArray(candidates)||candidates.length!==3)throw new Error('CODAL_CANDIDATE_SET_INVALID');
+ if(!isFixedCandidateSet(candidates))throw new Error('CODAL_CANDIDATE_SET_INVALID');
  fs.mkdirSync(outputDir,{recursive:true});
  fs.mkdirSync(path.dirname(reportPath),{recursive:true});
  const documents=[];
@@ -164,6 +193,10 @@ async function main(){
   capturedPdfDocumentCount:report.capturedPdfDocumentCount,
   capturedPdfBytesTotal:report.capturedPdfBytesTotal
  }));
+ if(report.status!=='ALL_SIX_OFFICIAL_PDF_BYTES_CAPTURED'){
+  console.error('CODAL_IRAN_RELAY_DOCUMENT_CAPTURE_INCOMPLETE: all six fixed official PDFs were not captured');
+  process.exitCode=1;
+ }
 }
 if(require.main===module){
  main().catch(error=>{
@@ -171,4 +204,4 @@ if(require.main===module){
   process.exitCode=1;
  });
 }
-module.exports=Object.freeze({TOKEN_MIN_LENGTH,MAX_DOCUMENT_BYTES,APP_NAME_PATTERN,buildRelayRoot,officialPdfUrl,boundedResponseBytes,captureDocuments});
+module.exports=Object.freeze({TOKEN_MIN_LENGTH,MAX_DOCUMENT_BYTES,APP_NAME_PATTERN,buildRelayRoot,officialPdfUrl,boundedResponseBytes,isFixedCandidateSet,captureDocuments});

@@ -140,7 +140,6 @@ jobs:
           });
           NODE
       - name: Capture the three original CODAL filing PDFs and three assembly minutes through the Iran relay
-        continue-on-error: true
         env:
           LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
           CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}

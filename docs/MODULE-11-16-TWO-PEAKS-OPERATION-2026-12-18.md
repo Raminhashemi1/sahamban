@@ -145,3 +145,12 @@ Workflow آماده `.github/workflows/codal-iran-relay-pilot.yml` فقط پس �
 - Module 16: UNVERIFIED; نگاشت سه filing اصلاح شده و مسیر capture شش PDF از طریق relay ایران آماده و با تست آفلاین پوشش داده شده است، اما هیچ سند رسمی هنوز دریافت نشده است.
 - دو خطای CI میانی هنگام توسعه diagnostic (newline escape و انتظار اشتباه test برای ساختار candle) در commitهای بعدی اصلاح شدند؛ روی HEAD کد/داده نهایی فوق، ۱۹/۱۹ CI سبز است.
 - PR304 همچنان OPEN/DRAFT و بدون merge؛ هیچ تغییر main/Production/Worker انجام نشده است.
+
+
+## سخت‌سازی نهایی capture اسناد — ۱۸ دسامبر ۲۰۲۶
+
+- دریافت PDF اکنون به‌صورت stream و chunk-by-chunk با سقف واقعی ۱۵ MiB انجام می‌شود؛ پاسخ بزرگ یا Content-Length نامعتبر/ناسازگار قبل از ذخیره رد و stream لغو می‌شود.
+- مجموعه ورودی capture به سه رکورد و شش URL بررسی‌شده pin شد؛ caller نمی‌تواند با آرایه جایگزین، URL دیگری از همان host را وارد workflow کند.
+- capture runner فقط وقتی exit code موفق می‌دهد که هر شش سند، منشأ Iran/CODAL، URL/status upstream، MIME، امضای PDF و SHA-256 معتبر داشته باشند.
+- در workflow دستی، خطای capture دیگر با continue-on-error پنهان نمی‌شود؛ با این حال artifact manifest و cleanup/توقف app به‌واسطه if: always() اجرا می‌شوند. بنابراین شکست دریافت به‌صورت CI failure قابل مشاهده است و پاک‌سازی همچنان اجرا می‌شود.
+- فقط تست‌ها و کنترل‌های کد تغییر کرده‌اند؛ workflow دستی اجرا نشده، app/secret/payment/deploy ساخته یا استفاده نشده است.
