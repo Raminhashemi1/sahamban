@@ -101,7 +101,11 @@
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
         throw new Error('MARKET_HISTORY_ROW_INVALID_' + index);
       }
-      const date = normalizeDate(item.dEven ?? item.date);
+      const dateValues = [item.dEven, item.date].filter(value => value !== null && value !== undefined);
+      if (!dateValues.length) throw new Error('MARKET_HISTORY_INVALID_DATE');
+      const normalizedDates = dateValues.map(normalizeDate);
+      if (new Set(normalizedDates).size > 1) throw new Error('MARKET_HISTORY_CONFLICTING_DATE_FIELDS');
+      const date = normalizedDates[0];
       if (expectedInsCode !== null && expectedInsCode !== undefined &&
           item.insCode !== null && item.insCode !== undefined &&
           String(item.insCode) !== String(expectedInsCode)) {
@@ -109,10 +113,14 @@
       }
       if (seen.has(date)) throw new Error('MARKET_HISTORY_DUPLICATE_DATE');
       seen.add(date);
-      const price = Number(item.pClosing ?? item.close ?? item.price);
-      if (!Number.isFinite(price) || price <= 0) {
+      const closeValues = [item.pClosing, item.close, item.price].filter(value => value !== null && value !== undefined);
+      if (!closeValues.length) throw new Error('MARKET_HISTORY_INVALID_CLOSE');
+      const closeNumbers = closeValues.map(Number);
+      if (closeNumbers.some(price => !Number.isFinite(price) || price <= 0)) {
         throw new Error('MARKET_HISTORY_INVALID_CLOSE');
       }
+      if (new Set(closeNumbers).size > 1) throw new Error('MARKET_HISTORY_CONFLICTING_CLOSE_FIELDS');
+      const price = closeNumbers[0];
       return { date, close: price };
     });
 
