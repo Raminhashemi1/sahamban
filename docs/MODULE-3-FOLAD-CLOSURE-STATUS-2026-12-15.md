@@ -407,3 +407,9 @@ The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD
 این محاسبه از مقادیر TSEDB و SHA قبلاً ممیزی‌شده استفاده می‌کند؛ فایل Excel در این بازبینی دوباره خوانده نشده است. اسناد 1502445 و 1582657 از آینه TSETMC هستند و official CODAL origin احراز نشده؛ تاریخ ثبت حقوقی افزایش سرمایه و ex-date سود نقدی نیز مستقل تأیید نشده‌اند. قیمت خام، totalReturnCandidate=null، priceAdjustmentAllowed=false و attestationIssued=false بدون تغییر می‌مانند.
 
 جزئیات و آزمون بازتولیدپذیر: docs/MODULE-3-FOLAD-TSEDB-PRICE-JUMP-RECONCILIATION-2026-12-18.md و tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json.
+
+## PR304 fixed-candidate mirror retrieval — 18 December 2026
+
+A subsequent read-only PR304 run attempted 32 fixed Folad tracing numbers against the TSETMC Codal mirror. The prepared-data request and all 32 attachment-metadata requests returned `NETWORK_ERROR`; no prepared rows, event-window candidates or PDFs were captured. The run itself and artifact upload succeeded, which must not be confused with successful evidence retrieval.
+
+The selected 2022 capital-increase chronology candidates 944069 and 948692 therefore remain unresolved, as do the other fixed candidates. The artifact did not retain network error categories; the result is not proof of filing absence. Artifact `17258696526` (run `50366785796`) is integrity-recorded in the Module 16 registration-date resolution note. Do not repeat the same GitHub-runner-to-TSETMC-CDN route without a changed egress path.
