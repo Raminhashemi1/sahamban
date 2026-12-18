@@ -27,7 +27,9 @@ const TARGETS = Object.freeze([
 ]);
 
 function normalizeFa(value) {
-  return String(value || '').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+  return String(value || '').normalize('NFKC')
+    .replace(/\u200c/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+    .replace(/\s+/g, ' ').trim();
 }
 function valueOf(object, names) {
   for (const name of names) {
@@ -48,7 +50,8 @@ function normalizeLetter(letter) {
     'publishDateTimeJalali', 'PublishDateTime_Gregorian'
   ]);
   const hasPdfRaw = valueOf(letter, ['HasPDFReport', 'hasPdfReport', 'HasPdfReport', 'hasPDFReport']);
-  const hasPdf = hasPdfRaw === null ? null : (hasPdfRaw === true || String(hasPdfRaw).toLowerCase() === 'true');
+  const hasPdfText = hasPdfRaw === null ? '' : String(hasPdfRaw).trim().toLowerCase();
+  const hasPdf = hasPdfRaw === null ? null : (hasPdfRaw === true || hasPdfText === 'true' || hasPdfText === '1');
   return {
     tracingNo,
     symbol,
@@ -128,6 +131,7 @@ async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, ti
     .filter(letter => letter.tracingNo === tracingNo && letter.symbol === 'فولاد');
   if (matches.length !== 1) throw new Error('CODAL_TRACING_NUMBER_MATCH_COUNT_' + matches.length);
   const match = matches[0];
+  if (target.capturePdf && match.hasPdf !== true) throw new Error('CODAL_REGISTRATION_NOTICE_PDF_NOT_ADVERTISED');
   if (!normalizeFa(match.title).includes(normalizeFa(target.titleIncludes))) {
     throw new Error('CODAL_TRACING_NUMBER_TITLE_MISMATCH');
   }
@@ -236,6 +240,8 @@ async function captureRegistrationNotice({
     scope: 'Two exact CODAL tracing-number searches (944069 delay notice and 948692 capital-increase registration notice) in 1401/07/01–1401/07/30, plus one official PDF GET for 948692; read-only, no retries, redirects rejected, 15 MiB PDF cap.',
     searchWindow: SEARCH_WINDOW,
     searches: [],
+    searchFailures: [],
+    searchCoverageComplete: false,
     registrationNotice: null,
     registrationNoticePdf: null,
     exactLegalRegistrationDateExtracted: false,
@@ -247,17 +253,29 @@ async function captureRegistrationNotice({
   };
   try {
     for (const target of TARGETS) {
-      const result = await searchByTracingNo({
-        root,
-        token,
-        tracingNo: target.tracingNo,
-        target,
-        fetchImpl,
-        timeoutMs
-      });
-      manifest.searches.push(result);
-      if (target.capturePdf) manifest.registrationNotice = result;
+      try {
+        const result = await searchByTracingNo({
+          root,
+          token,
+          tracingNo: target.tracingNo,
+          target,
+          fetchImpl,
+          timeoutMs
+        });
+        manifest.searches.push(result);
+        if (target.capturePdf) manifest.registrationNotice = result;
+      } catch (error) {
+        const failure = {
+          tracingNo: target.tracingNo,
+          role: target.role,
+          status: 'SEARCH_FAILED',
+          error: String(error?.message || error).slice(0, 240)
+        };
+        manifest.searches.push(failure);
+        manifest.searchFailures.push(failure);
+      }
     }
+    manifest.searchCoverageComplete = manifest.searchFailures.length === 0;
     if (!manifest.registrationNotice) throw new Error('CODAL_REGISTRATION_NOTICE_METADATA_MISSING');
     const sourceUrl = buildOfficialPdfUrl(manifest.registrationNotice);
     const captured = await captureOfficialPdf({
