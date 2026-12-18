@@ -180,14 +180,14 @@
     "capitalIncreaseApprovalSecondary": {
       "sourceUrl": "https://t.me/s/afzayeshs/8105?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF",
       "proposalCorrectionDateJalali": "1401/03/10",
-      "priorProposedIncreaseRial": 277000000000,
-      "correctedProposedIncreaseRial": 237000000000,
+      "priorProposedIncreaseRial": 277000000000000,
+      "correctedProposedIncreaseRial": 237000000000000,
       "regulatorPermissionDateJalali": "1401/04/08",
       "regulatorPermissionCode": "DPM-IOP-01A-036",
-      "approvedIncreaseRial": 237000000000,
+      "approvedIncreaseRial": 237000000000000,
       "evidenceClass": "SECONDARY_RELAY_OF_CODAL_TEXT",
       "officialCodalRegistrationNoticeCaptured": false,
-      "interpretation": "Useful corroboration of the corrected 237bn-rial proposal and regulator permission; this relay is not the registration notice and does not prove the registry date."
+      "interpretation": "Useful corroboration of the corrected 237-trillion-rial proposal and regulator permission; this relay is not the registration notice and does not prove the registry date."
     },
     "marketDataSecondary": {
       "sourceUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
