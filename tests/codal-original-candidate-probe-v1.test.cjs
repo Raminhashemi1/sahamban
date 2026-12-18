@@ -195,6 +195,14 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(correction.original.boardAttendanceFeeRialPerMeeting, 45000000);
   assert.equal(correction.legalPrecedenceVerified, false);
   assert.equal(correction.countAsSeparateDividendEvents, false);
+  assert.equal(capture.publicCrossChecks.correctionDesignation.status, 'CORRECTION_DESIGNATION_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED');
+  assert.equal(capture.publicCrossChecks.correctionDesignation.directCodalReportListFetched, false);
+  const capitalStatus = capture.publicCrossChecks.capitalStatusAsOfSecondary;
+  assert.equal(capitalStatus.trackingNo, '984139');
+  assert.equal(capitalStatus.reportPeriodEndJalali, '1401/06/31');
+  assert.equal(capitalStatus.registeredCapitalMillionRial, 530000000);
+  assert.equal(capitalStatus.captureStatus, 'NOT_IN_LOCAL_BUNDLE');
+  assert.equal(capture.publicCrossChecks.portfolioCorrectionSignal.publishedAtJalali, '1401/06/06 13:31:27');
   const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
   assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
   assert.equal(approval.correctedProposedIncreaseRial, 237000000000000);
