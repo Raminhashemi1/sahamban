@@ -747,3 +747,20 @@ A real read-only request from the Android Chrome diagnostic page was captured in
 **Privacy:** the full Cloudflare event contained client IP/account metadata. Those values were intentionally omitted from this repository record.
 
 **Acceptance:** Module 11 live market source remains `BLOCKED / UNVERIFIED`; Module 16 live history remains `BLOCKED / UNVERIFIED`. No price or history is accepted as live, no signal is enabled, and no code, deployment, merge, or `main` update was made as part of this field diagnosis.
+
+
+## Existing Worker diagnostic artifact cross-check — 2026-12-18
+
+The existing read-only probe artifact `sahamban-tsetmc-worker-live-v1-outcome` from GitHub Actions run `50273312901` was inspected (artifact ID `17216600192`; check time `2026-12-18T10:10:57.715Z`, Asia/Tehran). It used the same Worker route, exact PWA Origin, and symbol `فولاد`.
+
+Recorded result:
+- status: `UNVERIFIED_WORKER_UPSTREAM_NETWORK`
+- stage: `instrument-search`
+- HTTP status: `502`
+- worker error: `UPSTREAM_NETWORK_ERROR`
+- `workerDiagnostics: UNAVAILABLE_OR_LEGACY`
+- `networkCategory`, `upstreamStatus`, upstream error name/code, and upstream cause name/code: all `null`
+
+This confirms the Worker-probe path independently reproduces the 502, but it does **not** reveal the transport cause. `UNAVAILABLE_OR_LEGACY` is the probe's classification when the response body has no `networkCategory`; it does not by itself prove which deployed code revision ran or whether the underlying error code was simply unrecognized. The Cloudflare invocation event similarly omits the response body and fetch exception.
+
+**Decision:** do not make a code change or redeploy under the current no-development constraint. Exact DNS/TLS/connect-timeout attribution is not available from the currently exposed telemetry. Keep the upstream cause unclassified and the live market-data acceptance blocked until separately authorized diagnostic instrumentation or an independently observable network test is permitted.
