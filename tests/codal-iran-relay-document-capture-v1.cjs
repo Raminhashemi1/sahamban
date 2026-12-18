@@ -2,7 +2,8 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const {CANDIDATES}=require('./codal-original-candidate-probe-v1.cjs');
+const {MEETING_CANDIDATES}=require('./codal-original-candidate-probe-v1.cjs');
+const CANDIDATES=MEETING_CANDIDATES;
 
 const TOKEN_MIN_LENGTH=32;
 const MAX_DOCUMENT_BYTES=15*1024*1024;
