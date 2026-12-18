@@ -237,7 +237,13 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
     recordRelationships: [{
       trackingNos: ['921904', '922050'],
       sameMeetingDateTimeJalali: '1401/05/11 10:00',
-      secondaryArchiveDisplayedSummary: 'MATCHING',
+      baselineCaptureAssessment: {
+        capturedAt: '2026-12-18',
+        sameMeetingDateTime: true,
+        coreDividendSummary: 'MATCHING',
+        mainReportDifferences: ['BOARD_ATTENDANCE_FEE_45000000_VS_90000000_RIAL', 'OTHER_MATTERS_TEXT'],
+        assemblyMinutesByteIdentical: true
+      },
       relationship: 'UNRESOLVED',
       correctionChainVerified: false,
       countAsSeparateDividendEvents: false
