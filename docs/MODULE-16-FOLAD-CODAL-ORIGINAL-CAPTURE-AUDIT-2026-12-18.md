@@ -185,3 +185,13 @@ URLهای مجموعه فوق‌العاده اکنون به 921899 و URLهای
 - `https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090` — تاریخچه تغییر تعداد سهام.
 
 اجرای قبلی probe مرورگر در GitHub Actions به `UNVERIFIED_BROWSER_TIMEOUT` رسید؛ بنابراین هیچ payload رسمی TSETMC در این مرحله دریافت نشده است. probe محدود و read-only جدید در workflow جداگانه اضافه می‌شود تا تاریخ‌های 2022-08-01 تا 2022-08-20 را بدون retry یا bypass بررسی کند.
+
+
+## ۸. کنترل سازگاری بین manifest و ledger — ۱۸ دسامبر ۲۰۲۶
+
+در بازبینی بین‌فایلی مشخص شد نگاشت LetterSerial و شناسه پیوست دو رهگیری 921899 و 921904 در CSV تاریخچه و جدول URL یادداشت metadata جابه‌جا شده بود؛ درحالی‌که تعریف ثابت candidateها و manifest capture نگاشت صحیح را داشتند. نگاشت اصلاح‌شده:
+
+- 921899 — مجمع فوق‌العاده/افزایش سرمایه: LetterSerial=`8YIDClFbo3ePgKAywImC5A==`، نوع نامه 22، پیوست صورت‌جلسه=`DRLwcmSkxaOAd9n+pumK2A==`.
+- 921904 — مجمع عادی سالیانه/DPS: LetterSerial=`mrtzW2jwxRIc2tDPLpJVxg==`، نوع نامه 20، پیوست صورت‌جلسه=`NfPp8NDziP3bmXn0JB67tA==`.
+
+CSV و یادداشت metadata اصلاح شدند و آزمون آفلاین جدید نگاشت candidate، manifest و ستون‌های CSV را کنترل می‌کند. این اصلاح فقط رفع خطای هویت/فراداده است؛ اصالت حقوقی محتوای CODAL، تاریخ ثبت، تاریخ مؤثر یا مجوز تعدیل قیمت را اثبات نمی‌کند.
