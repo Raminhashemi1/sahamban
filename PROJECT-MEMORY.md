@@ -700,3 +700,16 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 ### یادداشت تکمیلی درباره فاصله مشاهدات — ۱۸ دسامبر ۲۰۲۶
 
 در crosswalk رویدادهای پیش از ۲۰۲۰، درصد تغییر close بین دو ردیف متوالی فایل محاسبه شده است، نه الزاماً بین دو جلسه معاملاتی پشت‌سرهم. فاصله تقویمی در این رویدادها ۸ تا ۱۳ روز و در مورد 1394/06/18 برابر ۵۶ روز (از 1394/04/24) است. بنابراین این درصدها را نباید بدون بررسی توقف/روزهای مفقود به‌عنوان بازده یک‌روزه یا ضریب خالص اقدام شرکتی تفسیر کرد. برای 1394، فاصله 1394/06/18 تا سرنخ 1394/07/26 برابر ۳۹ روز است.
+
+
+## وضعیت شواهد اقدامات شرکتی فولاد — ۱۸ دسامبر ۲۰۲۶
+
+- ماتریس اولویت شواهد: `docs/MODULE-16-FOLAD-EVIDENCE-GAP-PRIORITY-2026-12-18.md`.
+- ۱۴ سند آینه‌ای ۲۰۲۰–۲۰۲۶: ۱۴/۱۴ فایل byte/hash verified نسبت به Manifest آینه؛ ۳۶/۳۶ صفحه OCR. این اصالت CODAL را ثابت نمی‌کند؛ اصل رسمی CODAL هنوز صفر.
+- P0: زوج هم‌پوشان 921904/921899 در ۱۴۰۱/۰۵، پنج سرنخ سرمایه پیش از ۲۰۲۰ و نبود inventory کامل DPS/ex-date پیش از ۲۰۲۰.
+- P1: اختلاف‌های screening بزرگ برای 599752، 1003037، 662313، 1388394. این residualها شامل market movement و gap تا جلسه بعدی هستند، نه خطای قطعی ضریب.
+- P2: سایر رویدادهای ۲۰۲۰–۲۰۲۶ با تطبیق عددی نزدیک‌تر، ولی بدون CODAL original/effective date.
+- جفت فایل‌های mirror 749046/751160 و 921904/922050 hash یکسان دارند؛ تعیین original/correction نیازمند CODAL رسمی است.
+- مسیر Iran relay از قبل تعریف شده، ولی فقط با اپ اختصاصی ایران و secrets که مالک فراهم می‌کند اجرا می‌شود. در این مرحله هیچ سرویس/secret/deploy ساخته نشده.
+- Module 11 live TSETMC BLOCKED/UNVERIFIED؛ Module 16 workbook integrity و mirror OCR PASS؛ CODAL provenance، pre-2020 dividends/capital events، adjustment methodology و independent attestation BLOCKED.
+- وضعیت‌های حفاظتی بدون تغییر: `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. هیچ کد یا main تغییر نکرده است.
