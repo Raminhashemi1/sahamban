@@ -21,7 +21,13 @@ test('normalizes Gregorian YYYYMMDD, ISO date and Persian digits strictly', () =
   assert.equal(quality.normalizeDate('2026-11-02'), '20261102');
   assert.equal(quality.normalizeDate('۲۰۲۶۱۱۰۲'), '20261102');
   assert.throws(() => quality.normalizeDate('20260230'), /MARKET_HISTORY_INVALID_DATE/);
-  assert.throws(() => quality.normalizeDate('1405/09/26'), /MARKET_HISTORY_INVALID_DATE/);
+  assert.equal(quality.normalizeDate('1405/09/26'), '20261217');
+  assert.equal(quality.normalizeDate('1405-09-24'), '20261215');
+  assert.equal(quality.normalizeDate('1387/09/16'), '20081206');
+  assert.equal(quality.normalizeDate('1403/12/30'), '20250320');
+  assert.throws(() => quality.normalizeDate('1404/12/30'), /MARKET_HISTORY_INVALID_DATE/);
+  assert.throws(() => quality.normalizeDate('1405/07/31'), /MARKET_HISTORY_INVALID_DATE/);
+  assert.throws(() => quality.normalizeDate('14050924'), /MARKET_HISTORY_AMBIGUOUS_DATE_CALENDAR/);
 });
 
 test('normalizes daily history, sorts chronologically and reports reordering', () => {
@@ -108,6 +114,18 @@ test('parses dated CSV, normalizes Persian digits and aligns prices after chrono
     { date: '20261101', close: 1001 },
     { date: '20261102', close: 1002 },
     { date: '20261103', close: 1003 }
+  ]);
+});
+
+test('normalizes Jalali date columns to Gregorian keys before sorting', () => {
+  const result = quality.parsePriceCsv([
+    'date,close',
+    '1405/09/25,101',
+    '1405/09/24,100'
+  ].join('\n'), { minRows: 2 });
+  assert.deepEqual(result, [
+    { date: '20261215', close: 100 },
+    { date: '20261216', close: 101 }
   ]);
 });
 
@@ -228,4 +246,4 @@ test('detects explicit rial/toman units from closing-price CSV headers without g
   );
 });
 
-console.log('PASS market data quality v1: strict dates, identity, unique daily rows and date-aware CSV chronology');
+console.log('PASS market data quality v1: strict Gregorian/Jalali dates, identity, unique daily rows and date-aware CSV chronology');
