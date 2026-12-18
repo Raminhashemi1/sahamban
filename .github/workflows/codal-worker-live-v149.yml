@@ -110,6 +110,8 @@ jobs:
         run: node --test tests/module-3-folad-ocr-coverage-v1.test.cjs
       - name: Test isolated Iran CODAL relay (offline security and schema tests)
         run: npm --prefix codal-iran-relay test
+      - name: Test bounded official CODAL PDF capture through the Iran relay
+        run: node --check tests/codal-iran-relay-document-capture-v1.cjs && node --test tests/codal-iran-relay-document-capture-v1.test.cjs
       - name: Verify pinned Liara CLI commands without credentials
         shell: bash
         run: |

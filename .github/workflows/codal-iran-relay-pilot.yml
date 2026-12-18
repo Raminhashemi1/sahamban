@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short test deployment
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short Iran-region deployment, one search and up to six official PDF GETs
         required: true
         type: string
 permissions:
@@ -139,6 +139,22 @@ jobs:
             process.exitCode = 1;
           });
           NODE
+      - name: Capture the three original CODAL filing PDFs and three assembly minutes through the Iran relay
+        continue-on-error: true
+        env:
+          LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+          CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+        run: node tests/codal-iran-relay-document-capture-v1.cjs
+      - name: Preserve official CODAL PDF bytes and SHA-256 manifest
+        if: always() && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-iran-original-documents-v1
+          path: |
+            test-artifacts/codal-original-candidate-relay-capture-v1.json
+            test-artifacts/codal-original-candidates-relay-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
         if: always() && steps.start-app.outputs.started == 'true'
         continue-on-error: true

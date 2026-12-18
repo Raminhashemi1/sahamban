@@ -2,7 +2,7 @@
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {normalize,isIsoDate,normalizeAgahHistoryRows,summarizeCandleRows}=require('./live-broker-market-connectivity.cjs');
+const {normalize,isIsoDate,normalizeAgahHistoryRows,parseAgahCandle,summarizeCandleRows}=require('./live-broker-market-connectivity.cjs');
 
 test('normalizes Persian symbols and invisible spacing for exact identity matching',()=>{
  assert.equal(normalize(' فولاد\u200c'),normalize('فولاد'));
@@ -37,7 +37,11 @@ test('summarizes only bounded first/last intraday candle samples and time fields
  assert.equal(result.count,2);
  assert.equal(result.first.dateTime,'2026-12-16T09:00:00');
  assert.equal(result.last.close,6000);
+ assert.deepEqual(result.lastCandle,{time:'12:25',closePriceRial:6000});
  assert.deepEqual(result.lastTimeFields,{dateTime:'2026-12-16T12:25:00'});
  assert.equal(result.last.meta,undefined);
- assert.deepEqual(summarizeCandleRows(null),{count:0,first:null,last:null,lastTimeFields:{}});
+ assert.deepEqual(summarizeCandleRows(null),{count:0,first:null,last:null,lastCandle:null,lastTimeFields:{}});
+ assert.deepEqual(parseAgahCandle('12:30|5880'),{time:'12:30',closePriceRial:5880});
+ assert.equal(parseAgahCandle('bad'),null);
+ assert.equal(parseAgahCandle('25:61|0'),null);
 });

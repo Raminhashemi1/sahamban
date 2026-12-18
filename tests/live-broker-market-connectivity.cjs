@@ -30,8 +30,15 @@ function normalizeAgahHistoryRows(data){
  rows.sort((a,b)=>String(a.dateOnly).localeCompare(String(b.dateOnly)));
  return {rows,invalidDateRowCount,duplicateDateCount};
 }
+function parseAgahCandle(value){
+ const match=/^([01]\d|2[0-3]):([0-5]\d)\|(\d+(?:\.\d+)?)$/.exec(String(value??''));
+ if(!match)return null;
+ const closePriceRial=Number(match[3]);
+ if(!Number.isFinite(closePriceRial)||closePriceRial<=0)return null;
+ return {time:match[1]+':'+match[2],closePriceRial};
+}
 function summarizeCandleRows(value){
- if(!Array.isArray(value))return {count:0,first:null,last:null,lastTimeFields:{}};
+ if(!Array.isArray(value))return {count:0,first:null,last:null,lastCandle:null,lastTimeFields:{}};
  const compact=row=>{
   if(Array.isArray(row))return row.slice(0,24).map(v=>
    v===null||['string','number','boolean'].includes(typeof v)?v:
@@ -47,7 +54,8 @@ function summarizeCandleRows(value){
   ?Object.fromEntries(Object.entries(last).filter(([k,v])=>/time|date|hour|minute|timestamp|epoch/i.test(k)&&
    (v===null||['string','number','boolean'].includes(typeof v))).slice(0,16))
   :{};
- return {count:value.length,first:compact(value[0]),last:compact(last),lastTimeFields};
+ return {count:value.length,first:compact(value[0]),last:compact(last),
+  lastCandle:parseAgahCandle(last),lastTimeFields};
 }
 function persianDate(iso){
  const date=new Date(iso+'T00:00:00.000Z');
@@ -148,6 +156,8 @@ async function main(){
   const quoteDateRows=ordered.filter(x=>x.dateOnly===quoteDate);
   const latestSameDate=Boolean(latest&&quoteDate&&latest.dateOnly===quoteDate&&quoteDateRows.length===1);
  const quoteHistoryCloseMatch=latestSameDate&&Number.isFinite(quoteClose)&&Number(latest.closePrice)===quoteClose;
+ const latestCandles=summarizeCandleRows(latest?.todayCandles);
+ const lastCandleMatchesLastPrice=Boolean(latestCandles.lastCandle&&Number(latest?.lastPrice)===latestCandles.lastCandle.closePriceRial);
  report.sources.agahResearch={
   requests:[shortResult(baseInfo),shortResult(history)],
   symbolIdentity:{baseInfoIsSuccess:baseInfo.body?.isSuccess===true,
@@ -162,10 +172,11 @@ async function main(){
    rowCount:ordered.length,firstDate:ordered[0]?.dateOnly||null,lastDate:latest?.dateOnly||null,
    latest:{date:latest?.dateOnly||null,lastPrice:latest?.lastPrice??null,closePrice:latest?.closePrice??null,
     quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null,
-    intradayCandles:summarizeCandleRows(latest?.todayCandles)},
+    intradayCandles:latestCandles,lastCandleMatchesLastPrice},
    latestMatchesQuoteDate:latestSameDate,closingPriceMatchesLatestHistory:quoteHistoryCloseMatch,
    workbookCrosscheck1405_09_24:historicalTarget?{
     date:historicalTarget.dateOnly,closePriceRial:historicalClose,expectedTsedbCloseRial:expectedCloseRial,
+    baselineType:'HARDCODED_PRIOR_RECORDED_TSEDB_VALUE',baselineIsHardCoded:true,originalWorkbookReRead:false,
     exactMatch:Number.isFinite(historicalClose)&&historicalClose===expectedCloseRial
    }:null}
  };
@@ -189,4 +200,4 @@ if(require.main===module){
   process.exitCode=1;
  });
 }
-module.exports={normalize,isIsoDate,normalizeAgahHistoryRows,summarizeCandleRows};
+module.exports={normalize,isIsoDate,normalizeAgahHistoryRows,parseAgahCandle,summarizeCandleRows};

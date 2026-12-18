@@ -121,3 +121,12 @@ Workflow آماده `.github/workflows/codal-iran-relay-pilot.yml` فقط پس �
 قله اول فقط با دریافت پاسخ quote و daily history از مسیر رسمی، تطبیق ISIN/نماد، واحد ریال، تاریخ و زمان معامله و آزمون تکرارپذیر در نشست بازار PASS می‌شود.
 
 قله دوم فقط با دریافت بایت‌های اصل CODAL، تطبیق LetterSerial/TracingNo/نوع نامه، PDF و صورت‌جلسه، SHA-256، زنجیره اصلاحیه، تاریخ مؤثر و ex-date از منبع رسمی و attestation مستقل PASS می‌شود.
+
+
+## تکمیل آماده‌سازی قله CODAL — ۱۸ دسامبر ۲۰۲۶
+
+- بررسی کد نشان داد relay ایران از قبل endpoint محدود GET /v1/codal/document را دارد: فقط HTTPS رسمی CODAL، فقط مسیرهای گزارش/دانلود، فقط PDF/XLS/XLSX با امضای فایل، حداکثر ۱۵ MiB، بدون redirect، با SHA-256 و headerهای منشأ.
+- یک capture runner جدید آماده شد تا از طریق همان relay شش PDF رسمی را فقط‌خواندنی دریافت کند: سه PDF اصلی برای 921899/921904/922050 و سه PDF صورت‌جلسه متناظر. برای هر فایل، X-Sahamban-Relay-Transport=iran, Source=CODAL_DIRECT, upstream-status=200, URL upstream دقیق، MIME، امضای %PDF- و SHA-256 دوباره بررسی می‌شود.
+- runner هیچ retry یا fallback ندارد؛ 403/429/redirect/HTML/مغایرت SHA را رد می‌کند؛ فایل‌ها و manifest فقط به artifact موقت workflow می‌روند. حتی در صورت شکست دریافت، workflow app را متوقف و scale=0 را بررسی می‌کند.
+- workflow manual-only .github/workflows/codal-iran-relay-pilot.yml اکنون پس از یک CODAL search، تا شش PDF را نیز capture و artifact می‌کند. عبارت تأیید صریح همان RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST است. اجرای واقعی هنوز انجام نشده است.
+- این آماده‌سازی هیچ app، secret، پرداخت، deployment یا هزینه‌ای ایجاد نکرده است. تا تأیید صریح مالک و تنظیم secrets/variable، قله CODAL باز باقی می‌ماند.

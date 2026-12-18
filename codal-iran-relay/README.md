@@ -82,7 +82,7 @@ A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-ira
 - on the **Variables** tab, add repository variable LIARA_APP_NAME with the dedicated app name you created;
 - open **Actions → Temporary Liara Iran CODAL egress test → Run workflow**, enter the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST, and start the run.
 
-The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
+The workflow starts the existing app, deploys this relay, checks one live official CODAL search, then attempts six fixed original-PDF downloads (three main filing reports and three assembly minutes) through the relay. It uploads a SHA-256/provenance manifest and any captured PDF bytes, then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful search/document capture too; keeping it online for Worker integration requires a separate explicit decision. The six-file capture does not itself verify the legal event, correction chain, financial figures or adjustment factors. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
 ## Next integration step
 
