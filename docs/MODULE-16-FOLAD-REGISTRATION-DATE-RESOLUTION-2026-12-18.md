@@ -58,7 +58,7 @@ https://t.me/s/Codalplus_ir/162851
 
 ## 5. Primary-source retrieval and disposition
 
-The direct CODAL decision page/PDF candidate for tracking number 984139 was attempted through the bounded read-only workflow; all 11 CODAL requests ended in CONNECT_TIMEOUT and no new official PDF bytes were captured. A separate 2026-12-18 TSETMC re-probe also timed out, but this does not erase the earlier 2026-12-15 live packet, which captured normalized TSETMC event rows (not the raw response body). Direct web retrieval of the CODAL and TSETMC endpoints also returned inaccessible/internal-error responses.
+The direct CODAL decision page/PDF candidate for tracking number 984139 was attempted through the bounded read-only workflow; all 11 CODAL requests ended in CONNECT_TIMEOUT and no new official PDF bytes were captured. A separate 2026-12-18 TSETMC re-probe also timed out, but this does not erase the earlier 2026-12-15 live packet, which captured normalized TSETMC event rows (not the raw response body). The packet's CODAL search attempted 14 event windows, all failed with CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR; it returned zero original-document candidates and its attestation status is NOT_ISSUED. Direct web retrieval of the CODAL and TSETMC endpoints also returned inaccessible/internal-error responses.
 
 Public search located the secondary share-count history and later registered-capital cross-check, but did not return a primary 1401 registration notice for the 293-to-530 increase. A search miss is not proof that no notice exists.
 
@@ -70,7 +70,8 @@ Primary endpoints still requiring a successful read:
 
 ## 6. Data and product controls
 
-Until a primary registration notice and the relevant official exchange event data are captured and independently checked:
+Until the primary registration notice is captured, the TSETMC raw response is retained or its normalized packet is independently attested, and the legal/event review is completed:
+- Treat the 2026-12-15 normalized TSETMC event dates and ratios as captured market evidence, but note that the raw upstream JSON body is not retained and the packet attestation was not issued.
 - Keep officialRegistrationNoticeCaptured=false.
 - Keep effectiveExDateVerified=false.
 - Leave legal_effective_date_jalali and ex_date_jalali blank in the ledger.
@@ -80,3 +81,14 @@ Until a primary registration notice and the relevant official exchange event dat
 - Keep the raw TSEDB price basis separate from any adjusted-price or total-return series.
 
 No main-branch, production, worker, or trading-signal changes are authorized by this evidence review. The next required evidence is a primary CODAL/Companies Registration Office notice establishing the legal registration date, plus retention/revalidation of the raw read-only TSETMC event responses and an independent attestation. The normalized TSETMC event dates and ratios are already present in the 2026-12-15 live packet.
+
+## 7. Integrity record for the 15 December TSETMC packet
+
+The GitHub Actions artifact was downloaded and checked locally on 18 December 2026:
+- ZIP: 4,668 bytes; SHA-256 `aeaa9eb3d511a981b107a40a5381bc9092b5d6359ee7f265044108895f10cce3`.
+- Extracted JSON: `module-3-live-attestation-v164.json`, 49,616 bytes; SHA-256 `825f19688f1ea78516b261efb253fd9b4504d40bd20b87509d049a48de76ac95`.
+- Packet scope: read-only TSETMC history and CODAL reads through the exact-origin, allowlisted Cloudflare Worker proxy.
+- TSETMC history: 1,667 normalized raw price rows; seven price-adjustment rows and seven share-change rows. The 2022 overlap contains the two events described above.
+- Review packet: `REVIEW_REQUIRED`; CODAL search failed in 14/14 event windows; zero original-document candidates; no attestation issued. The raw upstream TSETMC JSON response body was not included in the artifact.
+
+This hash record establishes integrity of the downloaded review packet, not an attestation of the upstream response or legal corporate-action identity.
