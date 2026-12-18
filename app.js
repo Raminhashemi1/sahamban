@@ -157,7 +157,7 @@ $('historyFile').addEventListener('change',async e=>{
    const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
    $('historyText').value=csv;
    $('historyUnit').value=result.unit||'UNKNOWN';$('historyBasis').value=result.basis||'UNKNOWN';
-   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+') | SHA-256 '+result.fileSha256;
+   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+')';
    if(summary)summary.textContent=[
     'نماد شناسایی‌شده: '+result.symbol+' | کاربرگ: '+result.sheet,
     'کل رکوردها: '+fmt(result.rowCount)+' | روزهای دارای معامله: '+fmt(result.tradingDayCount)+' | بدون معامله: '+fmt(result.nonTradingDayCount),
