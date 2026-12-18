@@ -24,17 +24,61 @@
       .toUpperCase();
   }
 
+  const JALALI_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+
+  function jalaliDiv(value, divisor) { return Math.trunc(value / divisor); }
+  function jalaliMod(value, divisor) { return value - jalaliDiv(value, divisor) * divisor; }
+
+  function jalaliCalendar(year) {
+    if (!Number.isSafeInteger(year) || year < 1200 || year > 1499) throw new Error('MARKET_HISTORY_INVALID_DATE');
+    const gregorianYear = year + 621;
+    let leapJ = -14;
+    let previousBreak = JALALI_BREAKS[0];
+    let currentBreak;
+    let jump;
+    for (let index = 1; index < JALALI_BREAKS.length; index++) {
+      currentBreak = JALALI_BREAKS[index];
+      jump = currentBreak - previousBreak;
+      if (year < currentBreak) break;
+      leapJ += jalaliDiv(jump, 33) * 8 + jalaliDiv(jalaliMod(jump, 33), 4);
+      previousBreak = currentBreak;
+    }
+    let n = year - previousBreak;
+    leapJ += jalaliDiv(n, 33) * 8 + jalaliDiv(jalaliMod(n, 33) + 3, 4);
+    if (jalaliMod(jump, 33) === 4 && jump - n === 4) leapJ++;
+    const leapG = jalaliDiv(gregorianYear, 4) - jalaliDiv((jalaliDiv(gregorianYear, 100) + 1) * 3, 4) - 150;
+    const march = 20 + leapJ - leapG;
+    if (jump - n < 6) n = n - jump + jalaliDiv(jump + 4, 33) * 33;
+    let leap = jalaliMod(jalaliMod(n + 1, 33) - 1, 4);
+    if (leap === -1) leap = 4;
+    return { gregorianYear, march, leap };
+  }
+
+  function jalaliDateToGregorian(year, month, day) {
+    const calendar = jalaliCalendar(year);
+    const maxDay = month <= 6 ? 31 : month <= 11 ? 30 : calendar.leap === 0 ? 30 : 29;
+    if (month < 1 || month > 12 || day < 1 || day > maxDay) throw new Error('MARKET_HISTORY_INVALID_DATE');
+    const daysBeforeMonth = month <= 6 ? (month - 1) * 31 : 186 + (month - 7) * 30;
+    const stamp = new Date(Date.UTC(calendar.gregorianYear, 2, calendar.march + daysBeforeMonth + day - 1));
+    if (!Number.isFinite(stamp.getTime())) throw new Error('MARKET_HISTORY_INVALID_DATE');
+    return String(stamp.getUTCFullYear()) + String(stamp.getUTCMonth() + 1).padStart(2, '0') + String(stamp.getUTCDate()).padStart(2, '0');
+  }
+
   function normalizeDate(value) {
     let source = normalizeDigits(value).trim();
+    const separated = source.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+    if (separated) {
+      const year = Number(separated[1]);
+      if (year >= 1200 && year <= 1499) return jalaliDateToGregorian(year, Number(separated[2]), Number(separated[3]));
+    }
+    if (/^(?:12|13|14)\d{6}$/.test(source)) throw new Error('MARKET_HISTORY_AMBIGUOUS_DATE_CALENDAR');
     if (/^\d{4}-\d{2}-\d{2}$/.test(source)) source = source.replaceAll('-', '');
     if (!/^\d{8}$/.test(source)) throw new Error('MARKET_HISTORY_INVALID_DATE');
     const year = Number(source.slice(0, 4));
     const month = Number(source.slice(4, 6));
     const day = Number(source.slice(6, 8));
     const stamp = new Date(Date.UTC(year, month - 1, day));
-    if (stamp.getUTCFullYear() !== year ||
-        stamp.getUTCMonth() !== month - 1 ||
-        stamp.getUTCDate() !== day) {
+    if (stamp.getUTCFullYear() !== year || stamp.getUTCMonth() !== month - 1 || stamp.getUTCDate() !== day) {
       throw new Error('MARKET_HISTORY_INVALID_DATE');
     }
     return source;
