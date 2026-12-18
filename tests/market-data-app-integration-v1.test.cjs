@@ -114,7 +114,7 @@ test('Module 11 quote alerts require a current Tehran session and a trade within
 });
 
 test('Module 11 browser diagnostic reuses the shared Tehran freshness validator', () => {
-  assert.match(diagnostics, /market-freshness-v111\.js\?v=111\.1/);
+  assert.match(diagnostics, /market-freshness-v111\.js\?v=111\.2/);
   assert.match(diagnostics, /helper\.classifyTehranQuoteFreshness/);
   assert.match(diagnostics, /UNVERIFIED_TRADE_OUTSIDE_SESSION/);
   assert.doesNotMatch(diagnostics, /function tehranMarketNow\(\)/);
