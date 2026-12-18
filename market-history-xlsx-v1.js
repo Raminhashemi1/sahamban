@@ -194,15 +194,36 @@
     throw failures[0] || new Error('TSEDB_WORKSHEET_NOT_RECOGNIZED');
   }
 
+  async function sha256Hex(bytes) {
+    if (typeof module === 'object' && module.exports) {
+      return require('node:crypto').createHash('sha256').update(Buffer.from(bytes)).digest('hex');
+    }
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle || typeof subtle.digest !== 'function') fail('TSEDB_SHA256_UNAVAILABLE');
+    const digest = await subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   async function extractTseDbHistory(file, options = {}) {
-    if (!file || !Number.isSafeInteger(file.size) || file.size < 22 || file.size > MAX_FILE_BYTES || !/\.xlsx$/i.test(file.name || '') || typeof file.arrayBuffer !== 'function') {
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 22 || file.size > MAX_FILE_BYTES || !/\\.xlsx$/i.test(file.name || '') || typeof file.arrayBuffer !== 'function') {
       fail('TSEDB_XLSX_FILE_REQUIRED');
     }
     if (!xlsx || typeof xlsx.extract !== 'function') fail('TSEDB_XLSX_PARSER_UNAVAILABLE');
-    const preview = await xlsx.extract(file, { cellLimit: MAX_CELLS, maxScannedCells: MAX_CELLS });
+    const bytes = await file.arrayBuffer();
+    if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== file.size) fail('TSEDB_XLSX_FILE_SIZE_MISMATCH');
+    const fileSha256 = await sha256Hex(bytes);
+    const parserFile = { name: file.name, size: file.size, arrayBuffer: async () => bytes.slice(0) };
+    const preview = await xlsx.extract(parserFile, { cellLimit: MAX_CELLS, maxScannedCells: MAX_CELLS });
     if (preview?.status !== 'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED' || !Array.isArray(preview.sheets)) fail('TSEDB_XLSX_PREVIEW_UNAVAILABLE');
     const result = parseTseDbSheets(preview.sheets, options);
-    return { ...result, fileName: String(file.name || '').slice(0, 160), fileSize: file.size, source: 'TSEDB XLSX export (local file; origin and price basis unverified)' };
+    return {
+      ...result,
+      fileName: String(file.name || '').slice(0, 160),
+      fileSize: file.size,
+      fileSha256,
+      fileFingerprintStatus: 'LOCAL_SHA256_COMPUTED',
+      source: 'TSEDB XLSX export (local file; origin and price basis unverified)'
+    };
   }
 
   return { MAX_FILE_BYTES, MAX_ROWS, MAX_CELLS, parseTseDbSheets, extractTseDbHistory, createMarketHistoryXlsx };
