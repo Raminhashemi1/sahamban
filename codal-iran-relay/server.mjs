@@ -118,7 +118,7 @@ function buildSearchUrl(params) {
   const tracingNoValues = params.getAll('tracingNo');
   if (tracingNoValues.length > 1) return null;
   const tracingNo = tracingNoValues[0] ?? '-1';
-  if (tracingNo !== '-1' && !/^[1-9]\\d{5,11}$/.test(tracingNo)) return null;
+  if (tracingNo !== '-1' && !/^[1-9]\d{5,11}$/.test(tracingNo)) return null;
   const pageRaw = params.get('pageNumber') ?? '1';
   if (!/^[1-9]\d?$/.test(pageRaw)) return null;
   const pageNumber = Number(pageRaw);
