@@ -361,37 +361,40 @@ The retained transport matrix from run `49591322117` (artifact `16904788854`) es
 
 This is evidence of an egress/connectivity timeout on the tested runner path. It is not evidence that the official filing is absent, nor evidence of a CODAL anti-bot block.
 
-### Actual Module 3 coverage remains unchanged
+### Actual Module 3 coverage and the later 2022 local capture
 
-The retained فولاد live-attestation artifact from run `49573025960` records 1,667 TSETMC history rows and fourteen event windows (seven price-adjustment events and seven share-change events). All fourteen official-Worker event-window requests failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`; zero official CODAL candidates and zero original documents were retrieved in that run.
+The retained فولاد live-attestation artifact from run `49573025960` records 1,667 TSETMC history rows and fourteen event windows (seven price-adjustment events and seven share-change events). All fourteen official-Worker event-window requests failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`; zero official CODAL candidates were returned by that run. The same packet does contain normalized direct TSETMC event rows for the 2022-08-03 price adjustment and 2022-08-09 share-count change; the raw upstream JSON body was not retained.
 
 The separate TSETMC mirror discovery artifact from run `49591322117` found candidates in all fourteen windows, 119 unique tracing numbers, selected thirty candidates and captured twenty-eight PDFs. The 36-page OCR coverage is complete for the fourteen retained mirror PDFs. These results remain mirror evidence only and do not establish CODAL origin.
 
+**Additional owner-supplied local capture, reconciled 2026-12-18:** the ZIP `sahamban-codal-evidence.zip` (3,029,198 bytes; SHA-256 `f7a29c0fad40ad83add5ba2f868a5aee07b3e8e9ba23b38d630d3e26d93f3aa0`) contains six PDF byte streams for filings 921899, 921904 and 922050. Its manifest records HTTP 200, `application/pdf`, final host `codal.ir`; all six member hashes were independently recomputed. The original filenames for the first two candidate records were reversed; the PDF body tracking numbers and minutes OCR resolve the correct mapping. This local 2022 bundle is real captured evidence and supersedes the older statement that no original CODAL bytes were available for the 2022 pair. It does **not** fill the other eleven event windows or independently attest legal registration/effective dates.
+
 ### Current disposition and next dependency
 
-- Official CODAL origin verified: **false**.
-- Original CODAL reports verified: **false**.
-- Legal identity of all fourteen events independently verified: **false**.
+- 2022 local capture: **six PDF byte streams captured and hash-verified**; content mapping for 921899 (extraordinary meeting), 921904 (annual meeting) and 922050 (second annual-meeting record) is resolved.
+- Local capture manifest identifies the official transport host as `codal.ir`; independent legal/cryptographic attestation of the filings is **not issued**.
+- Other eleven event windows: original CODAL bytes and legal identities remain **unverified**.
+- Exact legal registration date for the 921899 capital increase: **unresolved**. The PDF says it would not be registered before the 921904 annual meeting; TSETMC records the share-count event on 1401/05/18, which is a market event date, not proof of registry filing date.
+- 922050 annual-meeting minutes are byte-identical to the 921904 minutes; the main reports differ. CodalPlus secondary metadata labels 922050 as a correction, but legal precedence remains unverified.
 - Total-return series: **unavailable**.
 - Capital adjustment allowed: **false**.
 - Attestation issued: **false**.
 
 The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
 
-**Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.
-
+**Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata, the 984139 registration/capital report and any actual registration notice. Until the registration date, ex-date and event-window originals are adequately evidenced, the Module 3 price basis remains blocked.
 
 ## Evidence-gap priority handoff — 18 December 2026
 
 The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD-EVIDENCE-GAP-PRIORITY-2026-12-18.md`.
 
-- Fourteen 2020–2026 event PDFs are byte/size-verified against the TSETMC mirror manifest and all 36/36 pages have OCR coverage. This is mirror archive integrity only; zero original CODAL bytes have been captured and official origin remains false.
-- P0: overlapping 2022 dividend/capital pair (921904/921899); five pre-2020 capital-increase leads; missing dated pre-2020 DPS/ex-date inventory.
+- Fourteen 2020–2026 event PDFs are byte/size-verified against the TSETMC mirror manifest and all 36/36 pages have OCR coverage. Separately, the owner-supplied ZIP contains six local CODAL-domain PDFs for the three 2022 tracking numbers; this does not establish official CODAL coverage for all fourteen event windows.
+- P0: 2022 capital/AGM cluster: 921899 (extraordinary meeting, 293→530 billion rial capital), 921904 (annual meeting, DPS 1,700 rial) and 922050 (second annual-meeting record). Six local PDFs are captured and identity-mapped; exact registration date and legal precedence of 922050 remain unresolved.
 - P1: largest screening residuals 599752, 1003037, 662313, 1388394. Screening residuals include market movement and event-to-next-trade gaps; they are not pure adjustment-factor errors.
 - P2: remaining 2020–2026 events still require official original and effective-date evidence even where numeric screening is close.
-- Duplicate mirror attachment bytes for 749046/751160 and 921904/922050 require official metadata to determine original/correction status.
+- Duplicate 921904/922050 minutes are now also verified byte-identical in the local capture; their main reports differ. The 749046/751160 duplicate remains mirror-only. Official correction/precedence metadata is still required.
 - The existing Iran relay pilot is the only already-documented alternate official CODAL egress path; owner provisioning and secrets are prerequisites. Do not repeat the same GitHub/Cloudflare timeout probes.
-- `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; no code/deployment/main changes.
+- `officialCodalOriginVerified=false` for the complete fourteen-window dataset; `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. No main/production deployment has been performed.
 
 ## 2026-12-18 — تطبیق جهش‌های خام TSEDB با دو رویداد مجزای ۱۴۰۵
 
