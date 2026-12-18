@@ -176,6 +176,27 @@ jobs:
             echo "Registration notice 948692 or delay metadata 944069 capture did not pass."
             exit 1
           fi
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('test-artifacts/codal-registration-notice-v1/capture.json', 'utf8'));
+          const expected = ['944069', '948692'];
+          const actual = (report.searches || []).map(item => item.tracingNo);
+          if (report.status !== 'REGISTRATION_NOTICE_PDF_CAPTURED' ||
+              report.searchCoverageComplete !== true ||
+              JSON.stringify(actual) !== JSON.stringify(expected) ||
+              report.searches.some(item => item.status !== 'OFFICIAL_CODAL_SEARCH_METADATA_CAPTURED') ||
+              report.registrationNotice?.tracingNo !== '948692' ||
+              report.registrationNoticePdf?.reportedSha256Matches !== true ||
+              !(report.registrationNoticePdf?.byteCount > 0) ||
+              report.exactLegalRegistrationDateExtracted !== false ||
+              report.legalRegistrationDateVerified !== false ||
+              report.effectiveExDateVerified !== false ||
+              report.adjustmentAllowed !== false ||
+              report.totalReturnApproved !== false) {
+            throw new Error('CODAL_REGISTRATION_NOTICE_MANIFEST_NOT_VERIFIED');
+          }
+          console.log('PASS: both official tracing-number searches and the 948692 PDF hash/provenance checks passed; legal-date attestation remains pending.');
+          NODE
           if [[ "${{ steps.original.outcome }}" != "success" ]]; then
             echo "The six previously identified original CODAL PDFs did not all pass capture."
             exit 1
