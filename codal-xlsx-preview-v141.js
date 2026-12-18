@@ -20,14 +20,15 @@
  const tag=(xml,name)=>{const m=xml.match(new RegExp('<(?:[A-Za-z_][\\w.-]*:)?'+name+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z_][\\w.-]*:)?'+name+'>','i'));return m?m[1]:'';};
  const attr=(head,name)=>{const m=head.match(new RegExp('(?:^|\\s)'+name+'="([^"]*)"','i'));return m?xmlDecode(m[1]):'';};
  function xmlText(xml){return xmlDecode([...xml.matchAll(/<(?:[A-Za-z_][\w.-]*:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?t>/gi)].map(m=>m[1]).join(''));}
- function parseXmlSheet(xml,strings,{limit=2000}={}){
+ function parseXmlSheet(xml,strings,{limit=2000,maxCells=20000}={}){
+  if(!Number.isSafeInteger(limit)||limit<1||limit>50000||!Number.isSafeInteger(maxCells)||maxCells<limit||maxCells>50000)err('INVALID_CELL_LIMIT');
   if(!/^\s*(?:<\?xml[^>]*>\s*)?<(?:[A-Za-z_][\w.-]*:)?worksheet(?:\s|>)/i.test(xml))err('INVALID_WORKSHEET_XML');
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))err('UNSUPPORTED_XML_DIRECTIVE');
   const found=[];let count=0;
   const rx=/<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/gi;
   let match;
   while((match=rx.exec(xml))!==null){
-   if(++count>20000)err('TOO_MANY_CELLS');
+   if(++count>maxCells)err('TOO_MANY_CELLS');
    const ref=attr(match[1],'r'),typ=attr(match[1],'t'),body=match[2]||'';
    if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(ref))continue;
    let value='';
@@ -110,6 +111,9 @@
  }
  async function extract(file,opts={}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<22||file.size>MAX_FILE||!/\.xlsx$/i.test(file.name||'')||typeof file.arrayBuffer!=='function')err('XLSX_FILE_REQUIRED');
+  const cellLimit=opts.cellLimit===undefined?800:opts.cellLimit;
+  const maxScannedCells=opts.maxScannedCells===undefined?20000:opts.maxScannedCells;
+  if(!Number.isSafeInteger(cellLimit)||cellLimit<1||cellLimit>50000||!Number.isSafeInteger(maxScannedCells)||maxScannedCells<cellLimit||maxScannedCells>50000)err('INVALID_CELL_LIMIT');
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(bytes.length!==file.size)err('XLSX_CHANGED_DURING_READ');
   const entries=await unpack(bytes,opts);
@@ -143,7 +147,7 @@
    if(meta?.id&&!path)err('UNRESOLVED_WORKSHEET_RELATIONSHIP');
    const xml=entries.get(path);
    if(!xml){if(meta?.id)err('MISSING_WORKSHEET_TARGET');continue;}
-   const parsed=parseXmlSheet(xml,strings,{limit:800});
+   const parsed=parseXmlSheet(xml,strings,{limit:cellLimit,maxCells:maxScannedCells});
    sheets.push({name:meta?.name||'Sheet '+(i+1),path,
     cells:parsed.cells,scanned:parsed.scanned,truncated:parsed.truncated});
    totalCells+=parsed.scanned;
