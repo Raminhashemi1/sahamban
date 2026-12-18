@@ -54,7 +54,7 @@ This makes the 12 Mordad factor mathematically consistent with the cash dividend
 
 ## 4. Later registered-capital cross-check
 
-CODAL360's relay for tracking number 984139, published 1401/10/28, reports registered capital of 530,000,000 million rial in the issuer's monthly-activity report for the period ended 1401/06/31. This supports that the post-increase capital was being reported by that period. It does not disclose the exact registry registration date.
+CODAL360's relay for tracking number 984139, a corrected monthly-activity report for the period ended 1401/06/31, was published on 1401/10/28 and displays registered capital of 530,000,000 million rial. Because the correction was published after the 1401/07/30 registration-notice candidate, the period-end label must not be read as proof that the increase was legally registered by 1401/06/31. It is only a later status cross-check and does not disclose the exact registry date.
 
 Source: https://t.me/s/Codal360_ir/188941
 
