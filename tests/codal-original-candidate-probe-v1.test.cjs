@@ -231,6 +231,18 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(mirrorProbe.repeat.attachmentMetadataNetworkErrorCount, 32);
   assert.equal(mirrorProbe.repeat.pdfFilesCaptured, 0);
   assert.equal(mirrorProbe.repeat.sameOutcomeAsFirstRun, true);
+  const noticeCandidates = capture.registrationDateResolution.secondaryRegistrationNoticeCandidates;
+  assert.deepEqual(noticeCandidates.map(x => x.tracingNo), ['944069', '948692']);
+  assert.equal(noticeCandidates[0].dateJalali, '1401/07/16');
+  assert.equal(noticeCandidates[1].dateJalali, '1401/07/30');
+  assert.equal(noticeCandidates.every(x => x.evidenceClass === 'SECONDARY_MIRROR_ARCHIVE_CANDIDATE_ONLY'), true);
+  assert.equal(noticeCandidates.every(x => x.officialSearchMetadataCaptured === false && x.originalPdfCaptured === false), true);
+  const capturePlan = capture.registrationDateResolution.registrationNoticeCapturePlan;
+  assert.deepEqual(capturePlan.exactTracingNumberSearches, ['944069', '948692']);
+  assert.equal(capturePlan.officialPdfTracingNo, '948692');
+  assert.equal(capturePlan.executed, false);
+  assert.equal(capturePlan.legalRegistrationDateVerified, false);
+  assert.equal(capturePlan.explicitApprovalPhrase, 'RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST');
   const resolution = capture.registrationDateResolution;
   assert.equal(resolution.event.trackingNo, '921899');
   assert.equal(resolution.secondaryShareCountChange.dateJalali, '1401/05/18');
