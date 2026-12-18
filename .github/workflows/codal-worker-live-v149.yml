@@ -7,6 +7,8 @@ on:
       - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-original-candidate-probe-v1.cjs'
       - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/codal-iran-relay-document-capture-v1.cjs'
+      - 'tests/codal-iran-relay-document-capture-v1.test.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'

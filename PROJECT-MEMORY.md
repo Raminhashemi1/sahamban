@@ -851,3 +851,10 @@ The four screenshots attached at the start of this continuation were opened and 
 - Updated the manual-only .github/workflows/codal-iran-relay-pilot.yml to attempt the six-file capture after its official CODAL search and upload the manifest/PDF bytes before stopping the app. It still requires a pre-created dedicated Iran-region Docker app, LIARA_API_TOKEN, CODAL_RELAY_TOKEN, LIARA_APP_NAME, and exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST. It stops the app and verifies scale=0 even after failure. No app, secret, payment, deploy or workflow dispatch was performed.
 - Agah candle parser now recognizes the observed HH:mm|price representation; latest known Agah sample has 211 candles, first 09:00|6030, last 12:30|5880. Last candle price matches lastPrice 5,880, but this is secondary-source candle evidence and not proof of exact last trade timestamp. lastTradeTimeVerified remains false.
 - The 5,950-rial 1405/09/24 cross-check is explicitly labeled as a hard-coded previously recorded TSEDB baseline; original workbook was not reread.
+
+
+## Agah intraday candle detail — 2026-12-18
+
+- Smoke artifact from run `50328704124` reports 211 Agah intraday candle entries for the latest daily row. First candle: `09:00|6030`; last candle: `12:30|5880`. Last candle price matches lastPrice 5,880 rial.
+- This is secondary-source last-candle evidence, not an exact last-trade timestamp and not primary TSETMC acceptance. The diagnostic keeps `lastTradeTimeVerified=false`.
+- Module 16 comparison now explicitly labels 5,950 rial as a hard-coded previously recorded TSEDB baseline with `baselineIsHardCoded=true` and `originalWorkbookReRead=false`.
