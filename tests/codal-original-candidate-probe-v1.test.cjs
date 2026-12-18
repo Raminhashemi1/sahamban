@@ -178,6 +178,12 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(posts[2].publishedAtJalali, '1401-05-12 16:14:46');
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.laterPostGapSeconds, 59698);
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.correctionChainProven, false);
+  const codalUrls = capture.publicCrossChecks.codal360PublicationChronology.codalUrls;
+  assert.deepEqual(codalUrls.map(item => item.trackingNo), ['921899','921904','922050']);
+  assert.equal(codalUrls[1].letterSerial, 'mrtzW2jwxRIc2tDPLpJVxg==');
+  assert.equal(codalUrls[2].letterSerial, 'dUFz+szGGVoQmQ1nCyQYxw==');
+  assert.notEqual(codalUrls[1].letterSerial, codalUrls[2].letterSerial);
+  assert.equal(capture.publicCrossChecks.codal360PublicationChronology.directCodalUrlsRecoveredFromRelay, true);
   const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
   assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
   assert.equal(approval.correctedProposedIncreaseRial, 237000000000000);
