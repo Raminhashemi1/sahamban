@@ -140,7 +140,8 @@ async function main(){
   const historicalTargetRows=ordered.filter(x=>x.dateOnly==='2026-12-15'); // 1405/09/24
   const historicalTarget=historicalTargetRows.length===1?historicalTargetRows[0]:null;
  const historicalClose=Number(historicalTarget?.closePrice);
- // Hard-coded previously recorded baseline only; this script does not reread the original workbook.\n const expectedCloseRial=5950;
+ // Hard-coded previously recorded baseline only; this script does not reread the original workbook.
+ const expectedCloseRial=5950;
  const quoteDate=String(top.lastTradeDateTime||'').slice(0,10);
  const quoteTime=String(top.lastTradeDateTime||'').slice(11,19);
  const quoteClose=Number(top.closingPriceToday);
@@ -160,7 +161,8 @@ async function main(){
    errorMessageSample:typeof history.body?.errorMessage==='string'?history.body.errorMessage.slice(0,180):null,
    rowCount:ordered.length,firstDate:ordered[0]?.dateOnly||null,lastDate:latest?.dateOnly||null,
    latest:{date:latest?.dateOnly||null,lastPrice:latest?.lastPrice??null,closePrice:latest?.closePrice??null,
-    quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null,\n    intradayCandles:summarizeCandleRows(latest?.todayCandles)},
+    quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null,
+    intradayCandles:summarizeCandleRows(latest?.todayCandles)},
    latestMatchesQuoteDate:latestSameDate,closingPriceMatchesLatestHistory:quoteHistoryCloseMatch,
    workbookCrosscheck1405_09_24:historicalTarget?{
     date:historicalTarget.dateOnly,closePriceRial:historicalClose,expectedTsedbCloseRial:expectedCloseRial,
