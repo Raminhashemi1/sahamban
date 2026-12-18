@@ -502,3 +502,32 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - The workbook's final session is 2026-12-15; it corroborates the history endpoint's last published session but does not close the freshness gap against the 2026-12-16 quote observed in the earlier Module 11 probe.
 - The prior live TSETMC/WebGW diagnostic ended in a network timeout. It is not repeated here because no network path or source condition changed. Module 11 remains PARTIAL: the app must continue to distinguish quote date from history date and fail closed when they are not aligned.
 - No new live market probe, CODAL provenance claim, production signal, merge or deployment is implied by this workbook import.
+
+
+## Addendum — 2026-12-18: current Module 11/16 validation
+
+### Repository and CI snapshot
+- Main HEAD at this check: `deaa09f305e074dd0a6e8c819d1d667772ac816f`.
+- PR #304 branch HEAD: `96093d3a674ca84d107dbb8f9bdf4a5efff723d6`.
+- Current PR-head Actions: **19/19 workflows SUCCESS**, zero failures, zero queued or in-progress runs.
+- The Smoke job's combined market-data quality, app integration, TSEDB XLSX, CODAL XLSX preview and after-close suite passed **61/61**. The watchlist integration regression passed **7/7**; Browser, WebKit and Module 3 jobs also passed.
+- Two stale static-test assertions were corrected without changing runtime behavior: the market-data integration test now accepts the current service-worker cache generation, and the watchlist test verifies that the asset versions referenced by `index.html` are exactly the ones precached by `sw.js`, instead of hard-coding older app/validator versions.
+- These results establish code and regression-test status only. They do not establish live TSETMC access, source provenance, price basis, or physical-device acceptance.
+
+### Local TSEDB workbook — independent structural recheck
+- Input: `TSDBtablereport.xlsx`; 258,759 bytes; SHA-256 `dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5`. The binary remains local to the working session and is not committed to Git.
+- Read-only workbook inspection confirms 4,040 data rows, 4,040 unique dates, no blank dates, 104 rows with zero value/count/volume, and 3,936 traded rows. No partial zero/non-zero activity combinations were found.
+- The 285 traded rows where closing price falls outside the same-row high/low interval split into **108 below the low** and **177 above the high**. First-trade and last-trade prices remain inside the high/low interval for all 3,936 traded rows. This isolates the anomaly to the closing-price field; it does not identify whether the cause is adjustment convention, field semantics, or a source-data issue. Do not silently normalize these rows or infer a price basis.
+- The last traded row remains 1405/09/24 (Gregorian key 20261215): close 5,950; last 5,990; first 5,790; high 5,990; low 5,760; value 9,867,850,572,880; volume 1,657,285,096; trade count 23,468.
+- Recalculation over the 3,936 traded closes reproduces SMA20 **5,678**, SMA50 **4,931**, and RSI14 **63.3625** (displayed as 63.36). These are descriptive calculation checks only.
+- The workbook remains aggregate-only, with no حقیقی/حقوقی buyer/seller split. Unit, Raw/Adjusted/Capital-Only/Total-Return basis, official-origin attestation, and independent numeric reference remain **UNKNOWN / NOT ATTESTED**. `independentReference=false` and `tradingSignalsEnabled=false` remain mandatory.
+
+### Latest bounded external diagnostics
+- Official TSEDB landing-page probe, artifact `17201988669`, checked at `2026-12-18T06:37:35Z`: `UNVERIFIED_NETWORK_TIMEOUT`; no HTTP response, schema or export was received.
+- TSETMC browser-origin probe, artifact `17202540333`, checked at `2026-12-18T06:37:47Z`: `UNVERIFIED_BROWSER_TIMEOUT`; Node reported `UND_ERR_CONNECT_TIMEOUT`, browser reported `TimeoutError`, with no console errors, no failed requests and `corsConsoleEvidence=false`. This does not establish a CORS defect.
+- These are the latest available bounded probes. Do not repeat them unless a genuinely different permitted network path becomes available.
+
+### Updated disposition
+- **Module 11 — PARTIAL:** shared identity, history-quality, same-day quote/history and Tehran-session freshness code is covered by passing tests. The app and watchlist alert paths now require the current Tehran trading date, regular session, a valid last-trade time no more than 15 minutes old, and a matching same-day history record. Live quote/history access and physical-device quote/freshness acceptance remain unverified.
+- **Module 16 — PARTIAL:** strict CSV and local TSEDB XLSX parsing, Jalali date normalization, traded-session filtering and fail-closed provenance are covered by passing tests. The workbook is structurally usable for descriptive analysis, but its unit, price basis, official origin and independent numeric corroboration remain unverified.
+- PR #304 remains **OPEN / DRAFT / NOT MERGED**. No Worker deployment, Production deployment, main-branch change, paid infrastructure or credential activation occurred.
