@@ -73,6 +73,13 @@ test('Folad CODAL tracking ledger preserves the correct 921899 and 921904 filing
   assert.equal(annual[23], 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0');
   assert.equal(annual[24], 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22');
   assert.equal(annual[25], 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D');
+  assert.equal(extraordinary[26], 'true');
+  assert.equal(extraordinary[27], '86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d');
+  assert.equal(annual[26], 'true');
+  assert.equal(annual[27], '200b322075229e867e68eaf0ecdad577de99c5603f63beb6a1c805f498014138');
+  const correction = row('922050');
+  assert.equal(correction[26], 'true');
+  assert.equal(correction[27], 'cc95e21f850abf6c3bddbe504f3efdb32f9bd7a5841b43ef1c71efee2c5a9cfd');
 });
 
 test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
