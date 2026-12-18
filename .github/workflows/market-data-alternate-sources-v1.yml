@@ -1,6 +1,12 @@
 name: Sahamban alternate market-data source diagnostic v1
 
 on:
+  push:
+    branches:
+      - 'feat/modules-11-16-market-data-validation-v1'
+    paths:
+      - 'tests/live-broker-market-connectivity.cjs'
+      - '.github/workflows/market-data-alternate-sources-v1.yml'
   pull_request:
     paths:
       - 'tests/live-broker-market-connectivity.cjs'
