@@ -54,12 +54,12 @@
 
 - TSETMC normalized event rows برای هر دو رویداد ۱۴۰۵ در بسته زنده موجودند؛ بدنه خام upstream JSON در artifact نگهداری نشده است.
 - PDFهای 1502445 و 1582657 از آینه TSETMC بررسی شده‌اند؛ officialCodalOriginVerified=false باقی می‌ماند.
-- آگهی ثبت رسمی افزایش سرمایه 1.5 به 1.935 تریلیون و تاریخ دقیق ثبت حقوقی در این بررسی به دست نیامده است. تاریخ 1405/01/10 فقط تاریخ تغییر تعداد سهام در TSETMC است.
+- یک آگهی ثبت تغییرات از اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان با رهگیری 1502666 در آینه TSETMC بازیابی شد. متن سند تاریخ وصول و صدور را 1404/12/24 (ساعت صدور 12:35) و سرمایه 1,500,000 به 1,935,000 میلیارد ریال را ثبت می‌کند. SHA-256 فایل PDF برابر 6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed و حجم آن 320,515 بایت است. بنابراین تاریخ سندی ثبت حقوقی 1404/12/24 است؛ اما چون فایل از آینه TSETMC آمده و تأیید مستقل از سامانه SSAA/اصل رسمی انجام نشده، اصالت مبدأ هنوز مستقل احراز نشده است. تاریخ 1405/01/10 همچنان تاریخ تغییر تعداد سهام در TSETMC است، نه تاریخ ثبت حقوقی.
 - تاریخ 1405/05/12، تاریخ رویداد تعدیل قیمت در TSETMC است؛ ex-date حقوقی مستقل احراز نشده است.
 - گزارش سه‌ماهه منتهی به 1405/03/31 با رهگیری 1571590 سرمایه ثبت‌شده 1,935,000,000 میلیون ریال را گزارش می‌کند؛ این cross-check بعد از رویداد است و تاریخ دقیق ثبت را تعیین نمی‌کند.
 - فایل خام TSEDB در این turn دوباره خوانده نشده؛ بنابراین نگاشت ریاضی از مقادیر ممیزی‌شده قبلی انجام شده و کنترل مجدد تاریخ سطرها نیازمند دسترسی به همان workbook است.
 
-**حکم فنی:** TWO_SEPARATE_2026_CORPORATE_ACTIONS_NUMERICALLY_RECONCILE؛ legalRegistrationDate2026CapitalIncrease=UNVERIFIED؛ exDate=UNVERIFIED؛ officialCodalOriginVerified=false؛ priceAdjustmentAllowed=false؛ totalReturnCandidate=null؛ attestationIssued=false. هیچ سری تعدیل‌شده یا سیگنال معاملاتی از این تطبیق مجاز نمی‌شود.
+**حکم فنی:** TWO_SEPARATE_2026_CORPORATE_ACTIONS_NUMERICALLY_RECONCILE؛ documentStatedLegalRegistrationDate2026CapitalIncrease=1404/12/24؛ registryOriginIndependentlyVerified=false؛ exDate=UNVERIFIED؛ officialCodalOriginVerified=false؛ priceAdjustmentAllowed=false؛ totalReturnCandidate=null؛ attestationIssued=false. هیچ سری تعدیل‌شده یا سیگنال معاملاتی از این تطبیق مجاز نمی‌شود.
 
 ## منابع
 
@@ -70,3 +70,7 @@
 - Codal360 1582657 correction: https://t.me/s/Codal360_ir?after=300639
 - NoavaranCodal 1582657 correction summary: https://t.me/s/NoavaranCodal?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF_%DB%B1%DB%B4%DB%B0%DB%B4
 - Codal360 3-month report with registered capital 1,935,000,000 million rial: https://t.me/s/Codal360_ir?after=300639
+
+### سند ثبت ۱۴۰۵ — رهگیری 1502666
+
+PDF یک‌صفحه‌ای آگهی تغییرات شرکت سهامی عام فولاد مبارکه اصفهان در بسته آینه TSETMC موجود است. سربرگ، اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان را نشان می‌دهد؛ تاریخ وصول مدارک 1404/12/24 ساعت 12:00، تاریخ صدور 1404/12/24 ساعت 12:35 و زمان چاپ 12:51 است. این سند به صورتجلسه مجمع فوق‌العاده 1404/12/23 استناد می‌کند و ثبت افزایش سرمایه از 1,500,000 به 1,935,000 میلیارد ریال را اعلام می‌کند. محتوای سند به‌صورت تصویری/OCR بررسی شده، اما امضای دیجیتال یا شناسه الکترونیکی آن از سامانه SSAA مستقلاً اعتبارسنجی نشده است. این سند مربوط به افزایش سرمایه ۱۴۰۵ است و تاریخ ثبت افزایش سرمایه ۱۴۰۱ را حل نمی‌کند.
