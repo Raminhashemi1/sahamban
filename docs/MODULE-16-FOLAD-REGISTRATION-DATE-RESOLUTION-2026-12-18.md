@@ -12,6 +12,10 @@ Final classification:
 - CASH_DIVIDEND_FACTOR_MATHEMATICALLY_CONSISTENT
 - PRIMARY_TSETMC_EVENT_ROWS_CAPTURED_NORMALIZED_RAW_BODY_NOT_RETAINED
 - PRIMARY_TSETMC_PRICE_CAUSE_ATTRIBUTION_PENDING
+- SECONDARY_DELAY_NOTICE_CANDIDATE=944069; 1401/07/16
+- SECONDARY_REGISTRATION_NOTICE_CANDIDATE=948692; 1401/07/30
+- SECONDARY_CANDIDATE_REGISTRATION_WINDOW=1401/07/16..1401/07/30
+- PRIMARY_OFFICIAL_REGISTRATION_NOTICE_BYTES_NOT_CAPTURED
 - PRICE_ADJUSTMENT_ALLOWED=false
 - TOTAL_RETURN_APPROVED=false
 
@@ -61,7 +65,7 @@ https://t.me/s/Codalplus_ir/162851
 
 The direct CODAL decision page/PDF candidate for tracking number 984139 was attempted through the bounded read-only workflow; all 11 CODAL requests ended in CONNECT_TIMEOUT and no new official PDF bytes were captured. A separate 2026-12-18 TSETMC re-probe also timed out, but this does not erase the earlier 2026-12-15 live packet, which captured normalized TSETMC event rows (not the raw response body). The packet's CODAL search attempted 14 event windows, all failed with CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR; it returned zero original-document candidates and its attestation status is NOT_ISSUED. Direct web retrieval of the CODAL and TSETMC endpoints also returned inaccessible/internal-error responses.
 
-Public search located the secondary share-count history and later registered-capital cross-check, but did not return a primary 1401 registration notice for the 293-to-530 increase. A search miss is not proof that no notice exists.
+Public search located two additional secondary registration-chronology candidates: 944069 (delay-in-registration notice, 1401/07/16) and 948692 (registration notice, 1401/07/30). Their titles and publication dates are corroborated by the earlier TSETMC mirror event-window artifact and CodalPlus secondary metadata, but neither notice body nor the 948692 PDF bytes have yet been captured from official CODAL. A search miss or mirror candidate is not a primary legal date determination.
 
 Primary endpoints still requiring a successful read:
 - CODAL 984139 decision: https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0
@@ -122,3 +126,28 @@ This is a failed network retrieval, **not** a negative filing search. It does no
 بنابراین برای رویداد ۱۴۰۵ یک **تاریخ درج‌شده در آگهی ثبت** برابر 1404/12/24 در اختیار داریم؛ این تاریخ 17 روز پیش از تاریخ تغییر تعداد سهام TSETMC یعنی 1405/01/10 است. بااین‌حال فایل از آینه TSETMC آمده و تأیید الکترونیکی آن از My.SSAA/سامانه ثبت شرکت‌ها انجام نشده؛ پس registryOriginIndependentlyVerified=false باقی می‌ماند. این سند مربوط به افزایش سرمایه ۱۴۰۵ است و هیچ دلیلی برای انتساب آن به افزایش سرمایه ۱۴۰۱ وجود ندارد.
 
 حکم تفکیکی: 2022 legalRegistrationDate=UNRESOLVED؛ 2022 registrationNoticeCandidate=948692 (publication date 1401/07/30, PDF missing)؛ 2026 documentStatedLegalRegistrationDate=1404/12/24 (registry-origin authentication pending).
+
+## ۹. Secondary delay/registration notice candidates — 18 December 2026
+
+The earlier TSETMC mirror event-window artifact from workflow run `49591322117` (artifact `16905471832`; extracted metadata JSON SHA-256 `6926677cade5460689ab06c278449d7ea19460cd50997bbf300743b0804f82ea`) contains two important candidate rows:
+
+| TracingNo | Title | Published | Mirror metadata | Interpretation |
+|---|---|---|---|---|
+| 944069 | اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه | 2022-10-08 / 1401/07/16 | PDF=false; HTML=false; 60 days after the 2022-08-09 share-change event | Delay-notice candidate only; the page/attachment body is not captured. |
+| 948692 | آگهی ثبت افزایش سرمایه | 2022-10-22 / 1401/07/30 | PDF=true; HTML=true; found 148 days before the 2023-03-19 share-change event, outside the earlier 60-day window | Highest-priority registration-notice candidate; its PDF bytes are not captured. |
+
+CodalPlus separately lists the 944069 item on 1401/07/16 at 09:06:30 with the attachment label `دلایل عدم ثبت افزایش سرمایه`: https://t.me/s/Codalplus_ir/168306. This is secondary chronology, not the underlying notice body.
+
+Together, these titles suggest a **secondary candidate window**: the increase was still described as delayed on 1401/07/16, and a registration notice was published by 1401/07/30. The notice publication date is not necessarily the actual registry date; the exact date may be stated inside the 948692 PDF. The 1401/05/18 TSETMC share-count event therefore must not be used as the legal registration date.
+
+### Prepared official capture path
+
+The isolated Iran relay now supports an exact `tracingNo` filter. Its manual-only workflow is prepared to:
+1. query official CODAL metadata for 944069 and 948692 in the bounded 1401/07/01–1401/07/30 window;
+2. extract the LetterSerial and LetterType from the official 948692 search result (never hard-code or guess them);
+3. capture the official 948692 PDF through the Iran relay and retain transport headers, byte count and SHA-256;
+4. preserve the 944069 delay-notice metadata alongside the registration PDF.
+
+The workflow requires a pre-created Iran-region Liara Docker app, the two repository secrets `LIARA_API_TOKEN` and `CODAL_RELAY_TOKEN`, repository variable `LIARA_APP_NAME`, and the explicit workflow approval phrase `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`. No app was started and no paid resource was used in this turn.
+
+Until the 948692 PDF is captured and its body read, keep `legalRegistrationDateVerified=false`, `effectiveExDateVerified=false`, `priceAdjustmentAllowed=false` and `totalReturnApproved=false`.
