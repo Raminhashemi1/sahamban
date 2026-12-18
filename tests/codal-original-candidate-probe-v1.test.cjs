@@ -297,6 +297,11 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.mirrorReprobe2022.candidateCount, 32);
   assert.equal(resolution.mirrorReprobe2022.attachmentMetadataNetworkErrorCount, 32);
   assert.equal(resolution.mirrorReprobe2022.capturedPdfCount, 0);
+  assert.equal(resolution.mirrorReprobe2022.secondAttempt.workflowRunId, 50368305999);
+  assert.equal(resolution.mirrorReprobe2022.secondAttempt.artifactId, 17259016757);
+  assert.equal(resolution.mirrorReprobe2022.secondAttempt.attachmentMetadataNetworkErrorCount, 32);
+  assert.equal(resolution.mirrorReprobe2022.secondAttempt.capturedPdfCount, 0);
+  assert.equal(resolution.mirrorReprobe2022.secondAttempt.artifactZipSha256, '83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf');
   assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
   assert.equal(resolution.disposition.registrationNoticeCandidatePublicationDateJalali, '1401/07/30');
   assert.equal(resolution.secondaryRegistrationNoticeCandidates.length, 2);
