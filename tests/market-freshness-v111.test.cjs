@@ -54,6 +54,32 @@ assert.equal(classifyTehranQuoteFreshness({
   now: duringSession
 }).status, 'UNVERIFIED_STALE_TRADE');
 
+test('enforces exact 15-minute freshness and inclusive/exclusive Tehran session boundaries', () => {
+  const at1130 = new Date('2026-11-02T08:00:00.000Z'); // Monday 11:30 Tehran
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 111500, now: at1130
+  }).status, 'FRESH'); // exactly 15 minutes
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 111459, now: at1130
+  }).status, 'UNVERIFIED_STALE_TRADE'); // 15 minutes and 1 second
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 113001, now: at1130
+  }).status, 'UNVERIFIED_STALE_TRADE'); // future timestamp
+
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 90000,
+    now: new Date('2026-11-02T05:30:00.000Z') // exactly 09:00 Tehran
+  }).status, 'FRESH');
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 90000,
+    now: new Date('2026-11-02T05:29:59.000Z') // 08:59:59 Tehran
+  }).status, 'UNVERIFIED_OUTSIDE_SESSION');
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: 122900,
+    now: new Date('2026-11-02T09:00:00.000Z') // exactly 12:30 Tehran
+  }).status, 'UNVERIFIED_OUTSIDE_SESSION');
+});
+
 test('same freshness contract is exposed to the browser without a second implementation', () => {
   const source = fs.readFileSync(require.resolve('../market-freshness-v111.js'), 'utf8');
   const sandbox = { Intl, Date, Set, Number, String, TypeError };
