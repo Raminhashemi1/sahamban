@@ -1,0 +1,146 @@
+{
+  "schema": "sahamban.module16.codal-original-capture-audit.v1",
+  "capturedAt": "2026-12-18T16:37:16.140Z",
+  "sourceBundle": {
+    "fileName": "sahamban-codal-evidence.zip",
+    "byteCount": 3029198,
+    "sha256": "f7a29c0fad40ad83add5ba2f868a5aee07b3e8e9ba23b38d630d3e26d93f3aa0",
+    "zipIntegrity": "PASS"
+  },
+  "sourceManifest": {
+    "fileName": "codal-original-candidate-probe-v1.json",
+    "byteCount": 7794,
+    "sha256": "78c48e893ee0793e428f691b8faa55e63aeec44be75b3da0dccd5006b4cf91fd",
+    "candidateCount": 3,
+    "requestCount": 9,
+    "capturedPdfDocumentCount": 6,
+    "capturedPdfBytesTotal": 3300360
+  },
+  "documents": [
+    {
+      "captureFileName": "codal-921899-main-report.pdf",
+      "capturedTracingNo": "921899",
+      "contentTracingNo": "921904",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 45543,
+      "pages": 3,
+      "sha256": "200b322075229e867e68eaf0ecdad577de99c5603f63beb6a1c805f498014138",
+      "identityDisposition": "FILENAME_AND_CAPTURE_LABEL_MISMATCH"
+    },
+    {
+      "captureFileName": "codal-921899-assembly-minutes.pdf",
+      "capturedTracingNo": "921899",
+      "contentTracingNo": null,
+      "eventType": "ANNUAL_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 977483,
+      "pages": 3,
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "identityDisposition": "AGM_MINUTES; SAME_BYTES_AS_922050_ATTACHMENT"
+    },
+    {
+      "captureFileName": "codal-921904-main-report.pdf",
+      "capturedTracingNo": "921904",
+      "contentTracingNo": "921899",
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 52183,
+      "pages": 2,
+      "sha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "identityDisposition": "FILENAME_AND_CAPTURE_LABEL_MISMATCH"
+    },
+    {
+      "captureFileName": "codal-921904-assembly-minutes.pdf",
+      "capturedTracingNo": "921904",
+      "contentTracingNo": null,
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 1202066,
+      "pages": 3,
+      "sha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+      "identityDisposition": "MATCHES_921899_EXTRAORDINARY_MEETING_CONTENT"
+    },
+    {
+      "captureFileName": "codal-922050-main-report.pdf",
+      "capturedTracingNo": "922050",
+      "contentTracingNo": "922050",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 45602,
+      "pages": 3,
+      "sha256": "cc95e21f850abf6c3bddbe504f3efdb32f9bd7a5841b43ef1c71efee2c5a9cfd",
+      "identityDisposition": "TRACKING_NUMBER_MATCHES; RELATED_AGM_REPORT_VARIANT"
+    },
+    {
+      "captureFileName": "codal-922050-assembly-minutes.pdf",
+      "capturedTracingNo": "922050",
+      "contentTracingNo": null,
+      "eventType": "ANNUAL_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 977483,
+      "pages": 3,
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "identityDisposition": "BYTE_IDENTICAL_TO_921904_AGM_MINUTES_ATTACHMENT"
+    }
+  ],
+  "duplicateBinaryGroups": [
+    {
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "files": [
+        "codal-921899-assembly-minutes.pdf",
+        "codal-922050-assembly-minutes.pdf"
+      ]
+    }
+  ],
+  "observedDifferences": {
+    "relatedAnnualMeetingTrackingNumbers": [
+      "921904",
+      "922050"
+    ],
+    "meetingDateTimeJalali": "1401/05/11 10:00",
+    "boardAttendanceFeeRialPerMeeting": {
+      "trackingNo921904": 45000000,
+      "trackingNo922050": 90000000
+    },
+    "otherMattersText": "DIFFERENT",
+    "assemblyMinutes": "BYTE_IDENTICAL",
+    "correctionChainVerified": false,
+    "separateDividendEvents": false
+  },
+  "legalFacts": {
+    "extraordinaryMeeting": {
+      "trackingNo": "921899",
+      "meetingDateTimeJalali": "1401/05/11 09:00",
+      "registeredCapitalBeforeThousandBillionRial": 293,
+      "capitalIncreaseThousandBillionRial": 237,
+      "registeredCapitalAfterThousandBillionRial": 530,
+      "capitalIncreasePercentReported": 81,
+      "capitalIncreaseSource": "retained_earnings",
+      "nominalValueRialPerShare": 1000,
+      "sharesAfter": 530000000000,
+      "bonusSharesEligibleForFY1400Profit": false
+    },
+    "annualMeeting": {
+      "trackingNo": "921904",
+      "meetingDateTimeJalali": "1401/05/11 10:00",
+      "registeredCapitalThousandBillionRial": 293,
+      "epsRial": 2868,
+      "dpsRial": 1700,
+      "totalDividendThousandBillionRial": 498.1,
+      "minutesConfirmDps": true
+    }
+  },
+  "limitations": {
+    "originTransport": "All six PDF GET records in the capture manifest report HTTP 200, application/pdf and finalHost codal.ir.",
+    "originalReportVerified": false,
+    "legalEventVerified": false,
+    "embeddedDigitalSignatureVerified": false,
+    "correctionChainVerified": false,
+    "officialRegistrationNoticeCaptured": false,
+    "effectiveExDateVerified": false,
+    "priceAdjustmentAllowed": false,
+    "attestationIssued": false,
+    "note": "The bundle is byte-integrity checked and its content was extracted/OCR-reviewed. This does not constitute a legal attestation, a verified correction chain, proof of registration/effective dates, or approval of an adjusted price series."
+  }
+}
