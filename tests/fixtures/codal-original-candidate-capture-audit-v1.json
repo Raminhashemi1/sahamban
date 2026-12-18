@@ -249,14 +249,15 @@
         "arithmeticMatchToDps": true,
         "inferredEconomicCause": "CASH_DIVIDEND_170_TOMAN_MATHEMATICALLY_CONSISTENT",
         "sourceAttributionVerified": false,
-        "primaryTsetmcEventVerified": false,
-        "inferenceNote": "The observed 0.8478 factor is exactly consistent to four decimals with (1117-170)/1117 and 947/1117. This strongly attributes the 12-Mordad price adjustment to the 170-toman cash dividend rather than the separate 18-Mordad share-count change. The source does not itself identify the cause and direct TSETMC event data remains unverified."
+        "primaryTsetmcEventVerified": true,
+        "inferenceNote": "The 2026-12-15 TSETMC live packet contains a normalized TSETMC_PRICE_ADJUST_LIST event row confirming the 2022-08-03 date and 0.8478066248880931 ratio. The raw upstream JSON body was not retained and the TSETMC row does not state the economic cause. The 170-toman DPS arithmetic is consistent, but causal attribution remains unverified.",
+        "primaryTsetmcCauseVerified": false
       },
-      "evidenceClass": "SECONDARY_MARKET_DATA_CROSS_CHECK",
+      "evidenceClass": "TSETMC_LIVE_NORMALIZED_ROWS_WITH_SECONDARY_MARKET_CROSS_CHECK",
       "directTsetmcCorporateActionFeedVerified": true,
       "officialRegistrationNoticeCaptured": false,
       "priceAdjustmentAllowed": false,
-      "interpretation": "The 2026-12-15 live packet contains normalized rows from TSETMC_PRICE_ADJUST_LIST (2022-08-03) and TSETMC_INSTRUMENT_SHARE_CHANGE (2022-08-09, 293bn to 530bn shares); BourseEye independently cross-checks the share-count date and price ratio. The TSETMC feed establishes market event dates, not the legal registry date or the reason for the price adjustment. No official registration notice or ex-date is captured.",
+      "interpretation": "The 2026-12-15 live packet contains normalized TSETMC_PRICE_ADJUST_LIST (2022-08-03) and TSETMC_INSTRUMENT_SHARE_CHANGE (2022-08-09, 293bn to 530bn shares) rows; the packet was retrieved through an allowlisted Cloudflare Worker proxy. BourseEye independently cross-checks the share-count date and price ratio. TSETMC confirms market event dates and ratios, not the legal registry date or the economic cause of the price adjustment. The raw upstream response body was not retained; no official registration notice or ex-date is captured.",
       "directTsetmcEvidenceRunId": 49573025960
     },
     "codalPlusCorrectionLabel": {
@@ -467,7 +468,9 @@
       "dpsToman": 170,
       "calculatedFactor": 0.8478066248880931,
       "arithmeticMatch": true,
-      "primaryTsetmcAttributionVerified": false
+      "primaryTsetmcAttributionVerified": false,
+      "primaryTsetmcEventRowCaptured": true,
+      "primaryTsetmcCauseAttributionVerified": false
     },
     "laterCapitalStatus": {
       "trackingNo": "984139",
@@ -486,7 +489,9 @@
       "searchMissIsProofOfAbsence": false,
       "normalizedTsetmcEventRowsCaptured": true,
       "tsetmcLivePacketRunId": 49573025960,
-      "tsetmcRawResponseBodyRetained": false
+      "tsetmcRawResponseBodyRetained": false,
+      "tsetmcEventRowsCapturedFromAllowlistedWorker": true,
+      "rawTsetmcResponseBodyRetained": false
     },
     "disposition": {
       "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_PRIMARY_TSETMC_EVENT_DATE_CONFIRMED",
@@ -547,7 +552,28 @@
       "normalizedEventRowsCaptured": true,
       "rawResponseBodyRetained": false,
       "legalRegistrationDateProven": false,
-      "exDateProven": false
+      "exDateProven": false,
+      "transport": "ALLOWLISTED_CLOUDFLARE_WORKER_PROXY",
+      "artifactFileName": "module-3-folad-live-packet-2026-12-15.zip",
+      "artifactZipByteCount": 4668,
+      "artifactZipSha256": "aeaa9eb3d511a981b107a40a5381bc9092b5d6359ee7f265044108895f10cce3",
+      "extractedFileName": "module-3-live-attestation-v164.json",
+      "extractedJsonByteCount": 49616,
+      "extractedJsonSha256": "825f19688f1ea78516b261efb253fd9b4504d40bd20b87509d049a48de76ac95",
+      "reviewPacketStatus": "REVIEW_REQUIRED",
+      "codalSearchStatus": "DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE",
+      "codalSearchFailedWindowCount": 14,
+      "originalDocumentCandidateCount": 0,
+      "attestationStatus": "NOT_ISSUED",
+      "attestationBlockers": [
+        "TSETMC_EVENT_OVERLAPS_REQUIRE_CODAL_RECONCILIATION",
+        "DIRECT_CODAL_EVENT_WINDOW_METADATA_COVERAGE_INCOMPLETE",
+        "ORIGINAL_CODAL_DOCUMENT_COVERAGE_INCOMPLETE",
+        "APPROVED_ED25519_PUBLIC_KEY_NOT_CONFIGURED",
+        "INDEPENDENT_DOCUMENT_AND_RATIO_REVIEW_NOT_SUPPLIED",
+        "CODAL_REVIEW_PACKET_REQUIRES_INDEPENDENT_COMPLETION",
+        "ED25519_PRIVATE_KEY_NOT_PROVIDED_TO_CI"
+      ]
     }
   }
 }
