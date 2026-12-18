@@ -10,7 +10,25 @@ const ISIN='IRO1FOLD0001';
 const MAX_MS=12000;
 
 function normalize(value){
- return String(value??'').replace(/[\\s\\u200c\\u200e\\u200f\\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+ return String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+}
+function isIsoDate(value){
+ const text=String(value??'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return false;
+ const date=new Date(text+'T00:00:00.000Z');
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===text;
+}
+function normalizeAgahHistoryRows(data){
+ if(!Array.isArray(data))return {rows:[],invalidDateRowCount:0,duplicateDateCount:0};
+ const rows=[],seen=new Set();let invalidDateRowCount=0,duplicateDateCount=0;
+ for(const item of data){
+  if(!item||typeof item!=='object'||!isIsoDate(item.dateOnly)){invalidDateRowCount++;continue;}
+  const date=String(item.dateOnly);
+  if(seen.has(date))duplicateDateCount++;
+  seen.add(date);rows.push(item);
+ }
+ rows.sort((a,b)=>String(a.dateOnly).localeCompare(String(b.dateOnly)));
+ return {rows,invalidDateRowCount,duplicateDateCount};
 }
 function persianDate(iso){
  const date=new Date(iso+'T00:00:00.000Z');
@@ -80,15 +98,18 @@ async function main(){
   request('agah-stock-trade-history',agahBase+'/stockDetails/tradeHistorical?isin='+encodeURIComponent(ISIN),agahHeaders)
  ]);
  const top=baseInfo.body?.data?.topInfo||{};
- const historyData=history.body?.data;
- const rows=Array.isArray(historyData)?historyData:[];
- const ordered=rows.filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x?.dateOnly||'')))
-  .slice().sort((a,b)=>a.dateOnly.localeCompare(b.dateOnly));
+  const historyData=history.body?.data;
+  const rows=Array.isArray(historyData)?historyData:[];
+  const normalizedHistory=normalizeAgahHistoryRows(historyData);
+  const ordered=normalizedHistory.rows;
+  const invalidDateRowCount=normalizedHistory.invalidDateRowCount;
+  const duplicateDateCount=normalizedHistory.duplicateDateCount;
  const firstHistoryRow=rows[0]??null;
  const historyDataShape={
   bodyKeys:history.body&&typeof history.body==='object'?Object.keys(history.body).slice(0,20):[],
   dataType:Array.isArray(historyData)?'array':historyData===null?'null':typeof historyData,
   dataLength:rows.length,
+   invalidDateRowCount,duplicateDateCount,
   dataKeys:historyData&&typeof historyData==='object'&&!Array.isArray(historyData)?Object.keys(historyData).slice(0,30):[],
   firstItemType:firstHistoryRow===null?'null':Array.isArray(firstHistoryRow)?'array':typeof firstHistoryRow,
   sampleRowKeys:firstHistoryRow&&typeof firstHistoryRow==='object'&&!Array.isArray(firstHistoryRow)?Object.keys(firstHistoryRow).slice(0,40):[],
@@ -97,13 +118,15 @@ async function main(){
    :Array.isArray(firstHistoryRow)?firstHistoryRow.slice(0,10):firstHistoryRow
  };
  const latest=ordered.at(-1)||null;
- const historicalTarget=ordered.find(x=>x.dateOnly==='2026-12-15')||null; // 1405/09/24
+  const historicalTargetRows=ordered.filter(x=>x.dateOnly==='2026-12-15'); // 1405/09/24
+  const historicalTarget=historicalTargetRows.length===1?historicalTargetRows[0]:null;
  const historicalClose=Number(historicalTarget?.closePrice);
  const expectedCloseRial=5950;
  const quoteDate=String(top.lastTradeDateTime||'').slice(0,10);
  const quoteTime=String(top.lastTradeDateTime||'').slice(11,19);
  const quoteClose=Number(top.closingPriceToday);
- const latestSameDate=Boolean(latest&&quoteDate&&latest.dateOnly===quoteDate);
+  const quoteDateRows=ordered.filter(x=>x.dateOnly===quoteDate);
+  const latestSameDate=Boolean(latest&&quoteDate&&latest.dateOnly===quoteDate&&quoteDateRows.length===1);
  const quoteHistoryCloseMatch=latestSameDate&&Number.isFinite(quoteClose)&&Number(latest.closePrice)===quoteClose;
  report.sources.agahResearch={
   requests:[shortResult(baseInfo),shortResult(history)],
@@ -125,21 +148,24 @@ async function main(){
     exactMatch:Number.isFinite(historicalClose)&&historicalClose===expectedCloseRial
    }:null}
  };
- const agahOk=baseInfo.ok&&history.ok&&top.instrumentIsin===ISIN&&ordered.length>0;
+  const agahOk=baseInfo.ok&&history.ok&&top.instrumentIsin===ISIN&&ordered.length>0&&invalidDateRowCount===0&&duplicateDateCount===0;
  report.sources.agahResearch.status=agahOk?'READ_ONLY_DATA_RECEIVED':
   [baseInfo,history].some(x=>x.status===null)?'UNVERIFIED_NETWORK_TIMEOUT':
   [baseInfo,history].some(x=>x.status&&!x.ok)?'UNVERIFIED_HTTP_ERROR':'UNVERIFIED_RESPONSE_SCHEMA';
  report.acceptance.module11=agahOk&&latestSameDate&&quoteHistoryCloseMatch?'BROKER_QUOTE_HISTORY_RECONCILED_BUT_TRADE_TIME_UNVERIFIED':'UNVERIFIED';
- report.acceptance.module16=historicalTarget&&historicalClose===expectedCloseRial?
+  report.acceptance.module16=agahOk&&historicalTarget&&Number.isFinite(historicalClose)&&historicalClose===expectedCloseRial?
   'SECONDARY_BROKER_NUMERIC_MATCH_1405_09_24_ORIGIN_STILL_UNVERIFIED':'UNVERIFIED';
 
  const outDir=pathModule.join(process.cwd(),'artifacts');
  fs.mkdirSync(outDir,{recursive:true});
- fs.writeFileSync(pathModule.join(outDir,'live-broker-market-connectivity.json'),JSON.stringify(report,null,2)+'\\n');
+  fs.writeFileSync(pathModule.join(outDir,'live-broker-market-connectivity.json'),JSON.stringify(report,null,2)+'\n');
  console.log('LIVE_BROKER_MARKET_DIAGNOSTIC: '+JSON.stringify(report));
  console.log('NOTE: A successful HTTP/CI diagnostic is not itself live-data acceptance or proof of independent upstream origin.');
 }
-main().catch(error=>{
- console.error('LIVE_BROKER_MARKET_DIAGNOSTIC_FATAL: '+(error?.name||'Error'));
- process.exitCode=1;
-});
+if(require.main===module){
+ main().catch(error=>{
+  console.error('LIVE_BROKER_MARKET_DIAGNOSTIC_FATAL: '+(error?.name||'Error'));
+  process.exitCode=1;
+ });
+}
+module.exports={normalize,isIsoDate,normalizeAgahHistoryRows};

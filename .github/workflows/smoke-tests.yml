@@ -94,6 +94,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - run: node --check tests/live-broker-market-connectivity.cjs
+      - run: node --test tests/live-broker-market-connectivity.test.cjs
       - run: node tests/live-broker-market-connectivity.cjs
       - name: Preserve alternate-source market-data evidence
         if: always()
