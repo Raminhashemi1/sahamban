@@ -778,3 +778,15 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - Alternative market endpoints: TSE Gateway and Agah Research all timed out (`UND_ERR_CONNECT_TIMEOUT`); no quote/history rows. Live TSETMC quote diagnostic also timed out.
 - Module 11 and 16 live acceptance remain UNVERIFIED. CODAL originals, legal effective dates/ex-dates, and independent attestation remain missing. Adjustment, total-return, and trading gates remain closed.
 - No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed.
+
+
+## Folad 1401 CODAL archive chronology and unit-label audit — 2026-12-18
+
+- Added `docs/MODULE-16-FOLAD-2022-CODAL-METADATA-CROSSCHECK-2026-12-18.md` and refined the 1401/05/11–12 archive comparison.
+- Primary archive evidence on Telegram/Codal360 shows 921899 (extraordinary AGM, 09:00 on 1401/05/11; 81% increase from retained earnings), 921904 (annual AGM, 10:00 on 1401/05/11; DPS 1,700 rial), and 922050 (same displayed annual AGM summary, published 1401/05/12 16:14:46).
+- 921904 was published 1401/05/11 23:39:48; 922050 was published 1401/05/12 16:14:46, a 16h34m58s gap. Matching displayed values do not prove correction, republication, duplicate bytes, or legal precedence.
+- New quality issue: 921899 archive summary labels the capital-increase amount as 237,000,000 rial (without “million”), while current capital and retained-earnings source are expressed as 293,000,000 and 237,000,000 million rial. The 81% arithmetic aligns if both are in million rial, but the amount label is inconsistent; preserve ambiguity until official decision/registered-capital notice is obtained.
+- Direct official CODAL Decision/PDF/minutes URLs for all three tracking IDs are recorded in the document. Web retrieval returned internal/access errors for all nine endpoints; this does not establish that records are absent. No official bytes or hashes captured.
+- New PR304 head is undergoing a 19-workflow CI cycle. At the latest check, 17 completed successfully, one WebKit workflow and the browser job inside smoke tests were still in progress. Do not claim full success until the current head's runs complete.
+- Latest module-3 live artifact (artifact ID `17238351771`, 676-byte JSON) reports `INSUFFICIENT_EVIDENCE`: TSETMC fetch failed, CODAL search unavailable because both TSETMC CDN hosts failed, and no TSETMC events were available in target window 1401/05.
+- No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
