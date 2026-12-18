@@ -50,6 +50,7 @@ on:
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
       - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
+      - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
     branches: [main, 'feat/modules-11-16-market-data-validation-v1']
@@ -82,6 +83,7 @@ on:
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
       - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
+      - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   workflow_dispatch:
     inputs:
