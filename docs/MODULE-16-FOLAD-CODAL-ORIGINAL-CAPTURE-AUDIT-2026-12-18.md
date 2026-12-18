@@ -209,3 +209,10 @@ CSV و یادداشت metadata اصلاح شدند و آزمون آفلاین ج
 - artifact ممیزی: [sahamban-folad-corporate-action-evidence-v1.zip](https://github.com/Raminhashemi1/sahamban/actions/runs/50355696891/artifacts/17252473325).
 
 این workflow از نظر اجرای تست‌های قطعی موفق بود، اما نتیجه جمع‌آوری زنده UNVERIFIED_NETWORK_TIMEOUT است؛ موفقیت CI به معنی تأیید سند یا داده بازار نیست. برای بازیابی اصل 984139 و داده TSETMC باید probe از مسیر شبکه‌ای با دسترسی معتبر به این دامنه‌ها تکرار شود؛ هیچ دورزدن محدودیت شبکه یا ضدربات انجام نشده است.
+
+
+## ۹. اجرای probe مستقیم بدون رله پولی — ۱۸ دسامبر ۲۰۲۶
+
+Workflow عمومی GitHub Actions با run ID=`50356030464` اجرا شد: [run](https://github.com/Raminhashemi1/sahamban/actions/runs/50356030464). هر ۱۹ آزمون قطعی موفق شدند. سپس ۱۱ درخواست محدود GET برای صفحه/گزارش/صورت‌جلسه رهگیری‌های 921899، 921904، 922050 و 984139 اجرا شد؛ هر ۱۱ درخواست با `NETWORK_ERROR / CONNECT_TIMEOUT / UND_ERR_CONNECT_TIMEOUT` پایان یافتند. تعداد PDF دریافت‌شده صفر و بایت‌های PDF دریافت‌شده صفر است.
+
+این نتیجه فقط محدودیت شبکه runner را نشان می‌دهد؛ نه HTTP 403/404، نه فقدان سند و نه خالی‌بودن CODAL. هیچ اصل رسمی در این اجرا دریافت نشد و گیت‌های `originalReportVerified=false` و `legalEventVerified=false` بدون تغییر می‌مانند. فایل machine-readable در `release-evidence/2026-12-18-folad-live-network-probe-v1.json` نگهداری شده است. این مسیر بدون Liara و بدون استقرار سرویس پولی اجرا شد.
