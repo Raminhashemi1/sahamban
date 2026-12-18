@@ -413,3 +413,13 @@ The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD
 A subsequent read-only PR304 run attempted 32 fixed Folad tracing numbers against the TSETMC Codal mirror. The prepared-data request and all 32 attachment-metadata requests returned `NETWORK_ERROR`; no prepared rows, event-window candidates or PDFs were captured. The run itself and artifact upload succeeded, which must not be confused with successful evidence retrieval.
 
 The selected 2022 capital-increase chronology candidates 944069 and 948692 therefore remain unresolved, as do the other fixed candidates. The artifact did not retain network error categories; the result is not proof of filing absence. Artifact `17258696526` (run `50366785796`) is integrity-recorded in the Module 16 registration-date resolution note. Do not repeat the same GitHub-runner-to-TSETMC-CDN route without a changed egress path.
+
+## 2026-12-18 — تاریخ درج‌شده آگهی ثبت افزایش سرمایه ۱۴۰۵
+
+در artifact آینه TSETMC از run 49591322117 / artifact 16905471832، PDF رهگیری 1502666 بازیابی و OCR شد. سند یک‌صفحه‌ای از اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان، تاریخ وصول مدارک و صدور را 1404/12/24 ثبت می‌کند؛ ساعت صدور 12:35 است. سرمایه از 1,500,000 به 1,935,000 میلیارد ریال از محل سود انباشته افزایش یافته است. SHA-256 فایل: 6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed. این تاریخ، تاریخ درج‌شده در سند ثبت است؛ چون نسخه از آینه TSETMC آمده و اعتبارسنجی My.SSAA انجام نشده، اصالت مبدأ مستقل هنوز تأیید نشده است. تاریخ تغییر تعداد سهام TSETMC برابر 1405/01/10 و 17 روز بعد است.
+
+## 2026-12-18 — نامزد دیرهنگام آگهی ثبت افزایش سرمایه ۱۴۰۱
+
+در داده discovery آینه TSETMC، رهگیری 944069 با عنوان اطلاعیه علت تأخیر در ثبت افزایش سرمایه در 1401/07/16 و رهگیری 948692 با عنوان آگهی ثبت افزایش سرمایه در 1401/07/30 دیده شد. این توالی با ثبت دیرهنگام افزایش سرمایه 921899 (293 به 530 میلیارد سهم) سازگار است، اما PDF رهگیری 948692 دریافت نشده و تاریخ داخل سند معلوم نیست. probe مجدد 32 نامزد در 2026-12-18 به‌علت NETWORK_ERROR در هر 32 درخواست شکست خورد و هیچ PDF جدیدی تولید نکرد. تاریخ 1401/07/30 فعلاً فقط تاریخ انتشار candidate است، نه تاریخ ثبت قطعی.
+
+حکم: 2026 capital registration document-stated date=1404/12/24 (origin authentication pending); 2022 legal registration date=UNRESOLVED; 2022 candidate=948692 (1401/07/30, PDF missing).
