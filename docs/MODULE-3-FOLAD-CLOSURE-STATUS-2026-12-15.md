@@ -392,3 +392,15 @@ The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD
 - Duplicate mirror attachment bytes for 749046/751160 and 921904/922050 require official metadata to determine original/correction status.
 - The existing Iran relay pilot is the only already-documented alternate official CODAL egress path; owner provisioning and secrets are prerequisites. Do not repeat the same GitHub/Cloudflare timeout probes.
 - `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; no code/deployment/main changes.
+
+## 2026-12-18 — تطبیق جهش‌های خام TSEDB با دو رویداد مجزای ۱۴۰۵
+
+دو مقدار پایانی ثبت‌شده در ممیزی قبلی TSEDB، 3359→2604 و 2604→2549، با دو ردیف TSETMC در سال 1405 تطبیق عددی دارند:
+- 3359→2604: رویداد تغییر تعداد سهام 2026-03-30 / 1405/01/10، رهگیری آینه‌ای 1502445، از 1.5 تریلیون به 1.935 تریلیون سهم؛ نسبت 0.7751937984496124. قیمت محاسباتی 2603.87597 ریال است که به 2604 گرد می‌شود.
+- 2604→2549: رویداد تعدیل قیمت 2026-08-03 / 1405/05/12، رهگیری آینه‌ای اصلاحیه 1582657، DPS=55 ریال؛ نسبت 0.9788786482334869 و خروجی دقیق 2549 ریال.
+
+حاصل‌ضرب دو نسبت فقط کنترل زنجیره‌ای است؛ رویدادها تاریخ‌های مستقل دارند و نباید به یک ضریب واحد تبدیل شوند. این دو رویداد 1405 را نباید با زوج مجمع 921899/921904 در 1401 مخلوط کرد.
+
+این محاسبه از مقادیر TSEDB و SHA قبلاً ممیزی‌شده استفاده می‌کند؛ فایل Excel در این بازبینی دوباره خوانده نشده است. اسناد 1502445 و 1582657 از آینه TSETMC هستند و official CODAL origin احراز نشده؛ تاریخ ثبت حقوقی افزایش سرمایه و ex-date سود نقدی نیز مستقل تأیید نشده‌اند. قیمت خام، totalReturnCandidate=null، priceAdjustmentAllowed=false و attestationIssued=false بدون تغییر می‌مانند.
+
+جزئیات و آزمون بازتولیدپذیر: docs/MODULE-3-FOLAD-TSEDB-PRICE-JUMP-RECONCILIATION-2026-12-18.md و tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json.
