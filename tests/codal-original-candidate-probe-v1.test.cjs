@@ -39,8 +39,9 @@ test('three fixed filing records map to their own official CODAL LetterSerials a
   }
   assert.equal(CANDIDATES[0].eventType, 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[1].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS');
-  assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED');
-  assert.match(CANDIDATES[2].relationNote, /remains unresolved/i);
+  assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED');
+  assert.match(CANDIDATES[2].relationNote, /explicitly labels 922050 as \(اصلاحیه\)/i);
+  assert.match(CANDIDATES[2].relationNote, /primary CODAL legal precedence remains unverified/i);
 });
 
 test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
@@ -163,6 +164,7 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   const mismatches = capture.documents.filter(item => item.identityDisposition === 'FILENAME_AND_CAPTURE_LABEL_MISMATCH');
   assert.deepEqual(mismatches.map(item => [item.capturedTracingNo, item.contentTracingNo]), [['921899','921904'],['921904','921899']]);
   assert.deepEqual(capture.duplicateBinaryGroups[0].files, ['codal-921899-assembly-minutes.pdf','codal-922050-assembly-minutes.pdf']);
+  assert.equal(capture.observedDifferences.correctionDesignationSecondaryConfirmed, true);
   assert.equal(capture.observedDifferences.correctionChainVerified, false);
   assert.equal(capture.observedDifferences.separateDividendEvents, false);
   assert.equal(capture.legalFacts.extraordinaryMeeting.capitalIncreaseThousandBillionRial, 237);
@@ -184,6 +186,15 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(codalUrls[2].letterSerial, 'dUFz+szGGVoQmQ1nCyQYxw==');
   assert.notEqual(codalUrls[1].letterSerial, codalUrls[2].letterSerial);
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.directCodalUrlsRecoveredFromRelay, true);
+  const correction = capture.publicCrossChecks.codalPlusCorrectionLabel;
+  assert.equal(correction.correctionDesignationSecondaryConfirmed, true);
+  assert.equal(correction.original.trackingNo, '921904');
+  assert.equal(correction.correction.trackingNo, '922050');
+  assert.equal(correction.correction.codalLabel.includes('(اصلاحیه)'), true);
+  assert.equal(correction.correction.boardAttendanceFeeRialPerMeeting, 90000000);
+  assert.equal(correction.original.boardAttendanceFeeRialPerMeeting, 45000000);
+  assert.equal(correction.legalPrecedenceVerified, false);
+  assert.equal(correction.countAsSeparateDividendEvents, false);
   const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
   assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
   assert.equal(approval.correctedProposedIncreaseRial, 237000000000000);
