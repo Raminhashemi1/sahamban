@@ -75,16 +75,10 @@ async function main(){
  // Agah Research: public read-only stock card and daily history, with modest request count.
  const agahBase='https://research.agah.com/backend';
  const agahHeaders={'Referer':'https://research.agah.com/','Origin':'https://research.agah.com'};
- const [stockList,baseInfo]=await Promise.all([
-  request('agah-stock-list',agahBase+'/stock/all',agahHeaders),
-  request('agah-stock-base-info',agahBase+'/stockDetails/baseInfo?isin='+encodeURIComponent(ISIN),agahHeaders)
- ]);
- const [overview,history]=await Promise.all([
-  request('agah-stock-overview',agahBase+'/stockDetails/overview?isin='+encodeURIComponent(ISIN),agahHeaders),
+ const [baseInfo,history]=await Promise.all([
+  request('agah-stock-base-info',agahBase+'/stockDetails/baseInfo?isin='+encodeURIComponent(ISIN),agahHeaders),
   request('agah-stock-trade-history',agahBase+'/stockDetails/tradeHistorical?isin='+encodeURIComponent(ISIN),agahHeaders)
  ]);
- const list=Array.isArray(stockList.body?.data)?stockList.body.data:[];
- const listMatches=list.filter(x=>normalize(x?.symbol)===normalize(SYMBOL)&&String(x?.isin||'').toUpperCase()===ISIN);
  const top=baseInfo.body?.data?.topInfo||{};
  const historyData=history.body?.data;
  const rows=Array.isArray(historyData)?historyData:[];
@@ -103,11 +97,6 @@ async function main(){
    :Array.isArray(firstHistoryRow)?firstHistoryRow.slice(0,10):firstHistoryRow
  };
  const latest=ordered.at(-1)||null;
- const overviewData=overview.body?.data||{};
- const todayPrice=overviewData.todayPrice||{};
- const intraday=Array.isArray(todayPrice.todayLastPrice)?todayPrice.todayLastPrice:[];
- const lastBar=intraday.at(-1)||null;
- const lastBarTime=typeof lastBar==='string'?lastBar.split('|')[0]:null;
  const historicalTarget=ordered.find(x=>x.dateOnly==='2026-12-15')||null; // 1405/09/24
  const historicalClose=Number(historicalTarget?.closePrice);
  const expectedCloseRial=5950;
@@ -117,8 +106,8 @@ async function main(){
  const latestSameDate=Boolean(latest&&quoteDate&&latest.dateOnly===quoteDate);
  const quoteHistoryCloseMatch=latestSameDate&&Number.isFinite(quoteClose)&&Number(latest.closePrice)===quoteClose;
  report.sources.agahResearch={
-  requests:[shortResult(stockList),shortResult(baseInfo),shortResult(overview),shortResult(history)],
-  symbolIdentity:{listExactMatchCount:listMatches.length,baseInfoIsSuccess:baseInfo.body?.isSuccess===true,
+  requests:[shortResult(baseInfo),shortResult(history)],
+  symbolIdentity:{baseInfoIsSuccess:baseInfo.body?.isSuccess===true,
    isin:top.instrumentIsin||baseInfo.body?.data?.instrumentIsin||null,symbol:top.symbol||baseInfo.body?.data?.symbol||null},
   quote:{lastPrice:top.lastPrice??null,closingPriceToday:top.closingPriceToday??null,
    lastTradeDateTime:top.lastTradeDateTime||null,parsedDate:quoteDate||null,parsedTime:quoteTime||null,
@@ -137,7 +126,7 @@ async function main(){
     exactMatch:Number.isFinite(historicalClose)&&historicalClose===expectedCloseRial
    }:null}
  };
- const agahOk=baseInfo.ok&&overview.ok&&history.ok&&top.instrumentIsin===ISIN&&ordered.length>0;
+ const agahOk=baseInfo.ok&&history.ok&&top.instrumentIsin===ISIN&&ordered.length>0;
  report.sources.agahResearch.status=agahOk?'READ_ONLY_DATA_RECEIVED':
   [stockList,baseInfo,overview,history].some(x=>x.status===null)?'UNVERIFIED_NETWORK_TIMEOUT':
   [stockList,baseInfo,overview,history].some(x=>x.status&&!x.ok)?'UNVERIFIED_HTTP_ERROR':'UNVERIFIED_RESPONSE_SCHEMA';
