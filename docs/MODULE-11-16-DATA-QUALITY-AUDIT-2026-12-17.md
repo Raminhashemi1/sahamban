@@ -531,3 +531,12 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - **Module 11 — PARTIAL:** shared identity, history-quality, same-day quote/history and Tehran-session freshness code is covered by passing tests. The app and watchlist alert paths now require the current Tehran trading date, regular session, a valid last-trade time no more than 15 minutes old, and a matching same-day history record. Live quote/history access and physical-device quote/freshness acceptance remain unverified.
 - **Module 16 — PARTIAL:** strict CSV and local TSEDB XLSX parsing, Jalali date normalization, traded-session filtering and fail-closed provenance are covered by passing tests. The workbook is structurally usable for descriptive analysis, but its unit, price basis, official origin and independent numeric corroboration remain unverified.
 - PR #304 remains **OPEN / DRAFT / NOT MERGED**. No Worker deployment, Production deployment, main-branch change, paid infrastructure or credential activation occurred.
+
+
+## Addendum — 2026-12-18: reject ambiguous CSV date headers
+
+- The shared Module 16 CSV validator previously selected the first matching date alias when a CSV contained more than one recognized date column. It now rejects this input with `PRICE_CSV_AMBIGUOUS_DATE_COLUMNS` instead of silently choosing one and risking a different chronology.
+- Added a regression using a real two-row CSV with both `date` and `marketdate` headers. The test uses an actual newline separator.
+- Latest executable code head: `714cead60be481dbc3dcf29ae3e82ee91c46d984`. All **19/19** PR-triggered Actions workflows completed successfully. The combined market-data quality, app integration, TSEDB XLSX, CODAL XLSX preview and after-close suite passed **62/62**; the watchlist integration regression passed **7/7**. Smoke, Browser, WebKit and Module 3 jobs all passed.
+- This is a validation-hardening change only. It does not change the unit/basis/origin attestation policy or enable trading signals.
+- Module 11 and Module 16 remain **PARTIAL** for the external-evidence reasons above. PR #304 remains OPEN / DRAFT / NOT MERGED; no Worker or Production deployment occurred.
