@@ -106,3 +106,19 @@ The candidate set included the 2022 chronology leads 944069 (capital-increase de
 - Extracted JSON: 11,616 bytes; SHA-256: `d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790`.
 
 This is a failed network retrieval, **not** a negative filing search. It does not show that the six registration candidates or any other filing are absent. Do not repeat this same GitHub-runner-to-TSETMC-CDN probe without a changed egress path. The exact legal registration date remains unresolved; no price-adjustment or total-return authorization changes.
+
+## 8. دو سند ثبتی/نامزد ثبت که در بازبینی آرشیو پیدا شد
+
+### افزایش سرمایه ۱۴۰۱: نامزد 948692، نه تاریخ ثبت تأییدشده
+
+در discovery آرشیو TSETMC برای نماد فولاد، رهگیری 944069 با عنوان «اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه» و تاریخ انتشار 2022-10-08 / 1401/07/16 دیده می‌شود. چهارده روز بعد، رهگیری 948692 با عنوان «آگهی ثبت افزایش سرمایه» و تاریخ انتشار 2022-10-22 / 1401/07/30 و پرچم hasPdf=true در داده آماده‌شده آینه دیده می‌شود. این توالی با افزایش سرمایه 921899 (293 به 530 میلیارد سهم) سازگار است و احتمالاً نامزد آگهی ثبت همان رویداد است؛ اما چون PDF رهگیری 948692 هنوز دریافت نشده، پیوند حقوقی آن و تاریخ درج‌شده داخل آگهی تأیید نشده است. تاریخ انتشار CODAL برابر تاریخ ثبت حقوقی فرض نمی‌شود.
+
+برای بازیابی مجدد، یک probe محدود 32 نامزد در 2026-12-18 اجرا شد؛ هر 32 درخواست metadata به دو میزبان cdn.tsetmc.com و cdn10.tsetmc.com با NETWORK_ERROR پایان یافتند و هیچ PDF جدیدی دریافت نشد. بنابراین 948692 همچنان candidate-only است. گزارش علت تأخیر 944069 نیز در این بررسی PDF قابل‌دسترسی نداشت. آگهی ثبت 2022 را نمی‌توان با تاریخ 1401/07/30 قطعی کرد.
+
+### افزایش سرمایه ۱۴۰۵: محتوای آگهی ثبت 1502666
+
+در artifact آینه TSETMC از run 49591322117 (artifact 16905471832)، فایل codal-mirror-1502666-row-1.pdf دریافت و بررسی شد. این PDF یک‌صفحه‌ای، 320,515 بایت، SHA-256 برابر 6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed دارد. متن سند نام اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان را نشان می‌دهد، تاریخ وصول مدارک و صدور را 1404/12/24 (ساعت صدور 12:35) ثبت می‌کند و افزایش سرمایه از 1,500,000 به 1,935,000 میلیارد ریال را بر اساس صورتجلسه 1404/12/23 اعلام می‌کند.
+
+بنابراین برای رویداد ۱۴۰۵ یک **تاریخ درج‌شده در آگهی ثبت** برابر 1404/12/24 در اختیار داریم؛ این تاریخ 17 روز پیش از تاریخ تغییر تعداد سهام TSETMC یعنی 1405/01/10 است. بااین‌حال فایل از آینه TSETMC آمده و تأیید الکترونیکی آن از My.SSAA/سامانه ثبت شرکت‌ها انجام نشده؛ پس registryOriginIndependentlyVerified=false باقی می‌ماند. این سند مربوط به افزایش سرمایه ۱۴۰۵ است و هیچ دلیلی برای انتساب آن به افزایش سرمایه ۱۴۰۱ وجود ندارد.
+
+حکم تفکیکی: 2022 legalRegistrationDate=UNRESOLVED؛ 2022 registrationNoticeCandidate=948692 (publication date 1401/07/30, PDF missing)؛ 2026 documentStatedLegalRegistrationDate=1404/12/24 (registry-origin authentication pending).
