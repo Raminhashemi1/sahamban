@@ -790,3 +790,13 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - New PR304 head is undergoing a 19-workflow CI cycle. At the latest check, 17 completed successfully, one WebKit workflow and the browser job inside smoke tests were still in progress. Do not claim full success until the current head's runs complete.
 - Latest module-3 live artifact (artifact ID `17238351771`, 676-byte JSON) reports `INSUFFICIENT_EVIDENCE`: TSETMC fetch failed, CODAL search unavailable because both TSETMC CDN hosts failed, and no TSETMC events were available in target window 1401/05.
 - No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
+
+
+## Folad 1401 machine-readable CODAL archive ledger — 2026-12-18
+
+- Created `data/market/folad/2022-08-codal-tracking-ledger.csv` with 3 rows / 35 columns for tracking IDs 921899, 921904, and 922050. It separates meeting timestamps, archive publication timestamps, displayed EPS/DPS/capital values, LetterSerial, official URL targets, original-byte/hash status, and approval gates.
+- Updated `data/market/folad/README.md` and the Module 16 2022 CODAL metadata cross-check to reference the CSV.
+- 921899's increase-amount line says 237,000,000 rial while its funding-source line says 237,000,000 million rial; this unit-label ambiguity is explicitly preserved.
+- 921904 and 922050 have matching displayed AGM summary fields; the archive publication timestamps differ by 16h34m58s. Relationship/correction status remains unresolved; never count them as two dividend events.
+- All three rows retain `official_original_captured=false`, blank official SHA-256, blank legal effective/ex-dates, and closed adjustment/total-return gates.
+- The 19/19 success result belongs to commit `e2e40fddcf623786455cdfb19fdfa518df50c3f9`. A later docs-only head `5904ed7fe729382118e2702970d87d10d4a7cde3` triggered a new 19-run cycle; at last check 15 were queued and 4 in progress. Do not attribute either result to newer commits unless queried for their exact SHA.
