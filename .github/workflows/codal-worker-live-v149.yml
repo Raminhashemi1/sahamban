@@ -164,11 +164,11 @@ jobs:
       - name: Verify independent Folad mirror PDF byte audit and supplied-page correspondence
         run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
       - name: Probe TSETMC Codal mirror for 32 selected Folad filings across fourteen event windows (read-only)
-        if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW') || (github.event_name == 'pull_request' && github.event.pull_request.number == 304 && github.event.action == 'opened') }}
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
       - name: Preserve TSETMC mirror candidate metadata and captured files
-        if: ${{ always() && ((github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW') || (github.event_name == 'pull_request' && github.event.pull_request.number == 304 && github.event.action == 'opened')) }}
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-tsetmc-mirror-candidate-probe-v1
