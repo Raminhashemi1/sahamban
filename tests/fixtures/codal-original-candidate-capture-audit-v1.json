@@ -286,7 +286,7 @@
       "publishedAtJalali": "1401-10-28 17:05:15",
       "reportPeriodEndJalali": "1401/06/31",
       "registeredCapitalMillionRial": 530000000,
-      "captureStatus": "QUEUED_FOR_DIRECT_CODAL_CAPTURE",
+      "captureStatus": "DIRECT_CAPTURE_ATTEMPTED_NETWORK_TIMEOUT",
       "interpretation": "Codal360 relay of the issuer's monthly report for the six-month period ended 1401/06/31 reports registered capital of 530,000,000 million rial. This confirms the post-increase capital was reported by that period, not the exact legal registration date.",
       "directCaptureCandidate": {
         "tracingNo": "984139",
@@ -298,6 +298,18 @@
         "periodEndJalali": "1401/06/31",
         "reportedRegisteredCapitalMillionRial": 530000000,
         "evidentiaryRole": "POST_INCREASE_CAPITAL_STATUS_CROSS_CHECK_NOT_REGISTRATION_NOTICE"
+      },
+      "captureAttempt": {
+        "workflowRunId": 50355696891,
+        "artifactId": 17252473325,
+        "artifactUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50355696891/artifacts/17252473325",
+        "checkedAt": "2026-12-18T18:02:55Z",
+        "requests": 11,
+        "capturedPdfDocumentCount": 0,
+        "capturedPdfBytesTotal": 0,
+        "allStatuses": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT",
+        "interpretation": "The GitHub runner attempted the decision page and PDF for 984139 plus the existing filings; all 11 CODAL requests timed out. No PDF bytes or SHA-256 were obtained."
       }
     },
     "portfolioCorrectionSignal": {
@@ -338,9 +350,25 @@
         "from": "2022-08-01",
         "to": "2022-08-20"
       },
-      "status": "NOT_YET_DIRECTLY_FETCHED",
+      "status": "DIRECT_PROBE_ATTEMPTED_NETWORK_TIMEOUT",
       "previousBrowserProbe": "UNVERIFIED_BROWSER_TIMEOUT",
-      "noAdjustmentOrTotalReturnApproval": true
+      "noAdjustmentOrTotalReturnApproval": true,
+      "captureAttempt": {
+        "workflowRunId": 50355696891,
+        "artifactId": 17252473325,
+        "checkedAt": "2026-12-18T18:03:16Z",
+        "endpointsAttempted": 2,
+        "statuses": [
+          "NETWORK_ERROR",
+          "NETWORK_ERROR"
+        ],
+        "networkCategory": "CONNECT_TIMEOUT",
+        "elapsedMs": [
+          10519,
+          10493
+        ],
+        "interpretation": "Both direct TSETMC endpoints timed out from the GitHub Actions runner. No official event payload was received."
+      }
     }
   }
 }
