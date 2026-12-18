@@ -132,3 +132,16 @@ Workflow آماده `.github/workflows/codal-iran-relay-pilot.yml` فقط پس �
 - runner هیچ retry یا fallback ندارد؛ 403/429/redirect/HTML/مغایرت SHA را رد می‌کند؛ فایل‌ها و manifest فقط به artifact موقت workflow می‌روند. حتی در صورت شکست دریافت، workflow app را متوقف و scale=0 را بررسی می‌کند.
 - workflow manual-only .github/workflows/codal-iran-relay-pilot.yml اکنون پس از یک CODAL search، تا شش PDF را نیز capture و artifact می‌کند. عبارت تأیید صریح همان RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST است. اجرای واقعی هنوز انجام نشده است.
 - این آماده‌سازی هیچ app، secret، پرداخت، deployment یا هزینه‌ای ایجاد نکرده است. تا تأیید صریح مالک و تنظیم secrets/variable، قله CODAL باز باقی می‌ماند.
+
+
+## وضعیت نهایی این نوبت — ۱۸ دسامبر ۲۰۲۶
+
+- آخرین HEAD کد/داده که CI کامل روی آن اجرا شد: c2a76bc8bfad6bae4199ed363d673942b0193cb5.
+- PR-triggered Actions روی همین HEAD: ۱۹/۱۹ موفق.
+- اجرای push workflow برای آزمون‌های offline CODAL و capture runner: 50330342162 موفق؛ شامل تست‌های relay و شش تست capture. هیچ Liara app، deploy یا live CODAL fetch اجرا نشد.
+- HEAD فعلی شاخه پس از مستندسازی: 5357aa17ace1c6272b6e3ac76376f663f8600a15. تغییرات پس از HEAD آزموده‌شده صرفاً مستندات و حافظه پروژه هستند.
+- اجرای سوم Agah در 50330353847 / artifact 17242371373 هر دو endpoint Agah را timeout کرد؛ بنابراین دو پاسخ موفق قبلی پایداری منبع جایگزین را ثابت نمی‌کنند.
+- Module 11: PARTIAL / UNVERIFIED; TSETMC REST docs، CDN، TSE gateway و مسیر Worker در این نوبت به دسترسی قابل پذیرش نرسیدند. Agah داده ثانویه منسجم را دو بار برگرداند و بار سوم timeout شد.
+- Module 16: UNVERIFIED; نگاشت سه filing اصلاح شده و مسیر capture شش PDF از طریق relay ایران آماده و با تست آفلاین پوشش داده شده است، اما هیچ سند رسمی هنوز دریافت نشده است.
+- دو خطای CI میانی هنگام توسعه diagnostic (newline escape و انتظار اشتباه test برای ساختار candle) در commitهای بعدی اصلاح شدند؛ روی HEAD کد/داده نهایی فوق، ۱۹/۱۹ CI سبز است.
+- PR304 همچنان OPEN/DRAFT و بدون merge؛ هیچ تغییر main/Production/Worker انجام نشده است.

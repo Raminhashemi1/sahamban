@@ -865,3 +865,15 @@ The four screenshots attached at the start of this continuation were opened and 
 - A third read-only smoke sample at `2026-12-18T15:47:37.348Z` timed out on both Agah Research endpoints (`UND_ERR_CONNECT_TIMEOUT`, ~10.5s each) and both TSE web gateway endpoints. The prior two Agah HTTP 200 samples therefore do not establish a stable secondary route.
 - The third artifact `17242371373` records Module 11 acceptance as `UNVERIFIED`; no current quote/history rows were received. Keep Agah classified as intermittent secondary evidence, not a production fallback.
 - On the prior successful sample, the 211-candle array had first candle `09:00|6030` and last `12:30|5880`; this remains a historical secondary-source observation, not current live data.
+
+
+## Final two-peak mission snapshot — 2026-12-18
+
+- Code/data CI head c2a76bc8bfad6bae4199ed363d673942b0193cb5: all 19 PR-triggered Actions succeeded. Push workflow 50330342162 also succeeded and executed the offline CODAL relay capture tests; no Liara app was created, started, deployed or used.
+- Current branch head after documentation-only updates: 5357aa17ace1c6272b6e3ac76376f663f8600a15. Changes after tested code/data head are docs/memory only.
+- Third Agah sample (50330353847, artifact 17242371373, checked 2026-12-18T15:47:37Z) timed out on both Agah endpoints and both TSE gateway endpoints. The two previous Agah HTTP 200 samples do not establish stability. Latest Module 11 status is UNVERIFIED.
+- TSETMC official REST docs URL, legacy CDN, TSE gateway and deployed Worker did not yield an accepted live quote/history in this run. Worker returned 502 / UPSTREAM_NETWORK_ERROR; CDN and gateway timed out.
+- CODAL candidate mapping for 921899/921904/922050 is corrected and tests pass. The new offline Iran-relay capture runner is tested and wired into the manual-only Liara workflow to fetch six official PDFs (three main reports + three assembly minutes), verify CODAL provenance headers, PDF signature and SHA-256, upload artifacts, then stop and verify the app. It has not been executed.
+- Two intermediate diagnostic commits had a syntax/test-fixture failure; both were fixed in subsequent commits. The final tested code/data head c2a76... is 19/19 successful.
+- PR304 remains OPEN/DRAFT; 292 commits ahead of main, 0 behind. No merge, production deployment, paid app, secret, or trading authorization.
+- Module 11: PARTIAL/UNVERIFIED. Module 16: UNVERIFIED. Adjustment, total-return and trading signals remain disabled.
