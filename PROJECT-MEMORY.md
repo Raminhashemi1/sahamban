@@ -812,3 +812,12 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - PR CODAL regression job `50323545273` passed 45 + 28 + 5 offline regression tests. Actual live CODAL probes in `.github/workflows/codal-worker-live-v149.yml` are gated behind explicit `workflow_dispatch` choices and were not run in PR CI. The Iran Liara relay workflow requires separate explicit approval/secrets and was not run.
 - Module 11 disposition: PARTIAL (Agah quote/history internally reconciles, trade time unverified; primary TSE/TSETMC unavailable). Module 16: UNVERIFIED (numeric equality against a hard-coded TSEDB baseline only; no original workbook reread or source attestation).
 - Added `docs/MODULE-11-16-ALTERNATE-BROKER-CROSSCHECK-2026-12-18.md`. No app code, market price data, original workbook, main, Worker, Production, deployment, account, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
+
+
+## Four-screenshot handoff baseline reviewed — 2026-12-18
+
+The four screenshots attached at the start of this continuation were opened and reviewed. Their baseline is:
+- Prior CI snapshot: 19/19 completed; CODAL/Worker security, PDF/OCR and browser tests reported successful, while live TSETMC access still showed 502/timeout behavior.
+- Prior module status table: Module 11 code/validation successful but live TSETMC connection blocked; Module 16 file/history and technical analysis successful; official-document attestation blocked; adjustment gates not approved.
+- Prior handoff explicitly retained two blockers: stable TSETMC live access through the Worker and official CODAL originals for corporate-action confirmation; PR304 was OPEN/DRAFT and no main/Production changes or new paid cloud cost were allowed.
+- This screenshot baseline is historical and is superseded where newer SHA-specific GitHub artifacts exist. The current continuation adds a secondary Agah read-only quote/history path, but does not close either original blocker or authorize adjustment/total-return/trading.
