@@ -88,11 +88,11 @@ test('live probe preserves network, access, rate-limit and history failure state
 test('validator loads before app.js and is included in the offline cache', () => {
   const validatorScript = index.indexOf('./market-data-quality-v1.js?v=1.3');
   const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.1');
-  const appScript = index.indexOf('./app.js?v=152.10');
+  const appScript = index.indexOf('./app.js?v=152.11');
   assert.ok(validatorScript >= 0 && freshnessScript > validatorScript && appScript > freshnessScript);
   assert.match(worker, /const CACHE='sahamban-static-v150-\d+'/);
   assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.3') < worker.indexOf('./market-freshness-v111.js?v=111.1'));
-  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.10'));
+  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.11'));
   assert.match(freshness, /SahambanMarketFreshnessV111/);
 });
 
@@ -162,6 +162,26 @@ test('Module 16 clears stale analysis when input or provenance metadata changes'
   assert.match(app, /priceChart'\)\.replaceChildren\(\)/);
   assert.match(app, /addEventListener\(id==='historySource'\?'input':'change',invalidateHistoryAnalysis\)/);
 });
+test('Module 16 TSEDB import maps its recognized close field to RIAL/RAW without claiming origin or independence', () => {
+  assert.match(app, /historyUnit'\)\.value=result\.unit\|\|'UNKNOWN'/);
+  assert.match(app, /historyBasis'\)\.value=result\.basis\|\|'UNKNOWN'/);
+  assert.match(app, /closeOutsideRangeCount[\s\S]{0,180}اثر حجم مبنا/);
+  const match = app.match(/function historyMetadata\(\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'historyMetadata must exist');
+  const values = {
+    historyUnit: { value: 'RIAL' },
+    historyBasis: { value: 'RAW' },
+    historySource: { value: 'TSEDB XLSX: TSDBtablereport.xlsx (فولاد)' }
+  };
+  const context = { $: id => values[id], String, Boolean };
+  vm.createContext(context);
+  vm.runInContext(match[0] + ';this.historyMetadata=historyMetadata;', context);
+  const metadata = context.historyMetadata();
+  assert.equal(metadata.tseDbSchemaMapped, true);
+  assert.equal(metadata.complete, true);
+  assert.match(metadata.text, /مبدأ فایل و استقلال مرجع تأیید نشده/);
+});
+
 test('Module 16 analysis labels unit, price basis and source as unverified declarations', () => {
   assert.match(index, /id="historyUnit"/);
   assert.match(index, /id="historyBasis"/);
