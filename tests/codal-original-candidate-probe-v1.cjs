@@ -26,11 +26,11 @@ const CANDIDATES = Object.freeze([
   },
   {
     tracingNo: '922050',
-    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED',
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
     pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20',
     minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D',
-    relationNote: 'Same AGM date/time and core dividend figures as 921904. The captured main reports differ in board-attendance fee and other-matters text; the captured assembly-minutes PDFs are byte-identical. Publication/correction precedence remains unresolved. Do not count as a second dividend event.'
+    relationNote: 'CodalPlus secondary archive explicitly labels 922050 as (اصلاحیه), published after original 921904; it reports 90m versus 45m rial board-attendance fee. The captured main reports also differ in other-matters text; the assembly-minutes PDFs are byte-identical. Treat as corrected-filing designation corroborated by secondary archive, while primary CODAL legal precedence remains unverified. Do not count as a second dividend event.'
   }
 ]);
 
@@ -244,7 +244,8 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
         mainReportDifferences: ['BOARD_ATTENDANCE_FEE_45000000_VS_90000000_RIAL', 'OTHER_MATTERS_TEXT'],
         assemblyMinutesByteIdentical: true
       },
-      relationship: 'UNRESOLVED',
+      relationship: 'CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED',
+      correctionDesignationSecondaryConfirmed: true,
       correctionChainVerified: false,
       countAsSeparateDividendEvents: false
     }],
