@@ -215,11 +215,11 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
   assert.match(app, /historyImportSummary/);
-  assert.match(app, /result\\.fileSha256/);
+  assert.match(app, /result\.fileSha256/);
   assert.match(app, /اثر انگشت فایل/);
   assert.match(worker, /sahamban-static-v150-84/);
-  assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.1/);
-  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.4','\.\/market-history-xlsx-v1\.js\?v=1\.1/);
+  assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.2/);
+  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.4','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
 });
 
 console.log('PASS Module 16 TSEDB XLSX: bounded workbook parsing, Jalali dates, trade-day filtering and fail-closed provenance');
