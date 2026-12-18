@@ -379,3 +379,16 @@ The separate TSETMC mirror discovery artifact from run `49591322117` found candi
 The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
 
 **Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.
+
+
+## Evidence-gap priority handoff — 18 December 2026
+
+The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD-EVIDENCE-GAP-PRIORITY-2026-12-18.md`.
+
+- Fourteen 2020–2026 event PDFs are byte/size-verified against the TSETMC mirror manifest and all 36/36 pages have OCR coverage. This is mirror archive integrity only; zero original CODAL bytes have been captured and official origin remains false.
+- P0: overlapping 2022 dividend/capital pair (921904/921899); five pre-2020 capital-increase leads; missing dated pre-2020 DPS/ex-date inventory.
+- P1: largest screening residuals 599752, 1003037, 662313, 1388394. Screening residuals include market movement and event-to-next-trade gaps; they are not pure adjustment-factor errors.
+- P2: remaining 2020–2026 events still require official original and effective-date evidence even where numeric screening is close.
+- Duplicate mirror attachment bytes for 749046/751160 and 921904/922050 require official metadata to determine original/correction status.
+- The existing Iran relay pilot is the only already-documented alternate official CODAL egress path; owner provisioning and secrets are prerequisites. Do not repeat the same GitHub/Cloudflare timeout probes.
+- `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; no code/deployment/main changes.
