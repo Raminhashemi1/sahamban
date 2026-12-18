@@ -28,8 +28,8 @@ const TARGETS = Object.freeze([
 
 function normalizeFa(value) {
   return String(value || '').normalize('NFKC')
-    .replace(/\u200c/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\u200c/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ى/g, 'ی')
+    .replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim();
 }
 function valueOf(object, names) {
   for (const name of names) {
