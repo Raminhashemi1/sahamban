@@ -82,3 +82,14 @@
 - Cloudflare Observability فعال شد. درخواست واقعی Android به Worker رسید و HTTP 502 / `UPSTREAM_NETWORK_ERROR` برگشت؛ CORS و PWA-to-Worker کار کردند. علت دقیق upstream از لاگ فعلی قابل تفکیک نیست؛ Worker probe موجود هم `UNAVAILABLE_OR_LEGACY` و بدون `networkCategory` بود. از تکرار آزمون‌های یکسان خودداری شود.
 - ماژول ۱۱ live access: BLOCKED/UNVERIFIED. ماژول ۱۶ offline workbook structure: PASS؛ price-basis attestation: BLOCKED/UNVERIFIED.
 - همه یافته‌ها در `TSEDB-FOLAD-HISTORICAL-EXPORT-2026-12-17.md` و `docs/MODULE-11-16-DATA-QUALITY-AUDIT-2026-12-17.md` ثبت شده‌اند. هیچ کد یا Production deployment تغییر نکرده است.
+
+
+## الحاقیه مرحله دوم — ۱۸ دسامبر ۲۰۲۶
+
+- گزارش کامل ممیزی آفلاین و crosswalk رویدادها: `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.md`.
+- ۲۰ تغییر close بیش از ۱۰٪ در جلسات معاملاتی شناسایی شد؛ یک reset دیگر در ۱۴۰۵/۰۱/۰۹ با حجم صفر است و بازده معاملاتی نیست.
+- از پنج سرنخ سرمایه قبل از ۲۰۲۰، رویداد ۱۳۹۲/۰۵/۰۵ با ضریب TSEDB تقریباً منطبق است؛ ۱۳۹۴/۰۶/۱۸ نسبتاً نزدیک به ضریب سرنخ ۱۳۹۴ است اما ۳۸ روز قبل رخ داده؛ سایر موارد اختلاف دارند. همه سرنخ‌ها همچنان secondary/unverified هستند.
+- ۷ افزایش سرمایه و ۷ سود نقدی موجود Module 3 با فایل TSEDB crosswalk شدند؛ چند مورد نزدیک یا دقیق‌اند و چند مورد اختلاف معنادار دارند. ۲۰۲۲ باید ترکیبی بررسی شود؛ ۲۰۲۶ سرمایه یک روز اختلاف تاریخ دارد و سود ۵۵ ریالی در reset بدون معامله دقیقاً دیده می‌شود.
+- روند کوتاه‌مدت تا ۱۴۰۵/۰۹/۲۴: میان‌مدت صعودی، کوتاه‌مدت تثبیتی/اصلاحی؛ حمایت ۵۷۶۰–۵۸۲۰ و SMA20 حدود ۵۶۷۸؛ مقاومت ۵۹۹۰–۶۱۴۰ و ۶۲۲۰–۶۳۰۰. MACD زیر signal است و حجم روزهای منفی بالاتر؛ این تحلیل سیگنال نیست.
+- داده فایل تفکیک حقیقی/حقوقی ندارد؛ هیچ ادعای ورود پول هوشمند/رفتار بازیگر مجاز نیست.
+- official CODAL provenance، مبنای تعدیل کامل و attestation هنوز BLOCKED/UNVERIFIED. هیچ کد یا انتشار Production تغییر نکرد.
