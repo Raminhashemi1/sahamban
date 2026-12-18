@@ -2,14 +2,15 @@
 
 ## Executive disposition
 
-The 81% retained-earnings capital increase is established as a shareholder-approved corporate action, and the later market share-count change is corroborated by a secondary market-history source. The exact legal registration date and the primary TSETMC event payload have **not** been verified. Therefore 1401/05/18 must not be relabelled as the legal registration date or ex-date.
+The 81% retained-earnings capital increase is established as a shareholder-approved corporate action. A prior 2026-12-15 live packet contains normalized TSETMC event rows for the 2022-08-03 price adjustment and 2022-08-09 share-count change; its raw upstream JSON body was not retained. The exact legal registration date remains **unverified**. Therefore 1401/05/18 must not be relabelled as the legal registration date or ex-date.
 
 Final classification:
 - SHAREHOLDER_APPROVAL_CONFIRMED_FROM_CAPTURED_CODAL_BYTES
 - SECONDARY_SHARE_COUNT_CHANGE_DATE=1401/05/18
 - LEGAL_REGISTRATION_DATE_UNRESOLVED
 - CASH_DIVIDEND_FACTOR_MATHEMATICALLY_CONSISTENT
-- PRIMARY_TSETMC_ATTRIBUTION_PENDING
+- PRIMARY_TSETMC_EVENT_ROWS_CAPTURED_NORMALIZED_RAW_BODY_NOT_RETAINED
+- PRIMARY_TSETMC_PRICE_CAUSE_ATTRIBUTION_PENDING
 - PRICE_ADJUSTMENT_ALLOWED=false
 - TOTAL_RETURN_APPROVED=false
 
@@ -27,7 +28,7 @@ Sources:
 
 ## 2. What 1401/05/18 actually establishes
 
-The Bourseeye capital-history page lists a change in share count on 1401/05/18 from 293,000,000,000 to 530,000,000,000 shares (80.89%). Its field is explicitly labelled “تاریخ تغییر تعداد سهام”. This is a useful secondary market-data date and corroborates when the share count was reflected in the market history.
+The 2026-12-15 live Module 3 packet (workflow run 49573025960, artifact 16896636815) contains a normalized row from `TSETMC_INSTRUMENT_SHARE_CHANGE`: 2022-08-09, 293,000,000,000 to 530,000,000,000 shares, ratio 0.5528301886792453. This confirms the TSETMC market-event date. BourseEye independently cross-checks 1401/05/18 and labels its field “تاریخ تغییر تعداد سهام”.
 
 It is **not** an “آگهی ثبت افزایش سرمایه”, a direct extract from the Companies Registration Office, nor proof that the legal registry date or the exchange ex-date was exactly 1401/05/18.
 
@@ -35,14 +36,14 @@ Source: https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D
 
 ## 3. The 1401/05/12 price adjustment is a separate cash-dividend clue
 
-The same secondary market-history page lists a price adjustment on 1401/05/12 from 1,117 toman to 947 toman with a factor of 0.8478. The annual meeting filing 921904 establishes DPS of 1,700 rial, i.e. 170 toman per share.
+The 2026-12-15 TSETMC live packet contains a normalized `TSETMC_PRICE_ADJUST_LIST` row for 2022-08-03 with factor 0.8478066248880931. BourseEye independently lists the 1401/05/12 close change from 1,117 to 947 toman. The annual meeting filing 921904 establishes DPS of 1,700 rial, i.e. 170 toman per share.
 
 The arithmetic is exact to the published four decimals:
 - (1117 - 170) / 1117 = 0.8478066249
 - 947 / 1117 = 0.8478066249
 - Both round to 0.8478.
 
-This makes the 12 Mordad factor mathematically consistent with the cash dividend, not the separate 18 Mordad share-count change. The source does not identify the adjustment cause, and the direct TSETMC price-adjustment payload was not retrieved. This remains a strong arithmetic attribution, not primary-source event attribution.
+This makes the 12 Mordad factor mathematically consistent with the cash dividend, not the separate 18 Mordad share-count change. The TSETMC feed confirms the price-adjustment event and ratio but does not identify its economic cause. The raw TSETMC response body was not retained, so the cause remains a strong arithmetic attribution, not a primary-source causal attribution.
 
 ## 4. Later registered-capital cross-check
 
@@ -55,7 +56,7 @@ https://t.me/s/Codalplus_ir/162851
 
 ## 5. Primary-source retrieval and disposition
 
-The direct CODAL decision page/PDF candidate for tracking number 984139 and the direct TSETMC endpoints were previously attempted through the repository's bounded, read-only capture workflow. The 11 CODAL requests and both TSETMC requests ended in CONNECT_TIMEOUT; zero new official PDF bytes and zero TSETMC payloads were captured. Direct web retrieval of the same CODAL and TSETMC endpoints also returned inaccessible/internal-error responses.
+The direct CODAL decision page/PDF candidate for tracking number 984139 was attempted through the bounded read-only workflow; all 11 CODAL requests ended in CONNECT_TIMEOUT and no new official PDF bytes were captured. A separate 2026-12-18 TSETMC re-probe also timed out, but this does not erase the earlier 2026-12-15 live packet, which captured normalized TSETMC event rows (not the raw response body). Direct web retrieval of the CODAL and TSETMC endpoints also returned inaccessible/internal-error responses.
 
 Public search located the secondary share-count history and later registered-capital cross-check, but did not return a primary 1401 registration notice for the 293-to-530 increase. A search miss is not proof that no notice exists.
 
@@ -76,4 +77,4 @@ Until a primary registration notice and the relevant official exchange event dat
 - Do not use the 0.8478 cash-dividend-consistent factor as authorization to build a total-return series.
 - Keep the raw TSEDB price basis separate from any adjusted-price or total-return series.
 
-No main-branch, production, worker, or trading-signal changes are authorized by this evidence review. The next required evidence is a primary CODAL/Companies Registration Office notice establishing the registration date, plus successful read-only TSETMC event payloads for the share-count and price-adjustment records.
+No main-branch, production, worker, or trading-signal changes are authorized by this evidence review. The next required evidence is a primary CODAL/Companies Registration Office notice establishing the legal registration date, plus retention/revalidation of the raw read-only TSETMC event responses and an independent attestation. The normalized TSETMC event dates and ratios are already present in the 2026-12-15 live packet.
