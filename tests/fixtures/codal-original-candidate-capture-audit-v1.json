@@ -106,7 +106,8 @@
     "otherMattersText": "DIFFERENT",
     "assemblyMinutes": "BYTE_IDENTICAL",
     "correctionChainVerified": false,
-    "separateDividendEvents": false
+    "separateDividendEvents": false,
+    "correctionDesignationSecondaryConfirmed": true
   },
   "legalFacts": {
     "extraordinaryMeeting": {
@@ -175,7 +176,7 @@
         "retainedEarnings"
       ],
       "correctionChainProven": false,
-      "interpretation": "The 922050 relay post appears 16h34m58s after 921904. Both summaries describe the same meeting and key EPS/DPS figures. Publication chronology alone does not establish a formal correction or legal precedence.",
+      "interpretation": "The later 922050 post is explicitly labelled (اصلاحیه) in a second CodalPlus relay, which reports the 90m-rial attendance fee versus 45m in the original 921904 post. Direct CODAL ReportList URLs for both tracking numbers were recovered. This corroborates the correction designation, but the primary CODAL page and legal precedence have not been independently fetched/verified.",
       "codalUrls": [
         {
           "trackingNo": "921899",
@@ -238,6 +239,29 @@
       "officialRegistrationNoticeCaptured": false,
       "priceAdjustmentAllowed": false,
       "interpretation": "The secondary page distinguishes a 12-Mordad price-adjustment observation from an 18-Mordad share-count change. Neither date is accepted as the legal registration date or official ex-date without primary CODAL/registry/TSETMC evidence."
+    },
+    "codalPlusCorrectionLabel": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/159247",
+      "original": {
+        "trackingNo": "921904",
+        "publishedAtJalali": "1401/05/11 23:35:49",
+        "correctionLabelPresent": false,
+        "boardAttendanceFeeRialPerMeeting": 45000000,
+        "codalReportListUrl": "https://www.codal.ir/ReportList.aspx?TracingNo=921904&search="
+      },
+      "correction": {
+        "trackingNo": "922050",
+        "publishedAtJalali": "1401/05/12 16:09:21",
+        "codalLabel": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۴۰۰/۱۲/۲۹(اصلاحیه)",
+        "boardAttendanceFeeRialPerMeeting": 90000000,
+        "codalReportListUrl": "https://www.codal.ir/ReportList.aspx?TracingNo=922050&search=",
+        "directDecisionUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0"
+      },
+      "correctionDesignationSecondaryConfirmed": true,
+      "primaryCodalPageFetched": false,
+      "legalPrecedenceVerified": false,
+      "countAsSeparateDividendEvents": false,
+      "interpretation": "CodalPlus explicitly labels 922050 as an amendment and the PDF capture shows the 45m-to-90m board attendance fee change. This supports treating 922050 as the corrected filing rather than a second dividend event. The original CODAL ReportList endpoint has been identified but could not be fetched in this review, so primary-source legal precedence remains unverified."
     }
   }
 }
