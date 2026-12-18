@@ -204,6 +204,26 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
 });
 
 
+test('local capture bundle resolves the mislabeled 921899 and 921904 members by PDF content', () => {
+  const resolved = capture.resolvedDocumentMapping;
+  assert.equal(resolved.length, 3);
+  const egm = resolved.find(item => item.trackingNo === '921899');
+  const agm = resolved.find(item => item.trackingNo === '921904');
+  assert.equal(egm.eventType, 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS');
+  assert.equal(egm.letterSerial, 'mrtzW2jwxRIc2tDPLpJVxg==');
+  assert.equal(egm.letterType, '20');
+  assert.equal(egm.minutesAttachmentId, 'NfPp8NDziP3bmXn0JB67tA==');
+  assert.equal(egm.mainReportFile, 'codal-921904-main-report.pdf');
+  assert.equal(egm.minutesFile, 'codal-921904-assembly-minutes.pdf');
+  assert.equal(agm.eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS');
+  assert.equal(agm.letterSerial, '8YIDClFbo3ePgKAywImC5A==');
+  assert.equal(agm.letterType, '22');
+  assert.equal(agm.minutesAttachmentId, 'DRLwcmSkxaOAd9n+pumK2A==');
+  assert.equal(agm.mainReportFile, 'codal-921899-main-report.pdf');
+  assert.equal(agm.minutesFile, 'codal-921899-assembly-minutes.pdf');
+  assert.equal(agm.minutesSha256, resolved.find(item => item.trackingNo === '922050').minutesSha256);
+});
+
 test('secondary publication chronology and market clues do not promote unresolved legal dates or price adjustments', () => {
   const posts = capture.publicCrossChecks.codal360PublicationChronology.posts;
   assert.deepEqual(posts.map(item => item.trackingNo), ['921899','921904','922050']);
