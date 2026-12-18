@@ -224,6 +224,13 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(mirrorProbe.legalRegistrationDateVerified, false);
   assert.ok(mirrorProbe.registrationCandidates.some(x => x.tracingNo === '948692' && x.status === 'NETWORK_ERROR'));
   assert.ok(mirrorProbe.registrationCandidates.some(x => x.tracingNo === '1004878' && x.status === 'NETWORK_ERROR'));
+  assert.equal(mirrorProbe.repeat.workflowRunId, 50368305999);
+  assert.equal(mirrorProbe.repeat.artifactId, 17259016757);
+  assert.equal(mirrorProbe.repeat.preparedDataStatus, 'NETWORK_ERROR');
+  assert.equal(mirrorProbe.repeat.candidatesRequested, 32);
+  assert.equal(mirrorProbe.repeat.attachmentMetadataNetworkErrorCount, 32);
+  assert.equal(mirrorProbe.repeat.pdfFilesCaptured, 0);
+  assert.equal(mirrorProbe.repeat.sameOutcomeAsFirstRun, true);
   const resolution = capture.registrationDateResolution;
   assert.equal(resolution.event.trackingNo, '921899');
   assert.equal(resolution.secondaryShareCountChange.dateJalali, '1401/05/18');
