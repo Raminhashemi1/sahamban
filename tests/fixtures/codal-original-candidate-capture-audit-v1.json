@@ -711,32 +711,22 @@
     "secondaryRegistrationNoticeCandidates": [
       {
         "tracingNo": "944069",
+        "dateJalali": "1401/07/16",
+        "title": "اطلاع‌رسانی در خصوص علت تأخیر در ثبت افزایش سرمایه",
         "role": "capital_increase_delay_notice",
-        "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
-        "publishedDateGregorian": "2022-10-08",
-        "publishedDateJalali": "1401/07/16",
-        "publishedTimeJalali": "09:06:30",
-        "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
-        "codalPlusPostUrl": "https://t.me/s/Codalplus_ir/168306",
-        "codalPlusAttachmentLabel": "دلایل عدم ثبت افزایش سرمایه",
-        "mirrorWindowEventDate": "2022-08-09",
-        "mirrorDistanceDays": 60,
-        "hasPdf": false,
-        "hasHtml": false,
-        "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PRIMARY_PAGE_OR_ATTACHMENT_BYTES"
+        "evidenceClass": "SECONDARY_MIRROR_ARCHIVE_CANDIDATE_ONLY",
+        "officialSearchMetadataCaptured": false,
+        "originalPdfCaptured": false
       },
       {
         "tracingNo": "948692",
-        "role": "capital_increase_registration_notice",
+        "dateJalali": "1401/07/30",
         "title": "آگهی ثبت افزایش سرمایه",
-        "publishedDateGregorian": "2022-10-22",
-        "publishedDateJalali": "1401/07/30",
-        "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW",
-        "mirrorWindowEventDate": "2023-03-19",
-        "mirrorDistanceDays": 148,
-        "hasPdf": true,
-        "hasHtml": true,
-        "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PDF_BYTES_CAPTURED"
+        "role": "capital_increase_registration_notice",
+        "evidenceClass": "SECONDARY_MIRROR_ARCHIVE_CANDIDATE_ONLY",
+        "officialSearchMetadataCaptured": false,
+        "originalPdfCaptured": false,
+        "capturePdfPlanned": true
       }
     ],
     "secondaryCandidateRegistrationWindow": {
@@ -807,6 +797,31 @@
         "extractedJsonSha256": "3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7",
         "note": "Identical GitHub-runner-to-TSETMC-CDN route; no changed egress path."
       }
+    },
+    "registrationNoticeCapturePlan": {
+      "searchWindow": {
+        "fromDateJalali": "1401/07/01",
+        "toDateJalali": "1401/07/30"
+      },
+      "source": "OFFICIAL_CODAL_VIA_OWNER_PROVISIONED_IRAN_RELAY",
+      "exactTracingNumberSearches": [
+        "944069",
+        "948692"
+      ],
+      "officialPdfTracingNo": "948692",
+      "manualWorkflow": ".github/workflows/codal-iran-relay-pilot.yml",
+      "explicitApprovalPhrase": "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST",
+      "requiredLiaraAppVariable": "LIARA_APP_NAME",
+      "requiredSecrets": [
+        "LIARA_API_TOKEN",
+        "CODAL_RELAY_TOKEN"
+      ],
+      "executed": false,
+      "exactLegalRegistrationDateExtracted": false,
+      "legalRegistrationDateVerified": false,
+      "effectiveExDateVerified": false,
+      "priceAdjustmentAllowed": false,
+      "totalReturnApproved": false
     }
   }
 }
