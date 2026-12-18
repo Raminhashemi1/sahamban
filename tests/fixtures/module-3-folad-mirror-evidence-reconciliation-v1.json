@@ -350,5 +350,93 @@
     "attestationIssued": false,
     "trustRegistry": "NOT_CONFIGURED",
     "reason": "Mirror evidence supports event reconciliation but does not establish official CODAL origin; direct CODAL reads previously timed out. No production attestation or price-basis publication is authorized."
+  },
+  "historicalPriceJumpReconciliation": {
+    "sourceWorkbook": {
+      "fileName": "TSDBtablereport.xlsx",
+      "sha256": "dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5",
+      "byteCount": 258759,
+      "sheet": "TSD Data",
+      "rowCount": 4040,
+      "firstDateJalali": "1387/09/16",
+      "lastDateJalali": "1405/09/24",
+      "priceUnit": "RIAL",
+      "closingPriceBasis": "RAW",
+      "previousAuditVerified": true,
+      "rowValuesReusedFromPriorAudit": true,
+      "workbookReReadInCurrentTurn": false
+    },
+    "transitions": [
+      {
+        "id": "FOLAD_TSEDB_JUMP_3359_TO_2604",
+        "fromCloseRial": 3359,
+        "toCloseRial": 2604,
+        "eventDate": "20260330",
+        "eventDateJalali": "1405/01/10",
+        "tracingNo": "1502445",
+        "eventType": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "oldShares": 1500000000000,
+        "newShares": 1935000000000,
+        "reportedIncreasePercent": 29,
+        "tsetmcRatio": 0.7751937984496124,
+        "calculatedCloseRial": 2603.875968992248,
+        "roundedCalculatedCloseRial": 2604,
+        "absoluteRoundingDifferenceRial": 0.12403100775190978,
+        "matchType": "ROUNDED_TO_INTEGER_RIAL",
+        "mirrorPdfSha256": "b2c7845e34525eb5cdadb1f8b09636d2e587a4046d169ac167bb15f56e8fff3d",
+        "mirrorDocumentType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+        "officialCodalOriginVerified": false,
+        "legalRegistrationDateVerified": false
+      },
+      {
+        "id": "FOLAD_TSEDB_JUMP_2604_TO_2549",
+        "fromCloseRial": 2604,
+        "toCloseRial": 2549,
+        "eventDate": "20260803",
+        "eventDateJalali": "1405/05/12",
+        "tracingNo": "1582657",
+        "eventType": "TSETMC_PRICE_ADJUST_LIST",
+        "dividendRialPerShare": 55,
+        "tsetmcRatio": 0.9788786482334869,
+        "calculatedCloseRial": 2549,
+        "absoluteDifferenceRial": 0,
+        "matchType": "EXACT",
+        "mirrorPdfSha256": "b3b6afb110e062d50b6a7601134ce245111d16e95be494676187191c1abbd0a8",
+        "mirrorDocumentType": "ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION",
+        "officialCodalOriginVerified": false,
+        "exDateVerified": false
+      }
+    ],
+    "combinedDiagnostic": {
+      "factor": 0.7588206575453388,
+      "calculatedCloseRial": 2548.8785886947926,
+      "roundedCalculatedCloseRial": 2549,
+      "useAsSingleEventFactor": false,
+      "interpretation": "Two separate chronological events; the product is only a chain-consistency diagnostic."
+    },
+    "secondaryCrossChecks": {
+      "bourseeyeShareChangeUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
+      "bourseeyeShareChangeDateJalali": "1405/01/10",
+      "bourseeyeLastPreChangeTradeDateJalali": "1404/12/06",
+      "bourseeyeLastPreChangeCloseToman": 336,
+      "capitalStatusTrackingNo": "1571590",
+      "capitalStatusPeriodEndJalali": "1405/03/31",
+      "capitalStatusRegisteredCapitalMillionRial": 1935000000,
+      "capitalStatusExactRegistrationDateProven": false,
+      "dividendOriginalTracingNo": "1580625",
+      "dividendOriginalPdfBlank": true,
+      "dividendCorrectionTracingNo": "1582657",
+      "dividendDpsRial": 55
+    },
+    "disposition": {
+      "classification": "TWO_SEPARATE_2026_CORPORATE_ACTIONS_NUMERICALLY_RECONCILE",
+      "exactWorkbookRowDatesVerifiedInCurrentTurn": false,
+      "legalRegistrationDate2026CapitalIncreaseVerified": false,
+      "dividendExDateVerified": false,
+      "officialCodalOriginVerified": false,
+      "priceAdjustmentAllowed": false,
+      "totalReturnCandidate": null,
+      "attestationIssued": false
+    }
   }
 }
