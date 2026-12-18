@@ -764,3 +764,37 @@ Recorded result:
 This confirms the Worker-probe path independently reproduces the 502, but it does **not** reveal the transport cause. `UNAVAILABLE_OR_LEGACY` is the probe's classification when the response body has no `networkCategory`; it does not by itself prove which deployed code revision ran or whether the underlying error code was simply unrecognized. The Cloudflare invocation event similarly omits the response body and fetch exception.
 
 **Decision:** do not make a code change or redeploy under the current no-development constraint. Exact DNS/TLS/connect-timeout attribution is not available from the currently exposed telemetry. Keep the upstream cause unclassified and the live market-data acceptance blocked until separately authorized diagnostic instrumentation or an independently observable network test is permitted.
+
+
+## Workbook integrity and price-basis cross-check — 2026-12-18
+
+The conversation attachment `TSDBtablereport.xlsx` was opened and compared with the fingerprint already stored in the repository. It matches exactly: 258,759 bytes; SHA-256 `dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5`. No re-upload or TSEDB re-extraction is required in this conversation.
+
+### Structural checks
+- Sheet: `TSD Data`; 4,040 daily rows; 4,040 unique dates; sorted ascending; no duplicate dates or blank numeric values.
+- 3,936 rows have positive volume and trade count; 104 rows are no-trade rows. The earlier repository note that treated 3,936 as an incorrect total-row count was corrected: 3,936 is the traded-session count, while 4,040 is the total observation count.
+- All 3,936 traded rows have `high >= low`, open and last within the daily range, and `value / volume` within low/high.
+- In 285 traded rows (7.24%), the closing price is outside the intraday high/low range; all 285 are between the prior close and that day's VWAP, consistent with the TSE closing-price/base-volume mechanism. This is not a standalone data-integrity failure.
+- Of 104 no-trade rows, 102 carry forward the prior close; two reset the close to a corporate-action reference price.
+
+### Corporate-action basis observed in the workbook
+- `1405/01/09`: prior close 3,359 → close 2,604, with no trades. The ratio (2,604/3,359 = 0.7752307) is within rounding distance of the existing Module 3 share-capital ratio 1,500/1,935 = 0.7751938 (29% increase). The workbook reset date is one day earlier than the existing TSETMC share-change event dated 2026-03-30; preserve this as a one-day date-offset requiring reconciliation, not an automatic shift.
+- `1405/05/12`: close 2,604 → 2,549, with no trades; the difference is exactly 55 rials. This matches the already-recorded 55-rial DPS / TSETMC price-adjustment event dated 2026-08-03 in the Module 3 mirror reconciliation.
+- The first traded row after the long suspension is `1405/05/17` (open 2,305; close 2,332). The last traded row before it is `1404/12/06` (close 3,359). Do not calculate ordinary daily returns across the suspension/corporate-action boundary.
+
+The repository already contains the relevant Module 3 event inventory and mirror-evidence reconciliation (seven price-adjustment events and seven share-count events). This workbook comparison reuses that work; no duplicate TSETMC/CODAL event search was run. Official CODAL origin and independent price-basis attestation remain unverified under the existing Module 3 closure status. The file's closing-price column is therefore not a fully back-adjusted continuous history; it retains pre-event prices while reflecting event-day reference-price resets.
+
+### Indicator reproducibility
+The last 50 observations are all traded sessions. Recalculation on the supplied workbook exactly reproduces the preliminary recent indicators:
+- SMA20: 5,678 rial.
+- SMA50: 4,931 rial.
+- Wilder RSI14: 63.4064.
+- MACD(12,26): 320.58; signal(9): 368.46; histogram: −47.88.
+
+These are reproducible short-term, post-reopening calculations, not a buy/sell signal. They do not validate the full 1387–1405 price basis.
+
+### Module disposition refinement
+- **Module 11:** live TSETMC instrument/quote access remains BLOCKED / UNVERIFIED (Cloudflare Worker HTTP 502 / `UPSTREAM_NETWORK_ERROR`; browser-to-Worker CORS passed).
+- **Module 16 offline workbook intake:** structural integrity and recent-indicator reproducibility PASS.
+- **Module 16 historical-price basis:** BLOCKED / UNVERIFIED until the existing Module 3 CODAL provenance/attestation gate is closed and the one-day event-date offset is reconciled.
+- No new feature, code change, Worker change, deployment, merge, or main-branch update was made.
