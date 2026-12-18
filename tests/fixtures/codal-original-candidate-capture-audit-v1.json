@@ -498,7 +498,7 @@
       "doNotPromote1401_05_18ToLegalRegistrationDate": true,
       "marketShareCountChangeDateJalali": "1401/05/18",
       "priceAdjustmentEventDateJalali": "1401/05/12",
-      "note": "The TSETMC event dates and ratios are now supported by a prior successful normalized live packet (2026-12-15), not only the BourseEye secondary table. The captured extraordinary-meeting PDF page 2 constrains registration to after the 1401/05/11 10:00 annual meeting. Neither source supplies the exact legal registration date or ex-date. The 1401/05/18 TSETMC share-change date must not be relabelled as the legal registry date."
+      "note": "The TSETMC event dates and ratios are now supported by a prior successful normalized live packet (2026-12-15), not only the BourseEye secondary table. The captured extraordinary-meeting PDF page 2 says registration was not to occur before the annual meeting scheduled for 1401/05/11 10:00; the meeting completion time is not recorded. Neither source supplies the exact legal registration date or ex-date. The 1401/05/18 TSETMC share-change date must not be relabelled as the legal registry date."
     },
     "pdfTimingConstraint": {
       "sourceTrackingNo": "921899",
@@ -512,8 +512,12 @@
       "referencedAnnualMeetingDateTimeJalali": "1401/05/11 10:00",
       "extraordinaryMeetingDateTimeJalali": "1401/05/11 09:00",
       "legalInterpretation": "The extraordinary-meeting PDF says the increase would not be registered before the annual general meeting. It establishes a lower timing constraint only; it does not state the actual registration date.",
-      "earliestPermittedAfterMeetingJalali": "1401/05/11 10:00",
-      "exactRegistrationDateProvided": false
+      "exactRegistrationDateProvided": false,
+      "registrationNotBeforeAnnualMeeting": true,
+      "annualMeetingDateJalali": "1401/05/11",
+      "annualMeetingScheduledStartTimeJalali": "10:00",
+      "annualMeetingEndTimeKnown": false,
+      "lowerBoundInterpretation": "The increase could not be registered before the annual meeting was held. The meeting was scheduled for 10:00; its completion time is not in the captured report, so no exact intraday lower-bound timestamp is assigned."
     },
     "primaryTsetmcLivePacket": {
       "source": "TSETMC",
