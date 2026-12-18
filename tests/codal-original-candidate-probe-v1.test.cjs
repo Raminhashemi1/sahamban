@@ -208,6 +208,26 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(capture.legalFacts.extraordinaryMeeting.capitalIncreaseThousandBillionRial, 237);
   assert.equal(capture.legalFacts.annualMeeting.dpsRial, 1700);
   assert.equal(capture.limitations.priceAdjustmentAllowed, false);
+  const resolution = capture.registrationDateResolution;
+  assert.equal(resolution.event.trackingNo, '921899');
+  assert.equal(resolution.secondaryShareCountChange.dateJalali, '1401/05/18');
+  assert.equal(resolution.secondaryShareCountChange.sourceField, 'تاریخ تغییر تعداد سهام');
+  assert.equal(resolution.secondaryShareCountChange.legalRegistrationDateProven, false);
+  assert.equal(resolution.secondaryShareCountChange.exDateProven, false);
+  assert.equal(resolution.secondaryPriceAdjustment.dateJalali, '1401/05/12');
+  assert.equal(resolution.secondaryPriceAdjustment.arithmeticMatch, true);
+  assert.equal(resolution.secondaryPriceAdjustment.primaryTsetmcAttributionVerified, false);
+  assert.equal(resolution.laterCapitalStatus.reportPeriodEndJalali, '1401/06/31');
+  assert.equal(resolution.laterCapitalStatus.exactRegistrationDateProven, false);
+  assert.equal(resolution.primaryEvidence.codalRegistrationNoticeCaptured, false);
+  assert.equal(resolution.primaryEvidence.tsetmcPriceAdjustPayloadCaptured, false);
+  assert.equal(resolution.primaryEvidence.tsetmcShareChangePayloadCaptured, false);
+  assert.equal(resolution.primaryEvidence.searchMissIsProofOfAbsence, false);
+  assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
+  assert.equal(resolution.disposition.effectiveExDateJalali, null);
+  assert.equal(resolution.disposition.doNotPromote1401_05_18ToLegalRegistrationDate, true);
+  assert.equal(resolution.disposition.priceAdjustmentAllowed, false);
+  assert.equal(resolution.disposition.totalReturnApproved, false);
 });
 
 
