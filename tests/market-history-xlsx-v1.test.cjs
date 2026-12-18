@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const importer = require('../market-history-xlsx-v1.js');
 const quality = require('../market-data-quality-v1.js');
 
@@ -124,6 +125,52 @@ test('imports a full TSEDB XLSX with bounded parsing and fingerprints the exact 
   assert.equal(result.originVerified, false);
   assert.equal(result.independentReference, false);
   assert.equal(result.tradingSignalsEnabled, false);
+});
+
+test('computes the same workbook fingerprint through the browser WebCrypto path', async () => {
+  const cells = [];
+  const headers = [
+    ['A3', 'تاریخ'],
+    ['B3', 'متغیرهای قیمت_فولاد'], ['C3', 'متغیرهای قیمت_فولاد'],
+    ['D3', 'ارزش_فولاد'], ['E3', 'تعداد_فولاد'], ['F3', 'حجم_فولاد'],
+    ['G3', 'متغیرهای قیمت_فولاد'], ['H3', 'متغیرهای قیمت_فولاد'], ['I3', 'متغیرهای قیمت_فولاد'],
+    ['B4', 'بالاترین قیمت'], ['C4', 'پایین ترین قیمت'], ['D4', 'ارزش'],
+    ['E4', 'تعداد معاملات'], ['F4', 'حجم'], ['G4', 'قیمت آخرین معامله'],
+    ['H4', 'قیمت اولین معامله'], ['I4', 'قیمت پایانی']
+  ];
+  for (const [cell, text] of headers) cells.push({ cell, text, formula: false });
+  for (let i = 0; i < 15; i++) {
+    const row = i + 5;
+    const date = '2026-01-' + String(i + 1).padStart(2, '0');
+    const values = [date, '1100', '900', '100000', '10', '100', '1000', '1000', '1000'];
+    values.forEach((value, index) => {
+      cells.push({ cell: String.fromCharCode(65 + index) + row, text: value, formula: false });
+    });
+  }
+  const bytes = Buffer.from('same-bytes-are-hashed-and-parsed');
+  const sheet = { name: 'TSD Data', cells };
+  const sandbox = {
+    ArrayBuffer,
+    Uint8Array,
+    crypto: crypto.webcrypto,
+    SahambanCodalXlsxV141: {
+      extract: async () => ({ status: 'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED', sheets: [sheet] })
+    },
+    SahambanMarketDataQualityV1: {
+      normalizeDate(value) {
+        const date = String(value).replace(/-/g, '');
+        if (!/^\\d{8}$/.test(date)) throw new Error('MARKET_HISTORY_INVALID_DATE');
+        return date;
+      }
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../market-history-xlsx-v1.js'), 'utf8'), sandbox);
+  const file = asFile(bytes);
+  const result = await sandbox.SahambanMarketHistoryXlsxV1.extractTseDbHistory(file, { expectedSymbol: 'فولاد' });
+  assert.equal(result.fileSha256, crypto.createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(result.fileFingerprintStatus, 'LOCAL_SHA256_COMPUTED');
+  assert.equal(result.originVerified, false);
 });
 
 test('rejects XLSX bytes whose length differs from the declared file size before parsing', async () => {
