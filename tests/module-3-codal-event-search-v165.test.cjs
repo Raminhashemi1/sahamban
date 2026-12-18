@@ -3,6 +3,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const search = require('../module-3-codal-event-search-v165.js');
+const foladMirrorEvidence = require('./fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json');
+
+const foladTsetmcEvents = [
+  ...foladMirrorEvidence.tsetmc.capitalEvents.map(item => ({
+    eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:' + item.date,
+    date: item.date
+  })),
+  ...foladMirrorEvidence.tsetmc.dividendEvents.map(item => ({
+    eventId: 'TSETMC_PRICE_ADJUST_LIST:' + item.date,
+    date: item.date
+  }))
+].sort((a, b) => a.date.localeCompare(b.date));
 
 const events = [
   { eventId: 'TSETMC_INSTRUMENT_SHARE_CHANGE:20260330', date: '20260330' },
@@ -83,6 +95,63 @@ test('passes the review packet TSETMC event identities to the CODAL searcher', a
   assert.equal(result.reason, null);
   assert.deepEqual(received, events);
   assert.deepEqual(result.result, { status: 'TEST_SEARCH_RESULT' });
+});
+
+test('wires all fourteen Folad TSETMC event dates into independent Jalali CODAL search windows', async () => {
+  assert.equal(foladTsetmcEvents.length, 14);
+  const reviewPacket = {
+    events: foladTsetmcEvents.map(event => ({
+      eventId: event.eventId,
+      tsetmc: { eventDate: event.date }
+    }))
+  };
+  const calls = [];
+  const outcome = await search.searchReviewPacketEvents({
+    reviewPacket,
+    searchEventWindows: rows => search.searchEventWindows({
+      symbol: 'فولاد',
+      events: rows,
+      lookbackDays: 180,
+      lookaheadDays: 60,
+      maxPagesPerWindow: 3,
+      fetchPage: async args => {
+        calls.push(args);
+        const url = new URL(search.buildSearchUrl({
+          symbol: args.symbol,
+          pageNumber: args.pageNumber,
+          fromDate: args.fromDate,
+          toDate: args.toDate
+        }));
+        assert.equal(url.searchParams.get('FromDate'), args.fromDate);
+        assert.equal(url.searchParams.get('ToDate'), args.toDate);
+        assert.equal(url.searchParams.get('PageNumber'), String(args.pageNumber));
+        return { pageNumber: args.pageNumber, total: 0, returned: 0, rejected: 0, accepted: [] };
+      }
+    })
+  });
+
+  assert.equal(outcome.attempted, true);
+  assert.equal(outcome.result.eventWindowCount, 14);
+  assert.equal(outcome.result.attemptedWindowCount, 14);
+  assert.equal(outcome.result.complete, true);
+  assert.deepEqual(outcome.result.windowCounts, {
+    successful: 14, incomplete: 0, failed: 0, partial: 0, notAttempted: 0
+  });
+  assert.equal(outcome.result.successfulWindowCount, 14);
+  assert.equal(outcome.result.incompleteWindowCount, 0);
+  assert.equal(outcome.result.failedWindowCount, 0);
+  assert.equal(outcome.result.partialWindowCount, 0);
+  assert.equal(calls.length, 14);
+
+  const expectedWindows = search.buildEventDateWindows(foladTsetmcEvents, {
+    lookbackDays: 180,
+    lookaheadDays: 60
+  });
+  assert.deepEqual(calls.map(call => call.eventDate), expectedWindows.map(window => window.eventDate));
+  assert.deepEqual(
+    calls.map(call => [call.fromDate, call.toDate]),
+    expectedWindows.map(window => [window.fromDate, window.toDate])
+  );
 });
 
 test('builds bounded Jalali date windows around each distinct TSETMC event date', () => {
@@ -210,6 +279,11 @@ test('an upstream failure is preserved while every independent event window is a
   assert.equal(result.attemptedWindowCount, 2);
   assert.equal(result.notAttemptedWindowCount, 0);
   assert.equal(result.failedWindowCount, 1);
+  assert.equal(result.successfulWindowCount, 1);
+  assert.equal(result.incompleteWindowCount, 0);
+  assert.deepEqual(result.windowCounts, {
+    successful: 1, incomplete: 0, failed: 1, partial: 0, notAttempted: 0
+  });
   assert.equal(calls.length, 2);
   assert.deepEqual(calls.map(call => call.eventDate), events.map(event => event.date));
   assert.equal(result.eventWindows[0].status, 'WINDOW_FETCH_FAILED');
@@ -252,7 +326,13 @@ test('a pagination failure marks only its own event window incomplete and does n
   assert.equal(result.complete, false);
   assert.equal(result.attemptedWindowCount, 2);
   assert.equal(result.notAttemptedWindowCount, 0);
-  assert.equal(result.failedWindowCount, 1);
+  assert.equal(result.failedWindowCount, 0);
+  assert.equal(result.successfulWindowCount, 1);
+  assert.equal(result.incompleteWindowCount, 1);
+  assert.equal(result.partialWindowCount, 1);
+  assert.deepEqual(result.windowCounts, {
+    successful: 1, incomplete: 1, failed: 0, partial: 1, notAttempted: 0
+  });
   assert.deepEqual(calls.map(call => [call.eventDate, call.pageNumber]), [
     [events[0].date, 1], [events[0].date, 2], [events[1].date, 1]
   ]);
@@ -306,6 +386,10 @@ test('reports per-window progress without allowing callback errors to change sea
     }
   });
   assert.equal(result.complete, true);
+  assert.equal(result.successfulWindowCount, 2);
+  assert.deepEqual(result.windowCounts, {
+    successful: 2, incomplete: 0, failed: 0, partial: 0, notAttempted: 0
+  });
   assert.equal(progress.filter(item => item.phase === 'started').length, 2);
   assert.equal(progress.filter(item => item.phase === 'completed').length, 2);
   assert.ok(progress.every(item => item.eventWindowCount === 2));
