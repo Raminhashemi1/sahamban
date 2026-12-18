@@ -688,3 +688,23 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Result: local workbook fingerprint and structural integrity checks **PASS**; official TSEDB origin and the semantics/source of the 104 no-trade rows remain **UNVERIFIED**. Independent upstream status of the Agah numeric comparison also remains unverified.
 - Module 11 remains **PARTIAL** pending a fresh current-session quote, a real last-trade timestamp (not midnight sentinel), same-day accepted-source history reconciliation and physical-device acceptance.
 - No production code, `main`, deployed Worker or Production environment was changed. No merge or deployment was performed.
+
+
+## Addendum — 2026-12-18: physical Android Chrome market-connectivity field test
+
+**Evidence:** user-provided screenshot of the diagnostic page after pressing «آزمون اتصال» on Android Chrome (page version displayed: 2026-11-24; device clock displayed 12:58).
+
+**Observed result:** the page loaded and the button returned the specific status `UPSTREAM_NETWORK_ERROR` mapped in `market-connectivity-test.html` to «ارتباط سرور واسط با منبع بورس پس از تلاش مجدد ناموفق بود». The page also stated that no portfolio information was read or changed.
+
+**Interpretation:**
+- Physical-device browser → GitHub Pages diagnostic: **PASS (page loaded and executed)**.
+- Browser → proxy response path: **PASS at application level** (the UI displayed the proxy's structured upstream error rather than a browser CORS/network exception).
+- Proxy → TSETMC upstream: **FAIL / BLOCKED for this attempt**. The proxy implementation has fixed upstreams `cdn.tsetmc.com` and `cdn10.tsetmc.com`, each bounded by a seven-second timeout; the displayed error indicates a network-layer failure after retry. The screenshot does not reveal the underlying DNS/TLS/socket cause.
+- Quote retrieval, same-day history comparison, freshness and live-market acceptance: **NOT TESTED / NOT PASSED**.
+- No holdings, broker file, credentials or personal portfolio data were accessed or changed.
+
+**Documentation reconciliation:** `server/TSETMC-READONLY-PROXY.md` and the deployment note describe the proxy route as pending deployment, while this field result is consistent with a structured response from that route. This is a deployment-state discrepancy. Confirm the live Worker version/route and its Cloudflare logs before changing code or repeating mobile tests. Do not assume the route is absent or deployed solely from repository text.
+
+**Next action:** operator with Cloudflare access should inspect the existing Worker `sahamban-pro-pilot` logs for the timestamp of this request, identify whether the failure is DNS, TLS, connect timeout, connection reset, or upstream HTTP, and perform one read-only probe to each fixed TSETMC mirror from the Worker runtime. Do not expose tokens/secrets. Do not deploy, alter bindings, or change `main` without explicit approval.
+
+**Module 11 field status:** `PARTIAL`; mobile page execution is proven, upstream data retrieval and live freshness are not. This is not a market-data PASS.
