@@ -212,4 +212,6 @@ PDF اصلی رهگیری 921899 (عضو محلی ZIP با نام اشتباه `
 
 در BourseEye نیز تاریخ ۱۴۰۱/۰۵/۱۸ با عنوان «تاریخ تغییر تعداد سهام» آمده و 984139 در بازنشر Codal360 سرمایه ثبت‌شده 530,000,000 میلیون ریال را برای دوره منتهی به ۱۴۰۱/۰۶/۳۱ گزارش می‌کند. این دو منبع با event date و سرمایه پس از افزایش سازگارند، اما آگهی ثبت یا تاریخ دقیق ثبت نیستند.
 
+در آرشیو TSETMC mirror مورخ 2026-12-15 دو نامزد ثانویه دیگر نیز وجود دارند: 944069 با عنوان تأخیر در ثبت افزایش سرمایه و تاریخ 1401/07/16 (بدون PDF/HTML در mirror)، و 948692 با عنوان آگهی ثبت افزایش سرمایه و تاریخ 1401/07/30 (PDF/HTML گزارش شده، اما بایت PDF دریافت نشده). CodalPlus برای 944069 در 1401/07/16 ساعت 09:06:30 پیوندی با برچسب «دلایل عدم ثبت افزایش سرمایه» نشان می‌دهد. این دو مورد بازه نامزد ثانویه‌ای برای تاریخ ثبت می‌سازند؛ متن رسمی هنوز لازم است.
+
 **حکم نهایی:** market_share_count_change_date=1401/05/18 (TSETMC normalized event row captured; BourseEye secondary cross-check)؛ legal_registration_date=UNRESOLVED؛ ex_date=UNVERIFIED؛ primary_tsetmc_event_rows=CAPTURED_NORMALIZED_RAW_BODY_NOT_RETAINED؛ primary_price_cause_attribution=UNRESOLVED؛ priceAdjustmentAllowed=false؛ totalReturnApproved=false. شرح کامل در `docs/MODULE-16-FOLAD-REGISTRATION-DATE-RESOLUTION-2026-12-18.md` ثبت شده است.
