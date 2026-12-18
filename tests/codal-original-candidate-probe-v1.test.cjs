@@ -280,6 +280,18 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.disposition.marketShareCountChangeDateJalali, '1401/05/18');
   assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
   assert.equal(resolution.disposition.doNotPromote1401_05_18ToLegalRegistrationDate, true);
+  assert.equal(resolution.registrationNoticeCandidate2022.tracingNo, '948692');
+  assert.equal(resolution.registrationNoticeCandidate2022.publishedDateJalali, '1401/07/30');
+  assert.equal(resolution.registrationNoticeCandidate2022.title, 'آگهی ثبت افزایش سرمایه');
+  assert.equal(resolution.registrationNoticeCandidate2022.pdfCaptured, false);
+  assert.equal(resolution.registrationNoticeCandidate2022.exactRegistrationDateJalali, null);
+  assert.equal(resolution.delayNoticeCandidate2022.tracingNo, '944069');
+  assert.equal(resolution.delayNoticeCandidate2022.publishedDateJalali, '1401/07/16');
+  assert.equal(resolution.mirrorReprobe2022.candidateCount, 32);
+  assert.equal(resolution.mirrorReprobe2022.attachmentMetadataNetworkErrorCount, 32);
+  assert.equal(resolution.mirrorReprobe2022.capturedPdfCount, 0);
+  assert.equal(resolution.disposition.legalRegistrationDateJalali, null);
+  assert.equal(resolution.disposition.registrationNoticeCandidatePublicationDateJalali, '1401/07/30');
   assert.equal(resolution.secondaryRegistrationNoticeCandidates.length, 2);
   assert.equal(resolution.secondaryRegistrationNoticeCandidates[0].tracingNo, '944069');
   assert.equal(resolution.secondaryRegistrationNoticeCandidates[0].publishedDateJalali, '1401/07/16');
