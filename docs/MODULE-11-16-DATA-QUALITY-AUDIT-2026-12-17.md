@@ -590,3 +590,23 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - **Module 11 — PARTIAL:** code and regression acceptance PASS; direct live quote/history, current-session reconciliation and physical-device quote/freshness acceptance remain unverified because the available network paths time out or return upstream 502.
 - **Module 16 — PARTIAL:** recognized TSEDB schema maps to RIAL / RAW closing-price semantics and is cross-checked against three published TSETMC-derived rows. The third-party display uses TSETMC as its source, so it is not an independent upstream reference. Official origin attestation and an independent upstream numeric reference remain open.
 - PR #304 remains **OPEN / DRAFT / NOT MERGED**. No `main` change, Worker deployment or Production deployment was made.
+
+
+## Addendum — 2026-12-18: alternate public-source probe
+
+### New bounded read-only diagnostic
+- Added `tests/live-broker-market-connectivity.cjs` to the PR smoke workflow. It probes fixed, public, read-only endpoints only; it creates no session, does not submit orders, uses no credentials/API keys/proxies, and caps each request at 12 seconds.
+- TSE web gateway endpoints `MarketWatchCash/fa` and `MarketDate/fa` returned `UND_ERR_CONNECT_TIMEOUT` in the CI runner. This does not establish that the endpoints are unavailable from an Iranian user network.
+- Agah Research returned HTTP 200 for its public stock-list, stock-card, overview and trade-history endpoints in one bounded run. The exact instrument identity was `فولاد / IRO1FOLD0001`. The quote response reported last price **5,880 Rial**, closing price **6,000 Rial**, and `lastTradeDateTime=2026-12-16T00:00:00`. The midnight time is a sentinel/unknown time, not an attested last-trade time. The overview's final intraday bar label was 12:30; that is a bar timestamp, not proof of the last execution time.
+- The successful Agah history response was JSON (~102 KB), but the diagnostic did not establish a valid date/close row schema or reconcile the latest history row to the quote. It therefore did **not** pass history acceptance or the TSEDB 1405/09/24 numeric cross-check.
+- Subsequent bounded attempts to Agah Research and TSE web gateway timed out. The alternate path is therefore intermittent from the CI network, and is not promoted to a verified production fallback.
+- The diagnostic deliberately keeps `module11=UNVERIFIED` and `module16=UNVERIFIED` unless both required data and evidence are actually present.
+
+### Current verification
+- Latest PR head: `77b63dbe0f02b8d701524bdca1f1906d2d96e28f`.
+- Latest PR-triggered GitHub Actions: **19/19 SUCCESS**, zero failed workflows. The smoke job, including the new alternate-source diagnostic, completed successfully. A green diagnostic job means the probe ran; it does not mean the upstream data was accepted.
+- No production Worker deployment, main-branch change, API key, broker account, paid service or proxy was activated.
+
+### Updated acceptance decision
+- **Module 11 — PARTIAL:** Tehran freshness logic and regression tests pass. Neither TSETMC nor the alternate broker path has yet provided a verified current last-trade timestamp plus matching same-day daily history. Physical-device acceptance remains open.
+- **Module 16 — PARTIAL:** RIAL / RAW field semantics remain supported by the recognized TSEDB schema and three TSETMC-derived cross-published rows. Agah's intermittent HTTP 200 did not produce a verified historical-row cross-check. Official TSEDB file-origin attestation and an independent upstream numeric reference remain open.
