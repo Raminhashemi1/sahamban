@@ -13,14 +13,24 @@ const CANDIDATES = Object.freeze([
   {
     tracingNo: '921899',
     eventType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+  },
+  {
+    tracingNo: '921904',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0',
-    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
   },
   {
     tracingNo: '922050',
-    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
-    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
-    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D',
+    relationNote: 'Same displayed AGM summary as 921904 in the secondary archive; republication, correction, duplicate bytes and legal precedence remain unresolved. Do not count as a second dividend event.'
   }
 ]);
 
@@ -188,27 +198,50 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   fs.mkdirSync(outputDir, { recursive: true });
   const documents = [];
   for (const candidate of CANDIDATES) {
-    for (const [kind, url] of [['page', candidate.pageUrl], ['pdf', candidate.pdfUrl]]) {
-      const result = await probeUrl(url, { kind, tracingNo: candidate.tracingNo, fetchImpl });
+    const requests = [
+      { kind: 'page', documentRole: 'decision_page', url: candidate.pageUrl },
+      { kind: 'pdf', documentRole: 'main_report_pdf', url: candidate.pdfUrl },
+      { kind: 'pdf', documentRole: 'assembly_minutes', url: candidate.minutesUrl }
+    ];
+    for (const request of requests) {
+      const result = await probeUrl(request.url, {
+        kind: request.kind, tracingNo: candidate.tracingNo, fetchImpl
+      });
       const { pdfBytes, ...metadata } = result;
       if (pdfBytes) {
-        const fileName = `codal-${candidate.tracingNo}.pdf`;
+        const suffix = request.documentRole === 'main_report_pdf' ? 'main-report' : 'assembly-minutes';
+        const fileName = 'codal-' + candidate.tracingNo + '-' + suffix + '.pdf';
         fs.writeFileSync(path.join(outputDir, fileName), pdfBytes, { flag: 'w' });
         metadata.fileName = fileName;
       }
-      documents.push({ ...metadata, eventType: candidate.eventType });
+      documents.push({
+        ...metadata,
+        eventType: candidate.eventType,
+        documentRole: request.documentRole,
+        relationNote: candidate.relationNote || null
+      });
       console.log('CODAL_ORIGINAL_CANDIDATE: ' + JSON.stringify(documents[documents.length - 1]));
     }
   }
-  const captured = documents.filter(x => x.status === 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED').length;
+  const capturedPdfs = documents.filter(x => x.status === 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED');
+  const capturedPdfBytesTotal = capturedPdfs.reduce((sum, item) => sum + Number(item.byteCount || 0), 0);
   const report = {
     schema: 'sahamban.module3.codal-original-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Two pre-identified public CODAL filing candidates; four bounded read-only GET requests; no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
+    scope: 'Three pre-identified public CODAL filing records; nine bounded read-only GET requests (decision page, main report PDF and assembly-minutes PDF per record); no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
     candidateCount: CANDIDATES.length,
     requestCount: documents.length,
-    capturedPdfByteCount: captured,
+    capturedPdfDocumentCount: capturedPdfs.length,
+    capturedPdfBytesTotal,
     documents,
+    recordRelationships: [{
+      trackingNos: ['921904', '922050'],
+      sameMeetingDateTimeJalali: '1401/05/11 10:00',
+      secondaryArchiveDisplayedSummary: 'MATCHING',
+      relationship: 'UNRESOLVED',
+      correctionChainVerified: false,
+      countAsSeparateDividendEvents: false
+    }],
     originalReportVerified: false,
     legalEventVerified: false,
     priceAdjustmentAllowed: false,
@@ -219,7 +252,8 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   console.log('CODAL_ORIGINAL_CANDIDATE_SUMMARY: ' + JSON.stringify({
     candidateCount: report.candidateCount,
     requestCount: report.requestCount,
-    capturedPdfByteCount: captured,
+    capturedPdfDocumentCount: capturedPdfs.length,
+    capturedPdfBytesTotal,
     statuses: documents.map(x => x.status)
   }));
   return report;

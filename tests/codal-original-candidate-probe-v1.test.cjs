@@ -15,12 +15,29 @@ test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
   assert.equal(officialHost('codal.ir.attacker.example'), false);
 });
 
-test('two fixed historical candidates point to CODAL only', () => {
-  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '922050']);
+test('three fixed filing records map to their own official CODAL LetterSerials and document URLs', () => {
+  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
+  const expected = {
+    '921899': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
+    '921904': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
+    '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' }
+  };
   for (const candidate of CANDIDATES) {
-    assert.equal(new URL(candidate.pageUrl).hostname, 'codal.ir');
-    assert.equal(new URL(candidate.pdfUrl).hostname, 'codal.ir');
+    const want = expected[candidate.tracingNo];
+    const page = new URL(candidate.pageUrl);
+    const pdf = new URL(candidate.pdfUrl);
+    const minutes = new URL(candidate.minutesUrl);
+    assert.equal(page.hostname, 'codal.ir');
+    assert.equal(pdf.hostname, 'codal.ir');
+    assert.equal(minutes.hostname, 'codal.ir');
+    assert.equal(page.searchParams.get('LetterSerial'), want.letterSerial);
+    assert.equal(page.searchParams.get('let'), want.letterType);
+    assert.equal(pdf.searchParams.get('hs'), want.letterSerial);
+    assert.equal(pdf.searchParams.get('let'), want.letterType);
+    assert.equal(minutes.searchParams.get('id'), want.minutesId);
   }
+  assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED');
+  assert.match(CANDIDATES[2].relationNote, /remain unresolved/i);
 });
 
 test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
