@@ -18,7 +18,7 @@ Final classification:
 
 The captured CODAL filing 921899 and its assembly minutes identify an extraordinary general meeting on 1401/05/11 at 09:00. The decision increases registered capital from 293,000,000 million rial to 530,000,000 million rial, an increase of 237,000,000 million rial from retained earnings. The filing reports 81%; the arithmetic from the capital amounts is approximately 80.887%. The regulator permission cited in the secondary relay is DPM-IOP-01A-036 dated 1401/04/08.
 
-The meeting minutes say the increase would not be registered before the annual general meeting. The annual meeting was held later that morning at 10:00. That wording is not itself a registry notice and does not establish the date on which the registry completed the filing.
+The meeting minutes say the increase would not be registered before the annual general meeting. The annual meeting is recorded for 10:00 that morning; its completion time is not stated. That wording is not itself a registry notice and does not establish the date on which the registry completed the filing.
 
 The exact timing clause is on page 2 of the locally captured main report (`codal-921904-main-report.pdf`, content-resolved to tracking number 921899; SHA-256 `86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d`). The referenced annual meeting is tracking number 921904 at 1401/05/11 10:00. The clause establishes only that registration was not to occur before that meeting; it does not supply the actual registration date.
 
