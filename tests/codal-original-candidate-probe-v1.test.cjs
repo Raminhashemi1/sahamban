@@ -40,7 +40,7 @@ test('three fixed filing records map to their own official CODAL LetterSerials a
   assert.equal(CANDIDATES[0].eventType, 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[1].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED');
-  assert.match(CANDIDATES[2].relationNote, /remain unresolved/i);
+  assert.match(CANDIDATES[2].relationNote, /remains unresolved/i);
 });
 
 test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
