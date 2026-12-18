@@ -677,3 +677,14 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Regression coverage now checks the pre-effective 12:30 cutoff, the new 12:59:59 acceptance, the exclusive 13:00 cutoff, and rejection of a 13:15 TAL timestamp.
 - Asset version: `market-freshness-v111.js?v=111.2`; service-worker cache: `sahamban-static-v150-86`. The app and connectivity diagnostic load the same helper version.
 - This is a scheduled compatibility correction, not evidence of live quote acceptance. Module 11 and Module 16 remain **PARTIAL**; `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. No merge, main-branch change, Worker deployment or Production deployment was performed.
+
+
+## Addendum — 2026-12-18: uploaded TSEDB workbook fingerprint and row-structure audit
+
+- The conversation-uploaded `TSDBtablereport.xlsx` was hashed from its exact local bytes. SHA-256 is `dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5`, exactly matching the previously registered TSEDB workbook fingerprint. File size: 258,759 bytes. This closes the re-upload fingerprint comparison; it does not independently prove TSEDB origin.
+- Workbook structure: one worksheet (`TSD Data`), 4,040 data rows, nine columns, with the data range `۱۳۸۷/۰۹/۱۶` through `۱۴۰۵/۰۹/۲۴`. The two leading blank rows and two header/metadata rows are outside the 4,040-record data range.
+- Local structural checks: 4,040 rows; 0 blank data rows; 0 malformed date-format rows; 0 duplicate dates; 0 non-chronological date transitions; 0 non-numeric measurement cells; and no row where high price is below low price.
+- **No-trade candidates:** 104 rows have zero in high, low, traded value, trade count, volume, last price and first price while the closing-price column carries a positive value. They occur in three date runs: `۱۴۰۴/۰۳/۳۱–۱۴۰۴/۰۴/۰۴` (5 rows), `۱۴۰۴/۱۱/۱۸–۱۴۰۴/۱۱/۱۹` (2 rows), and `۱۴۰۴/۱۲/۰۹–۱۴۰۵/۰۵/۱۴` (97 rows). Preserve these rows; do not silently drop or reinterpret them. They are classified as `NO_TRADE_ROW_CANDIDATE` pending reconciliation with official exchange trading/suspension records.
+- Result: local workbook fingerprint and structural integrity checks **PASS**; official TSEDB origin and the semantics/source of the 104 no-trade rows remain **UNVERIFIED**. Independent upstream status of the Agah numeric comparison also remains unverified.
+- Module 11 remains **PARTIAL** pending a fresh current-session quote, a real last-trade timestamp (not midnight sentinel), same-day accepted-source history reconciliation and physical-device acceptance.
+- No production code, `main`, deployed Worker or Production environment was changed. No merge or deployment was performed.
