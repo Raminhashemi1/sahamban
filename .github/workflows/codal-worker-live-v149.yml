@@ -51,7 +51,7 @@ on:
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
-    branches: [main]
+    branches: [main, 'feat/modules-11-16-market-data-validation-v1']
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-event-worker-live-v166.cjs'
