@@ -793,7 +793,20 @@
         "948692": "NETWORK_ERROR"
       },
       "capturedPdfCount": 0,
-      "directCodal": false
+      "directCodal": false,
+      "secondAttempt": {
+        "workflowRunId": 50368305999,
+        "artifactId": 17259016757,
+        "candidateCount": 32,
+        "preparedDataStatus": "NETWORK_ERROR",
+        "attachmentMetadataNetworkErrorCount": 32,
+        "capturedPdfCount": 0,
+        "artifactZipByteCount": 1598,
+        "artifactZipSha256": "83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf",
+        "extractedJsonByteCount": 11616,
+        "extractedJsonSha256": "3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7",
+        "note": "Identical GitHub-runner-to-TSETMC-CDN route; no changed egress path."
+      }
     }
   }
 }
