@@ -684,3 +684,14 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - Cloudflare Worker در آزمون واقعی Android درخواست را دریافت کرد اما HTTP 502 / `UPSTREAM_NETWORK_ERROR` داد؛ CORS و مسیر مرورگر تا Worker کار می‌کنند. علت دقیق خطای upstream در invocation log موجود نیست. آزمون مستقل قبلی نیز networkCategory نداشت. آزمون یکسان را تکرار نکنید.
 - Module 11 live market access: BLOCKED/UNVERIFIED. Module 16 offline workbook structure: PASS؛ historical price-basis attestation: BLOCKED/UNVERIFIED.
 - گزارش‌های تفصیلی: `TSEDB-FOLAD-HISTORICAL-EXPORT-2026-12-17.md` و `docs/MODULE-11-16-DATA-QUALITY-AUDIT-2026-12-17.md`. این فعالیت فقط مستندسازی است؛ هیچ کد، Worker deployment یا main تغییر نکرده است.
+
+
+## ممیزی تکمیلی آفلاین فولاد — ۱۸ دسامبر ۲۰۲۶
+
+- گزارش تفصیلی: `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.md`.
+- ۴۰۴۰ ردیف workbook؛ ۳۹۳۶ روز معاملاتی و ۱۰۴ روز بدون معامله. ۲۱ تغییر close بیش از ۱۰٪ ثبت شده، اما فقط ۲۰ مورد در روزهای دارای معامله است؛ ۱۴۰۵/۰۱/۰۹ reset قیمت مرجع با حجم صفر است.
+- تطبیق غربال ۷ رویداد سرمایه و ۷ سود نقدی موجود Module 3 با TSEDB انجام شد؛ بعضی نزدیک/دقیق و بعضی دارای اختلاف معنی‌دارند. ۵ سرنخ افزایش سرمایه قبل از ۲۰۲۰ نیز غربال شد؛ ۱۳۹۲/۰۵/۰۵ نزدیک‌ترین تطبیق را دارد و ۱۳۹۴/۰۶/۱۸ فقط قرینه‌ای با فاصله ۳۸ روز پیش از سرنخ ۱۳۹۴/۰۷/۲۶ است. هیچ‌یک تأیید حقوقی نیستند.
+- روند تا ۱۴۰۵/۰۹/۲۴: بازده ۵/۱۰/۲۰/۵۰ جلسه +۲٫۲۳/−۰٫۳۴/+۱۵٫۵۳/+۵۳٫۳۵ درصد؛ SMA20=۵۶۷۸، SMA50=۴۹۳۱، RSI14=۶۳٫۴۱، MACD=۳۲۰٫۵۸ و histogram=−۴۷٫۸۸. تفسیر: روند میان‌مدت صعودی، کوتاه‌مدت خنثی تا اصلاحی/تثبیتی.
+- میانگین حجم ۲۰ جلسه +۸٫۲۹٪ و ارزش +۳۵٫۷۷٪ نسبت به ۲۰ جلسه قبل؛ میانگین حجم روزهای منفی ۴۴٫۹٪ بالاتر از روزهای مثبت است. این داده‌ها اثبات‌کننده جریان پول حقیقی/حقوقی یا بازیگر نیستند.
+- ماژول ۱۶ offline workbook و بازتولید اندیکاتور: PASS؛ official CODAL provenance، مبنای تعدیل پیوسته و attestation: BLOCKED/UNVERIFIED؛ سیگنال خاموش.
+- فقط مستندات به‌روزرسانی شد؛ هیچ کد، Worker deployment، Production، merge یا main تغییر نکرد.
