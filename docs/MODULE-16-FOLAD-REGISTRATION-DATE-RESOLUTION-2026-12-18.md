@@ -20,6 +20,8 @@ The captured CODAL filing 921899 and its assembly minutes identify an extraordin
 
 The meeting minutes say the increase would not be registered before the annual general meeting. The annual meeting was held later that morning at 10:00. That wording is not itself a registry notice and does not establish the date on which the registry completed the filing.
 
+The exact timing clause is on page 2 of the locally captured main report (`codal-921904-main-report.pdf`, content-resolved to tracking number 921899; SHA-256 `86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d`). The referenced annual meeting is tracking number 921904 at 1401/05/11 10:00. The clause establishes only that registration was not to occur before that meeting; it does not supply the actual registration date.
+
 Sources:
 - Captured filing identity and bytes: tests/fixtures/codal-original-candidate-capture-audit-v1.json.
 - CODAL360 archive copy of filing 921899: https://t.me/s/Codal360_ir?after=172474
