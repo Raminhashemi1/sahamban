@@ -68,6 +68,20 @@ function buildSearchRelayUrl(root, tracingNo) {
   url.searchParams.set('toDate', SEARCH_WINDOW.toDate);
   return url;
 }
+function buildExpectedUpstreamSearchUrl(tracingNo) {
+  const url = new URL('https://search.codal.ir/api/search/v2/q');
+  url.search = new URLSearchParams({
+    Symbol: 'فولاد',
+    PageNumber: '1',
+    LetterType: '-1',
+    Category: '-1',
+    TracingNo: tracingNo,
+    search: 'true',
+    FromDate: SEARCH_WINDOW.fromDate,
+    ToDate: SEARCH_WINDOW.toDate
+  }).toString();
+  return url;
+}
 function assertSearchProvenance(response, upstreamUrl, tracingNo) {
   if (response.redirected === true || response.status !== 200) {
     throw new Error('CODAL_SEARCH_HTTP_' + String(response.status));
@@ -88,6 +102,7 @@ function assertSearchProvenance(response, upstreamUrl, tracingNo) {
 }
 async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, timeoutMs }) {
   const relayUrl = buildSearchRelayUrl(root, tracingNo);
+  const expectedUpstreamUrl = buildExpectedUpstreamSearchUrl(tracingNo);
   const response = await fetchImpl(relayUrl.href, {
     method: 'GET',
     redirect: 'error',
@@ -98,7 +113,7 @@ async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, ti
       Accept: 'application/json'
     }
   });
-  assertSearchProvenance(response, new URL(relayUrl.href.replace('/v1/codal/search', '/v1/codal/search')), tracingNo);
+  assertSearchProvenance(response, expectedUpstreamUrl, tracingNo);
   const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   if (!contentType.includes('application/json')) throw new Error('CODAL_SEARCH_CONTENT_TYPE_UNVERIFIED');
   const raw = await response.text();
@@ -295,6 +310,7 @@ module.exports = Object.freeze({
   normalizeFa,
   normalizeLetter,
   buildSearchRelayUrl,
+  buildExpectedUpstreamSearchUrl,
   searchByTracingNo,
   buildOfficialPdfUrl,
   captureOfficialPdf,
