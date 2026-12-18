@@ -450,7 +450,26 @@
       "directCodal": false,
       "officialCodalOriginVerified": false,
       "legalRegistrationDateVerified": false,
-      "interpretation": "The PR304 workflow job completed successfully, but the read-only TSETMC mirror API returned NETWORK_ERROR for the prepared-data request and all 32 fixed tracing-number metadata requests. Zero candidates and zero PDFs were returned. This is an unsuccessful network retrieval, not evidence that the filings do not exist. No legal registration date or official CODAL provenance is established."
+      "interpretation": "The PR304 workflow job completed successfully, but the read-only TSETMC mirror API returned NETWORK_ERROR for the prepared-data request and all 32 fixed tracing-number metadata requests. Zero candidates and zero PDFs were returned. This is an unsuccessful network retrieval, not evidence that the filings do not exist. No legal registration date or official CODAL provenance is established.",
+      "repeat": {
+        "workflowRunId": 50368305999,
+        "workflowUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50368305999",
+        "artifactId": 17259016757,
+        "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+        "artifactZipByteCount": 1598,
+        "artifactZipSha256": "83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf",
+        "extractedFileName": "codal-tsetmc-mirror-candidate-probe-v1.json",
+        "extractedJsonByteCount": 11616,
+        "extractedJsonSha256": "3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7",
+        "checkedAt": "2026-12-18T19:16:03.575Z",
+        "preparedDataStatus": "NETWORK_ERROR",
+        "preparedDataRows": 0,
+        "candidatesRequested": 32,
+        "attachmentMetadataNetworkErrorCount": 32,
+        "pdfFilesCaptured": 0,
+        "sameOutcomeAsFirstRun": true,
+        "interpretation": "A second PR synchronization run repeated the same GitHub-runner-to-TSETMC-CDN path and produced the same network-error outcome. The workflow is now gated to the PR opened event or explicit workflow_dispatch so later PR synchronizations do not repeat this unchanged route."
+      }
     },
     "registrationNoticeCandidates": {
       "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
