@@ -93,10 +93,14 @@ function historyMetadata(){
  const unitLabel={RIAL:'ریال',TOMAN:'تومان',UNKNOWN:'نامشخص'}[unit]||'نامشخص';
  const basisLabel={RAW:'خام / تعدیل‌نشده',ADJUSTED:'تعدیل‌شده',CAPITAL_ONLY:'فقط تعدیل افزایش سرمایه',TOTAL_RETURN:'کل‌بازده',UNKNOWN:'نامشخص'}[basis]||'نامشخص';
  const complete=unit!=='UNKNOWN'&&basis!=='UNKNOWN'&&Boolean(source);
+ const tseDbSchemaMapped=source.startsWith('TSEDB XLSX:')&&unit==='RIAL'&&basis==='RAW';
+ const provenance=tseDbSchemaMapped
+  ? 'نگاشت سرستون فایل TSEDB؛ قیمت پایانی خام با اثر حجم مبنا. مبدأ فایل و استقلال مرجع تأیید نشده'
+  : complete?'اعلام‌شده، اما تأیید مستقل نشده':'ناقص/نامشخص؛ تأییدنشده';
  const text='واحد: '+unitLabel+' | مبنا: '+basisLabel+' | منبع/فایل: '+(source||'نامشخص')+
-  ' | وضعیت منشأ و مبنا: '+(complete?'اعلام‌شده، اما تأیید مستقل نشده':'ناقص/نامشخص؛ تأییدنشده')+
-  '. این انتخاب‌ها ادعای کاربر/فایل‌اند و اصالت، واحد یا مبنای قیمت را اثبات نمی‌کنند.';
- return {unit,basis,source,unitLabel,basisLabel,complete,text};
+  ' | وضعیت منشأ و مبنا: '+provenance+
+  '. این نگاشت، اصالت فایل یا استقلال منبع را اثبات نمی‌کند.';
+ return {unit,basis,source,unitLabel,basisLabel,complete,tseDbSchemaMapped,text};
 }
 function renderHistoryMetadata(){const node=$('historyProvenanceStatus');if(node)node.textContent=historyMetadata().text;}
 function invalidateHistoryAnalysis(){
@@ -152,15 +156,15 @@ $('historyFile').addEventListener('change',async e=>{
    if(generation!==historyImportGeneration)return;
    const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
    $('historyText').value=csv;
-   $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+   $('historyUnit').value=result.unit||'UNKNOWN';$('historyBasis').value=result.basis||'UNKNOWN';
    $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+')';
    if(summary)summary.textContent=[
     'نماد شناسایی‌شده: '+result.symbol+' | کاربرگ: '+result.sheet,
     'کل رکوردها: '+fmt(result.rowCount)+' | روزهای دارای معامله: '+fmt(result.tradingDayCount)+' | بدون معامله: '+fmt(result.nonTradingDayCount),
     'بازه: '+result.firstDate+' تا '+result.lastDate+' ('+(result.calendar==='JALALI'?'شمسی':'میلادی')+'؛ تاریخ پایان نرمال‌شده: '+result.lastDateKey+')',
     'آخرین روز معاملاتی: '+result.lastTradingRow.date+' | پایانی: '+fmt(result.lastTradingRow.close)+' | حجم: '+fmt(result.lastTradingRow.volume)+' | ارزش: '+fmt(result.lastTradingRow.value)+' | تعداد معاملات: '+fmt(result.lastTradingRow.tradeCount),
-    'تفاوت قیمت پایانی با دامنه کمینه/بیشینه در '+fmt(result.closeOutsideRangeCount)+' روز معاملاتی مشاهده شد؛ مبنای قیمت نیازمند بررسی است.',
-    'اندیکاتورها فقط روی روزهای دارای معامله محاسبه می‌شوند. واحد و مبنای قیمت نامشخص/تأییدنشده‌اند؛ سیگنال معاملاتی فعال نیست.',
+    'قیمت پایانی در '+fmt(result.closeOutsideRangeCount)+' روز بیرون از دامنه قیمت‌های معامله‌شده بود؛ این مورد به‌تنهایی خطای داده نیست و می‌تواند از اثر حجم مبنا ناشی شود.',
+    'واحد/مبنا از نگاشت سرستون TSEDB: ریال / خام (قیمت پایانی رسمی با اثر حجم مبنا). مبدأ فایل و مرجع مستقل تأیید نشده‌اند؛ سیگنال معاملاتی فعال نیست.',
     'فایل تفکیک حقیقی/حقوقی ندارد؛ ورود پول حقیقی/حقوقی یا رفتار قطعی خریدار/فروشنده از آن قابل استنتاج نیست.'
    ].join('\n');
    renderHistoryMetadata();
