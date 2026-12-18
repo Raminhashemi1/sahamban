@@ -1,0 +1,302 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {
+  buildRelayRoot,
+  officialPdfUrl,
+  boundedResponseBytes
+} = require('./codal-iran-relay-document-capture-v1.cjs');
+
+const TOKEN_MIN_LENGTH = 32;
+const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
+const SEARCH_WINDOW = Object.freeze({ fromDate: '1401/07/01', toDate: '1401/07/30' });
+const TARGETS = Object.freeze([
+  Object.freeze({
+    tracingNo: '944069',
+    role: 'capital_increase_delay_notice',
+    titleIncludes: 'تاخیر در ثبت افزایش سرمایه',
+    capturePdf: false
+  }),
+  Object.freeze({
+    tracingNo: '948692',
+    role: 'capital_increase_registration_notice',
+    titleIncludes: 'آگهی ثبت افزایش سرمایه',
+    capturePdf: true
+  })
+]);
+
+function normalizeFa(value) {
+  return String(value || '').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function valueOf(object, names) {
+  for (const name of names) {
+    const value = object?.[name];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+  }
+  return null;
+}
+function normalizeLetter(letter) {
+  const tracingNo = String(valueOf(letter, ['TracingNo', 'tracingNo']) || '').trim();
+  const symbol = String(valueOf(letter, ['Symbol', 'symbol']) || '').trim();
+  const title = String(valueOf(letter, ['Title', 'title', 'LetterTitle', 'letterTitle']) || '').trim();
+  const letterSerial = String(valueOf(letter, ['LetterSerial', 'letterSerial', 'letterSerialNo']) || '').trim();
+  const letterTypeRaw = valueOf(letter, ['LetterType', 'letterType', 'LetterTypeId', 'letterTypeId', 'let']);
+  const letterType = letterTypeRaw === null ? null : Number(letterTypeRaw);
+  const publishDateTime = valueOf(letter, [
+    'PublishDateTime', 'publishDateTime', 'PublishDateTimeJalali',
+    'publishDateTimeJalali', 'PublishDateTime_Gregorian'
+  ]);
+  const hasPdfRaw = valueOf(letter, ['HasPDFReport', 'hasPdfReport', 'HasPdfReport', 'hasPDFReport']);
+  const hasPdf = hasPdfRaw === null ? null : (hasPdfRaw === true || String(hasPdfRaw).toLowerCase() === 'true');
+  return {
+    tracingNo,
+    symbol,
+    title,
+    letterSerial: letterSerial || null,
+    letterType: Number.isSafeInteger(letterType) && letterType > 0 ? letterType : null,
+    publishDateTime: publishDateTime === null ? null : String(publishDateTime),
+    hasPdf,
+    rawLetter: letter
+  };
+}
+function buildSearchRelayUrl(root, tracingNo) {
+  const url = new URL('/v1/codal/search', root);
+  url.searchParams.set('symbol', 'فولاد');
+  url.searchParams.set('tracingNo', tracingNo);
+  url.searchParams.set('fromDate', SEARCH_WINDOW.fromDate);
+  url.searchParams.set('toDate', SEARCH_WINDOW.toDate);
+  return url;
+}
+function assertSearchProvenance(response, upstreamUrl, tracingNo) {
+  if (response.redirected === true || response.status !== 200) {
+    throw new Error('CODAL_SEARCH_HTTP_' + String(response.status));
+  }
+  if (response.headers.get('x-sahamban-relay-transport') !== 'iran' ||
+      response.headers.get('x-sahamban-relay-source') !== 'CODAL_DIRECT' ||
+      response.headers.get('x-sahamban-relay-upstream-status') !== '200' ||
+      response.headers.get('x-sahamban-relay-upstream-url') !== upstreamUrl.href) {
+    throw new Error('CODAL_SEARCH_PROVENANCE_MISMATCH');
+  }
+  const actual = new URL(response.headers.get('x-sahamban-relay-upstream-url'));
+  if (actual.hostname !== 'search.codal.ir' ||
+      actual.pathname !== '/api/search/v2/q' ||
+      actual.searchParams.get('Symbol') !== 'فولاد' ||
+      actual.searchParams.get('TracingNo') !== tracingNo) {
+    throw new Error('CODAL_SEARCH_UPSTREAM_URL_MISMATCH');
+  }
+}
+async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, timeoutMs }) {
+  const relayUrl = buildSearchRelayUrl(root, tracingNo);
+  const response = await fetchImpl(relayUrl.href, {
+    method: 'GET',
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/json'
+    }
+  });
+  assertSearchProvenance(response, new URL(relayUrl.href.replace('/v1/codal/search', '/v1/codal/search')), tracingNo);
+  const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) throw new Error('CODAL_SEARCH_CONTENT_TYPE_UNVERIFIED');
+  const raw = await response.text();
+  if (Buffer.byteLength(raw, 'utf8') > 2 * 1024 * 1024) throw new Error('CODAL_SEARCH_BODY_TOO_LARGE');
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error('CODAL_SEARCH_JSON_INVALID'); }
+  if (!Array.isArray(data.Letters) || !Number.isFinite(Number(data.Total))) {
+    throw new Error('CODAL_SEARCH_SCHEMA_INVALID');
+  }
+  const matches = data.Letters
+    .map(normalizeLetter)
+    .filter(letter => letter.tracingNo === tracingNo && letter.symbol === 'فولاد');
+  if (matches.length !== 1) throw new Error('CODAL_TRACING_NUMBER_MATCH_COUNT_' + matches.length);
+  const match = matches[0];
+  if (!normalizeFa(match.title).includes(normalizeFa(target.titleIncludes))) {
+    throw new Error('CODAL_TRACING_NUMBER_TITLE_MISMATCH');
+  }
+  return {
+    tracingNo,
+    role: target.role,
+    resultCount: Number(data.Total),
+    returnedLetterCount: data.Letters.length,
+    title: match.title,
+    symbol: match.symbol,
+    publishDateTime: match.publishDateTime,
+    letterSerial: match.letterSerial,
+    letterType: match.letterType,
+    hasPdf: match.hasPdf,
+    rawSearchPayloadSha256: crypto.createHash('sha256').update(raw).digest('hex'),
+    matchedLetter: match.rawLetter,
+    upstreamUrl: response.headers.get('x-sahamban-relay-upstream-url'),
+    status: 'OFFICIAL_CODAL_SEARCH_METADATA_CAPTURED'
+  };
+}
+function buildOfficialPdfUrl(letter) {
+  if (!letter.letterSerial || !Number.isSafeInteger(letter.letterType) || letter.letterType <= 0) {
+    throw new Error('CODAL_REGISTRATION_LETTER_SERIAL_OR_TYPE_MISSING');
+  }
+  const url = new URL('https://codal.ir/DownloadFile.aspx');
+  url.searchParams.set('ft', '1005');
+  url.searchParams.set('hs', letter.letterSerial);
+  url.searchParams.set('let', String(letter.letterType));
+  const checked = officialPdfUrl(url.href);
+  if (!checked) throw new Error('CODAL_REGISTRATION_PDF_URL_INVALID');
+  return checked;
+}
+async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
+  const relayUrl = new URL('/v1/codal/document', root);
+  relayUrl.searchParams.set('url', sourceUrl);
+  const response = await fetchImpl(relayUrl.href, {
+    method: 'GET',
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/pdf'
+    }
+  });
+  const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const transport = response.headers.get('x-sahamban-relay-transport');
+  const relaySource = response.headers.get('x-sahamban-relay-source');
+  const upstreamStatus = response.headers.get('x-sahamban-relay-upstream-status');
+  const upstreamUrl = response.headers.get('x-sahamban-relay-upstream-url');
+  const format = response.headers.get('x-sahamban-relay-document-format');
+  const reportedSha = response.headers.get('x-sahamban-relay-document-sha256');
+  if (response.redirected === true || response.status !== 200 || !response.ok) {
+    throw new Error('CODAL_REGISTRATION_PDF_HTTP_' + String(response.status));
+  }
+  if (transport !== 'iran' || relaySource !== 'CODAL_DIRECT' ||
+      upstreamStatus !== '200' || upstreamUrl !== sourceUrl) {
+    throw new Error('CODAL_REGISTRATION_PDF_PROVENANCE_MISMATCH');
+  }
+  if (contentType !== 'application/pdf' || format !== 'PDF') {
+    throw new Error('CODAL_REGISTRATION_PDF_CONTENT_TYPE_UNVERIFIED');
+  }
+  const bytes = await boundedResponseBytes(response);
+  if (!bytes || bytes.length < 5 || bytes.length > MAX_DOCUMENT_BYTES) {
+    throw new Error('CODAL_REGISTRATION_PDF_SIZE_INVALID');
+  }
+  if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('CODAL_REGISTRATION_PDF_SIGNATURE_INVALID');
+  }
+  const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+  if (!/^[a-f0-9]{64}$/i.test(String(reportedSha || '')) || reportedSha.toLowerCase() !== sha256) {
+    throw new Error('CODAL_REGISTRATION_PDF_SHA256_MISMATCH');
+  }
+  return {
+    bytes,
+    byteCount: bytes.length,
+    sha256,
+    reportedSha256Matches: true,
+    sourceUrl,
+    contentType,
+    transport,
+    relaySource,
+    upstreamStatus,
+    upstreamUrlMatches: true,
+    format
+  };
+}
+async function captureRegistrationNotice({
+  appName,
+  token,
+  fetchImpl = globalThis.fetch,
+  outputDir = path.join(process.cwd(), 'test-artifacts', 'codal-registration-notice-v1'),
+  reportPath = path.join(process.cwd(), 'test-artifacts', 'codal-registration-notice-v1', 'capture.json'),
+  timeoutMs = 30000
+} = {}) {
+  const root = buildRelayRoot(appName);
+  if (typeof token !== 'string' || token.length < TOKEN_MIN_LENGTH) {
+    throw new Error('CODAL_RELAY_TOKEN_INVALID');
+  }
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  const manifest = {
+    schema: 'sahamban.codal.registration-notice-capture.v1',
+    checkedAt: new Date().toISOString(),
+    relayApp: appName,
+    scope: 'Two exact CODAL tracing-number searches (944069 delay notice and 948692 capital-increase registration notice) in 1401/07/01–1401/07/30, plus one official PDF GET for 948692; read-only, no retries, redirects rejected, 15 MiB PDF cap.',
+    searchWindow: SEARCH_WINDOW,
+    searches: [],
+    registrationNotice: null,
+    registrationNoticePdf: null,
+    exactLegalRegistrationDateExtracted: false,
+    legalRegistrationDateVerified: false,
+    effectiveExDateVerified: false,
+    adjustmentAllowed: false,
+    totalReturnApproved: false,
+    status: 'INCOMPLETE'
+  };
+  try {
+    for (const target of TARGETS) {
+      const result = await searchByTracingNo({
+        root,
+        token,
+        tracingNo: target.tracingNo,
+        target,
+        fetchImpl,
+        timeoutMs
+      });
+      manifest.searches.push(result);
+      if (target.capturePdf) manifest.registrationNotice = result;
+    }
+    if (!manifest.registrationNotice) throw new Error('CODAL_REGISTRATION_NOTICE_METADATA_MISSING');
+    const sourceUrl = buildOfficialPdfUrl(manifest.registrationNotice);
+    const captured = await captureOfficialPdf({
+      root,
+      token,
+      sourceUrl,
+      fetchImpl,
+      timeoutMs
+    });
+    const fileName = 'codal-948692-registration-notice.pdf';
+    fs.writeFileSync(path.join(outputDir, fileName), captured.bytes, { flag: 'w' });
+    manifest.registrationNoticePdf = {
+      ...captured,
+      bytes: undefined,
+      fileName
+    };
+    manifest.status = 'REGISTRATION_NOTICE_PDF_CAPTURED';
+    fs.writeFileSync(reportPath, JSON.stringify(manifest, null, 2) + '\n');
+    return manifest;
+  } catch (error) {
+    manifest.error = String(error?.message || error).slice(0, 240);
+    fs.writeFileSync(reportPath, JSON.stringify(manifest, null, 2) + '\n');
+    throw error;
+  }
+}
+async function main() {
+  const report = await captureRegistrationNotice({
+    appName: process.env.LIARA_APP_NAME,
+    token: process.env.CODAL_RELAY_TOKEN
+  });
+  console.log('CODAL_REGISTRATION_NOTICE_CAPTURE: ' + JSON.stringify({
+    status: report.status,
+    searches: report.searches.map(item => item.tracingNo),
+    registrationNoticeTracingNo: report.registrationNotice?.tracingNo,
+    pdfByteCount: report.registrationNoticePdf?.byteCount,
+    pdfSha256: report.registrationNoticePdf?.sha256
+  }));
+}
+if (require.main === module) {
+  main().catch(error => {
+    console.error('CODAL_REGISTRATION_NOTICE_CAPTURE_FATAL: ' + String(error?.message || error).slice(0, 240));
+    process.exitCode = 1;
+  });
+}
+module.exports = Object.freeze({
+  TOKEN_MIN_LENGTH,
+  MAX_DOCUMENT_BYTES,
+  SEARCH_WINDOW,
+  TARGETS,
+  normalizeFa,
+  normalizeLetter,
+  buildSearchRelayUrl,
+  searchByTracingNo,
+  buildOfficialPdfUrl,
+  captureOfficialPdf,
+  captureRegistrationNotice
+});
