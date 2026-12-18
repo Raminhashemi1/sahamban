@@ -68,3 +68,32 @@ The capital action and cash dividend must remain separate event classes. A later
 ## 5. Safety
 
 This is a secondary-source metadata cross-check. It does not replace CODAL originals, legal filings, exchange notices, or independent financial review.
+
+
+## ۶. Additional archive-field consistency check — 18 December 2026
+
+A closer reading of the 921899 archive summary reveals a unit-label inconsistency that must be preserved rather than silently normalized:
+
+- The line for current capital is displayed as `293,000,000 million rial`.
+- The line for percentage increase is `81%`.
+- The line labelled “amount of capital increase” is displayed as `237,000,000 rial` (without the word “million”).
+- The source-of-increase line says retained earnings `237,000,000 million rial`.
+
+The 237,000,000 figure is arithmetically consistent with approximately 81% of 293,000,000 when both are expressed in the same unit, and the retained-earnings line explicitly carries “million rial”. However, the archive's amount line omits that unit marker. The summary therefore contains a display/label ambiguity. Do not copy the amount field as an unqualified raw rial amount or use it to create a share/capital factor without the official decision and registered-capital notice.
+
+The 921899 and 921904 entries are also separate filings for separate meetings on 1401/05/11 at 09:00 and 10:00 respectively. The 921904 and 922050 annual-meeting entries repeat the same displayed summary fields; the archive alone does not establish whether the latter is a republication, a second submission, a correction, or a duplicate with different underlying bytes.
+
+## ۷. Direct official CODAL links recorded, retrieval still unavailable
+
+The archive links resolve to these official CODAL endpoints:
+- 921899 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0`
+- 921899 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20`
+- 921899 extraordinary-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D`
+- 921904 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0`
+- 921904 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22`
+- 921904 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D`
+- 922050 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0`
+- 922050 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20`
+- 922050 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D`
+
+The web retrieval tool returned internal/access errors for all nine official endpoints in this verification. This records the direct source targets but does not mean the documents are missing from CODAL. No official bytes or hashes were captured.
