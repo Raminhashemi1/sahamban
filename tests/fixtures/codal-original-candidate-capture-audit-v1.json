@@ -451,6 +451,48 @@
       "officialCodalOriginVerified": false,
       "legalRegistrationDateVerified": false,
       "interpretation": "The PR304 workflow job completed successfully, but the read-only TSETMC mirror API returned NETWORK_ERROR for the prepared-data request and all 32 fixed tracing-number metadata requests. Zero candidates and zero PDFs were returned. This is an unsuccessful network retrieval, not evidence that the filings do not exist. No legal registration date or official CODAL provenance is established."
+    },
+    "registrationNoticeCandidates": {
+      "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
+      "records": [
+        {
+          "tracingNo": "944069",
+          "role": "capital_increase_delay_notice",
+          "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
+          "publishedDateGregorian": "2022-10-08",
+          "publishedDateJalali": "1401/07/16",
+          "publishedTimeJalali": "09:06:30",
+          "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
+          "codalPlusPostUrl": "https://t.me/s/Codalplus_ir/168306",
+          "codalPlusAttachmentLabel": "دلایل عدم ثبت افزایش سرمایه",
+          "mirrorWindowEventDate": "2022-08-09",
+          "mirrorDistanceDays": 60,
+          "hasPdf": false,
+          "hasHtml": false,
+          "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PRIMARY_PAGE_OR_ATTACHMENT_BYTES"
+        },
+        {
+          "tracingNo": "948692",
+          "role": "capital_increase_registration_notice",
+          "title": "آگهی ثبت افزایش سرمایه",
+          "publishedDateGregorian": "2022-10-22",
+          "publishedDateJalali": "1401/07/30",
+          "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW",
+          "mirrorWindowEventDate": "2023-03-19",
+          "mirrorDistanceDays": 148,
+          "hasPdf": true,
+          "hasHtml": true,
+          "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PDF_BYTES_CAPTURED"
+        }
+      ],
+      "candidateWindow": {
+        "likelyNotRegisteredAsOfJalali": "1401/07/16",
+        "registrationNoticePublishedByJalali": "1401/07/30",
+        "exactLegalRegistrationDateJalali": null,
+        "evidenceClass": "SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY",
+        "interpretation": "The 944069 delay-in-registration title and the 948692 registration-notice title suggest a candidate window after the 1401/07/16 delay notice and by the 1401/07/30 registration-notice publication. The delay notice body and registration notice PDF have not yet been captured from official CODAL, so this is not a legal date determination."
+      },
+      "primaryOfficialCodalBytesCaptured": false
     }
   },
   "resolvedDocumentMapping": [
@@ -557,7 +599,7 @@
       "rawTsetmcResponseBodyRetained": false
     },
     "disposition": {
-      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_PRIMARY_TSETMC_EVENT_DATE_CONFIRMED",
+      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_SECONDARY_NOTICE_WINDOW_IDENTIFIED",
       "legalRegistrationDateJalali": null,
       "effectiveExDateJalali": null,
       "priceAdjustmentAllowed": false,
@@ -566,7 +608,14 @@
       "doNotPromote1401_05_18ToLegalRegistrationDate": true,
       "marketShareCountChangeDateJalali": "1401/05/18",
       "priceAdjustmentEventDateJalali": "1401/05/12",
-      "note": "The TSETMC event dates and ratios are now supported by a prior successful normalized live packet (2026-12-15), not only the BourseEye secondary table. The captured extraordinary-meeting PDF page 2 says registration was not to occur before the annual meeting scheduled for 1401/05/11 10:00; the meeting completion time is not recorded. Neither source supplies the exact legal registration date or ex-date. The 1401/05/18 TSETMC share-change date must not be relabelled as the legal registry date."
+      "note": "TSETMC normalized event rows confirm the market share-count event on 1401/05/18, but this predates the later 944069 delay-in-registration notice (1401/07/16) and 948692 registration-notice publication (1401/07/30). These two later tracing numbers create a secondary candidate window for the legal registration date; neither notice body nor 948692 PDF bytes have yet been captured from official CODAL. The 1401/05/18 TSETMC date must not be used as the legal registration date.",
+      "registrationDelayNoticeCandidateTracingNo": "944069",
+      "registrationNoticeCandidateTracingNo": "948692",
+      "registrationDateCandidateWindowJalali": {
+        "after": "1401/07/16",
+        "onOrBefore": "1401/07/30",
+        "evidenceClass": "SECONDARY_METADATA_ONLY"
+      }
     },
     "pdfTimingConstraint": {
       "sourceTrackingNo": "921899",
@@ -637,6 +686,44 @@
         "CODAL_REVIEW_PACKET_REQUIRES_INDEPENDENT_COMPLETION",
         "ED25519_PRIVATE_KEY_NOT_PROVIDED_TO_CI"
       ]
+    },
+    "secondaryRegistrationNoticeCandidates": [
+      {
+        "tracingNo": "944069",
+        "role": "capital_increase_delay_notice",
+        "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
+        "publishedDateGregorian": "2022-10-08",
+        "publishedDateJalali": "1401/07/16",
+        "publishedTimeJalali": "09:06:30",
+        "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
+        "codalPlusPostUrl": "https://t.me/s/Codalplus_ir/168306",
+        "codalPlusAttachmentLabel": "دلایل عدم ثبت افزایش سرمایه",
+        "mirrorWindowEventDate": "2022-08-09",
+        "mirrorDistanceDays": 60,
+        "hasPdf": false,
+        "hasHtml": false,
+        "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PRIMARY_PAGE_OR_ATTACHMENT_BYTES"
+      },
+      {
+        "tracingNo": "948692",
+        "role": "capital_increase_registration_notice",
+        "title": "آگهی ثبت افزایش سرمایه",
+        "publishedDateGregorian": "2022-10-22",
+        "publishedDateJalali": "1401/07/30",
+        "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW",
+        "mirrorWindowEventDate": "2023-03-19",
+        "mirrorDistanceDays": 148,
+        "hasPdf": true,
+        "hasHtml": true,
+        "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PDF_BYTES_CAPTURED"
+      }
+    ],
+    "secondaryCandidateRegistrationWindow": {
+      "likelyNotRegisteredAsOfJalali": "1401/07/16",
+      "registrationNoticePublishedByJalali": "1401/07/30",
+      "exactLegalRegistrationDateJalali": null,
+      "evidenceClass": "SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY",
+      "interpretation": "The 944069 delay-in-registration title and the 948692 registration-notice title suggest a candidate window after the 1401/07/16 delay notice and by the 1401/07/30 registration-notice publication. The delay notice body and registration notice PDF have not yet been captured from official CODAL, so this is not a legal date determination."
     }
   }
 }
