@@ -49,6 +49,7 @@ on:
       - 'tests/live-evidence-gate-v150.cjs'
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
     branches: [main, 'feat/modules-11-16-market-data-validation-v1']
@@ -80,6 +81,7 @@ on:
       - 'tests/live-evidence-gate-v150.cjs'
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   workflow_dispatch:
     inputs:
@@ -146,6 +148,8 @@ jobs:
         run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
       - name: Verify Folad mirror evidence reconciliation and fail-closed provenance
         run: node --test tests/module-3-folad-mirror-evidence-reconciliation-v1.test.cjs
+      - name: Verify pre-2020 Folad secondary event ledger and fail-closed controls
+        run: node --test tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs
       - name: Verify independent Folad mirror PDF byte audit and supplied-page correspondence
         run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
       - name: Probe TSETMC Codal mirror for 30 selected Folad filings across fourteen event windows (read-only)
