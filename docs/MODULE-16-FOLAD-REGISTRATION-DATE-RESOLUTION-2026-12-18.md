@@ -23,7 +23,7 @@ Sources:
 - Captured filing identity and bytes: tests/fixtures/codal-original-candidate-capture-audit-v1.json.
 - CODAL360 archive copy of filing 921899: https://t.me/s/Codal360_ir?after=172474
 - Secondary relay of regulator permission DPM-IOP-01A-036: https://t.me/s/afzayeshs/8105?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF
-- Contemporary company/press report of the 11 Mordad meetings and 80.88% approval: https://tejaratgardan.ir/%D8%A7%D9%81%D8%B2%D8%A7%D9%8A%D8%B4-%D8%B3%D8%B1%D9%85%D8%A7%D9%8A%D9%87-%DB%B8%DB%B0-%DB%B8%DB%B8-%D8%AF%D8%B1%D8%B5%D8%AF%DB%8C-%D8%A7%D8%B2-%D9%85%D8%AD%D9%84-%D8%B3%D9%88%D8%AF-%D8%A7%D9%86%D8%A8/
+- Contemporary company/press report of the 11 Mordad meetings and 80.88% approval: https://tejaratgardan.ir/%D8%A7%D9%81%D8%B2%D8%A7%DB%8C%D8%B4-%D8%B3%D8%B1%D9%85%D8%A7%DB%8C%D9%87-%DB%B8%DB%B0-%DB%B8%DB%B8-%D8%AF%D8%B1%D8%B5%D8%AF%DB%8C-%D8%A7%D8%B2-%D9%85%D8%AD%D9%84-%D8%B3%D9%88%D8%AF-%D8%A7%D9%86%D8%A8/
 
 ## 2. What 1401/05/18 actually establishes
 
