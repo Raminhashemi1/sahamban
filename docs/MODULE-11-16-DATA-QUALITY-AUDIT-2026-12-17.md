@@ -540,3 +540,30 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - Latest executable code head: `714cead60be481dbc3dcf29ae3e82ee91c46d984`. All **19/19** PR-triggered Actions workflows completed successfully. The combined market-data quality, app integration, TSEDB XLSX, CODAL XLSX preview and after-close suite passed **62/62**; the watchlist integration regression passed **7/7**. Smoke, Browser, WebKit and Module 3 jobs all passed.
 - This is a validation-hardening change only. It does not change the unit/basis/origin attestation policy or enable trading signals.
 - Module 11 and Module 16 remain **PARTIAL** for the external-evidence reasons above. PR #304 remains OPEN / DRAFT / NOT MERGED; no Worker or Production deployment occurred.
+
+
+## Addendum — 2026-12-18: TSEDB closing-price field mapping and Module 11 boundary regressions
+
+### Module 16 — unit and raw-close field semantics
+
+- Re-inspected the local `TSDBtablereport.xlsx` (SHA-256 `dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5`): 4,040 dated rows; 3,936 traded rows; 104 no-trade rows; 4,040 unique dates.
+- The closing-price column maps to **RIAL / RAW** for this recognized TSEDB schema. "RAW" here means the official daily closing-price field, not a corporate-action-adjusted or total-return series. It is not the same field as last traded price.
+- Three public secondary-display checks match the workbook after the expected RIAL→TOMAN ÷10 conversion:
+  - 1399/08/18: workbook close 12,040 RIAL vs. Bourseeye 1,204 TOMAN; volume 4,022,542 and trade count 1,530 match.
+  - 1403/03/09: workbook close 4,803 RIAL (480.3 TOMAN) vs. Bourseeye display 480 TOMAN; volume 20,617,493 and trade count 706 match.
+  - 1405/09/24: workbook close 5,950 RIAL vs. Bourseeye 595 TOMAN; volume 1,657,285,096 and trade count 23,468 match.
+- Bourseeye labels these tables "real / unadjusted" and identifies TSETMC as its market-data source. These matches support the unit and field mapping, but **do not constitute an independent upstream reference** because the secondary display identifies TSETMC as its source. `originVerified=false` and `independentReference=false` remain unchanged.
+- The 285 traded rows whose closing price lies outside same-row high/low (108 below, 177 above) are not automatically invalid. TSETMC's official closing-price mechanism incorporates base-volume weighting; it can differ from the prices actually traded during that session. The 1399/08/18 and 1403/03/09 cross-checks show the same pattern in Bourseeye's unadjusted display. The app now describes these as observations, not data errors, and never normalizes them away.
+- The parser now returns `unit=RIAL`, `basis=RAW`, and explicit field-semantics evidence for this recognized schema. It continues to return `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false`, and `financialEvidence=INSUFFICIENT_EVIDENCE`.
+- Module 16 test coverage now includes: recognized RIAL/RAW mapping; close-outside-range acceptance without row rejection; Jalali date normalization; duplicate/invalid dates; formula-cell rejection; wrong-symbol rejection; and bounded 4,040-row XLSX import.
+
+### Module 11 — Tehran freshness boundaries
+
+- Added exact-boundary regressions for a trade exactly 15 minutes old (accepted), 15 minutes and 1 second old (rejected), a future last-trade timestamp (rejected), the inclusive 09:00 Tehran session start, the pre-open 08:59:59 rejection, and the exclusive 12:30 session end.
+- The shared freshness implementation remains fail-closed and is used by single-quote and watchlist alert paths. No live quote is promoted to verified until the quote and same-day history are actually retrieved and reconciled.
+
+### Current acceptance state
+
+- Module 11 remains **PARTIAL**: code-level freshness gates and regression coverage pass; direct live quote/history access and physical-device quote/freshness evidence remain blocked.
+- Module 16 is **PARTIAL**: unit and raw-close field mapping are now supported by three cross-published row matches; official file-origin attestation and an independent upstream numeric reference remain open. No adjusted/total-return series is inferred.
+- No new API key, account, paid credit, proxy, Worker deployment, Production deployment, or main-branch change was created or activated.
