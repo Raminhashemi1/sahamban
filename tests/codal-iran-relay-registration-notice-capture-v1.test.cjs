@@ -80,6 +80,8 @@ test('fixed targets and Jalali search window are bounded to the two 1401 registr
 
 test('Persian title normalization and numeric HasPDFReport values are handled correctly', () => {
   assert.equal(normalizeFa('تصمیمات مجمع كيان يزد'), 'تصمیمات مجمع کیان یزد');
+  assert.ok(normalizeFa('اطلاع‌رسانی در خصوص علت تأخیر در ثبت افزایش سرمایه').includes(normalizeFa(TARGETS[0].titleIncludes)));
+  assert.equal(normalizeFa('آگهی ثبت افزایش سرمایه'), normalizeFa(TARGETS[1].titleIncludes));
   const letter = normalizeLetter({
     TracingNo: '948692',
     Symbol: 'فولاد',
