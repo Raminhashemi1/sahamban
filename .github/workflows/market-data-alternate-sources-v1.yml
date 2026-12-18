@@ -1,0 +1,37 @@
+name: Sahamban alternate market-data source diagnostic v1
+
+on:
+  pull_request:
+    paths:
+      - 'tests/live-broker-market-connectivity.cjs'
+      - '.github/workflows/market-data-alternate-sources-v1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alternate-market-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-readonly-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe public TSE gateway and Agah Research endpoints
+        run: node tests/live-broker-market-connectivity.cjs
+      - name: Preserve bounded diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-data-alternate-sources
+          path: artifacts/live-broker-market-connectivity.json
+          if-no-files-found: warn
+          retention-days: 7
