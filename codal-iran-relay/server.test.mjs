@@ -50,6 +50,16 @@ test('builds only fixed official CODAL search URLs and validates date windows', 
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', extra: '1' })), null);
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', fromDate: '1405/09/20' })), null);
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', fromDate: '1405/10/01', toDate: '1405/09/01' })), null);
+  const exact = buildSearchUrl(new URLSearchParams({
+    symbol: 'فولاد', tracingNo: '948692', fromDate: '1401/07/01', toDate: '1401/07/30'
+  }));
+  assert.ok(exact);
+  assert.equal(exact.searchParams.get('TracingNo'), '948692');
+  assert.equal(exact.searchParams.get('FromDate'), '1401/07/01');
+  assert.equal(exact.searchParams.get('ToDate'), '1401/07/30');
+  assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', tracingNo: '94869' })), null);
+  assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', tracingNo: '94A692' })), null);
+  assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', tracingNo: '948692', tracingNo: '944069' })), null);
 });
 
 test('authenticated search returns validated original CODAL payload with relay provenance', async () => {
