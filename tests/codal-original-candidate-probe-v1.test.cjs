@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   CANDIDATES, MAX_PDF_BYTES, officialHost, classifyNetworkError, probeUrl
 } = require('./codal-original-candidate-probe-v1.cjs');
+const capture = require('./fixtures/codal-original-candidate-capture-audit-v1.json');
 
 const pdf = Buffer.from('%PDF-1.7\nminimal test fixture');
 
@@ -18,8 +19,8 @@ test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
 test('three fixed filing records map to their own official CODAL LetterSerials and document URLs', () => {
   assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
   const expected = {
+    '921899': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
     '921899': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
-    '921904': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
     '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' }
   };
   for (const candidate of CANDIDATES) {
@@ -36,6 +37,8 @@ test('three fixed filing records map to their own official CODAL LetterSerials a
     assert.equal(pdf.searchParams.get('let'), want.letterType);
     assert.equal(minutes.searchParams.get('id'), want.minutesId);
   }
+  assert.equal(CANDIDATES[0].eventType, 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS');
+  assert.equal(CANDIDATES[1].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_SECOND_TRACKING_ID_RELATION_UNRESOLVED');
   assert.match(CANDIDATES[2].relationNote, /remain unresolved/i);
 });
@@ -151,4 +154,18 @@ test('response sizes above the configured limit fail closed', async () => {
   });
   assert.equal(result.status, 'RESPONSE_SIZE_LIMIT');
   assert.equal(result.sha256, undefined);
+});
+
+
+test('reviewed local capture manifest records the swapped identities, duplicate minutes and unresolved legal gates', () => {
+  assert.equal(capture.sourceBundle.zipIntegrity, 'PASS');
+  assert.equal(capture.documents.length, 6);
+  const mismatches = capture.documents.filter(item => item.identityDisposition === 'FILENAME_AND_CAPTURE_LABEL_MISMATCH');
+  assert.deepEqual(mismatches.map(item => [item.capturedTracingNo, item.contentTracingNo]), [['921899','921904'],['921904','921899']]);
+  assert.deepEqual(capture.duplicateBinaryGroups[0].files, ['codal-921899-assembly-minutes.pdf','codal-922050-assembly-minutes.pdf']);
+  assert.equal(capture.observedDifferences.correctionChainVerified, false);
+  assert.equal(capture.observedDifferences.separateDividendEvents, false);
+  assert.equal(capture.legalFacts.extraordinaryMeeting.capitalIncreaseThousandBillionRial, 237);
+  assert.equal(capture.legalFacts.annualMeeting.dpsRial, 1700);
+  assert.equal(capture.limitations.priceAdjustmentAllowed, false);
 });
