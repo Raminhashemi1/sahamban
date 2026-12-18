@@ -708,3 +708,19 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 **Next action:** operator with Cloudflare access should inspect the existing Worker `sahamban-pro-pilot` logs for the timestamp of this request, identify whether the failure is DNS, TLS, connect timeout, connection reset, or upstream HTTP, and perform one read-only probe to each fixed TSETMC mirror from the Worker runtime. Do not expose tokens/secrets. Do not deploy, alter bindings, or change `main` without explicit approval.
 
 **Module 11 field status:** `PARTIAL`; mobile page execution is proven, upstream data retrieval and live freshness are not. This is not a market-data PASS.
+
+
+## Addendum — 2026-12-18: independent GitHub Actions network probes
+
+The PR #304 workflow run `50272987202` completed its read-only network diagnostic steps successfully as a workflow, but the preserved artifacts explicitly record **UNVERIFIED** source reachability (a successful workflow exit here means the probe classified a network limitation without falsely failing the whole CI job; it does not mean market connectivity passed).
+
+1. `sahamban-tsetmc-browser-cors-v149` artifact:
+   - Direct Node request to `https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/فولاد`: `UNVERIFIED_NETWORK`, `TypeError`, `UND_ERR_CONNECT_TIMEOUT`.
+   - Chromium browser request to the same direct public source: `UNVERIFIED_BROWSER_TIMEOUT`, `signal timed out`.
+   - No browser console CORS error was observed; because the network request timed out before a response, this is **not** evidence that CORS passed or failed.
+2. `sahamban-tse-db-public-portal-probe-v1` artifact:
+   - Single bounded GET to the official TSE database landing page `https://www.tse.ir/tsedb/main-page`: `UNVERIFIED_NETWORK_TIMEOUT`.
+
+**Combined interpretation:** the Android field test reached the diagnostic/proxy response path but received `UPSTREAM_NETWORK_ERROR`; independently, GitHub Actions could not establish a connection to the public TSETMC CDN or the official TSE DB landing page. This supports a network-reachability limitation from the tested cloud environments, not a phone permission or portfolio-data problem. It does not prove that the Iranian endpoints are globally down, and it does not identify whether the exact cause is routing, DNS, TLS, IP/geographic policy or transient upstream filtering.
+
+**Acceptance:** Module 11 live market source connectivity remains **BLOCKED / UNVERIFIED**. Do not retry repeatedly, do not classify a workflow success as live PASS, and do not deploy or alter code to work around an unknown upstream restriction. A future retest should use an explicitly authorized network vantage point with permitted access to the official sources, then verify quote identity, date, timestamp, same-day history and freshness.
