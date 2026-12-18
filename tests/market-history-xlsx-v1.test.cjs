@@ -159,7 +159,7 @@ test('computes the same workbook fingerprint through the browser WebCrypto path'
     SahambanMarketDataQualityV1: {
       normalizeDate(value) {
         const date = String(value).replace(/-/g, '');
-        if (!/^\\d{8}$/.test(date)) throw new Error('MARKET_HISTORY_INVALID_DATE');
+        if (!/^\d{8}$/.test(date)) throw new Error('MARKET_HISTORY_INVALID_DATE');
         return date;
       }
     }
