@@ -599,7 +599,7 @@
       "rawTsetmcResponseBodyRetained": false
     },
     "disposition": {
-      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_SECONDARY_NOTICE_WINDOW_IDENTIFIED",
+      "status": "LEGAL_REGISTRATION_DATE_2022_UNRESOLVED_LATE_REGISTRATION_CANDIDATE_FOUND",
       "legalRegistrationDateJalali": null,
       "effectiveExDateJalali": null,
       "priceAdjustmentAllowed": false,
@@ -615,7 +615,9 @@
         "after": "1401/07/16",
         "onOrBefore": "1401/07/30",
         "evidenceClass": "SECONDARY_METADATA_ONLY"
-      }
+      },
+      "registrationNoticeCandidatePublicationDateJalali": "1401/07/30",
+      "delayNoticePublicationDateJalali": "1401/07/16"
     },
     "pdfTimingConstraint": {
       "sourceTrackingNo": "921899",
@@ -724,6 +726,55 @@
       "exactLegalRegistrationDateJalali": null,
       "evidenceClass": "SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY",
       "interpretation": "The 944069 delay-in-registration title and the 948692 registration-notice title suggest a candidate window after the 1401/07/16 delay notice and by the 1401/07/30 registration-notice publication. The delay notice body and registration notice PDF have not yet been captured from official CODAL, so this is not a legal date determination."
+    },
+    "registrationNoticeCandidate2022": {
+      "tracingNo": "948692",
+      "symbol": "فولاد",
+      "title": "آگهی ثبت افزایش سرمایه",
+      "publishedDateGregorian": "2022-10-22",
+      "publishedDateJalali": "1401/07/30",
+      "daysAfterTsetmcShareChange": 74,
+      "hasPdfInPreparedData": true,
+      "evidenceClass": "TEMPORAL_AND_TITLE_CANDIDATE_ONLY",
+      "likelyRelatesToTrackingNo": "921899",
+      "likelyRelatesToCapitalChange": "293000000_to_530000000_billion_rial",
+      "pdfCaptured": false,
+      "exactRegistrationDateJalali": null,
+      "officialCodalOriginVerified": false
+    },
+    "delayNoticeCandidate2022": {
+      "tracingNo": "944069",
+      "symbol": "فولاد",
+      "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
+      "publishedDateGregorian": "2022-10-08",
+      "publishedDateJalali": "1401/07/16",
+      "daysAfterTsetmcShareChange": 60,
+      "hasPdfInPreparedData": false,
+      "evidenceClass": "TEMPORAL_AND_TITLE_CANDIDATE_ONLY",
+      "pdfCaptured": false
+    },
+    "mirrorReprobe2022": {
+      "workflowRunId": 50366785796,
+      "artifactId": 17258696526,
+      "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+      "checkedAt": "2026-12-18T19:07:43.299Z",
+      "candidateCount": 32,
+      "preparedDataStatus": "NETWORK_ERROR",
+      "attachmentMetadataNetworkErrorCount": 32,
+      "sourceHosts": [
+        "https://cdn.tsetmc.com",
+        "https://cdn10.tsetmc.com"
+      ],
+      "artifactZipByteCount": 1597,
+      "artifactZipSha256": "adb561601a6a77ce44fd88c7081aaa3d7db718e6ae39bb6b3d06129e05fad76b",
+      "extractedJsonByteCount": 11616,
+      "extractedJsonSha256": "d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790",
+      "candidates": {
+        "944069": "NETWORK_ERROR",
+        "948692": "NETWORK_ERROR"
+      },
+      "capturedPdfCount": 0,
+      "directCodal": false
     }
   }
 }
