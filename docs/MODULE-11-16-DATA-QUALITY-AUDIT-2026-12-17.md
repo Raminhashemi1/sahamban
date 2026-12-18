@@ -610,3 +610,32 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 ### Updated acceptance decision
 - **Module 11 — PARTIAL:** Tehran freshness logic and regression tests pass. Neither TSETMC nor the alternate broker path has yet provided a verified current last-trade timestamp plus matching same-day daily history. Physical-device acceptance remains open.
 - **Module 16 — PARTIAL:** RIAL / RAW field semantics remain supported by the recognized TSEDB schema and three TSETMC-derived cross-published rows. Agah's intermittent HTTP 200 did not produce a verified historical-row cross-check. Official TSEDB file-origin attestation and an independent upstream numeric reference remain open.
+
+
+## Addendum — 2026-12-18: local workbook fingerprint and final integrated CI
+
+### Module 16 — byte-level workbook fingerprint
+- `market-history-xlsx-v1.js` now reads the selected XLSX bytes once, checks that the actual `ArrayBuffer.byteLength` equals the declared file size, computes SHA-256, and passes a copy of that exact byte buffer to the existing bounded XLSX parser. It does not re-read a potentially different file between hashing and parsing.
+- The importer returns `fileSha256` and `fileFingerprintStatus=LOCAL_SHA256_COMPUTED`. The app displays the full SHA-256 in the local import summary.
+- The browser path uses Web Crypto SHA-256; the Node test path uses `node:crypto`. The workbook remains on the device and is not uploaded or persisted.
+- Regression tests cover the digest against the exact parsed bytes, a declared-size mismatch, the browser WebCrypto path, and continued `originVerified=false`. A matching digest binds the local file bytes to a known fingerprint; it does not prove publisher origin, official provenance, unit/basis or independence.
+- Asset versions updated together: `market-history-xlsx-v1.js?v=1.2`, `app.js?v=152.12`, service-worker cache `sahamban-static-v150-84`.
+
+### Latest executable verification
+- Executable code head: `3ae363f170c022a1110834a9493fd97d69ea2b0d`.
+- PR-triggered GitHub Actions: **19/19 SUCCESS**, zero failed workflows. Smoke, Browser, Module 3, WebKit, Android debug and Worker build-verification jobs completed successfully. These establish software regression/build status, not market-data authenticity or physical-device field acceptance.
+- The combined Module 11/16 quality, app integration, TSEDB XLSX, CODAL XLSX preview and after-close test step passed **66/66**, zero failures. This includes the new browser WebCrypto fingerprint test and file-size mismatch regression.
+- Module 11 direct quote/history application validation remains **7/7 PASS**; Tehran freshness boundary tests remain PASS.
+
+### Latest bounded external diagnostics from the same smoke run
+- TSETMC direct read-only quote/history probe, artifact `17206821294`, checked at `2026-12-18T07:48:55Z`: `UNVERIFIED_NETWORK / UND_ERR_CONNECT_TIMEOUT`, no HTTP response.
+- TSE web gateway market-watch and market-date requests both timed out (`UND_ERR_CONNECT_TIMEOUT`, approximately 10.5 seconds).
+- Agah Research stock-card and daily-history requests also timed out (`UND_ERR_CONNECT_TIMEOUT`). No quote, last-trade timestamp, or history row was received. Artifact `17205473072` records `acceptance.module11=UNVERIFIED` and `acceptance.module16=UNVERIFIED`.
+- This later timeout run does not erase the earlier single Agah HTTP 200 observation; together they show intermittent reachability from the CI network, not a dependable fallback. Do not repeat probes unless a genuinely different permitted network path becomes available.
+
+### Repository synchronization and acceptance
+- The feature branch includes the four latest main-branch Folad handoff/data-metadata commits through merge commit `192a720fb927b03dca8e1c8e31c2b2ccacf3d674`. At this check, branch `feat/modules-11-16-market-data-validation-v1` is **0 commits behind main**; main HEAD remains `deaa09f305e074dd0a6e8c819d1d667772ac816f`.
+- **Module 11 — PARTIAL:** application validation and Tehran freshness tests pass. Live current-session quote, last-trade time, same-day history reconciliation and physical-device acceptance remain unverified due to network timeouts.
+- **Module 16 — PARTIAL:** TSEDB XLSX structural validation, RIAL/RAW field mapping, local SHA-256 fingerprinting and regression tests pass. The uploaded workbook's official origin and an independent upstream numeric reference remain unverified; no adjusted, Capital-Only or Total-Return series is inferred.
+- `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. No trading signal is enabled.
+- PR #304 remains **OPEN / DRAFT / NOT MERGED**. No change was made to main or Production; no Worker deployment, marketplace submission, credential, account, proxy or paid service was activated.
