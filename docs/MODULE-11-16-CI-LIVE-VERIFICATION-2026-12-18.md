@@ -58,3 +58,36 @@ Thus, CI success must not be presented as live-data success. No verified current
 ## 5. Safety / scope
 
 No application code, market price data, source workbook, main branch, Worker, Production, deployment, or paid cloud resource was changed by this verification. PR304 remains OPEN / DRAFT; PR301 remains OPEN / DRAFT. Their four shared paths remain a merge-conflict/review coordination risk; do not merge independently.
+
+
+## ۶. آخرین بازبینی مستقل روی HEAD پیش از این الحاقیه — ۱۸ دسامبر ۲۰۲۶
+
+HEAD پیش از commitهای مستندسازی این الحاقیه: `be721f6010ef074774243ff99bcc1af49f7b9526`.
+
+در snapshot بررسی‌شده، ۱۷ از ۱۹ workflow موفق بودند و دو workflow مرورگر/Smoke هنوز در حال اجرا بودند. jobهای اصلی مرورگر و Smoke نتایج زیر را در log ثبت کرده‌اند:
+- OCR محلی PDF: ۲۴ تست موفق، صفر شکست.
+- Tesseract.js فارسی در Chromium: confidence برابر ۸۹ برای نمونه آزمایشی «گزارش بررسی اجمالی».
+- پیش‌نمایش محلی CODAL در Chromium و WebKit با viewport موبایل: PASS، اما فایل نمونه/آینه‌ای تأیید اصالت نشده و هیچ فایلی آپلود نشده است.
+- آزمون‌های market-data/portfolio و smoke subtests که در log تکمیل شده‌اند، بدون شکست بودند.
+
+### ۶.۱. مسیر جایگزین بازار
+
+Artifact `17239665976` از Agah Research دو درخواست HTTP 200 دریافت کرد و هویت `فولاد / IRO1FOLD0001` را تأیید ساختاری کرد. ۳۰ ردیف تاریخچه از ۲۰۲۶/۱۱/۰۷ تا ۲۰۲۶/۱۲/۱۶ با صفر تاریخ نامعتبر و صفر تاریخ تکراری دریافت شد. آخرین ردیف ۵٬۸۸۰ ریال آخرین قیمت و ۶٬۰۰۰ ریال قیمت پایانی دارد؛ تاریخ/قیمت پایانی quote با آخرین ردیف history منطبق است. زمان معامله `00:00:00` است و تأیید نشده.
+
+این یک مسیر داده ثانویه مفید برای Module 11 است، نه منبع رسمی بورس و نه پذیرش کامل زنده.
+
+### ۶.۲. محدودیت تطبیق TSEDB
+
+گزارش همان artifact، قیمت پایانی ۵٬۹۵۰ ریالی ۱۴۰۵/۰۹/۲۴ را با مقدار مورد انتظار ۵٬۹۵۰ برابر نشان می‌دهد؛ اما مقدار `expectedCloseRial=5950` در اسکریپت تشخیصی hard-coded است. فایل باینری `TSDBtablereport.xlsx` در مخزن یا فایل‌های قابل جست‌وجوی این گفتگو موجود نیست. بنابراین این نتیجه، بازخوانی مستقل workbook یا تطبیق بایت/ردیف نیست؛ فقط برابری با baseline قبلاً ثبت‌شده است.
+
+### ۶.۳. تفکیک CI از آزمون زنده CODAL
+
+در اجرای PR، job موسوم به `live-codal-worker-probe` آزمون‌های regression/security آفلاین را اجرا کرد: ۴۵ + ۲۸ + ۵ تست، همگی موفق. طبق workflow `codal-worker-live-v149.yml`، درخواست‌های واقعی به CODAL، TSETMC mirror candidate probe و original-document probe فقط با `workflow_dispatch` و انتخاب approval مشخص اجرا می‌شوند. آن‌ها در رویداد عادی PR اجرا نشده‌اند. relay منطقه ایران Liara نیز نیازمند مجوز جداگانه، secrets و app از پیش ایجادشده است و اجرا نشده است.
+
+### ۶.۴. نتیجه پذیرش
+
+- Module 11: PARTIAL — Agah quote/history داخلی همگرا؛ زمان معامله نامعتبر/نامشخص و مسیر رسمی TSE/TSETMC در این اجرا در دسترس نبود.
+- Module 16: UNVERIFIED — برابری عددی ۵٬۹۵۰ با baseline hard-coded؛ workbook خام مجدداً خوانده نشده و منشأ داده مستقل attested نیست.
+- TSETMC three-mode: `INSUFFICIENT_EVIDENCE`; هر دو CDN ناموفق و هیچ event در پنجره ۱۴۰۱/۰۵ دریافت نشد.
+- CODAL originals/correction chain/effective dates/ex-dates: NOT CAPTURED / NOT VERIFIED.
+- تعدیل، total-return و سیگنال معاملاتی: همچنان غیرمجاز.
