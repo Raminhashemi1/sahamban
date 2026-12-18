@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -101,9 +102,17 @@ const asFile = (buffer, name = 'TSDBtablereport.xlsx') => ({
   arrayBuffer: async () => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
 });
 
-test('imports a full TSEDB XLSX with more than 20,000 cells using bounded parser limits', async () => {
+test('imports a full TSEDB XLSX with bounded parsing and fingerprints the exact bytes parsed', async () => {
   const buffer = buildTseDbWorkbook({ rowCount: 4040, noTradeCount: 104 });
-  const result = await importer.extractTseDbHistory(asFile(buffer), { expectedSymbol: 'فولاد' });
+  const file = asFile(buffer);
+  let readCount = 0;
+  const read = file.arrayBuffer;
+  file.arrayBuffer = async () => { readCount++; return read(); };
+  const result = await importer.extractTseDbHistory(file, { expectedSymbol: 'فولاد' });
+  assert.equal(readCount, 1);
+  assert.equal(result.fileSha256, crypto.createHash('sha256').update(buffer).digest('hex'));
+  assert.equal(result.fileFingerprintStatus, 'LOCAL_SHA256_COMPUTED');
+  assert.equal(result.fileSize, buffer.length);
   assert.equal(result.rowCount, 4040);
   assert.equal(result.tradingDayCount, 3936);
   assert.equal(result.nonTradingDayCount, 104);
@@ -115,6 +124,16 @@ test('imports a full TSEDB XLSX with more than 20,000 cells using bounded parser
   assert.equal(result.originVerified, false);
   assert.equal(result.independentReference, false);
   assert.equal(result.tradingSignalsEnabled, false);
+});
+
+test('rejects XLSX bytes whose length differs from the declared file size before parsing', async () => {
+  const buffer = buildTseDbWorkbook({ rowCount: 15, noTradeCount: 0 });
+  const file = asFile(buffer);
+  file.size += 1;
+  await assert.rejects(
+    importer.extractTseDbHistory(file, { expectedSymbol: 'فولاد' }),
+    /TSEDB_XLSX_FILE_SIZE_MISMATCH/
+  );
 });
 
 test('treats a close outside the executed high/low range as a surfaced observation, not an invalid row', async () => {
@@ -192,11 +211,11 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(html, /id="historyFile"[^>]*\.xlsx/);
   assert.match(html, /id="historyImportSummary"/);
-  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.1'));
+  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.2'));
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
   assert.match(app, /historyImportSummary/);
-  assert.match(worker, /sahamban-static-v150-83/);
+  assert.match(worker, /sahamban-static-v150-84/);
   assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.1/);
   assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.4','\.\/market-history-xlsx-v1\.js\?v=1\.1/);
 });
