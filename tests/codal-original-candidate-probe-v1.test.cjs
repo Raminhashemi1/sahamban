@@ -226,6 +226,8 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.pdfTimingConstraint.sourceTrackingNo, '921899');
   assert.equal(resolution.pdfTimingConstraint.localZipMember, 'codal-921904-main-report.pdf');
   assert.equal(resolution.pdfTimingConstraint.pageNumber, 2);
+  assert.match(resolution.pdfTimingConstraint.sourceText, /تا زمان برگزاری این مجمع/);
+  assert.equal(resolution.pdfTimingConstraint.extraordinaryMeetingDateTimeJalali, '1401/05/11 09:00');
   assert.equal(resolution.pdfTimingConstraint.sha256, '86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d');
   assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingTrackingNo, '921904');
   assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingDateTimeJalali, '1401/05/11 10:00');
