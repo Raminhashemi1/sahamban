@@ -764,3 +764,5 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - One browser retrieval attempt for the archived FY1397 CODAL download URL returned inaccessible/internal error. This does not establish that the CODAL record is absent; the official original bytes and SHA-256 remain uncaptured. Do not repeat the same URL probe absent a genuinely new authorized retrieval route.
 - The latest PR304 head is undergoing a new 19-workflow validation cycle after documentation/data-ledger commits. Previous 19/19 success applies to commit `5e4dc98feace216eb7f31d16d63a01107e8eac80`, not automatically to the newer head.
 - PR304 remains OPEN / DRAFT; no merge, main change, application-code change, Worker change, Production change, or deployment was performed.
+
+- Also linked the five capital-action leads to the same normalized CSV from `docs/MODULE-3-FOLAD-PRE2020-CORPORATE-ACTION-LEADS-2026-12-18.md`; capital ratios and dividend DPS remain separate event classes.
