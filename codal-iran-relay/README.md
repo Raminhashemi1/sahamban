@@ -66,7 +66,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
        liara app start --app YOUR_LIARA_APP_NAME
        liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
-5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
+5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated general search for فولاد and the exact bounded tracing-number searches for 944069 and 948692. Confirm the relay response contains:
    - HTTP 200;
    - X-Sahamban-Relay-Transport: iran;
    - X-Sahamban-Relay-Source: CODAL_DIRECT;
