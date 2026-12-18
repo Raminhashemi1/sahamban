@@ -2,7 +2,7 @@
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {normalize,isIsoDate,normalizeAgahHistoryRows}=require('./live-broker-market-connectivity.cjs');
+const {normalize,isIsoDate,normalizeAgahHistoryRows,summarizeCandleRows}=require('./live-broker-market-connectivity.cjs');
 
 test('normalizes Persian symbols and invisible spacing for exact identity matching',()=>{
  assert.equal(normalize(' فولاد\u200c'),normalize('فولاد'));
@@ -26,4 +26,18 @@ test('accepts only real ISO calendar dates and sorts Agah history chronologicall
 
 test('preserves no-row response as an explicit empty normalized history',()=>{
  assert.deepEqual(normalizeAgahHistoryRows({data:[]}),{rows:[],invalidDateRowCount:0,duplicateDateCount:0});
+});
+
+test('summarizes only bounded first/last intraday candle samples and time fields',()=>{
+ const rows=[
+  {dateTime:'2026-12-16T09:00:00',open:5900,close:5920,meta:{x:1}},
+  {dateTime:'2026-12-16T12:25:00',open:5980,close:6000,volume:120}
+ ];
+ const result=summarizeCandleRows(rows);
+ assert.equal(result.count,2);
+ assert.equal(result.first.dateTime,'2026-12-16T09:00:00');
+ assert.equal(result.last.close,6000);
+ assert.deepEqual(result.lastTimeFields,{dateTime:'2026-12-16T12:25:00'});
+ assert.equal(result.last.meta,undefined);
+ assert.deepEqual(summarizeCandleRows(null),{count:0,first:null,last:null,lastTimeFields:{}});
 });

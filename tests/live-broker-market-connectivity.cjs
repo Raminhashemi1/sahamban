@@ -30,6 +30,25 @@ function normalizeAgahHistoryRows(data){
  rows.sort((a,b)=>String(a.dateOnly).localeCompare(String(b.dateOnly)));
  return {rows,invalidDateRowCount,duplicateDateCount};
 }
+function summarizeCandleRows(value){
+ if(!Array.isArray(value))return {count:0,first:null,last:null,lastTimeFields:{}};
+ const compact=row=>{
+  if(Array.isArray(row))return row.slice(0,24).map(v=>
+   v===null||['string','number','boolean'].includes(typeof v)?v:
+   Array.isArray(v)?{type:'array',length:v.length}:{type:'object',keys:Object.keys(v).slice(0,8)});
+  if(!row||typeof row!=='object')return row??null;
+  return Object.fromEntries(Object.entries(row).slice(0,30).map(([k,v])=>[k,
+   v===null||['string','number','boolean'].includes(typeof v)?v:
+   Array.isArray(v)?{type:'array',length:v.length}:{type:'object',keys:Object.keys(v).slice(0,8)}
+  ]));
+ };
+ const last=value.at(-1);
+ const lastTimeFields=last&&typeof last==='object'&&!Array.isArray(last)
+  ?Object.fromEntries(Object.entries(last).filter(([k,v])=>/time|date|hour|minute|timestamp|epoch/i.test(k)&&
+   (v===null||['string','number','boolean'].includes(typeof v))).slice(0,16))
+  :{};
+ return {count:value.length,first:compact(value[0]),last:compact(last),lastTimeFields};
+}
 function persianDate(iso){
  const date=new Date(iso+'T00:00:00.000Z');
  if(!Number.isFinite(date.getTime()))return null;
@@ -121,7 +140,7 @@ async function main(){
   const historicalTargetRows=ordered.filter(x=>x.dateOnly==='2026-12-15'); // 1405/09/24
   const historicalTarget=historicalTargetRows.length===1?historicalTargetRows[0]:null;
  const historicalClose=Number(historicalTarget?.closePrice);
- const expectedCloseRial=5950;
+ // Hard-coded previously recorded baseline only; this script does not reread the original workbook.\n const expectedCloseRial=5950;
  const quoteDate=String(top.lastTradeDateTime||'').slice(0,10);
  const quoteTime=String(top.lastTradeDateTime||'').slice(11,19);
  const quoteClose=Number(top.closingPriceToday);
@@ -141,7 +160,7 @@ async function main(){
    errorMessageSample:typeof history.body?.errorMessage==='string'?history.body.errorMessage.slice(0,180):null,
    rowCount:ordered.length,firstDate:ordered[0]?.dateOnly||null,lastDate:latest?.dateOnly||null,
    latest:{date:latest?.dateOnly||null,lastPrice:latest?.lastPrice??null,closePrice:latest?.closePrice??null,
-    quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null},
+    quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null,\n    intradayCandles:summarizeCandleRows(latest?.todayCandles)},
    latestMatchesQuoteDate:latestSameDate,closingPriceMatchesLatestHistory:quoteHistoryCloseMatch,
    workbookCrosscheck1405_09_24:historicalTarget?{
     date:historicalTarget.dateOnly,closePriceRial:historicalClose,expectedTsedbCloseRial:expectedCloseRial,
@@ -168,4 +187,4 @@ if(require.main===module){
   process.exitCode=1;
  });
 }
-module.exports={normalize,isIsoDate,normalizeAgahHistoryRows};
+module.exports={normalize,isIsoDate,normalizeAgahHistoryRows,summarizeCandleRows};
