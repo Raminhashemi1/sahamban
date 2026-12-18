@@ -806,7 +806,7 @@ The full reproducible report is `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.m
 
 ### Event reconciliation update
 - Seven capital and seven dividend events already recorded in the Module 3 mirror fixture were compared with the nearest TSEDB observations. The workbook shows near/exact reference-price correspondence for 2021/2024/2025 capital actions, the 2026 capital reset (one day earlier than the TSETMC event date), and the 2026 55-rial dividend reset. Several other events have material differences; 2022 must be assessed as a combined dividend-plus-capital event because the workbook has no separate trading row between them.
-- Five pre-2020 secondary-source capital-increase leads were screened. 1392/05/05 has a close numerical/temporal match; 1394/06/18 is a numerical lead for the 1394/07/26 capital candidate but precedes it by 38 days. The other candidates do not closely reproduce the expected factor. All remain legally unverified.
+- Five pre-2020 secondary-source capital-increase leads were screened. 1392/05/05 has a close numerical/temporal match; 1394/06/18 is a numerical lead for the 1394/07/26 capital candidate but precedes it by 39 days. The other candidates do not closely reproduce the expected factor. All remain legally unverified.
 - Of 21 absolute close changes above 10%, 20 occurred on traded sessions; 1405/01/09 is a zero-volume reference reset and must not be counted as a traded daily return.
 
 ### Short-term trend through 1405/09/24
