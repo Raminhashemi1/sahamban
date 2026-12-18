@@ -155,13 +155,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
-        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure')
+        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure' || steps.start-app.outcome == 'cancelled')
         continue-on-error: true
         shell: bash
         run: |
           npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Verify the temporary app is stopped
-        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure')
+        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure' || steps.start-app.outcome == 'cancelled')
         shell: bash
         run: |
           set -euo pipefail
