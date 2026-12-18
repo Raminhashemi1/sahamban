@@ -210,7 +210,7 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(capitalStatus.trackingNo, '984139');
   assert.equal(capitalStatus.reportPeriodEndJalali, '1401/06/31');
   assert.equal(capitalStatus.registeredCapitalMillionRial, 530000000);
-  assert.equal(capitalStatus.captureStatus, 'NOT_IN_LOCAL_BUNDLE');
+  assert.equal(capitalStatus.captureStatus, 'QUEUED_FOR_DIRECT_CODAL_CAPTURE');
   assert.equal(capture.publicCrossChecks.portfolioCorrectionSignal.publishedAtJalali, '1401/06/06 13:31:27');
   const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
   assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
