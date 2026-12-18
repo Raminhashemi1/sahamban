@@ -21,8 +21,8 @@ test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
 test('four fixed CODAL records map to their own official LetterSerials and document URLs', () => {
   assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050', '984139']);
   const expected = {
-    '921899': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
-    '921904': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
+    '921899': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
+    '921904': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
     '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' },
     '984139': { letterSerial: 'dF+38xjRdoEPJErCDuerhA==', letterType: '58' }
   };
@@ -64,15 +64,15 @@ test('Folad CODAL tracking ledger preserves the correct 921899 and 921904 filing
     return line.split(',');
   };
   const extraordinary = row('921899');
-  assert.equal(extraordinary[21], '8YIDClFbo3ePgKAywImC5A==');
-  assert.equal(extraordinary[23], 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0');
-  assert.equal(extraordinary[24], 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22');
-  assert.equal(extraordinary[25], 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D');
+  assert.equal(extraordinary[21], 'mrtzW2jwxRIc2tDPLpJVxg==');
+  assert.equal(extraordinary[23], 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0');
+  assert.equal(extraordinary[24], 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20');
+  assert.equal(extraordinary[25], 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D');
   const annual = row('921904');
-  assert.equal(annual[21], 'mrtzW2jwxRIc2tDPLpJVxg==');
-  assert.equal(annual[23], 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0');
-  assert.equal(annual[24], 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20');
-  assert.equal(annual[25], 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D');
+  assert.equal(annual[21], '8YIDClFbo3ePgKAywImC5A==');
+  assert.equal(annual[23], 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0');
+  assert.equal(annual[24], 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22');
+  assert.equal(annual[25], 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D');
 });
 
 test('valid PDF bytes are hashed only after direct official HTTPS, MIME and signature checks', async () => {
@@ -213,10 +213,12 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.correctionChainProven, false);
   const codalUrls = capture.publicCrossChecks.codal360PublicationChronology.codalUrls;
   assert.deepEqual(codalUrls.map(item => item.trackingNo), ['921899','921904','922050']);
-  assert.equal(codalUrls[0].letterSerial, '8YIDClFbo3ePgKAywImC5A==');
-  assert.equal(codalUrls[0].pageUrl, 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0');
-  assert.equal(codalUrls[1].letterSerial, 'mrtzW2jwxRIc2tDPLpJVxg==');
+  assert.equal(codalUrls[0].letterSerial, 'mrtzW2jwxRIc2tDPLpJVxg==');
+  assert.equal(codalUrls[0].pageUrl, 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0');
+  assert.equal(codalUrls[1].letterSerial, '8YIDClFbo3ePgKAywImC5A==');
   assert.equal(codalUrls[2].letterSerial, 'dUFz+szGGVoQmQ1nCyQYxw==');
+  assert.equal(new URL(codalUrls[0].pageUrl).searchParams.get('let'), '20');
+  assert.equal(new URL(codalUrls[1].pageUrl).searchParams.get('let'), '22');
   assert.notEqual(codalUrls[1].letterSerial, codalUrls[2].letterSerial);
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.directCodalUrlsRecoveredFromRelay, true);
   const correction = capture.publicCrossChecks.codalPlusCorrectionLabel;
