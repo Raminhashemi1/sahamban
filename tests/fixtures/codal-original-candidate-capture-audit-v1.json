@@ -423,5 +423,61 @@
       ]
     }
   ],
-  "identityResolutionNote": "The original capture candidate labels for 921899 and 921904 were reversed. The PDF body tracking numbers, assembly type, scanned minutes OCR, and the 921899 candidate page redirect to /Reports/ExtraAssembly.aspx establish the corrected mapping above. Original ZIP member names remain unchanged; resolvedDocumentMapping links each true filing to the actual captured member and hash."
+  "identityResolutionNote": "The original capture candidate labels for 921899 and 921904 were reversed. The PDF body tracking numbers, assembly type, scanned minutes OCR, and the 921899 candidate page redirect to /Reports/ExtraAssembly.aspx establish the corrected mapping above. Original ZIP member names remain unchanged; resolvedDocumentMapping links each true filing to the actual captured member and hash.",
+  "registrationDateResolution": {
+    "event": {
+      "trackingNo": "921899",
+      "meetingDateJalali": "1401/05/11 09:00",
+      "capitalBeforeMillionRial": 293000000,
+      "capitalIncreaseMillionRial": 237000000,
+      "capitalAfterMillionRial": 530000000,
+      "source": "captured CODAL PDF and minutes",
+      "regulatorPermissionCode": "DPM-IOP-01A-036",
+      "regulatorPermissionDateJalali": "1401/04/08"
+    },
+    "secondaryShareCountChange": {
+      "dateJalali": "1401/05/18",
+      "sharesBefore": 293000000000,
+      "sharesAfter": 530000000000,
+      "sourceUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
+      "sourceField": "تاریخ تغییر تعداد سهام",
+      "legalRegistrationDateProven": false,
+      "exDateProven": false
+    },
+    "secondaryPriceAdjustment": {
+      "dateJalali": "1401/05/12",
+      "closeBeforeToman": 1117,
+      "adjustedCloseToman": 947,
+      "reportedFactor": 0.8478,
+      "dpsToman": 170,
+      "calculatedFactor": 0.8478066248880931,
+      "arithmeticMatch": true,
+      "primaryTsetmcAttributionVerified": false
+    },
+    "laterCapitalStatus": {
+      "trackingNo": "984139",
+      "reportPeriodEndJalali": "1401/06/31",
+      "publishedAtJalali": "1401/10/28 17:05:15",
+      "reportedRegisteredCapitalMillionRial": 530000000,
+      "sourceUrl": "https://t.me/s/Codal360_ir/188941",
+      "exactRegistrationDateProven": false
+    },
+    "primaryEvidence": {
+      "codalRegistrationNoticeCaptured": false,
+      "codal984139CaptureStatus": "CONNECT_TIMEOUT",
+      "tsetmcPriceAdjustPayloadCaptured": false,
+      "tsetmcShareChangePayloadCaptured": false,
+      "webDirectFetchAccessible": false,
+      "searchMissIsProofOfAbsence": false
+    },
+    "disposition": {
+      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_SECONDARY_SHARE_CHANGE_CORROBORATED",
+      "legalRegistrationDateJalali": null,
+      "effectiveExDateJalali": null,
+      "priceAdjustmentAllowed": false,
+      "totalReturnApproved": false,
+      "attestationIssued": false,
+      "doNotPromote1401_05_18ToLegalRegistrationDate": true
+    }
+  }
 }
