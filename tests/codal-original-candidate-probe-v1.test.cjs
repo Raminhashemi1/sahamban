@@ -230,7 +230,10 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(resolution.pdfTimingConstraint.extraordinaryMeetingDateTimeJalali, '1401/05/11 09:00');
   assert.equal(resolution.pdfTimingConstraint.sha256, '86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d');
   assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingTrackingNo, '921904');
-  assert.equal(resolution.pdfTimingConstraint.referencedAnnualMeetingDateTimeJalali, '1401/05/11 10:00');
+  assert.equal(resolution.pdfTimingConstraint.annualMeetingDateJalali, '1401/05/11');
+  assert.equal(resolution.pdfTimingConstraint.annualMeetingScheduledStartTimeJalali, '10:00');
+  assert.equal(resolution.pdfTimingConstraint.registrationNotBeforeAnnualMeeting, true);
+  assert.equal(resolution.pdfTimingConstraint.annualMeetingEndTimeKnown, false);
   assert.equal(resolution.pdfTimingConstraint.exactRegistrationDateProvided, false);
   assert.equal(resolution.primaryTsetmcLivePacket.captureRunId, 49573025960);
   assert.equal(resolution.primaryTsetmcLivePacket.packetStatus, 'THREE_MODE_FETCHED_FOR_REVIEW');
