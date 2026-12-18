@@ -723,3 +723,13 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - دو host ثابت `cdn.tsetmc.com` و `cdn10.tsetmc.com` با timeout هفت‌ثانیه‌ای و retry محدود استفاده می‌شوند. redirect با `redirect:error` رد می‌شود؛ redirect واقعی هنوز مشاهده نشده و نباید فرض شود.
 - شاخه فعلی catch را با `codalNetworkDiagnostics` غنی کرده، اما Worker مستقر آن را ندارد؛ تغییر observability است، نه fix. برای فعال‌کردن آن merge + تأیید صریح deploy دستی لازم است.
 - تصمیم: هیچ config، timeout، redirect یا fallback تغییر نکند. Module 11 BLOCKED/UNVERIFIED؛ فقط پس از مجوز deploy یک read-only instrument-search diagnostic محدود اجرا شود. هیچ Worker/Production تغییر نکرده است.
+
+## Folad pre-2020 dividend crosswalk — 2026-12-18
+
+- New evidence document: `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`.
+- All 11 pre-2020 price-adjustment dates not overlapping the five capital-increase leads now have secondary-source DPS matches. For each, the rounded Toman price difference × 10 equals the reported DPS in rial (11/11 arithmetic matches).
+- This closes secondary-source DPS discovery only. It does not establish legal ex-dates, official CODAL provenance, original filing bytes, correction chains, exact adjustment factors, or independent attestation. Price adjustment remains unauthorized; total-return remains not approved; trading signals remain disabled.
+- The five pre-2020 capital-increase leads remain separate and UNVERIFIED. Closely timed dividend/capital actions must not be collapsed.
+- PR304 head at the crosswalk commit: `cb4a668f0d01c11ba78fefda9bd34f2fc54af4d2`; its 19/19 PR workflows completed successfully. The targeted market-data quality test batch passed 67/67, including 403/429 classification and malformed CSV row-count regressions.
+- PR301 and PR304 remain OPEN / DRAFT. Four overlapping paths: `app.js`, `index.html`, `sw.js`, and `tests/watchlist-portfolio-sync-v152.test.cjs`. Do not merge either independently; cache-busting, script/precache inventory and shared test assertions require a coordinated integration pass.
+- No main, Production, Worker, or live price data was changed.
