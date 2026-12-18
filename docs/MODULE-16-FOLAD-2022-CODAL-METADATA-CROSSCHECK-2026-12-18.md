@@ -41,8 +41,8 @@ Do not label 922050 as a correction, replacement, or legally controlling version
 ### 2.3 LetterSerials and official originals
 
 The archive links resolve to the following official CODAL identifiers:
-- 921899: `mrtzW2jwxRIc2tDPLpJVxg==`
-- 921904: `8YIDClFbo3ePgKAywImC5A==`
+- 921899: `8YIDClFbo3ePgKAywImC5A==` (letter type 22; extraordinary meeting)
+- 921904: `mrtzW2jwxRIc2tDPLpJVxg==` (letter type 20; annual meeting)
 - 922050: `dUFz+szGGVoQmQ1nCyQYxw==`
 
 The current web retrieval route returned an internal/access error for the official CODAL decision pages and download endpoints. No original PDF bytes or attachments were captured in this verification. These LetterSerial strings are therefore recorded as archive-linked identifiers, not as verified CODAL originals.
@@ -88,14 +88,24 @@ The 921899 and 921904 entries are also separate filings for separate meetings on
 ## ۷. Direct official CODAL links recorded, retrieval still unavailable
 
 The archive links resolve to these official CODAL endpoints:
-- 921899 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0`
-- 921899 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20`
-- 921899 extraordinary-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D`
-- 921904 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0`
-- 921904 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22`
-- 921904 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D`
+- 921899 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0`
+- 921899 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22`
+- 921899 extraordinary-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D`
+- 921904 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0`
+- 921904 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20`
+- 921904 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D`
 - 922050 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0`
 - 922050 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20`
 - 922050 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D`
 
 The web retrieval tool returned internal/access errors for all nine official endpoints in this verification. This records the direct source targets but does not mean the documents are missing from CODAL. No official bytes or hashes were captured.
+
+
+## 8. Cross-artifact identity correction — 18 December 2026
+
+A consistency check against the fixed candidate definitions, captured-PDF content audit, and the archive-linked LetterSerial mapping found that the CSV tracking ledger and the URL table in this note had the 921899/921904 LetterSerials and minutes attachment IDs swapped. The correct mapping is:
+
+- 921899 — extraordinary general meeting/capital increase: `8YIDClFbo3ePgKAywImC5A==`, letter type `22`, minutes attachment `DRLwcmSkxaOAd9n+pumK2A==`.
+- 921904 — annual general meeting/DPS: `mrtzW2jwxRIc2tDPLpJVxg==`, letter type `20`, minutes attachment `NfPp8NDziP3bmXn0JB67tA==`.
+
+The ledger and this note have been corrected. An offline regression now checks the candidate definitions, manifest URL mapping, and CSV row fields. This is an identity/metadata correction only: it does not upgrade the CODAL endpoints to primary-source verified, establish legal registration/effective dates, or authorize any price adjustment.
