@@ -53,7 +53,7 @@ const colName = number => {
 const inlineCell = (ref, value) => '<x:c r="' + ref + '" t="inlineStr"><x:is><x:t>' + xmlEscape(value) + '</x:t></x:is></x:c>';
 const numericCell = (ref, value) => '<x:c r="' + ref + '"><x:v>' + value + '</x:v></x:c>';
 
-function buildTseDbWorkbook({ rowCount = 15, noTradeCount = 1, jalaliDates = false } = {}) {
+function buildTseDbWorkbook({ rowCount = 15, noTradeCount = 1, jalaliDates = false, closeOutsideRange = false } = {}) {
   const rows = [];
   const headers = [
     'تاریخ', 'متغیرهای قیمت_فولاد', 'متغیرهای قیمت_فولاد', 'ارزش_فولاد', 'تعداد_فولاد',
@@ -80,7 +80,7 @@ function buildTseDbWorkbook({ rowCount = 15, noTradeCount = 1, jalaliDates = fal
     const volume = noTrade ? 0 : 100;
     const last = noTrade ? 0 : 1000;
     const open = noTrade ? 0 : 1000;
-    const close = 1000 + (i % 7);
+    const close = closeOutsideRange && i === 0 ? 1200 : 1000 + (i % 7);
     const values = [date, high, low, value, trades, volume, last, open, close];
     rows.push('<x:row r="' + rowNumber + '">' + values.map((v, index) =>
       index === 0 ? inlineCell(colName(index + 1) + rowNumber, v) : numericCell(colName(index + 1) + rowNumber, v)
@@ -108,8 +108,24 @@ test('imports a full TSEDB XLSX with more than 20,000 cells using bounded parser
   assert.equal(result.tradingDayCount, 3936);
   assert.equal(result.nonTradingDayCount, 104);
   assert.equal(result.lastTradingRow.close, 1000);
-  assert.equal(result.unit, 'UNKNOWN');
-  assert.equal(result.basis, 'UNKNOWN');
+  assert.equal(result.unit, 'RIAL');
+  assert.equal(result.basis, 'RAW');
+  assert.equal(result.unitBasisEvidence, 'TSEDB_FIELD_SCHEMA_CROSSCHECKED_AGAINST_PUBLISHED_TSETMC_ROWS');
+  assert.equal(result.closingPriceSemantics, 'RAW_TSETMC_CLOSE_WITH_BASE_VOLUME');
+  assert.equal(result.originVerified, false);
+  assert.equal(result.independentReference, false);
+  assert.equal(result.tradingSignalsEnabled, false);
+});
+
+test('treats a close outside the executed high/low range as a surfaced observation, not an invalid row', async () => {
+  const buffer = buildTseDbWorkbook({ rowCount: 15, noTradeCount: 0, closeOutsideRange: true });
+  const result = await importer.extractTseDbHistory(asFile(buffer), { expectedSymbol: 'فولاد' });
+  assert.equal(result.status, 'TSEDB_XLSX_HISTORY_PARSED_UNVERIFIED');
+  assert.equal(result.closeOutsideRangeCount, 1);
+  assert.equal(result.tradingRows[0].closeOutsideRange, true);
+  assert.equal(result.tradingRows[0].close, 1200);
+  assert.equal(result.unit, 'RIAL');
+  assert.equal(result.basis, 'RAW');
   assert.equal(result.originVerified, false);
   assert.equal(result.independentReference, false);
   assert.equal(result.tradingSignalsEnabled, false);
@@ -176,11 +192,11 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(html, /id="historyFile"[^>]*\.xlsx/);
   assert.match(html, /id="historyImportSummary"/);
-  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.0'));
+  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.1'));
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
   assert.match(app, /historyImportSummary/);
-  assert.match(worker, /sahamban-static-v150-82/);
+  assert.match(worker, /sahamban-static-v150-83/);
   assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.0/);
   assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.4','\.\/market-history-xlsx-v1\.js\?v=1\.0/);
 });
