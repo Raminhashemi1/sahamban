@@ -31,6 +31,16 @@ const CANDIDATES = Object.freeze([
     pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20',
     minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D',
     relationNote: 'CodalPlus secondary archive explicitly labels 922050 as (اصلاحیه), published after original 921904; it reports 90m versus 45m rial board-attendance fee. The captured main reports also differ in other-matters text; the assembly-minutes PDFs are byte-identical. Treat as corrected-filing designation corroborated by secondary archive, while primary CODAL legal precedence remains unverified. Do not count as a second dividend event.'
+  },
+  {
+    tracingNo: '984139',
+    eventType: 'MONTHLY_ACTIVITY_REPORT_CORRECTION_POST_INCREASE_CAPITAL_CROSS_CHECK',
+    filingType: 'MONTHLY_ACTIVITY_REPORT',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58',
+    periodEndJalali: '1401/06/31',
+    reportedRegisteredCapitalMillionRial: 530000000,
+    recordNote: 'Secondary Codal360 relay reports registered capital 530,000,000 million rial for the month ended 1401/06/31. This is a post-increase capital-status cross-check, not the registration notice or exact registration date.'
   }
 ]);
 
@@ -201,7 +211,7 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
     const requests = [
       { kind: 'page', documentRole: 'decision_page', url: candidate.pageUrl },
       { kind: 'pdf', documentRole: 'main_report_pdf', url: candidate.pdfUrl },
-      { kind: 'pdf', documentRole: 'assembly_minutes', url: candidate.minutesUrl }
+      ...(candidate.minutesUrl ? [{ kind: 'pdf', documentRole: 'assembly_minutes', url: candidate.minutesUrl }] : [])
     ];
     for (const request of requests) {
       const result = await probeUrl(request.url, {
@@ -217,7 +227,11 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
       documents.push({
         ...metadata,
         eventType: candidate.eventType,
+        filingType: candidate.filingType || null,
         documentRole: request.documentRole,
+        periodEndJalali: candidate.periodEndJalali || null,
+        reportedRegisteredCapitalMillionRial: candidate.reportedRegisteredCapitalMillionRial || null,
+        recordNote: candidate.recordNote || null,
         relationNote: candidate.relationNote || null
       });
       console.log('CODAL_ORIGINAL_CANDIDATE: ' + JSON.stringify(documents[documents.length - 1]));
@@ -228,12 +242,19 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   const report = {
     schema: 'sahamban.module3.codal-original-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Three pre-identified public CODAL filing records; nine bounded read-only GET requests (decision page, main report PDF and assembly-minutes PDF per record); no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
+    scope: 'Four pre-identified public CODAL filing records; eleven bounded read-only GET requests (decision page and main PDF for all records, plus assembly-minutes PDFs for the three meeting filings); no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
     candidateCount: CANDIDATES.length,
     requestCount: documents.length,
     capturedPdfDocumentCount: capturedPdfs.length,
     capturedPdfBytesTotal,
     documents,
+    postIncreaseCapitalStatusCrossCheck: {
+      trackingNo: '984139',
+      periodEndJalali: '1401/06/31',
+      reportedRegisteredCapitalMillionRial: 530000000,
+      recordType: 'MONTHLY_ACTIVITY_REPORT_NOT_REGISTRATION_NOTICE',
+      directPdfCaptureRequired: true
+    },
     recordRelationships: [{
       trackingNos: ['921904', '922050'],
       sameMeetingDateTimeJalali: '1401/05/11 10:00',
