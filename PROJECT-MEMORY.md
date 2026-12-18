@@ -892,3 +892,13 @@ The four screenshots attached at the start of this continuation were opened and 
 
 - Temporary CODAL pilot stop and scale-zero verification now run when the app-start step outcome is either success or failure, not only when the step wrote its `started=true` output. This covers a CLI failure after a possible partial start.
 - Cleanup remains skipped if the start step itself never ran (e.g. preflight failure). No Liara workflow dispatch or deployment was performed.
+
+
+## Final 2026-12-18 verification on operational head 47ad3df
+
+- CI on code/workflow head `47ad3dfc80af8bb9a70a47e3053c638ac80fd5d1`: 20/20 success (19 pull_request + 1 push), zero failures. Includes the pinned CODAL six-PDF capture runner tests, streaming 15 MiB cap, candidate-set pinning, and Liara CLI preflight.
+- Latest read-only artifacts: TSETMC CDN `UND_ERR_CONNECT_TIMEOUT` (17244030889); existing Worker HTTP 502 `UPSTREAM_NETWORK_ERROR` at instrument-search (17243546149); TSE Gateway and Agah Research all timed out (17244125328); browser diagnostic `UNVERIFIED_BROWSER_TIMEOUT` with no console CORS evidence (17242972528); official TSE DB landing page `UNVERIFIED_NETWORK_TIMEOUT` (17243201962).
+- Module 11 remains PARTIAL/UNVERIFIED. No current-session quote, verified last-trade timestamp or same-day quote/history reconciliation.
+- Module 16 remains UNVERIFIED. No original official CODAL PDF has been captured; the relationship/correction chain between 921904 and 922050 remains unresolved.
+- PR304 OPEN/DRAFT, 63 changed files, 296 commits ahead of main and 0 behind at the tested head. PR301 OPEN/DRAFT; four overlapping paths: `app.js`, `index.html`, `sw.js`, `tests/watchlist-portfolio-sync-v152.test.cjs`. Do not merge either independently.
+- The latest addendum is documentation-only; 20/20 CI applies to code/workflow head 47ad3df. No main, Worker, Production, Liara app/secret/deploy/dispatch, payment, adjustment, total-return or trading state changed.

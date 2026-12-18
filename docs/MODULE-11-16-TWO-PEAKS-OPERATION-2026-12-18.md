@@ -159,3 +159,21 @@ Workflow آماده `.github/workflows/codal-iran-relay-pilot.yml` فقط پس �
 ## پوشش حالت شکست نیمه‌کاره در شروع Liara — ۱۸ دسامبر ۲۰۲۶
 
 بازبینی چرخه cleanup یک edge case را مشخص کرد: ممکن است فرمان `liara app start` پس از شروع ناقص منابع، exit code ناموفق برگرداند و خروجی `started=true` را ننویسد. شرط stop/verify از خروجی موفق به `steps.start-app.outcome` تغییر کرد تا پس از هر دو حالت success و failure در خود مرحله start، cleanup اجرا شود. اگر مرحله start اصلاً اجرا نشده باشد، cleanup فراخوانی نمی‌شود. آزمون زنده/دپلوی انجام نشده است.
+
+
+## راستی‌آزمایی نهایی CI و بسته زنده در HEAD عملیاتی — ۱۸ دسامبر ۲۰۲۶
+
+HEAD کد/Workflow آزموده‌شده: `47ad3dfc80af8bb9a70a47e3053c638ac80fd5d1`.
+
+- CI: **۲۰/۲۰ موفق**؛ شامل ۱۹ اجرای `pull_request` و یک اجرای `push`، بدون failure.
+- آزمون bounded CODAL capture، تست relay آفلاین و Liara CLI preflight همگی PASS. مراحل واقعی CODAL origin/search و دریافت PDF همچنان به علت گیت manual approval اجرا نشدند.
+- بسته زنده جدید:
+  - `17244030889`: TSETMC CDN با `UND_ERR_CONNECT_TIMEOUT`.
+  - `17243546149`: Worker با HTTP 502 / `UPSTREAM_NETWORK_ERROR` در instrument-search.
+  - `17244125328`: هر دو endpoint درگاه TSE و هر دو endpoint Agah با `UND_ERR_CONNECT_TIMEOUT`.
+  - `17242972528`: browser diagnostic با `UNVERIFIED_BROWSER_TIMEOUT`؛ هیچ console CORS evidence ثبت نشد.
+  - `17243201962`: صفحه رسمی TSE DB با `UNVERIFIED_NETWORK_TIMEOUT`.
+- بنابراین Module 11 همچنان `PARTIAL / UNVERIFIED` است؛ quote جاری، زمان آخرین معامله معتبر و تطبیق همان‌روز به دست نیامده است.
+- Module 16 همچنان `UNVERIFIED` است؛ هیچ PDF اصل CODAL از مسیر رسمی دریافت نشده و نسبت اصلاحیه/بازانتشار 921904 و 922050 حل نشده است.
+- شاخه در زمان این بررسی ۲۹۶ commit جلوتر و صفر commit عقب‌تر از main بود. PR304 باز و draft، با ۶۳ فایل تغییرکرده؛ PR301 نیز باز و draft و چهار مسیر مشترک دارد: `app.js`, `index.html`, `sw.js`, `tests/watchlist-portfolio-sync-v152.test.cjs`. ادغام مستقل هیچ‌کدام انجام نشود.
+- این یادداشت فقط مستندات است؛ ۲۰/۲۰ به HEAD کد/Workflow بالا تعلق دارد. هیچ merge، تغییر main، Worker/Production deploy، Liara dispatch، پرداخت یا مجوز تعدیل/total-return/معامله انجام نشد.

@@ -91,3 +91,20 @@ Artifact `17239665976` از Agah Research دو درخواست HTTP 200 دریا�
 - TSETMC three-mode: `INSUFFICIENT_EVIDENCE`; هر دو CDN ناموفق و هیچ event در پنجره ۱۴۰۱/۰۵ دریافت نشد.
 - CODAL originals/correction chain/effective dates/ex-dates: NOT CAPTURED / NOT VERIFIED.
 - تعدیل، total-return و سیگنال معاملاتی: همچنان غیرمجاز.
+
+
+## Latest repeat verification — 2026-12-18 16:05 UTC
+
+Tested code/workflow head: `47ad3dfc80af8bb9a70a47e3053c638ac80fd5d1`.
+
+- GitHub Actions: 20/20 successful (19 pull-request runs + 1 push run), zero failures.
+- CODAL relay offline security, pinned six-document capture logic, stream-size cap, Liara preflight, and worker/market validation suites passed. Manual live CODAL origin and Iran relay deployment steps remained skipped/gated.
+- Latest read-only artifacts:
+  - `17244030889`: TSETMC CDN `UND_ERR_CONNECT_TIMEOUT`.
+  - `17243546149`: deployed Worker HTTP 502 `UPSTREAM_NETWORK_ERROR`, stage `instrument-search`.
+  - `17244125328`: TSE Gateway MarketWatch/MarketDate and Agah base-info/trade-history all `UND_ERR_CONNECT_TIMEOUT`.
+  - `17242972528`: browser `UNVERIFIED_BROWSER_TIMEOUT`, `corsConsoleEvidence=false`.
+  - `17243201962`: official TSE DB landing page `UNVERIFIED_NETWORK_TIMEOUT`.
+- No fresh quote, verified last-trade timestamp, same-day history reconciliation, or official CODAL original PDF was obtained. Module 11 remains PARTIAL/UNVERIFIED; Module 16 remains UNVERIFIED.
+- PR304 remained OPEN/DRAFT (63 changed files), 296 commits ahead of main and 0 behind at the tested head. PR301 remained OPEN/DRAFT with four overlapping files; do not merge independently.
+- This addendum is documentation-only. The 20/20 result applies to the tested code/workflow head above. No main/Worker/Production deployment, Liara workflow dispatch, paid resource, price adjustment, total-return or trading authorization.
