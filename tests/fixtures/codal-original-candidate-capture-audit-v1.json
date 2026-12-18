@@ -262,6 +262,34 @@
       "legalPrecedenceVerified": false,
       "countAsSeparateDividendEvents": false,
       "interpretation": "CodalPlus explicitly labels 922050 as an amendment and the PDF capture shows the 45m-to-90m board attendance fee change. This supports treating 922050 as the corrected filing rather than a second dividend event. The original CODAL ReportList endpoint has been identified but could not be fetched in this review, so primary-source legal precedence remains unverified."
+    },
+    "capitalStatusAsOfSecondary": {
+      "sourceUrl": "https://t.me/s/Codal360_ir/188941",
+      "trackingNo": "984139",
+      "codalPageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0",
+      "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58",
+      "publishedAtJalali": "1401-10-28 17:05:15",
+      "reportPeriodEndJalali": "1401/06/31",
+      "registeredCapitalMillionRial": 530000000,
+      "captureStatus": "NOT_IN_LOCAL_BUNDLE",
+      "interpretation": "Codal360 relay of the issuer's monthly report for the six-month period ended 1401/06/31 reports registered capital of 530,000,000 million rial. This confirms the post-increase capital was reported by that period, not the exact legal registration date."
+    },
+    "portfolioCorrectionSignal": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/162851",
+      "issuer": "وسکرمان",
+      "reportType": "portfolio_status",
+      "publishedAtJalali": "1401/06/06 13:31:27",
+      "correctionReason": "سرمايه شرکت فولاد مبارکه اصفهان براساس افزايش سرمايه انجام شده توسط شرکت اصلاح گرديد.",
+      "interpretation": "A secondary relay says an investor portfolio report was corrected because Folad's capital increase had been performed by this date. This is corroborating chronology only, not the issuer's registration notice or legal effective date."
+    },
+    "correctionDesignation": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/159247",
+      "codalReportListOriginal": "https://www.codal.ir/ReportList.aspx?TracingNo=921904&search=",
+      "codalReportListCorrection": "https://www.codal.ir/ReportList.aspx?TracingNo=922050&search=",
+      "correctionLabel": "اصلاحیه",
+      "correctionLabelSource": "CodalPlus relay",
+      "directCodalReportListFetched": false,
+      "status": "CORRECTION_DESIGNATION_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED"
     }
   }
 }
