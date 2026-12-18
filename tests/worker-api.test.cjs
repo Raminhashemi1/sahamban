@@ -35,12 +35,26 @@ test('verified pilot JWT reads only account-bound entitlement via prepared D1 qu
 test('missing/forged/expired/wrong issuer/wrong algorithm/long tokens all fail closed',async()=>{
  const worker=(await api()).default;
  const good=await signedToken();
- const invalid=[null,good.slice(0,-2)+'xx',await signedToken({exp:Math.floor(Date.now()/1000)-1}),
-  await signedToken({aud:'someone-else'}),await signedToken({iss:'fake'}),
-  await signedToken({exp:Math.floor(Date.now()/1000)+7200}),await signedToken({sub:'bad space'}),
-  await signedToken({}, {alg:'none'}),await signedToken({}, {crit:'b64'}),
-  'invalid','x'.repeat(6000)];
- for(const token of invalid){const storage=db();const response=await worker.fetch(req(token),env(storage));assert.equal(response.status,401);assert.equal(storage.calls.length,0);}
+ const parts=good.split('.');
+ const forgedSignature=(parts[2][0]==='A'?'B':'A')+parts[2].slice(1);
+ const invalid=[
+  ['missing',null],
+  ['forged signature',parts[0]+'.'+parts[1]+'.'+forgedSignature],
+  ['expired',await signedToken({exp:Math.floor(Date.now()/1000)-1})],
+  ['wrong audience',await signedToken({aud:'someone-else'})],
+  ['wrong issuer',await signedToken({iss:'fake'})],
+  ['excessive lifetime',await signedToken({exp:Math.floor(Date.now()/1000)+7200})],
+  ['invalid subject',await signedToken({sub:'bad space'})],
+  ['wrong algorithm',await signedToken({}, {alg:'none'})],
+  ['unsupported critical header',await signedToken({}, {crit:'b64'})],
+  ['malformed token','invalid'],
+  ['oversized token','x'.repeat(6000)]
+ ];
+ for(const [label,token] of invalid){
+  const storage=db(),response=await worker.fetch(req(token),env(storage));
+  assert.equal(response.status,401,label);
+  assert.equal(storage.calls.length,0,label);
+ }
 });
 test('cross-origin CORS and query spoofing blocked before entitlement lookup',async()=>{
  const worker=(await api()).default,token=await signedToken();
