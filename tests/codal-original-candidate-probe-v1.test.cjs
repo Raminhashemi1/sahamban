@@ -16,27 +16,36 @@ test('only HTTPS CODAL and subdomains are accepted as initial origins', () => {
   assert.equal(officialHost('codal.ir.attacker.example'), false);
 });
 
-test('three fixed filing records map to their own official CODAL LetterSerials and document URLs', () => {
-  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050']);
+test('four fixed CODAL records map to their own official LetterSerials and document URLs', () => {
+  assert.deepEqual(CANDIDATES.map(x => x.tracingNo), ['921899', '921904', '922050', '984139']);
   const expected = {
     '921899': { letterSerial: '8YIDClFbo3ePgKAywImC5A==', letterType: '22', minutesId: 'DRLwcmSkxaOAd9n+pumK2A==' },
     '921904': { letterSerial: 'mrtzW2jwxRIc2tDPLpJVxg==', letterType: '20', minutesId: 'NfPp8NDziP3bmXn0JB67tA==' },
-    '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' }
+    '922050': { letterSerial: 'dUFz+szGGVoQmQ1nCyQYxw==', letterType: '20', minutesId: 'I5bTOMTLjUXy9QPrFLTgsQ==' },
+    '984139': { letterSerial: 'dF+38xjRdoEPJErCDuerhA==', letterType: '58' }
   };
   for (const candidate of CANDIDATES) {
     const want = expected[candidate.tracingNo];
     const page = new URL(candidate.pageUrl);
     const pdf = new URL(candidate.pdfUrl);
-    const minutes = new URL(candidate.minutesUrl);
     assert.equal(page.hostname, 'codal.ir');
     assert.equal(pdf.hostname, 'codal.ir');
-    assert.equal(minutes.hostname, 'codal.ir');
     assert.equal(page.searchParams.get('LetterSerial'), want.letterSerial);
     assert.equal(page.searchParams.get('let'), want.letterType);
     assert.equal(pdf.searchParams.get('hs'), want.letterSerial);
     assert.equal(pdf.searchParams.get('let'), want.letterType);
-    assert.equal(minutes.searchParams.get('id'), want.minutesId);
+    if (want.minutesId) {
+      const minutes = new URL(candidate.minutesUrl);
+      assert.equal(minutes.hostname, 'codal.ir');
+      assert.equal(minutes.searchParams.get('id'), want.minutesId);
+    } else {
+      assert.equal(candidate.minutesUrl, undefined);
+    }
   }
+  assert.equal(CANDIDATES[3].filingType, 'MONTHLY_ACTIVITY_REPORT');
+  assert.equal(CANDIDATES[3].periodEndJalali, '1401/06/31');
+  assert.equal(CANDIDATES[3].reportedRegisteredCapitalMillionRial, 530000000);
+  assert.match(CANDIDATES[3].recordNote, /not the registration notice/i);
   assert.equal(CANDIDATES[0].eventType, 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[1].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS');
   assert.equal(CANDIDATES[2].eventType, 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED');
