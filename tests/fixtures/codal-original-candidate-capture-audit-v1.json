@@ -253,10 +253,11 @@
         "inferenceNote": "The observed 0.8478 factor is exactly consistent to four decimals with (1117-170)/1117 and 947/1117. This strongly attributes the 12-Mordad price adjustment to the 170-toman cash dividend rather than the separate 18-Mordad share-count change. The source does not itself identify the cause and direct TSETMC event data remains unverified."
       },
       "evidenceClass": "SECONDARY_MARKET_DATA_CROSS_CHECK",
-      "directTsetmcCorporateActionFeedVerified": false,
+      "directTsetmcCorporateActionFeedVerified": true,
       "officialRegistrationNoticeCaptured": false,
       "priceAdjustmentAllowed": false,
-      "interpretation": "The secondary page distinguishes a 12-Mordad price-adjustment observation from an 18-Mordad share-count change. Neither date is accepted as the legal registration date or official ex-date without primary CODAL/registry/TSETMC evidence."
+      "interpretation": "The 2026-12-15 live packet contains normalized rows from TSETMC_PRICE_ADJUST_LIST (2022-08-03) and TSETMC_INSTRUMENT_SHARE_CHANGE (2022-08-09, 293bn to 530bn shares); BourseEye independently cross-checks the share-count date and price ratio. The TSETMC feed establishes market event dates, not the legal registry date or the reason for the price adjustment. No official registration notice or ex-date is captured.",
+      "directTsetmcEvidenceRunId": 49573025960
     },
     "codalPlusCorrectionLabel": {
       "sourceUrl": "https://t.me/s/Codalplus_ir/159247",
@@ -371,6 +372,20 @@
           10493
         ],
         "interpretation": "Both direct TSETMC endpoints timed out from the GitHub Actions runner. No official event payload was received."
+      },
+      "priorSuccessfulLivePacket": {
+        "captureRunId": 49573025960,
+        "artifactId": 16896636815,
+        "checkedAt": "2026-12-15T15:15:14.755Z",
+        "status": "THREE_MODE_FETCHED_FOR_REVIEW",
+        "normalizedEventRowsCaptured": true,
+        "rawResponseBodyRetained": false,
+        "shareChangeDate": "20220809",
+        "shareChangeOldShares": 293000000000,
+        "shareChangeNewShares": 530000000000,
+        "priceAdjustmentDate": "20220803",
+        "priceAdjustmentRatio": 0.8478066248880931,
+        "interpretation": "A successful prior live packet contains normalized TSETMC event rows. The later 2026-12-18 direct re-probe timed out; that timeout does not erase the earlier event evidence. The raw upstream JSON body was not retained."
       }
     }
   },
@@ -468,16 +483,68 @@
       "tsetmcPriceAdjustPayloadCaptured": false,
       "tsetmcShareChangePayloadCaptured": false,
       "webDirectFetchAccessible": false,
-      "searchMissIsProofOfAbsence": false
+      "searchMissIsProofOfAbsence": false,
+      "normalizedTsetmcEventRowsCaptured": true,
+      "tsetmcLivePacketRunId": 49573025960,
+      "tsetmcRawResponseBodyRetained": false
     },
     "disposition": {
-      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_SECONDARY_SHARE_CHANGE_CORROBORATED",
+      "status": "LEGAL_REGISTRATION_DATE_UNRESOLVED_PRIMARY_TSETMC_EVENT_DATE_CONFIRMED",
       "legalRegistrationDateJalali": null,
       "effectiveExDateJalali": null,
       "priceAdjustmentAllowed": false,
       "totalReturnApproved": false,
       "attestationIssued": false,
-      "doNotPromote1401_05_18ToLegalRegistrationDate": true
+      "doNotPromote1401_05_18ToLegalRegistrationDate": true,
+      "marketShareCountChangeDateJalali": "1401/05/18",
+      "priceAdjustmentEventDateJalali": "1401/05/12",
+      "note": "The TSETMC event dates and ratios are now supported by a prior successful normalized live packet (2026-12-15), not only the BourseEye secondary table. The captured extraordinary-meeting PDF page 2 constrains registration to after the 1401/05/11 10:00 annual meeting. Neither source supplies the exact legal registration date or ex-date. The 1401/05/18 TSETMC share-change date must not be relabelled as the legal registry date."
+    },
+    "pdfTimingConstraint": {
+      "sourceTrackingNo": "921899",
+      "sourceEventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "localZipMember": "codal-921904-main-report.pdf",
+      "localZipMemberLabelNote": "Original ZIP member label reflects the reversed capture candidate; content-resolved identity is 921899.",
+      "pageNumber": 2,
+      "sha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "sourceText": "با توجه به زمان برگزاری مجمع عمومی عادی سالیانه منتهی به 1400/12/29 شرکت، افزایش سرمایه فوق تا زمان برگزاری این مجمع نزد مرجع ثبت شرکت ها به ثبت نخواهد رسید",
+      "referencedAnnualMeetingTrackingNo": "921904",
+      "referencedAnnualMeetingDateTimeJalali": "1401/05/11 10:00",
+      "extraordinaryMeetingDateTimeJalali": "1401/05/11 09:00",
+      "legalInterpretation": "The extraordinary-meeting PDF says the increase would not be registered before the annual general meeting. It establishes a lower timing constraint only; it does not state the actual registration date.",
+      "earliestPermittedAfterMeetingJalali": "1401/05/11 10:00",
+      "exactRegistrationDateProvided": false
+    },
+    "primaryTsetmcLivePacket": {
+      "source": "TSETMC",
+      "captureRunId": 49573025960,
+      "artifactId": 16896636815,
+      "checkedAt": "2026-12-15T15:15:14.755Z",
+      "packetStatus": "THREE_MODE_FETCHED_FOR_REVIEW",
+      "instrument": {
+        "symbol": "فولاد",
+        "insCode": "46348559193224090"
+      },
+      "shareChange": {
+        "dateGregorian": "20220809",
+        "dateJalali": "1401/05/18",
+        "oldShares": 293000000000,
+        "newShares": 530000000000,
+        "ratio": 0.5528301886792453,
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "meaning": "TSETMC share-count-change event date; not proof of registry filing date."
+      },
+      "priceAdjustment": {
+        "dateGregorian": "20220803",
+        "dateJalali": "1401/05/12",
+        "ratio": 0.8478066248880931,
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "meaning": "TSETMC price-adjustment event date; the feed does not state its economic cause."
+      },
+      "normalizedEventRowsCaptured": true,
+      "rawResponseBodyRetained": false,
+      "legalRegistrationDateProven": false,
+      "exDateProven": false
     }
   }
 }
