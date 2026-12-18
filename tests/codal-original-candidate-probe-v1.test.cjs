@@ -180,7 +180,7 @@ test('secondary publication chronology and market clues do not promote unresolve
   assert.equal(capture.publicCrossChecks.codal360PublicationChronology.correctionChainProven, false);
   const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
   assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
-  assert.equal(approval.correctedProposedIncreaseRial, 237000000000);
+  assert.equal(approval.correctedProposedIncreaseRial, 237000000000000);
   assert.equal(approval.officialCodalRegistrationNoticeCaptured, false);
   const market = capture.publicCrossChecks.marketDataSecondary;
   assert.equal(market.shareCountChange.dateJalali, '1401/05/18');
