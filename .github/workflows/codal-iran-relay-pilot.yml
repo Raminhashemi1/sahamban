@@ -43,6 +43,8 @@ jobs:
           echo "approved=true" >> "$GITHUB_OUTPUT"
       - name: Run relay security and schema tests
         run: npm --prefix codal-iran-relay test
+      - name: Test exact official CODAL registration-notice capture
+        run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
       - name: Verify the pre-created app uses an available Iran-region Docker plan
         shell: bash
         run: |
