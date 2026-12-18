@@ -436,7 +436,41 @@
       "officialCodalOriginVerified": false,
       "priceAdjustmentAllowed": false,
       "totalReturnCandidate": null,
-      "attestationIssued": false
+      "attestationIssued": false,
+      "documentStatedLegalRegistrationDate2026": "1404/12/24",
+      "registryNotice2026CapturedFromMirror": true,
+      "registryNotice2026OriginIndependentlyVerified": false
     }
+  },
+  "registryNotice2026": {
+    "tracingNo": "1502666",
+    "symbol": "فولاد",
+    "title": "آگهی تغییرات شرکت سهامی عام فولاد مبارکه اصفهان — ثبت افزایش سرمایه",
+    "registryOffice": "اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان",
+    "meetingDateJalali": "1404/12/23",
+    "receiptDateJalali": "1404/12/24",
+    "receiptTime": "12:00",
+    "issueDateJalali": "1404/12/24",
+    "issueTime": "12:35",
+    "printDateJalali": "1404/12/24",
+    "printTime": "12:51",
+    "capitalBeforeBillionRial": 1500000,
+    "capitalAfterBillionRial": 1935000,
+    "capitalIncreaseBillionRial": 435000,
+    "increaseSource": "سود انباشته",
+    "pdfFileName": "codal-mirror-1502666-row-1.pdf",
+    "pdfByteCount": 320515,
+    "pdfSha256": "6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed",
+    "pageCount": 1,
+    "sourceArtifactId": 16905471832,
+    "sourceWorkflowRunId": 49591322117,
+    "sourceTransport": "TSETMC_CODAL_MIRROR",
+    "ocrMethod": "Tesseract 5.5.0, fas+eng, 200 dpi, psm 6",
+    "documentStatedLegalRegistrationDateJalali": "1404/12/24",
+    "officialRegistryDocumentContentObserved": true,
+    "officialRegistryOriginIndependentlyVerified": false,
+    "ssaaElectronicVerificationCompleted": false,
+    "embeddedDigitalSignatureVerified": false,
+    "note": "Scanned registry notice content names the Isfahan Companies Registration Office and records the capital increase; the PDF was obtained through a TSETMC mirror, so origin/authenticity is not independently attested."
   }
 }
