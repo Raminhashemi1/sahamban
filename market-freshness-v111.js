@@ -8,7 +8,20 @@
  const TIME_ZONE='Asia/Tehran';
  const TRADING_WEEKDAYS=new Set(['Sat','Sun','Mon','Tue','Wed']);
  const SESSION_START_SECONDS=9*60*60;
- const SESSION_END_SECONDS=12*60*60+30*60;
+ const LEGACY_SESSION_END_SECONDS=12*60*60+30*60;
+ // TSE announced 09:00-13:00 continuous trading from 1405/10/08 (2026-12-29).
+ // The 13:15-13:30 TAL phase is intentionally excluded from regular-session freshness.
+ const EXTENDED_SESSION_EFFECTIVE_DATE='20261229';
+ const EXTENDED_SESSION_END_SECONDS=13*60*60;
+
+ function regularSessionEndSeconds(tehranDate){
+  return String(tehranDate)>=EXTENDED_SESSION_EFFECTIVE_DATE
+   ? EXTENDED_SESSION_END_SECONDS : LEGACY_SESSION_END_SECONDS;
+ }
+ function formatClockTime(seconds){
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+   .map(value=>String(value).padStart(2,'0')).join(':');
+ }
 
  function tehranParts(value=new Date()){
   const instant=value instanceof Date?value:new Date(value);
@@ -38,14 +51,17 @@
  function classifyTehranQuoteFreshness({marketDate,lastTradeTime,now=new Date(),maxAgeMinutes=15}){
   if(!Number.isFinite(maxAgeMinutes)||maxAgeMinutes<0)throw new TypeError('maxAgeMinutes must be a non-negative number');
   const local=tehranParts(now);
+  const sessionEndSeconds=regularSessionEndSeconds(local.date);
   const inRegularSession=TRADING_WEEKDAYS.has(local.weekday)&&
-   local.secondsOfDay>=SESSION_START_SECONDS&&local.secondsOfDay<SESSION_END_SECONDS;
-  const base={marketDate:String(marketDate??''),tehranDate:local.date,tehranTime:local.time,maxAgeMinutes};
+   local.secondsOfDay>=SESSION_START_SECONDS&&local.secondsOfDay<sessionEndSeconds;
+  const base={marketDate:String(marketDate??''),tehranDate:local.date,tehranTime:local.time,
+   regularSessionStartTime:formatClockTime(SESSION_START_SECONDS),
+   regularSessionEndTime:formatClockTime(sessionEndSeconds),maxAgeMinutes};
   if(!inRegularSession)return {status:'UNVERIFIED_OUTSIDE_SESSION',reason:'outside_regular_tehran_trading_session',...base};
   if(String(marketDate??'')!==local.date)return {status:'UNVERIFIED_STALE_SESSION_DATE',reason:'quote_date_is_not_current_tehran_trading_date',...base};
   const trade=parseTradeTime(lastTradeTime);
   if(!trade)return {status:'UNVERIFIED_MISSING_TRADE_TIME',reason:'official_last_trade_time_missing_or_invalid',...base};
-  if(trade.secondsOfDay<SESSION_START_SECONDS||trade.secondsOfDay>=SESSION_END_SECONDS){
+  if(trade.secondsOfDay<SESSION_START_SECONDS||trade.secondsOfDay>=sessionEndSeconds){
    return {status:'UNVERIFIED_TRADE_OUTSIDE_SESSION',reason:'last_trade_time_is_outside_regular_tehran_session',lastTradeTime:trade.time,...base};
   }
   const ageSeconds=local.secondsOfDay-trade.secondsOfDay;

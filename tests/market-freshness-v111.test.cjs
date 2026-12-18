@@ -80,6 +80,46 @@ test('enforces exact 15-minute freshness and inclusive/exclusive Tehran session 
   }).status, 'UNVERIFIED_OUTSIDE_SESSION');
 });
 
+test('applies the TSE continuous-session extension from 1405/10/08 (2026-12-29)', () => {
+  const beforeExtension = classifyTehranQuoteFreshness({
+    marketDate: '20261228', lastTradeTime: 122900,
+    now: new Date('2026-12-28T09:01:00.000Z') // Monday 12:31 Tehran
+  });
+  assert.equal(beforeExtension.status, 'UNVERIFIED_OUTSIDE_SESSION');
+  assert.equal(beforeExtension.regularSessionEndTime, '12:30:00');
+
+  const oldSessionTrade = classifyTehranQuoteFreshness({
+    marketDate: '20261228', lastTradeTime: 123000,
+    now: new Date('2026-12-28T07:30:00.000Z') // Monday 11:00 Tehran
+  });
+  assert.equal(oldSessionTrade.status, 'UNVERIFIED_TRADE_OUTSIDE_SESSION');
+
+  const at1230OnEffectiveDate = classifyTehranQuoteFreshness({
+    marketDate: '20261229', lastTradeTime: 121500,
+    now: new Date('2026-12-29T09:00:00.000Z') // Tuesday 12:30 Tehran
+  });
+  assert.equal(at1230OnEffectiveDate.status, 'FRESH');
+  assert.equal(at1230OnEffectiveDate.regularSessionEndTime, '13:00:00');
+
+  const at125959 = classifyTehranQuoteFreshness({
+    marketDate: '20261229', lastTradeTime: 124500,
+    now: new Date('2026-12-29T09:29:59.000Z') // Tuesday 12:59:59 Tehran
+  });
+  assert.equal(at125959.status, 'FRESH');
+
+  const talTimestamp = classifyTehranQuoteFreshness({
+    marketDate: '20261229', lastTradeTime: 131500,
+    now: new Date('2026-12-29T09:29:59.000Z') // TAL is not continuous trading
+  });
+  assert.equal(talTimestamp.status, 'UNVERIFIED_TRADE_OUTSIDE_SESSION');
+
+  const at1300 = classifyTehranQuoteFreshness({
+    marketDate: '20261229', lastTradeTime: 130000,
+    now: new Date('2026-12-29T09:30:00.000Z') // Tuesday exactly 13:00 Tehran
+  });
+  assert.equal(at1300.status, 'UNVERIFIED_OUTSIDE_SESSION');
+});
+
 test('same freshness contract is exposed to the browser without a second implementation', () => {
   const source = fs.readFileSync(require.resolve('../market-freshness-v111.js'), 'utf8');
   const sandbox = { Intl, Date, Set, Number, String, TypeError };

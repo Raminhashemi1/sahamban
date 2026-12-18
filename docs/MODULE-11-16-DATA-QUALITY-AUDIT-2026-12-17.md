@@ -667,3 +667,13 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
 - **Module 11 — PARTIAL:** broker quote/history date and close reconcile, but the last-trade time remains an unverified midnight sentinel; TSETMC is unreachable from CI and physical-device acceptance is open.
 - **Module 16 — PARTIAL:** one secondary broker daily close matches the TSEDB value on ۱۴۰۵/۰۹/۲۴, and local XLSX fingerprinting is implemented. The uploaded file still needs hash comparison; official TSEDB origin and Agah upstream independence remain unverified. No adjusted, Capital-Only or Total-Return series is inferred.
 - `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. PR #304 is still **OPEN / DRAFT / NOT MERGED**; main and Production are unchanged.
+
+
+## Addendum — 2026-12-18: scheduled Tehran continuous-session extension
+
+- Tehran Stock Exchange's public company page announced that, from **۸ دی ۱۴۰۵**, continuous trading in the First and Second Equity Markets and the listed related markets runs **09:00–13:00**; the separate Trading-At-Last (TAL) phase runs **13:15–13:30**. Public announcement: `https://ir.linkedin.com/company/tehransecuritiesexchange` (the company profile identifies `https://tse.ir/` as its website).
+- The effective date is **2026-12-29**. The regular-session freshness helper previously hard-coded 12:30 as the exclusive end of the session; it is now date-aware: 12:30 remains the cutoff through 2026-12-28, and 13:00 becomes the exclusive cutoff from 2026-12-29.
+- TAL remains outside the regular continuous-session freshness gate. No 15-minute age threshold, trading weekday, quote-source, or production route was changed.
+- Regression coverage now checks the pre-effective 12:30 cutoff, the new 12:59:59 acceptance, the exclusive 13:00 cutoff, and rejection of a 13:15 TAL timestamp.
+- Asset version: `market-freshness-v111.js?v=111.2`; service-worker cache: `sahamban-static-v150-86`. The app and connectivity diagnostic load the same helper version.
+- This is a scheduled compatibility correction, not evidence of live quote acceptance. Module 11 and Module 16 remain **PARTIAL**; `originVerified=false`, `independentReference=false`, `tradingSignalsEnabled=false` and `financialEvidence=INSUFFICIENT_EVIDENCE` remain unchanged. No merge, main-branch change, Worker deployment or Production deployment was performed.
