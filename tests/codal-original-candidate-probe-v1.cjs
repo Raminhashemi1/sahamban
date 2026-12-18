@@ -294,7 +294,9 @@ if (require.main === module) {
   });
 }
 
+const MEETING_CANDIDATES = Object.freeze(CANDIDATES.slice(0, 3));
+
 module.exports = Object.freeze({
-  CANDIDATES, MAX_PDF_BYTES, MAX_PAGE_BYTES, officialHost,
+  CANDIDATES, MEETING_CANDIDATES, MAX_PDF_BYTES, MAX_PAGE_BYTES, officialHost,
   classifyNetworkError, readBounded, probeUrl, run
 });
