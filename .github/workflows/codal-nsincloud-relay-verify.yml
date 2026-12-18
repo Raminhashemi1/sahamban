@@ -1,0 +1,137 @@
+name: Sahamban CODAL NSIN Cloud relay verification
+
+on:
+  push:
+    branches:
+      - fix/codal-original-candidate-tracing-mapping
+    paths:
+      - 'codal-iran-relay/NSINCLOUD-VERIFY-READY.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sahamban-codal-nsincloud-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-live-codal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Load public relay URL from explicit marker file
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const relayUrl = fs.readFileSync('codal-iran-relay/NSINCLOUD-VERIFY-READY.txt', 'utf8').trim();
+          if (!relayUrl) throw new Error('CODAL_RELAY_URL_MISSING_FROM_MARKER');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CODAL_RELAY_URL=' + relayUrl + String.fromCharCode(10));
+          NODE
+      - name: Validate relay origin and private token without disclosure
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const root = new URL(process.env.CODAL_RELAY_URL || '');
+          if (root.protocol !== 'https:' || root.username || root.password ||
+              root.pathname !== '/' || root.search || root.hash ||
+              !root.hostname.endsWith('.nsincloud.ir')) {
+            throw new Error('CODAL_RELAY_URL_MUST_BE_HTTPS_NSIN_CLOUD_ORIGIN');
+          }
+          if (typeof process.env.CODAL_RELAY_TOKEN !== 'string' ||
+              process.env.CODAL_RELAY_TOKEN.length < 32) {
+            throw new Error('CODAL_RELAY_TOKEN_MISSING_OR_TOO_SHORT');
+          }
+          console.log('PASS: HTTPS NSIN CLOUD origin and private relay token are configured.');
+          NODE
+      - name: Run all relay unit, schema and workflow safety tests
+        run: npm --prefix codal-iran-relay test
+      - name: Verify the deployed relay health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const root = new URL(process.env.CODAL_RELAY_URL);
+          const response = await fetch(new URL('/healthz', root), {
+            method: 'GET',
+            redirect: 'error',
+            signal: AbortSignal.timeout(12000),
+            headers: { Accept: 'application/json' }
+          });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || body?.status !== 'ok' ||
+              body?.service !== 'sahamban-codal-iran-relay' || body?.version !== 1) {
+            throw new Error('NSIN_CLOUD_RELAY_HEALTHCHECK_FAILED_HTTP_' + response.status);
+          }
+          console.log('PASS: NSIN CLOUD relay is healthy; no CODAL event search has run yet.');
+          NODE
+      - name: Verify three fixed CODAL originals against mirror byte baselines
+        id: fixed-documents
+        continue-on-error: true
+        run: node codal-iran-relay/verify-live-documents.mjs
+      - name: Search fourteen historical TSETMC event windows and fetch selected CODAL originals
+        id: event-windows
+        continue-on-error: true
+        run: node codal-iran-relay/verify-live-event-windows.mjs
+      - name: Preserve CODAL originals and per-window evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-nsincloud-live-evidence
+          path: |
+            test-artifacts/codal-official-documents-v1
+            test-artifacts/codal-event-window-documents-v1
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Enforce official-origin, fourteen-window and exact-byte acceptance gates
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const read = path => {
+            try { return JSON.parse(fs.readFileSync(path, 'utf8')); }
+            catch { return null; }
+          };
+          const fixed = read('test-artifacts/codal-official-documents-v1/codal-official-document-byte-verification-v1.json');
+          const events = read('test-artifacts/codal-event-window-documents-v1/codal-event-window-document-verification-v1.json');
+          const checks = [
+            ['three fixed CODAL originals match exact mirror byte baselines',
+              fixed?.ok === true && fixed?.documentCount === 3 &&
+              fixed?.documents?.filter(x => x.status === 'OFFICIAL_CODAL_BYTES_MATCH_TSETMC_MIRROR').length === 3],
+            ['input is the hashed fourteen-event TSETMC review manifest',
+              events?.eventInput?.source === 'TSETMC_DERIVED_HISTORICAL_REVIEW_MANIFEST' &&
+              events?.eventInput?.eventCount === 14 &&
+              /^[a-f0-9]{64}$/.test(events?.eventInput?.manifestSha256 || '')],
+            ['all fourteen historical CODAL windows completed',
+              events?.eventWindowCount === 14 && events?.successfulWindowCount === 14],
+            ['all fourteen expected tracing numbers appeared in official CODAL results',
+              events?.expectedMirrorTracingNoFoundCount === 14],
+            ['all fourteen selected original documents were fetched with verified origin',
+              events?.expectedMirrorTracingNoFetchedCount === 14 &&
+              events?.verifiedOriginalDocumentCount === 14],
+            ['all fourteen original files match exact mirror byte baselines',
+              events?.mirrorExactMatchCount === 14 && events?.mirrorByteConsistencyComplete === true],
+            ['candidate transport is complete',
+              events?.candidateTransportComplete === true && events?.ok === true],
+            ['legal event mapping remains pending',
+              events?.legalEventMappingComplete === false],
+            ['price adjustment remains disabled',
+              events?.priceAdjustmentAllowed === false]
+          ];
+          for (const [label, ok] of checks) console.log((ok ? 'PASS' : 'BLOCKED') + ': ' + label);
+          if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+          NODE
+      - name: Remind operator to stop the billable NSIN CLOUD app
+        if: always()
+        run: |
+          echo "STOP REQUIRED: open the NSIN CLOUD panel and stop the temporary relay app; this workflow does not hold account-management credentials."

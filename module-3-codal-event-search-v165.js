@@ -713,6 +713,105 @@
     return [...selected.values()];
   }
 
+
+  function assessSelectedCandidateDocumentCoverage(search, selected, results) {
+    if (!search || !Array.isArray(search.eventCandidates) || !Array.isArray(search.eventWindows) ||
+        !Array.isArray(selected) || !Array.isArray(results)) {
+      throw new Error('CODAL_DOCUMENT_COVERAGE_INPUT_INVALID');
+    }
+
+    const candidateByTracing = new Map();
+    for (const candidate of search.eventCandidates) {
+      const tracingNo = String(candidate?.tracingNo ?? '');
+      if (!/^\d{1,25}$/.test(tracingNo) || candidateByTracing.has(tracingNo)) {
+        throw new Error('CODAL_DOCUMENT_CANDIDATE_ID_INVALID');
+      }
+      candidateByTracing.set(tracingNo, candidate);
+    }
+
+    const selectedByTracing = new Map();
+    for (const candidate of selected) {
+      const tracingNo = String(candidate?.tracingNo ?? '');
+      if (!candidateByTracing.has(tracingNo) || selectedByTracing.has(tracingNo)) {
+        throw new Error('CODAL_DOCUMENT_SELECTION_NOT_IN_CANDIDATE_POOL');
+      }
+      selectedByTracing.set(tracingNo, candidate);
+    }
+
+    const resultByTracing = new Map();
+    for (const result of results) {
+      const tracingNo = String(result?.tracingNo ?? '');
+      if (!selectedByTracing.has(tracingNo) || resultByTracing.has(tracingNo)) {
+        throw new Error('CODAL_DOCUMENT_RESULT_SELECTION_MISMATCH');
+      }
+      resultByTracing.set(tracingNo, result);
+    }
+
+    const verifiedTracingNos = [...selectedByTracing.keys()].filter(tracingNo =>
+      resultByTracing.get(tracingNo)?.originVerified === true);
+    const selectedDocumentsFetched = selected.length > 0 &&
+      results.length === selected.length &&
+      verifiedTracingNos.length === selected.length;
+
+    const windows = search.eventWindows.map((window, index) => {
+      const candidateTracingNos = [...new Set(
+        (Array.isArray(window?.candidateTracingNos) ? window.candidateTracingNos : [])
+          .map(value => String(value))
+          .filter(value => /^\d{1,25}$/.test(value))
+      )];
+      const selectedTracingNos = candidateTracingNos.filter(tracingNo =>
+        selectedByTracing.has(tracingNo));
+      const verifiedDocumentTracingNos = selectedTracingNos.filter(tracingNo =>
+        resultByTracing.get(tracingNo)?.originVerified === true);
+      const complete = window?.complete === true &&
+        window?.status === 'DIRECT_CODAL_WINDOW_COMPLETE' &&
+        selectedTracingNos.length > 0 &&
+        verifiedDocumentTracingNos.length > 0;
+      return {
+        windowId: typeof window?.windowId === 'string' ? window.windowId : null,
+        eventDate: typeof window?.eventDate === 'string' ? window.eventDate : null,
+        eventIds: Array.isArray(window?.eventIds) ? [...window.eventIds] : [],
+        status: complete ? 'SELECTED_CANDIDATE_DOCUMENT_ORIGIN_VERIFIED' :
+          candidateTracingNos.length === 0 ? 'NO_CANDIDATE_FOR_WINDOW' :
+          selectedTracingNos.length === 0 ? 'NO_SELECTED_CANDIDATE_FOR_WINDOW' :
+          'SELECTED_CANDIDATE_DOCUMENT_NOT_VERIFIED',
+        candidateCount: candidateTracingNos.length,
+        selectedCandidateTracingNos: selectedTracingNos,
+        verifiedDocumentTracingNos,
+        complete
+      };
+    });
+
+    const coveredEventWindowCount = windows.filter(window => window.complete).length;
+    const eventWindowCoverageComplete = windows.length > 0 &&
+      coveredEventWindowCount === windows.length;
+    const officialSearchVerified = search.complete === true &&
+      search.directCodal === true &&
+      search.originVerified === true &&
+      search.fallbackUsed === false;
+    const selectedCandidateTransportComplete = officialSearchVerified &&
+      selectedDocumentsFetched &&
+      eventWindowCoverageComplete;
+
+    return {
+      status: selectedCandidateTransportComplete
+        ? 'SELECTED_CODAL_CANDIDATE_TRANSPORT_COMPLETE'
+        : 'SELECTED_CODAL_CANDIDATE_TRANSPORT_INCOMPLETE',
+      candidatePoolCount: candidateByTracing.size,
+      selectedCandidateCount: selected.length,
+      verifiedSelectedDocumentCount: verifiedTracingNos.length,
+      candidateSelectionTruncated: selected.length < candidateByTracing.size,
+      allCandidatePoolDocumentsFetched: selected.length === candidateByTracing.size &&
+        selectedDocumentsFetched,
+      eventWindowCount: windows.length,
+      coveredEventWindowCount,
+      eventWindowCoverageComplete,
+      selectedCandidateTransportComplete,
+      legalEventMappingComplete: false,
+      windows
+    };
+  }
+
   return Object.freeze({
     API_URL,
     EVENT_TITLE,
@@ -725,6 +824,7 @@
     TSETMC_API_HOSTS,
     eventRowsFromReviewPacket,
     searchReviewPacketEvents,
-    selectCandidatesForDocumentFetch
+    selectCandidatesForDocumentFetch,
+    assessSelectedCandidateDocumentCoverage
   });
 });

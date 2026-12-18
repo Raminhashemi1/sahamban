@@ -90,7 +90,7 @@ on:
           - RUN_CODAL_DIAGNOSTIC_PREVIEW
           - RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES
           - CLEANUP_CODAL_DIAGNOSTIC_PREVIEW
-        description: Choose RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES for two fixed read-only CODAL filing URLs; RUN_CODAL_DIAGNOSTIC_PREVIEW for the isolated Worker probe; or CLEANUP_CODAL_DIAGNOSTIC_PREVIEW for cleanup only.
+        description: Choose RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES for three fixed read-only CODAL filing URLs; RUN_CODAL_DIAGNOSTIC_PREVIEW for the isolated Worker probe; or CLEANUP_CODAL_DIAGNOSTIC_PREVIEW for cleanup only.
 permissions:
   contents: read
 jobs:
@@ -160,7 +160,8 @@ jobs:
           retention-days: 30
       - name: Test direct historical CODAL original-document candidate probe
         run: node --test tests/codal-original-candidate-probe-v1.test.cjs
-      - name: Probe only the two identified historical CODAL filing URLs (read-only, no retries)
+      # The one-time bounded PR capture is archived in run 49739162088; do not repeat without a changed egress path.
+      - name: Probe only the three identified historical CODAL filing URLs (read-only, no retries)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
         continue-on-error: true
         run: node tests/codal-original-candidate-probe-v1.cjs

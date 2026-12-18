@@ -1,6 +1,6 @@
 {
   "schema": "sahamban.module3.codal-direct-access-evidence.v1",
-  "checkedAt": "2026-12-15",
+  "checkedAt": "2026-12-16",
   "instrument": "فولاد",
   "conclusion": "OFFICIAL_CODAL_SOURCE_UNREACHABLE_FROM_TESTED_EGRESS_PATHS",
   "scope": "Read-only observations only. No anti-bot bypass, no retries, no production mutation, no trading authorization.",
@@ -56,23 +56,59 @@
       }
     },
     "directOfficialCandidates": {
-      "runId": 49588162815,
-      "artifactId": 16904755979,
-      "artifactZipSha256": "2621dab3e151632a426cee7496f3d61bd2e03ec7a160d0e33fe263ceb633a7d2",
-      "jsonSha256": "b3e5199d60ac4d05118db4e331b73153e86222021b02c8f577e9d2d1d17c6b44",
+      "runId": 49739582468,
+      "artifactId": 16972260959,
+      "artifactZipSha256": "b0b22e69ad7bf9b2f4efd1f574786a249ec368a54665c1b01d23929c53f4db78",
+      "jsonSha256": "b5eb8eb5082abeaab9ddbc4966934bed7b39cec5c3677148bcbc252abb5a0c1d",
       "tracingNumbers": [
         "921899",
+        "921904",
         "922050"
       ],
-      "boundedGetRequests": 4,
-      "outcomes": [
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT",
-        "CONNECT_TIMEOUT"
-      ],
-      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
-      "capturedPdfBytes": 0
+      "boundedGetRequests": 18,
+      "outcomes": {
+        "CONNECT_TIMEOUT": 16,
+        "DNS": 2
+      },
+      "capturedPdfBytes": 0,
+      "candidateCount": 3,
+      "errorCodes": {
+        "UND_ERR_CONNECT_TIMEOUT": 16,
+        "EAI_AGAIN": 1,
+        "ENOTFOUND": 1
+      },
+      "captures": [
+        {
+          "runId": 49739162088,
+          "artifactId": 16970574327,
+          "checkedAt": "2026-12-16T06:57:29.171Z",
+          "requests": 6,
+          "connectTimeouts": 6,
+          "dnsErrors": 0,
+          "artifactZipSha256": "f1a6b8ab7b2a2371f49f980856e1f18fb02a1a3eba7e688bdd9e8ae5c312641d",
+          "jsonSha256": "10b4460415fb5c7d9ca8650c91250920c1ccc76272ca1b38b50a896d926cc455"
+        },
+        {
+          "runId": 49739521746,
+          "artifactId": 16971786781,
+          "checkedAt": "2026-12-16T07:00:04.160Z",
+          "requests": 6,
+          "connectTimeouts": 4,
+          "dnsErrors": 2,
+          "artifactZipSha256": "27704c5a1de6a2620ab8e089d760e4d001cf057bd417b444d3b88940da06effe",
+          "jsonSha256": "9e1650fed16116b7654b7224b69a1e8ba0be34cbeb8fd4ac87386b7608cf84b4"
+        },
+        {
+          "runId": 49739582468,
+          "artifactId": 16972260959,
+          "checkedAt": "2026-12-16T07:00:37.462Z",
+          "requests": 6,
+          "connectTimeouts": 6,
+          "dnsErrors": 0,
+          "artifactZipSha256": "b0b22e69ad7bf9b2f4efd1f574786a249ec368a54665c1b01d23929c53f4db78",
+          "jsonSha256": "b5eb8eb5082abeaab9ddbc4966934bed7b39cec5c3677148bcbc252abb5a0c1d"
+        }
+      ]
     },
     "cloudflareEphemeralWorker": {
       "runId": 49566343257,
@@ -116,13 +152,49 @@
       "pdfAttachmentsCaptured": 28,
       "source": "TSETMC_CODAL_MIRROR",
       "officialCodalOriginVerified": false
+    },
+    "iranRelayPilot": {
+      "workflowFile": ".github/workflows/codal-iran-relay-pilot.yml",
+      "status": "NOT_RUN",
+      "reason": "Manual-only deployment requires the explicit approval phrase and configured LIARA_API_TOKEN, CODAL_RELAY_TOKEN, and LIARA_APP_NAME; no paid deployment was started."
+    },
+    "module3LiveThreeMode": {
+      "runId": 49740315019,
+      "artifactId": 16971918349,
+      "artifactZipSha256": "e149140d0beb01ade321a88c3a91d5a0fdb135b77da03616b22ceb51b12695a5",
+      "jsonSha256": "e62890df378b486c5deeb477973be08e306de9cbfffc83d28a6bc63867fc9893",
+      "checkedAt": "2026-12-16T07:04:20.081Z",
+      "symbol": "فولاد",
+      "status": "THREE_MODE_FETCHED_FOR_REVIEW",
+      "insCode": "46348559193224090",
+      "rows": {
+        "raw": 1668,
+        "totalReturnCandidate": 0,
+        "capitalOnlyAdjusted": 1668
+      },
+      "events": {
+        "priceAdjustInRangeCount": 7,
+        "shareChangeInRangeCount": 7,
+        "combinedCount": 14,
+        "overlapCount": 1,
+        "overlapWindowDays": 7
+      },
+      "totalReturnAvailable": false,
+      "totalReturnUnavailableReason": "UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL",
+      "codalSearchSource": "TSETMC_CODAL_MIRROR",
+      "directCodal": false,
+      "fallbackUsed": true,
+      "mirrorEventWindowSearch": "TSETMC_MIRROR_EVENT_WINDOWS_PARTIAL",
+      "mirrorCandidateCount": 20,
+      "directEventWindowSearch": "DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE",
+      "directCompleteWindowCount": 0
     }
   },
   "interpretation": {
     "dns": "codal.ir system DNS and both DoH resolvers return an IPv4 address; search.codal.ir system resolver times out, but both DoH resolvers return an IPv4 address.",
     "transport": "TCP and TLS to both resolved CODAL IPv4 endpoints time out from the GitHub runner. TSETMC CDN TCP/TLS succeeds from the same runner.",
     "cloudflare": "A temporary Cloudflare Worker deployment completed and its one official search request failed with an unclassified fetch TypeError; this does not establish a CODAL HTTP 403, 429, anti-bot response, TLS certificate error, or a specific geographic block.",
-    "directDocuments": "All four bounded GET requests for the two selected official CODAL pages/PDFs timed out; no official PDF bytes were received.",
+    "directDocuments": "Across three PR synchronization captures, all 18 bounded GET requests for the three official CODAL filing pages/PDFs failed before an HTTP response: 16 CONNECT_TIMEOUT and 2 DNS errors (EAI_AGAIN and ENOTFOUND). Zero official PDF bytes were received. The original 921904 and correction 922050 are byte-identical only in the independently captured TSETMC mirror, not yet verified from CODAL. Further automatic probes are disabled until the egress path changes.",
     "limitation": "No evidence currently distinguishes remote origin filtering from upstream routing or Cloudflare/GitHub egress policy. Do not label the cause as geo-blocking or anti-bot without a corresponding response."
   },
   "disposition": {
@@ -133,6 +205,6 @@
     "totalReturnCandidate": null,
     "attestationIssued": false,
     "productionChanged": false,
-    "nextPermittedAction": "Obtain the two original filings through a network path that can reach the official CODAL host, then verify the downloaded bytes and page content. Do not repeat the same GitHub/Cloudflare probes absent a changed network path."
+    "nextPermittedAction": "Use the owner-approved, temporary Iran-region Liara relay pilot to test a genuinely different egress path, then fetch the three original CODAL PDFs through the relay and verify exact byte count, SHA-256, official-origin provenance, and page content. Do not repeat GitHub/Cloudflare probes absent a changed network path."
   }
 }

@@ -1,0 +1,55 @@
+name: Sahamban CODAL relay NSIN Cloud package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/codal-original-candidate-tracing-mapping
+    paths:
+      - 'codal-iran-relay/**'
+      - '.github/workflows/codal-nsincloud-package.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sahamban-codal-nsincloud-package
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Run relay unit and workflow safety tests
+        run: npm --prefix codal-iran-relay test
+      - name: Build the provider-neutral Docker image
+        run: docker build --pull --tag sahamban-codal-iran-relay:nsincloud-test codal-iran-relay
+      - name: Create the minimal NSIN Cloud ZIP bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle_dir="$RUNNER_TEMP/sahamban-codal-relay-nsincloud"
+          mkdir -p "$bundle_dir"
+          cp codal-iran-relay/Dockerfile "$bundle_dir/Dockerfile"
+          cp codal-iran-relay/server.mjs "$bundle_dir/server.mjs"
+          cp codal-iran-relay/package.json "$bundle_dir/package.json"
+          cp codal-iran-relay/.dockerignore "$bundle_dir/.dockerignore"
+          cp codal-iran-relay/NSINCLOUD-DEPLOYMENT-FA.md "$bundle_dir/NSINCLOUD-DEPLOYMENT-FA.md"
+          (cd "$bundle_dir" && zip -X -r "$GITHUB_WORKSPACE/sahamban-codal-relay-nsincloud.zip" .)
+          cd "$GITHUB_WORKSPACE"
+          sha256sum sahamban-codal-relay-nsincloud.zip > sahamban-codal-relay-nsincloud.zip.sha256
+          cat sahamban-codal-relay-nsincloud.zip.sha256
+      - name: Preserve deployment bundle and SHA-256
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-relay-nsincloud
+          path: |
+            sahamban-codal-relay-nsincloud.zip
+            sahamban-codal-relay-nsincloud.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

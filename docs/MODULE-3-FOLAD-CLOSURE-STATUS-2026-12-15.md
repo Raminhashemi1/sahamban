@@ -379,3 +379,103 @@ The separate TSETMC mirror discovery artifact from run `49591322117` found candi
 The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
 
 **Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.
+
+## Post-snapshot update — 16 December 2026, 07:10 UTC
+
+### Latest live market packet
+
+- Run: `49740315019`; artifact: `16971918349`.
+- Instrument: فولاد / `46348559193224090`.
+- TSETMC history: 1,668 raw rows, from `20200101` to `20261215`.
+- Event set: 7 price-adjustment records + 7 share-count changes = 14 events.
+- Capital-only adjusted rows: 1,668.
+- Total-return candidate rows exposed: 0; the candidate remains withheld by the seven-day overlap gate.
+- The 2022 temporal overlap is economically explained by mirror-document content as two distinct actions: 921904 records a 1,700-rial cash dividend matching the 2022-08-03 price factor; 921899 records capital increasing from 293,000 to 530,000 billion rials matching the 2022-08-09 share-count change. This does not authenticate the mirror documents as original CODAL files.
+
+### Filing attachment identity
+
+- TSETMC mirror PDF 921899: 1,202,066 bytes; SHA-256 `bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0`; page 1 reviewed.
+- TSETMC mirror PDF 921904: 977,483 bytes; SHA-256 `dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803`; page 2 reviewed; 1,700 rial dividend.
+- TSETMC mirror PDF 922050: same 977,483 bytes and same SHA-256 as 921904. The mirror metadata labels it a correction; the third-party Codal360 listing display omits that label. The correction status is not independently established.
+
+### Direct CODAL transport
+
+Three bounded PR-synchronization captures (runs `49739162088`, `49739521746`, and `49739582468`) made 18 GET requests for the three official decision pages and PDF URLs:
+- 16 connection timeouts (`UND_ERR_CONNECT_TIMEOUT`);
+- 2 DNS errors (`EAI_AGAIN`, `ENOTFOUND`);
+- zero official PDF bytes captured.
+
+No HTTP 403/429 or anti-bot response was observed. Do not repeat this same egress path without a material network change.
+
+### Current engineering validation
+
+At the latest previously validated PR head `0b8b509f970a466ec94d444f5dbd486e7a9b41dd`, all 15 active CI checks passed; the 2 Cloudflare temporary-worker jobs were intentionally skipped. The new supplemental schedule cross-check test is pending CI. The PR remains Draft because official-origin document verification and independent attestation are not complete.
+
+### Remaining external acceptance dependencies
+
+1. Owner-provisioned, dedicated Iran-region Liara Docker app, already stopped (scale 0).
+2. GitHub Actions secrets `LIARA_API_TOKEN` and `CODAL_RELAY_TOKEN` (32+ random characters) and repository variable `LIARA_APP_NAME`.
+3. Explicit manual workflow dispatch using `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`.
+4. Successful official CODAL search and exact retrieval/hash/provenance validation for all three filings.
+5. Direct official CODAL retrieval and review for all fourteen event documents (the TSETMC mirror content review is now 14/14 complete), independent legal/effective-date review and ratio recomputation, and owner-approved Ed25519 trust anchor before any signed attestation.
+
+No Liara resource was provisioned or started; no secret was created or assumed; no production Worker or price-basis setting was changed. Until the external evidence and independent trust requirements pass, adjusted-price publication and trading signals remain disabled.
+
+## Full 14-event mirror-level content review — 16 December 2026
+
+Manual review of the relevant pages in the captured TSETMC mirror PDFs now covers all seven price-adjustment events and all seven share-count events. This is content reconciliation only; the captured bytes still originate from TSETMC CDN mirrors, not a successful direct CODAL retrieval.
+
+### Price-adjustment events
+
+| TSETMC date | Mirror filing(s) / page(s) | Dividend per share (rial) | TSETMC raw close | TSETMC factor |
+|---|---|---:|---:|---:|
+| 2020-08-05 | 662313 p.2 | 225 | 20,940 | 0.9892575794 |
+| 2021-08-03 | 779976 p.2 | 400 | 10,950 | 0.9634703196 |
+| 2022-08-03 | 921904 p.2 | 1,700 | 11,170 | 0.8478066249 |
+| 2023-07-22 | 1059109 p.2 | 500 | 5,460 | 0.9084249084 |
+| 2024-07-21 | 1215186 p.2 | 400 | 5,200 | 0.9230769231 |
+| 2025-08-04 | 1388394 p.3; payment schedule 1390163 p.1 | 280 | 2,860 | 0.9020979021 |
+| 2026-08-03 | 1582657 p.2; payment schedule 1583983 p.1 | 55 | 2,604 | 0.9788786482 |
+
+For each event, `rawClose × (1 − TSETMC factor)` reconciles to the mirror document's dividend per share within 0.06 rial. Six events are exact at the recorded precision; the 2020 event has a 0.0537-rial residual. The 2025 and 2026 amounts have additional issuer payment-schedule PDF cross-checks (1390163 and 1583983).
+
+### Share-count / capital events
+
+| TSETMC date | Mirror filing / page | Capital before (billion rial) | Capital after (billion rial) | TSETMC ratio |
+|---|---|---:|---:|---:|
+| 2020-01-12 | 599752 p.2 | 130,000 | 209,000 | 0.6220095694 |
+| 2021-05-24 | 749046 p.1 | 209,000 | 293,000 | 0.7133105802 |
+| 2022-08-09 | 921899 p.1 | 293,000 | 530,000 | 0.5528301887 |
+| 2023-03-19 | 1003037 p.1 | 530,000 | 800,000 | 0.6625000000 |
+| 2024-02-27 | 1154650 p.1 | 800,000 | 1,080,000 | 0.7407407407 |
+| 2025-03-12 | 1314193 p.1 | 1,080,000 | 1,500,000 | 0.7200000000 |
+| 2026-03-30 | 1502445 p.1 | 1,500,000 | 1,935,000 | 0.7751937984 |
+
+All seven share ratios equal `capitalBefore / capitalAfter` exactly. The capital chain is continuous from 130,000 to 1,935,000 billion rials.
+
+### Disposition
+
+- Mirror content review: 14/14 event windows (7 price + 7 share) complete.
+- Official CODAL retrieval and provenance: 0/14 complete; the three direct-CODAL captures still ended with 16 timeouts, 2 DNS errors, and zero official PDF bytes.
+- The 2022 six-day overlap is explained at mirror-content level by separate dividend and capital-increase filings; legal identity/effective dates remain unverified against official CODAL.
+- The 922050 mirror attachment remains byte-identical to 921904 despite unresolved correction metadata; the 1580625 original attachment remains a visually blank PDF.
+- `totalReturnCandidate=null`, `priceAdjustmentAllowed=false`, `attestationIssued=false`, and trading signals remain disabled pending official-origin verification, independent legal/financial review, and signed attestation.
+
+## v167 — candidate-document transport coverage correction — 16 December 2026
+
+- Code-validation head before this documentation-only snapshot: `ea372047b74b597f34ed6723a03fef1d96984b48`.
+- PR #300 remains Draft.
+- CI on this head: 15 active checks passed; 2 Cloudflare temporary-worker jobs were intentionally skipped; 0 failed checks.
+- CODAL workflow run `49747502508` completed successfully. Its deterministic CODAL job passed, including 48 tests for historical event search/selection and 6 tests for the live evidence gate. The manual upstream probes were skipped on this PR run.
+- Fixed a structural mismatch in `tests/module-3-live-attestation-v164.cjs`: the previous completion test compared at most 14 selected documents against the entire event-candidate pool. It now reports the candidate pool and selected candidate set separately.
+- Added `assessSelectedCandidateDocumentCoverage`. Candidate transport is complete only if the official event-window search is complete, every event window has a selected candidate, and every selected file is retrieved with verified official-origin provenance.
+- The live artifact now exposes `candidateTransportComplete`, per-window coverage, candidate-pool size and selected-document count. `legalEventMappingComplete` remains `false`; temporal/title selection and file transport do not prove legal event identity.
+- Updated the manual evidence gate and Persian attestor runbook. No change was made to price-basis authorization, the overlap fail-closed rule, trust registry, production Worker, or trading signals.
+
+### Current acceptance state
+
+- TSETMC mirror review: 14/14 events (7 price adjustments and 7 share-count changes); all 36 pages across the 14 retained mirror PDFs have OCR coverage.
+- Official CODAL origin for the 14 event documents: not verified.
+- Independent legal/effective-date mapping and ratio approval: pending.
+- Total-return candidate: `null`; capital adjustment: disabled; attestation: not issued; trading signals: disabled.
+- Next external dependency remains a changed/working route to official CODAL (or original bytes supplied by an authorized source), followed by independent event review and owner-approved Ed25519 trust configuration.

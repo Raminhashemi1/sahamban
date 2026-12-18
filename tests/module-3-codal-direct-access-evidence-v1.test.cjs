@@ -16,12 +16,15 @@ test('direct CODAL evidence records independent resolver success but TCP/TLS tim
   assert.equal(x.tsetmcCdn.tlsProtocol,'TLSv1.3');
 });
 
-test('both fixed official filing candidates timed out and no official PDF bytes were captured', () => {
+test('all three official filing candidates timed out and no official PDF bytes were captured', () => {
   const x=evidence.observations.directOfficialCandidates;
-  assert.deepEqual(x.tracingNumbers,['921899','922050']);
-  assert.equal(x.boundedGetRequests,4);
-  assert.ok(x.outcomes.every(v=>v==='CONNECT_TIMEOUT'));
-  assert.equal(x.errorCode,'UND_ERR_CONNECT_TIMEOUT');
+  assert.deepEqual(x.tracingNumbers,['921899','921904','922050']);
+  assert.equal(x.candidateCount,3);
+  assert.equal(x.boundedGetRequests,18);
+  assert.deepEqual(x.outcomes,{CONNECT_TIMEOUT:16,DNS:2});
+  assert.deepEqual(x.errorCodes,{UND_ERR_CONNECT_TIMEOUT:16,EAI_AGAIN:1,ENOTFOUND:1});
+  assert.equal(x.captures.length,3);
+  assert.equal(x.captures.reduce((sum,item)=>sum+item.requests,0),18);
   assert.equal(x.capturedPdfBytes,0);
 });
 
@@ -45,6 +48,24 @@ test('historical mirror evidence remains separate from official CODAL provenance
   assert.equal(x.pdfAttachmentsCaptured,28);
   assert.equal(x.source,'TSETMC_CODAL_MIRROR');
   assert.equal(x.officialCodalOriginVerified,false);
+});
+
+test('latest live TSETMC three-mode fetch is available but total return remains blocked by the unresolved CODAL overlap', () => {
+  const x=evidence.observations.module3LiveThreeMode;
+  assert.equal(x.status,'THREE_MODE_FETCHED_FOR_REVIEW');
+  assert.deepEqual(x.rows,{raw:1668,totalReturnCandidate:0,capitalOnlyAdjusted:1668});
+  assert.equal(x.events.combinedCount,14);
+  assert.equal(x.events.overlapCount,1);
+  assert.equal(x.totalReturnAvailable,false);
+  assert.equal(x.totalReturnUnavailableReason,'UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL');
+  assert.equal(x.directCodal,false);
+  assert.equal(x.codalSearchSource,'TSETMC_CODAL_MIRROR');
+});
+
+test('Iran relay pilot remains explicitly gated and was not deployed by CI', () => {
+  const x=evidence.observations.iranRelayPilot;
+  assert.equal(x.status,'NOT_RUN');
+  assert.match(x.reason,/explicit approval phrase/);
 });
 
 test('final disposition fails closed and does not infer a specific network-block cause', () => {

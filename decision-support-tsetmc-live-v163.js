@@ -182,8 +182,8 @@
    priceBasisEvidence:{
     provider:'TSETMC public HTTPS CDN REST endpoints',
     instrument:{symbol,insCode,name:matches[0]?.lVal30??null},
-    request:{startDate:START_DATE,rawMode:0,totalReturnMode:1,capitalOnlyMode:2},
-    rows:{raw:raw.length,mode1:mode1?.length??0,mode2:mode2.length,firstDate,lastDate},
+    seriesModes:{raw:0,totalReturnCandidate:1,capitalOnlyAdjusted:2},
+    rows:{raw:raw.length,totalReturnCandidate:mode1?.length??0,capitalOnlyAdjusted:mode2.length,firstDate,lastDate},
     events:{priceAdjustCount:priceEvents.length,shareChangeCount:shareEvents.length,
      priceAdjustInRangeCount:priceEventsInRange.length,shareChangeInRangeCount:shareEventsInRange.length,
      noEventsInRange:priceEventsInRange.length===0&&shareEventsInRange.length===0,

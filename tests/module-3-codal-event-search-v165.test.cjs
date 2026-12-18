@@ -388,3 +388,100 @@ test('TSETMC mirror event search rejects ambiguous instruments and restricted re
   }), /TSETMC_MIRROR_ACCESS_RESTRICTED/);
   assert.equal(calls, 1);
 });
+
+test('selected CODAL candidate transport can cover all event windows without downloading every date-window candidate', () => {
+  const candidates = [
+    { tracingNo: '1001', title: 'تصمیمات مجمع عمومی عادی' },
+    { tracingNo: '1002', title: 'تصمیمات مجمع عمومی فوق العاده' },
+    { tracingNo: '1003', title: 'تصمیمات مجمع عمومی عادی' },
+    { tracingNo: '1004', title: 'تصمیمات مجمع عمومی فوق العاده' },
+    { tracingNo: '1005', title: 'تصمیمات مجمع عمومی عادی' }
+  ];
+  const searchResult = {
+    complete: true,
+    directCodal: true,
+    originVerified: true,
+    fallbackUsed: false,
+    eventCandidates: candidates,
+    eventWindows: [
+      { windowId: 'w1', eventDate: '20200104', eventIds: ['e1'], status: 'DIRECT_CODAL_WINDOW_COMPLETE',
+        complete: true, candidateTracingNos: ['1001', '1002'] },
+      { windowId: 'w2', eventDate: '20210104', eventIds: ['e2'], status: 'DIRECT_CODAL_WINDOW_COMPLETE',
+        complete: true, candidateTracingNos: ['1003'] },
+      { windowId: 'w3', eventDate: '20220104', eventIds: ['e3'], status: 'DIRECT_CODAL_WINDOW_COMPLETE',
+        complete: true, candidateTracingNos: ['1004', '1005'] }
+    ]
+  };
+  const selected = [candidates[0], candidates[2], candidates[3]];
+  const results = selected.map(item => ({ tracingNo: item.tracingNo, originVerified: true }));
+  const coverage = search.assessSelectedCandidateDocumentCoverage(searchResult, selected, results);
+
+  assert.equal(coverage.status, 'SELECTED_CODAL_CANDIDATE_TRANSPORT_COMPLETE');
+  assert.equal(coverage.candidatePoolCount, 5);
+  assert.equal(coverage.selectedCandidateCount, 3);
+  assert.equal(coverage.verifiedSelectedDocumentCount, 3);
+  assert.equal(coverage.candidateSelectionTruncated, true);
+  assert.equal(coverage.allCandidatePoolDocumentsFetched, false);
+  assert.equal(coverage.eventWindowCount, 3);
+  assert.equal(coverage.coveredEventWindowCount, 3);
+  assert.equal(coverage.eventWindowCoverageComplete, true);
+  assert.equal(coverage.selectedCandidateTransportComplete, true);
+  assert.equal(coverage.legalEventMappingComplete, false);
+});
+
+test('selected CODAL candidate transport remains incomplete for failed documents, uncovered windows, or unverified search', () => {
+  const candidates = [
+    { tracingNo: '2001', title: 'تصمیمات مجمع عمومی عادی' },
+    { tracingNo: '2002', title: 'تصمیمات مجمع عمومی فوق العاده' }
+  ];
+  const base = {
+    complete: true, directCodal: true, originVerified: true, fallbackUsed: false,
+    eventCandidates: candidates,
+    eventWindows: [
+      { windowId: 'w1', eventDate: '20200104', eventIds: ['e1'], status: 'DIRECT_CODAL_WINDOW_COMPLETE',
+        complete: true, candidateTracingNos: ['2001'] },
+      { windowId: 'w2', eventDate: '20210104', eventIds: ['e2'], status: 'DIRECT_CODAL_WINDOW_COMPLETE',
+        complete: true, candidateTracingNos: ['2002'] }
+    ]
+  };
+  const selected = candidates;
+  const failedDocument = search.assessSelectedCandidateDocumentCoverage(base, selected, [
+    { tracingNo: '2001', originVerified: true },
+    { tracingNo: '2002', originVerified: false }
+  ]);
+  assert.equal(failedDocument.selectedCandidateTransportComplete, false);
+  assert.equal(failedDocument.coveredEventWindowCount, 1);
+
+  const uncovered = structuredClone(base);
+  uncovered.eventWindows[1].candidateTracingNos = [];
+  const uncoveredResult = search.assessSelectedCandidateDocumentCoverage(uncovered, selected, [
+    { tracingNo: '2001', originVerified: true },
+    { tracingNo: '2002', originVerified: true }
+  ]);
+  assert.equal(uncoveredResult.selectedCandidateTransportComplete, false);
+  assert.equal(uncoveredResult.eventWindowCoverageComplete, false);
+  assert.equal(uncoveredResult.windows[1].status, 'NO_CANDIDATE_FOR_WINDOW');
+
+  const mirrorSearch = { ...base, directCodal: false, originVerified: false };
+  const unverified = search.assessSelectedCandidateDocumentCoverage(mirrorSearch, selected, [
+    { tracingNo: '2001', originVerified: true },
+    { tracingNo: '2002', originVerified: true }
+  ]);
+  assert.equal(unverified.selectedCandidateTransportComplete, false);
+});
+
+test('selected CODAL candidate transport rejects duplicate or out-of-pool document results', () => {
+  const candidate = { tracingNo: '3001', title: 'تصمیمات مجمع عمومی عادی' };
+  const searchResult = {
+    complete: true, directCodal: true, originVerified: true, fallbackUsed: false,
+    eventCandidates: [candidate],
+    eventWindows: [{ windowId: 'w1', eventDate: '20200104', eventIds: ['e1'],
+      status: 'DIRECT_CODAL_WINDOW_COMPLETE', complete: true, candidateTracingNos: ['3001'] }]
+  };
+  assert.throws(() => search.assessSelectedCandidateDocumentCoverage(searchResult, [candidate], [
+    { tracingNo: '3001', originVerified: true }, { tracingNo: '3001', originVerified: true }
+  ]), { message: 'CODAL_DOCUMENT_RESULT_SELECTION_MISMATCH' });
+  assert.throws(() => search.assessSelectedCandidateDocumentCoverage(searchResult, [candidate], [
+    { tracingNo: '3999', originVerified: true }
+  ]), { message: 'CODAL_DOCUMENT_RESULT_SELECTION_MISMATCH' });
+});
