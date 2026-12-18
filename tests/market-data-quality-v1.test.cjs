@@ -141,7 +141,7 @@ test('rejects duplicate, missing and impossible dates in dated CSV', () => {
 });
 
 test('rejects ambiguous date columns instead of silently choosing the first', () => {
-  const raw = 'date,marketdate,close\\n20261101,20261101,100';
+  const raw = 'date,marketdate,close\n20261101,20261101,100';
   assert.throws(() => quality.parsePriceCsv(raw, { minRows: 1 }), /PRICE_CSV_AMBIGUOUS_DATE_COLUMNS/);
 });
 
