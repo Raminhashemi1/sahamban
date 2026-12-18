@@ -86,31 +86,21 @@ async function main(){
  const list=Array.isArray(stockList.body?.data)?stockList.body.data:[];
  const listMatches=list.filter(x=>normalize(x?.symbol)===normalize(SYMBOL)&&String(x?.isin||'').toUpperCase()===ISIN);
  const top=baseInfo.body?.data?.topInfo||{};
- function locateHistoryRows(value,at='data',depth=0){
-  if(depth>4||value===null||typeof value!=='object')return null;
-  if(Array.isArray(value)){
-   if(value.length&&value.some(x=>x&&typeof x==='object'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.dateOnly||''))))
-    return {path:at,rows:value};
-   return null;
-  }
-  for(const [key,nested] of Object.entries(value)){
-   const found=locateHistoryRows(nested,at+'.'+key,depth+1);
-   if(found)return found;
-  }
-  return null;
- }
- const located=locateHistoryRows(history.body?.data);
- const rows=located?.rows||[];
+ const historyData=history.body?.data;
+ const rows=Array.isArray(historyData)?historyData:[];
  const ordered=rows.filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x?.dateOnly||'')))
   .slice().sort((a,b)=>a.dateOnly.localeCompare(b.dateOnly));
- const historyData=history.body?.data;
+ const firstHistoryRow=rows[0]??null;
  const historyDataShape={
   bodyKeys:history.body&&typeof history.body==='object'?Object.keys(history.body).slice(0,20):[],
   dataType:Array.isArray(historyData)?'array':historyData===null?'null':typeof historyData,
+  dataLength:rows.length,
   dataKeys:historyData&&typeof historyData==='object'&&!Array.isArray(historyData)?Object.keys(historyData).slice(0,30):[],
-  locatedRowPath:located?.path||null,
-  sampleRowKeys:rows[0]&&typeof rows[0]==='object'?Object.keys(rows[0]).slice(0,30):[],
-  sampleDates:rows.slice(0,3).map(x=>x?.dateOnly??null)
+  firstItemType:firstHistoryRow===null?'null':Array.isArray(firstHistoryRow)?'array':typeof firstHistoryRow,
+  sampleRowKeys:firstHistoryRow&&typeof firstHistoryRow==='object'&&!Array.isArray(firstHistoryRow)?Object.keys(firstHistoryRow).slice(0,40):[],
+  firstItemSample:firstHistoryRow&&typeof firstHistoryRow==='object'&&!Array.isArray(firstHistoryRow)
+   ?Object.fromEntries(Object.entries(firstHistoryRow).slice(0,25).map(([k,v])=>[k,Array.isArray(v)?{type:'array',length:v.length}:v&&typeof v==='object'?{type:'object',keys:Object.keys(v).slice(0,8)}:v]))
+   :Array.isArray(firstHistoryRow)?firstHistoryRow.slice(0,10):firstHistoryRow
  };
  const latest=ordered.at(-1)||null;
  const overviewData=overview.body?.data||{};
