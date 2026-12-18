@@ -110,3 +110,13 @@
 - دو جفت فایل آینه‌ای 749046/751160 و 921904/922050 بایت‌به‌بایت یکسان‌اند؛ رابطه اصلاحیه باید از CODAL رسمی روشن شود.
 - مسیر ایران Liara در workflow موجود است ولی باید منابع و secrets را مالک فراهم کند. هیچ منبع، secret، پرداخت یا deploy ایجاد نشده است.
 - Module 11 live access همچنان BLOCKED؛ Module 16 workbook/mirror OCR PASS؛ provenance، تاریخچه پیش از ۲۰۲۰، روش تعدیل و attestation BLOCKED. کد، Worker، Production و main تغییر نکرده‌اند.
+
+## انتقال ادامه کار — ممیزی 502 Worker ماژول ۱۱، ۱۸ دسامبر ۲۰۲۶
+
+- گزارش تفصیلی: `docs/MODULE-11-TSETMC-WORKER-502-READONLY-AUDIT-2026-12-18.md`.
+- آخرین artifact زنده Worker در ۱۸ دسامبر، مرحله `instrument-search` را با HTTP 502 / `UPSTREAM_NETWORK_ERROR` ثبت کرد. quote و daily history از Worker هنوز تست زنده نشده‌اند.
+- deploy قبلی Worker و health check موفق بوده؛ خطا پس از عبور از Origin و Rate Limiter و در fetch بالادستی TSETMC رخ می‌دهد. شواهد فعلی CORS/limiter/D1 را علت نشان نمی‌دهند.
+- دو میزبان ثابت TSETMC با timeout هفت‌ثانیه‌ای و retry محدود استفاده می‌شوند. cause در نسخه مستقر ثبت نشده، پس DNS/TLS/connect/redirect هنوز تفکیک‌پذیر نیست.
+- شاخه فعلی diagnosticهای بهتر دارد اما هنوز مستقر نشده؛ تغییر فقط observability است، نه رفع ریشه‌ای.
+- هیچ Worker code/config/deploy تغییر نکرده است. Module 11 BLOCKED می‌ماند. مرحله بعد فقط پس از تأیید صریح مالک برای deploy دستی روی main و یک read-only probe محدود مجاز است.
+- Module 16 همچنان به اصل رسمی CODAL، رویدادهای قبل از ۲۰۲۰ و attestation مستقل نیاز دارد؛ این ممیزی هیچ‌یک از گیت‌های آن را تغییر نداده است.
