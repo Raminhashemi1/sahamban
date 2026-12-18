@@ -75,18 +75,43 @@ async function main(){
  // Agah Research: public read-only stock card and daily history, with modest request count.
  const agahBase='https://research.agah.com/backend';
  const agahHeaders={'Referer':'https://research.agah.com/','Origin':'https://research.agah.com'};
- const [stockList,baseInfo,overview,history]=await Promise.all([
+ const [stockList,baseInfo]=await Promise.all([
   request('agah-stock-list',agahBase+'/stock/all',agahHeaders),
-  request('agah-stock-base-info',agahBase+'/stockDetails/baseInfo?isin='+encodeURIComponent(ISIN),agahHeaders),
+  request('agah-stock-base-info',agahBase+'/stockDetails/baseInfo?isin='+encodeURIComponent(ISIN),agahHeaders)
+ ]);
+ const [overview,history]=await Promise.all([
   request('agah-stock-overview',agahBase+'/stockDetails/overview?isin='+encodeURIComponent(ISIN),agahHeaders),
   request('agah-stock-trade-history',agahBase+'/stockDetails/tradeHistorical?isin='+encodeURIComponent(ISIN),agahHeaders)
  ]);
  const list=Array.isArray(stockList.body?.data)?stockList.body.data:[];
  const listMatches=list.filter(x=>normalize(x?.symbol)===normalize(SYMBOL)&&String(x?.isin||'').toUpperCase()===ISIN);
  const top=baseInfo.body?.data?.topInfo||{};
- const rows=Array.isArray(history.body?.data)?history.body.data:[];
+ function locateHistoryRows(value,at='data',depth=0){
+  if(depth>4||value===null||typeof value!=='object')return null;
+  if(Array.isArray(value)){
+   if(value.length&&value.some(x=>x&&typeof x==='object'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.dateOnly||''))))
+    return {path:at,rows:value};
+   return null;
+  }
+  for(const [key,nested] of Object.entries(value)){
+   const found=locateHistoryRows(nested,at+'.'+key,depth+1);
+   if(found)return found;
+  }
+  return null;
+ }
+ const located=locateHistoryRows(history.body?.data);
+ const rows=located?.rows||[];
  const ordered=rows.filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x?.dateOnly||'')))
   .slice().sort((a,b)=>a.dateOnly.localeCompare(b.dateOnly));
+ const historyData=history.body?.data;
+ const historyDataShape={
+  bodyKeys:history.body&&typeof history.body==='object'?Object.keys(history.body).slice(0,20):[],
+  dataType:Array.isArray(historyData)?'array':historyData===null?'null':typeof historyData,
+  dataKeys:historyData&&typeof historyData==='object'&&!Array.isArray(historyData)?Object.keys(historyData).slice(0,30):[],
+  locatedRowPath:located?.path||null,
+  sampleRowKeys:rows[0]&&typeof rows[0]==='object'?Object.keys(rows[0]).slice(0,30):[],
+  sampleDates:rows.slice(0,3).map(x=>x?.dateOnly??null)
+ };
  const latest=ordered.at(-1)||null;
  const overviewData=overview.body?.data||{};
  const todayPrice=overviewData.todayPrice||{};
@@ -109,7 +134,7 @@ async function main(){
    lastTradeDateTime:top.lastTradeDateTime||null,parsedDate:quoteDate||null,parsedTime:quoteTime||null,
    serverNow:top.now||null,lastIntradayBarTime:lastBarTime,
    intradayBarCount:intraday.length,unit:'RIAL'},
-  history:{rowCount:ordered.length,firstDate:ordered[0]?.dateOnly||null,lastDate:latest?.dateOnly||null,
+  history:{...historyDataShape,rowCount:ordered.length,firstDate:ordered[0]?.dateOnly||null,lastDate:latest?.dateOnly||null,
    latest:{date:latest?.dateOnly||null,lastPrice:latest?.lastPrice??null,closePrice:latest?.closePrice??null,
     quantity:latest?.quantity??null,tradedCapital:latest?.tradedCapital??null,tradedCount:latest?.tradedCount??null},
    latestMatchesQuoteDate:latestSameDate,closingPriceMatchesLatestHistory:quoteHistoryCloseMatch,
