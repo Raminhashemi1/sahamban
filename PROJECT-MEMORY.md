@@ -713,3 +713,13 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - مسیر Iran relay از قبل تعریف شده، ولی فقط با اپ اختصاصی ایران و secrets که مالک فراهم می‌کند اجرا می‌شود. در این مرحله هیچ سرویس/secret/deploy ساخته نشده.
 - Module 11 live TSETMC BLOCKED/UNVERIFIED؛ Module 16 workbook integrity و mirror OCR PASS؛ CODAL provenance، pre-2020 dividends/capital events، adjustment methodology و independent attestation BLOCKED.
 - وضعیت‌های حفاظتی بدون تغییر: `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. هیچ کد یا main تغییر نکرده است.
+
+## وضعیت Worker بازار TSETMC — ممیزی ۱۸ دسامبر ۲۰۲۶
+
+- گزارش: `docs/MODULE-11-TSETMC-WORKER-502-READONLY-AUDIT-2026-12-18.md`.
+- آخرین Worker probe (run 50282398935 / artifact 17221160106، 2026-12-18 11:08Z): stage `instrument-search`, HTTP 502, `UPSTREAM_NETWORK_ERROR`; quote و daily-history هنوز اجرا نشده‌اند.
+- deploy قبلی (run 49490050969، 2026-12-15) deploy و health check موفق داشت، ولی اولین TSETMC read با 502 شکست خورد.
+- 502 از مسیر proxy بعد از Origin و Rate Limiter است؛ CORS/limiter/D1 علت اثبات‌شده نیستند. خطای fetch بالادستی واقعی است، اما cause دقیق (DNS/TLS/connect/redirect) از Worker مستقر موجود نیست.
+- دو host ثابت `cdn.tsetmc.com` و `cdn10.tsetmc.com` با timeout هفت‌ثانیه‌ای و retry محدود استفاده می‌شوند. redirect با `redirect:error` رد می‌شود؛ redirect واقعی هنوز مشاهده نشده و نباید فرض شود.
+- شاخه فعلی catch را با `codalNetworkDiagnostics` غنی کرده، اما Worker مستقر آن را ندارد؛ تغییر observability است، نه fix. برای فعال‌کردن آن merge + تأیید صریح deploy دستی لازم است.
+- تصمیم: هیچ config، timeout، redirect یا fallback تغییر نکند. Module 11 BLOCKED/UNVERIFIED؛ فقط پس از مجوز deploy یک read-only instrument-search diagnostic محدود اجرا شود. هیچ Worker/Production تغییر نکرده است.
