@@ -61,6 +61,8 @@ function fixtureFetch({ registrationOverrides = {}, documentHeaders = {}, docume
       const record = tracingNo === '948692'
         ? letter(tracingNo, registrationOverrides)
         : letter(tracingNo);
+      if (registrationOverrides.omitLetterSerial) delete record.LetterSerial;
+      if (registrationOverrides.omitLetterType) delete record.LetterType;
       return new Response(JSON.stringify({ Total: 1, Page: 1, Letters: [record] }), {
         status: 200,
         headers: searchHeaders(tracingNo)
@@ -155,7 +157,7 @@ test('fails closed if the exact registration tracing number returns a different 
 test('fails closed if the registration search omits LetterSerial or LetterType', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codal-reg-notice-serial-'));
   const { fetchImpl, calls } = fixtureFetch({
-    registrationOverrides: { LetterSerial: '', LetterType: null }
+    registrationOverrides: { omitLetterSerial: true, omitLetterType: true }
   });
   try {
     await assert.rejects(() => captureRegistrationNotice({
