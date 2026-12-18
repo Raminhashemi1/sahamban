@@ -176,3 +176,8 @@
 
 
 - اجرای بدون هزینه استقرار از GitHub Actions در 2026-12-18: 19/19 آزمون قطعی PASS؛ 11/11 درخواست CODAL و 2/2 درخواست TSETMC با CONNECT_TIMEOUT شکست شبکه‌ای داشتند؛ صفر PDF و صفر payload رسمی دریافت شد. این نتیجه هیچ گیت حقوقی/تعدیل را نمی‌بندد. جزئیات: `release-evidence/2026-12-18-folad-live-network-probe-v1.json`.
+
+
+### اصلاح نگاشت اسناد محلی — ۱۸ دسامبر ۲۰۲۶
+
+بازبینی دوباره ZIP نشان داد candidateهای قبلی LetterSerial و پیوست 921899/921904 را برعکس تعریف کرده بودند. نگاشت تصحیح‌شده بر مبنای شماره رهگیری داخل PDF، نوع مجمع در OCR صورت‌جلسه و redirect صفحه CODAL: 921899 (مجمع فوق‌العاده) = LetterSerial `mrtzW2jwxRIc2tDPLpJVxg==`, نوع 20، پیوست `NfPp8NDziP3bmXn0JB67tA==`; 921904 (مجمع عادی) = LetterSerial `8YIDClFbo3ePgKAywImC5A==`, نوع 22، پیوست `DRLwcmSkxaOAd9n+pumK2A==`. Candidate، آزمون و ledger با این نگاشت به‌روزرسانی شدند. نام فایل‌های اصلی ZIP به دلیل برچسب‌گذاری اشتباه حفظ شده و mapping واقعی در fixture ممیزی ثبت شده است.
