@@ -724,3 +724,26 @@ The PR #304 workflow run `50272987202` completed its read-only network diagnosti
 **Combined interpretation:** the Android field test reached the diagnostic/proxy response path but received `UPSTREAM_NETWORK_ERROR`; independently, GitHub Actions could not establish a connection to the public TSETMC CDN or the official TSE DB landing page. This supports a network-reachability limitation from the tested cloud environments, not a phone permission or portfolio-data problem. It does not prove that the Iranian endpoints are globally down, and it does not identify whether the exact cause is routing, DNS, TLS, IP/geographic policy or transient upstream filtering.
 
 **Acceptance:** Module 11 live market source connectivity remains **BLOCKED / UNVERIFIED**. Do not retry repeatedly, do not classify a workflow success as live PASS, and do not deploy or alter code to work around an unknown upstream restriction. A future retest should use an explicitly authorized network vantage point with permitted access to the official sources, then verify quote identity, date, timestamp, same-day history and freshness.
+
+
+## Cloudflare Android field evidence — 2026-12-18
+
+A real read-only request from the Android Chrome diagnostic page was captured in Workers Observability for Worker `sahamban-pro-pilot`:
+
+- Request: `GET /api/v1/public/tsetmc?resource=instrument-search&symbol=فولاد`.
+- Allowed request Origin: `https://raminhashemi1.github.io`.
+- Worker response status: `502`.
+- Cloudflare invocation outcome: `ok` (the Worker completed and returned an HTTP response; this is not application-level market-data success).
+- Event type: `fetch`; method: `GET`; Android Chrome user agent.
+- Worker script version ID observed: `dddc129d-f008-4fc8-9337-bdc7bcfefc13`.
+- The diagnostic page displayed its specific mapped message for `UPSTREAM_NETWORK_ERROR`, which means the browser received and parsed the Worker JSON error response. Thus CORS/browser-to-Worker access worked for this request; the failure is downstream of that boundary.
+
+**What this proves:** the request reached the intended Worker, passed the allowed PWA-origin check, and received an application-generated HTTP 502. The input symbol and resource were correctly formed.
+
+**What it does not prove:** the Cloudflare invocation event does not include the upstream response body or the underlying fetch exception/cause. It therefore cannot distinguish DNS, connect timeout, TLS, reset, or another network failure. The UI maps `UPSTREAM_NETWORK_ERROR` to a generic message and does not display any `networkCategory` field. The event's `outcome: ok` and `wallTimeMs/cpuTimeMs: 0` must not be interpreted as a successful upstream request.
+
+**Cross-check:** the existing Worker implementation retries only its two fixed, reviewed CDN hosts for a network exception/timeout and returns `UPSTREAM_NETWORK_ERROR` after the retry. Independent GitHub Actions probes had already observed `UND_ERR_CONNECT_TIMEOUT` against the TSETMC CDN. These observations are consistent with upstream network reachability trouble, but the exact cause for this Android invocation remains unverified.
+
+**Privacy:** the full Cloudflare event contained client IP/account metadata. Those values were intentionally omitted from this repository record.
+
+**Acceptance:** Module 11 live market source remains `BLOCKED / UNVERIFIED`; Module 16 live history remains `BLOCKED / UNVERIFIED`. No price or history is accepted as live, no signal is enabled, and no code, deployment, merge, or `main` update was made as part of this field diagnosis.
