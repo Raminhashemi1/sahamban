@@ -157,11 +157,12 @@ $('historyFile').addEventListener('change',async e=>{
    const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
    $('historyText').value=csv;
    $('historyUnit').value=result.unit||'UNKNOWN';$('historyBasis').value=result.basis||'UNKNOWN';
-   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+')';
+   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+') | SHA-256 '+result.fileSha256;
    if(summary)summary.textContent=[
     'نماد شناسایی‌شده: '+result.symbol+' | کاربرگ: '+result.sheet,
     'کل رکوردها: '+fmt(result.rowCount)+' | روزهای دارای معامله: '+fmt(result.tradingDayCount)+' | بدون معامله: '+fmt(result.nonTradingDayCount),
     'بازه: '+result.firstDate+' تا '+result.lastDate+' ('+(result.calendar==='JALALI'?'شمسی':'میلادی')+'؛ تاریخ پایان نرمال‌شده: '+result.lastDateKey+')',
+     'اثر انگشت فایل: SHA-256 '+result.fileSha256+' (محاسبه محلی؛ اصالت و مبدأ فایل را اثبات نمی‌کند).',
     'آخرین روز معاملاتی: '+result.lastTradingRow.date+' | پایانی: '+fmt(result.lastTradingRow.close)+' | حجم: '+fmt(result.lastTradingRow.volume)+' | ارزش: '+fmt(result.lastTradingRow.value)+' | تعداد معاملات: '+fmt(result.lastTradingRow.tradeCount),
     'قیمت پایانی در '+fmt(result.closeOutsideRangeCount)+' روز بیرون از دامنه قیمت‌های معامله‌شده بود؛ این مورد به‌تنهایی خطای داده نیست و می‌تواند از اثر حجم مبنا ناشی شود.',
     'واحد/مبنا از نگاشت سرستون TSEDB: ریال / خام (قیمت پایانی رسمی با اثر حجم مبنا). مبدأ فایل و مرجع مستقل تأیید نشده‌اند؛ سیگنال معاملاتی فعال نیست.',
