@@ -744,3 +744,13 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - The 1388/04/02 row's 600-rial arithmetic match is amount-level only; exact AGM and ex-date were not visible in the accessible reprint.
 - No CODAL original bytes, tracing numbers, official ex-dates, adjustment formula, or independent attestation were obtained. `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; trading signals remain disabled.
 - No price data, application code, main, Worker, Production, or deployment was changed.
+
+
+## Folad pre-2020 AGM-to-adjustment chronology — 2026-12-18
+
+- Added section 7 to `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`, comparing each of the 11 secondary price-adjustment dates with the secondary AGM date for the corresponding fiscal-year DPS.
+- Eight of 11 rows have an AGM-to-secondary-adjustment gap of 1–3 calendar days; one is 10 days; two AGM dates remain unverified/unknown. These are temporal screening observations, not legal ex-dates.
+- Confirmed the 1392/04/29 dual-meeting window from a SENA-referenced announcement: annual AGM at 16:00 (FY1391 DPS 650 rial) and extraordinary capital-increase meeting at 17:30. A later SENA/Fars-attributed interview corroborates 650 rial DPS and capital increase from 25,800 to 36,000 billion rial. The 1392/04/31 secondary price-adjustment row is two days after the dual meetings; retain COMPOUND_ACTION_WINDOW and do not assign a standalone dividend factor.
+- Secondary AGM dates used where available: 1389/04/14 for FY1388; 1390/04/28 for FY1389; 1391/04/28 for FY1390; 1392/04/29 for FY1391; 1393/04/29 for FY1392; 1395/04/29 for FY1394; 1396/04/28 for FY1395; 1397/04/30 for FY1396; 1398/04/30 for FY1397. FY1387 and FY1393 AGM dates remain unknown in the evidence collected.
+- The repo tree was checked: `data/market/folad/` contains only `README.md`; `TSDBtablereport.xlsx` is not present in the repository. The README's expected file size (258,759 bytes) and SHA-256 are metadata only; the original workbook remains outside the repo.
+- All evidence remains secondary pending official CODAL originals, tracing metadata, correction chains, legal effective dates, and independent attestation. No adjusted-price factor, total-return series, or trading signal is authorized. No source data, application code, main, Worker, Production, or deployment changed.
