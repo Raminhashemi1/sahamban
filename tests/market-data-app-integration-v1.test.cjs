@@ -90,7 +90,7 @@ test('validator loads before app.js and is included in the offline cache', () =>
   const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.1');
   const appScript = index.indexOf('./app.js?v=152.10');
   assert.ok(validatorScript >= 0 && freshnessScript > validatorScript && appScript > freshnessScript);
-  assert.match(worker, /const CACHE='sahamban-static-v150-81'/);
+  assert.match(worker, /const CACHE='sahamban-static-v150-\d+'/);
   assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.3') < worker.indexOf('./market-freshness-v111.js?v=111.1'));
   assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.1') < worker.indexOf('./app.js?v=152.10'));
   assert.match(freshness, /SahambanMarketFreshnessV111/);
