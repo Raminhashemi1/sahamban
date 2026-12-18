@@ -469,7 +469,36 @@ Module 11/16 فقط زمانی PASS می‌شوند که هویت نماد، و�
   - TSETMC CDN: UNVERIFIED_NETWORK / UND_ERR_CONNECT_TIMEOUT.
   - Existing Worker: HTTP 502 / UPSTREAM_NETWORK_ERROR.
   - Browser-origin TSETMC: UNVERIFIED_BROWSER_TIMEOUT; no console or failed-request evidence establishes CORS as the cause.
-  - TSEDB public portal: UNVERIFIED_NETWORK_TIMEOUT; no HTTP response, page schema or data export was received.
+  - TSEDB public portal live probe: UNVERIFIED_NETWORK_TIMEOUT; a manually exported TSEDB XLSX workbook was nevertheless received locally on 17 Dec and fingerprinted. Its official provenance and price basis remain unverified.
   - Module 3 three-mode run: INSUFFICIENT_EVIDENCE; no event windows or attestation produced in this run.
-- Module 11 and Module 16 remain PARTIAL. The code-level input/CSV defects above are corrected, but no current raw-price sample from TSEDB or another accepted independent numeric reference has been received and reconciled. No trading signal is authorized.
-- PR #304 remains Draft and open. main remains at 001b61fb1657c3d4403d0bfdfcc25786c479fb27. No PR was merged, no deployment was performed, and no paid infrastructure or credentials were activated.
+- Module 11 and Module 16 remain PARTIAL. The code-level input/CSV defects above are corrected, but a TSEDB aggregate history workbook has been received and structurally checked, but it is not yet an accepted independent numeric reference; its unit/basis and cross-field discrepancies remain unresolved. No trading signal is authorized.
+- PR #304 remains Draft and open. At the 2026-12-18 check, main HEAD is deaa09f305e074dd0a6e8c819d1d667772ac816f. No PR was merged, no deployment was performed, and no paid infrastructure or credentials were activated.
+
+
+## Addendum — 2026-12-18: Module 16 TSEDB XLSX ingestion
+
+### Workbook evidence (local file; not committed to Git)
+
+- File: TSDBtablereport.xlsx; size 258,759 bytes; SHA-256 dd6e17886805c5f353a615ca60d302498fe961d10d58260cf850d45e83d02de5.
+- The binary remains local to the working session. data/market/folad/README.md records the expected path and fingerprint; the workbook itself is not in Git.
+- Structural validation: 4,040 dated rows, 4,040 unique dates, no blank date or duplicate-date records; Jalali range 1387/09/16 through 1405/09/24 (Gregorian keys 20081206 through 20261215).
+- 3,936 rows contain positive trade count, volume and value; 104 rows have all three activity fields zero. Those 104 non-trading rows are retained in the parsed evidence but excluded from the technical-indicator input.
+- Last traded session 1405/09/24 / 20261215: close 5,950, last 5,990, first 5,790, high 5,990, low 5,760, value 9,867,850,572,880, volume 1,657,285,096, trade count 23,468. The workbook's unit and price basis are not independently attested.
+- On the 3,936 traded closes, descriptive calculations reproduce SMA20 5,678, SMA50 4,931 and RSI14 63.36. These are calculation checks only, not a trading signal or proof of predictive performance.
+- 285 traded rows have a closing value outside the same-row high/low interval. This is surfaced as a cross-field discrepancy, not silently corrected or treated as proof of a particular adjustment convention. The 104 non-trading rows are excluded from this count because their intraday high/low fields are zero.
+- The file contains aggregate market activity only. It has no buyer/seller حقیقی/حقوقی classification and cannot establish net real-money flow or “smart money”.
+
+### Module 16 implementation on PR #304 branch
+
+- market-history-xlsx-v1.js imports the TSEDB workbook locally through the existing bounded XLSX preview parser. It enforces symbol identity, unique valid dates, required columns, safe integer activity values, consistent zero/non-zero trade statistics, and formula-cell rejection.
+- The shared XLSX parser now accepts explicit bounded scan limits up to 50,000 cells; default CODAL preview limits remain unchanged. The TSEDB adapter uses a 5 MiB file limit, 5,000-row limit and 50,000-cell scan limit.
+- Jalali slash/hyphen dates are validated and converted to Gregorian YYYYMMDD keys so chronology and TSETMC dates can be compared without mixing Jalali and Gregorian lexical order. Ambiguous eight-digit Jalali-looking dates are rejected.
+- The Module 16 UI accepts CSV and TSEDB XLSX. It uses only traded sessions for SMA/RSI calculations and reports all-row/traded/no-trade counts, last-session aggregate values and close-vs-range discrepancies.
+- Unit and price basis remain UNKNOWN; origin remains unverified; independentReference=false, tradingSignalsEnabled=false and financialEvidence=INSUFFICIENT_EVIDENCE. The import is local-only; it does not upload the workbook or persist it to browser storage.
+- A 4,040-row synthetic XLSX regression exercises the 50,000-cell bounded parser path, alongside Jalali-date, wrong-symbol, duplicate-date, inconsistent-activity and formula-cell tests. CI status is pending until the workflow run completes.
+
+### Relationship to Module 11
+
+- The workbook's final session is 2026-12-15; it corroborates the history endpoint's last published session but does not close the freshness gap against the 2026-12-16 quote observed in the earlier Module 11 probe.
+- The prior live TSETMC/WebGW diagnostic ended in a network timeout. It is not repeated here because no network path or source condition changed. Module 11 remains PARTIAL: the app must continue to distinguish quote date from history date and fail closed when they are not aligned.
+- No new live market probe, CODAL provenance claim, production signal, merge or deployment is implied by this workbook import.
