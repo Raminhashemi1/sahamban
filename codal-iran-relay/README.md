@@ -8,7 +8,9 @@ The 2026-12-15 checks showed:
 - direct CODAL search from the GitHub runner timed out;
 - direct CODAL search from the published mobile browser timed out;
 - the TSETMC browser-origin fallback also failed in that run;
-- the Module 3 live packet had 1,667 raw TSETMC history rows and 1,667 capital-only adjusted rows, but no total-return series, one unresolved corporate-action overlap, 0/14 completed official CODAL event windows, and no original CODAL documents.
+- the Module 3 live packet had 1,667 TSETMC history rows and 1,667 capital-only adjusted rows, but no total-return series and fourteen unresolved official CODAL event windows.
+- the owner-supplied local ZIP subsequently provided six hash-verified PDF byte streams for 2022 filings 921899, 921904 and 922050; their content mapping is resolved, but no registration notice is included.
+- a prior TSETMC-mirror event-window artifact identifies 944069 (delay-in-registration notice, 1401/07/16) and 948692 (capital-increase registration notice, 1401/07/30; PDF/HTML reported available). The 948692 PDF bytes and official CODAL LetterSerial are not yet captured.
 
 The relay tests one specific hypothesis: an application running in an Iran-region data centre may have a different permitted network path to CODAL. It does not bypass login, CAPTCHA, rate limits, or access denials. Explicit 401, 403, and 429 responses are preserved; redirects are rejected.
 
@@ -82,10 +84,20 @@ A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-ira
 - on the **Variables** tab, add repository variable LIARA_APP_NAME with the dedicated app name you created;
 - open **Actions → Temporary Liara Iran CODAL egress test → Run workflow**, enter the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST, and start the run.
 
-The workflow starts the existing app, deploys this relay, checks one live official CODAL search, then attempts six fixed original-PDF downloads (three main filing reports and three assembly minutes) through the relay. It uploads a SHA-256/provenance manifest and any captured PDF bytes, then stops the app even if the network test fails. The capture step fails the workflow unless all six fixed PDFs pass transport, size, signature and SHA-256 checks; artifact upload and stop/scale-zero verification still run after that failure. Cleanup is also triggered when the app-start command itself returns a failure, because a failed CLI response may still follow a partial start. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful search/document capture too; keeping it online for Worker integration requires a separate explicit decision. The six-file capture does not itself verify the legal event, correction chain, financial figures or adjustment factors. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
+The workflow starts the existing app, deploys this relay, checks one general official CODAL search, then performs exact tracing-number searches for 944069 and 948692 within 1401/07/01–1401/07/30. It captures the 948692 registration-notice PDF plus the six previously identified PDFs (three main filing reports and three assembly minutes). The 944069 delay notice is preserved as official search metadata; no PDF is assumed for that record. It uploads SHA-256/provenance manifests and captured PDF bytes, then stops the app even if a network test fails. Both capture steps are attempted independently; the workflow fails unless the 948692 PDF and all six fixed PDFs pass transport, size, signature and SHA-256 checks. Artifact upload and stop/scale-zero verification still run after capture failure. Cleanup is also triggered when the app-start command itself returns a failure, because a failed CLI response may still follow a partial start. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful search/document capture too; keeping it online for Worker integration requires a separate explicit decision. The six-file capture does not itself verify the legal event, correction chain, financial figures or adjustment factors. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
 ## Next integration step
 
 Only after a real Iran-region smoke test passes, wire the relay URL and token into the Cloudflare Worker as secrets/configuration. The Worker will remain the only public entry point and will continue to enforce the existing exact PWA origin, per-IP rate limit, strict query validation, and no-store response policy. The PWA must never receive the relay token.
 
 No Cloudflare deployment, Liara account creation, paid resource, or secret provisioning is performed by this repository change.
+
+
+### 2022 registration-notice target
+
+The exact tracing-number searches use the relay's bounded `tracingNo` filter, not an unrestricted query. The targets are:
+
+- `944069`: `اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه`, secondary publication date 1401/07/16. Preserve the official CODAL search metadata; do not assume a PDF attachment.
+- `948692`: `آگهی ثبت افزایش سرمایه`, secondary mirror publication date 1401/07/30. Require a matching official CODAL search row, extract its LetterSerial and LetterType from the response, construct the official PDF URL from those returned fields, then capture and hash the PDF through the Iran relay. Never hard-code or guess the LetterSerial.
+
+The 1401/07/30 publication date is not itself the legal registration date. The exact date must be read from the captured official PDF and independently checked against the notice text. Until then `legalRegistrationDateVerified=false` and adjustment/total-return gates remain closed.
