@@ -388,6 +388,69 @@
         "priceAdjustmentRatio": 0.8478066248880931,
         "interpretation": "A successful prior live packet contains normalized TSETMC event rows. The later 2026-12-18 direct re-probe timed out; that timeout does not erase the earlier event evidence. The raw upstream JSON body was not retained."
       }
+    },
+    "tsetmcMirrorCandidateProbe": {
+      "workflowRunId": 50366785796,
+      "workflowUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50366785796",
+      "jobId": 155382883907,
+      "artifactId": 17258696526,
+      "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+      "artifactZipByteCount": 1597,
+      "artifactZipSha256": "adb561601a6a77ce44fd88c7081aaa3d7db718e6ae39bb6b3d06129e05fad76b",
+      "extractedFileName": "codal-tsetmc-mirror-candidate-probe-v1.json",
+      "extractedJsonByteCount": 11616,
+      "extractedJsonSha256": "d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790",
+      "checkedAt": "2026-12-18T19:07:43.299Z",
+      "source": "TSETMC_CODAL_MIRROR",
+      "sourceHosts": [
+        "https://cdn.tsetmc.com",
+        "https://cdn10.tsetmc.com"
+      ],
+      "candidatesRequested": 32,
+      "preparedDataStatus": "NETWORK_ERROR",
+      "preparedDataRows": 0,
+      "eventWindows": 14,
+      "eventWindowsWithCandidates": 0,
+      "uniqueCandidateCount": 0,
+      "attachmentMetadataNetworkErrorCount": 32,
+      "pdfFilesCaptured": 0,
+      "registrationCandidates": [
+        {
+          "tracingNo": "944069",
+          "expectedLetterType": "CAPITAL_INCREASE_DELAY_NOTICE",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "948692",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1004878",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1168889",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1319725",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1502666",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        }
+      ],
+      "networkFailureDetailRetained": false,
+      "directCodal": false,
+      "officialCodalOriginVerified": false,
+      "legalRegistrationDateVerified": false,
+      "interpretation": "The PR304 workflow job completed successfully, but the read-only TSETMC mirror API returned NETWORK_ERROR for the prepared-data request and all 32 fixed tracing-number metadata requests. Zero candidates and zero PDFs were returned. This is an unsuccessful network retrieval, not evidence that the filings do not exist. No legal registration date or official CODAL provenance is established."
     }
   },
   "resolvedDocumentMapping": [
