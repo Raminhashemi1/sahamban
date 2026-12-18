@@ -798,3 +798,22 @@ These are reproducible short-term, post-reopening calculations, not a buy/sell s
 - **Module 16 offline workbook intake:** structural integrity and recent-indicator reproducibility PASS.
 - **Module 16 historical-price basis:** BLOCKED / UNVERIFIED until the existing Module 3 CODAL provenance/attestation gate is closed and the one-day event-date offset is reconciled.
 - No new feature, code change, Worker change, deployment, merge, or main-branch update was made.
+
+
+## Module 16 offline event crosswalk and short-term trend — 2026-12-18
+
+The full reproducible report is `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.md`. This is an offline-only continuation using the verified workbook fingerprint; no repeated live TSETMC/CODAL requests were made.
+
+### Event reconciliation update
+- Seven capital and seven dividend events already recorded in the Module 3 mirror fixture were compared with the nearest TSEDB observations. The workbook shows near/exact reference-price correspondence for 2021/2024/2025 capital actions, the 2026 capital reset (one day earlier than the TSETMC event date), and the 2026 55-rial dividend reset. Several other events have material differences; 2022 must be assessed as a combined dividend-plus-capital event because the workbook has no separate trading row between them.
+- Five pre-2020 secondary-source capital-increase leads were screened. 1392/05/05 has a close numerical/temporal match; 1394/06/18 is a numerical lead for the 1394/07/26 capital candidate but precedes it by 38 days. The other candidates do not closely reproduce the expected factor. All remain legally unverified.
+- Of 21 absolute close changes above 10%, 20 occurred on traded sessions; 1405/01/09 is a zero-volume reference reset and must not be counted as a traded daily return.
+
+### Short-term trend through 1405/09/24
+- Returns over 5/10/20/50 sessions: +2.23% / −0.34% / +15.53% / +53.35%.
+- SMA5/10/20/50: 5,902 / 5,972 / 5,678 / 4,931 rial.
+- Wilder RSI14: 63.41; MACD: +320.58; signal: +368.46; histogram: −47.88.
+- 20-session average volume is 8.29% above the preceding 20 sessions; average traded value is 35.77% higher. In the latest 20 sessions, average volume on down days exceeds up-day volume by 44.9%; this is consistent with heavier supply on down days but does not establish real/legal flow or smart-money activity.
+- Interpretation: medium-term trend remains upward; short-term state is neutral-to-corrective/consolidating. Near support 5,760–5,820; dynamic SMA20 support near 5,678; resistance 5,990–6,140 and 6,220–6,300.
+
+**Module 16 refinement:** offline workbook structure and recent indicator reproducibility PASS; event economics are only partially/arithmetically reconciled; official CODAL provenance and a continuous adjusted-price basis remain BLOCKED/UNVERIFIED. No signal or price-adjustment permission is enabled.
