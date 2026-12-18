@@ -169,3 +169,27 @@ test('reviewed local capture manifest records the swapped identities, duplicate 
   assert.equal(capture.legalFacts.annualMeeting.dpsRial, 1700);
   assert.equal(capture.limitations.priceAdjustmentAllowed, false);
 });
+
+
+test('secondary publication chronology and market clues do not promote unresolved legal dates or price adjustments', () => {
+  const posts = capture.publicCrossChecks.codal360PublicationChronology.posts;
+  assert.deepEqual(posts.map(item => item.trackingNo), ['921899','921904','922050']);
+  assert.equal(posts[1].publishedAtJalali, '1401-05-11 23:39:48');
+  assert.equal(posts[2].publishedAtJalali, '1401-05-12 16:14:46');
+  assert.equal(capture.publicCrossChecks.codal360PublicationChronology.laterPostGapSeconds, 59698);
+  assert.equal(capture.publicCrossChecks.codal360PublicationChronology.correctionChainProven, false);
+  const approval = capture.publicCrossChecks.capitalIncreaseApprovalSecondary;
+  assert.equal(approval.regulatorPermissionCode, 'DPM-IOP-01A-036');
+  assert.equal(approval.correctedProposedIncreaseRial, 237000000000);
+  assert.equal(approval.officialCodalRegistrationNoticeCaptured, false);
+  const market = capture.publicCrossChecks.marketDataSecondary;
+  assert.equal(market.shareCountChange.dateJalali, '1401/05/18');
+  assert.equal(market.shareCountChange.sharesBefore, 293000000000);
+  assert.equal(market.shareCountChange.sharesAfter, 530000000000);
+  assert.equal(market.shareCountChange.legalRegistrationDateProven, false);
+  assert.equal(market.priceAdjustmentObservation.dateJalali, '1401/05/12');
+  assert.equal(market.priceAdjustmentObservation.reportedFactor, 0.8478);
+  assert.equal(market.priceAdjustmentObservation.causeIdentifiedBySource, false);
+  assert.equal(market.priceAdjustmentAllowed, false);
+  assert.equal(capture.limitations.priceAdjustmentAllowed, false);
+});
