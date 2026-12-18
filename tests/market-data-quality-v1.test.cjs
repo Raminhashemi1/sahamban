@@ -53,6 +53,20 @@ test('accepts a one-row quote/history comparison when the caller sets minRows to
   assert.equal(result.rows[0].close, 1234);
 });
 
+test('rejects conflicting date and closing-price aliases instead of silently preferring one', () => {
+  assert.throws(() => quality.normalizeDailyHistory([
+    { dEven: 20261102, date: '2026-11-03', pClosing: 100 }
+  ]), /MARKET_HISTORY_CONFLICTING_DATE_FIELDS/);
+  assert.throws(() => quality.normalizeDailyHistory([
+    { dEven: 20261102, pClosing: 100, close: 101 }
+  ]), /MARKET_HISTORY_CONFLICTING_CLOSE_FIELDS/);
+  const matching = quality.normalizeDailyHistory([
+    { dEven: 20261102, date: '2026-11-02', pClosing: 100, close: '100.0' }
+  ], { minRows: 1 });
+  assert.equal(matching.rows[0].date, '20261102');
+  assert.equal(matching.rows[0].close, 100);
+});
+
 test('rejects empty, malformed and oversized daily-history payloads', () => {
   assert.throws(() => quality.normalizeDailyHistory(null), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
   assert.throws(() => quality.normalizeDailyHistory([]), /MARKET_HISTORY_EMPTY_OR_OUT_OF_RANGE/);
