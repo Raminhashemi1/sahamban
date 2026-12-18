@@ -93,3 +93,16 @@ The GitHub Actions artifact was downloaded and checked locally on 18 December 20
 - Review packet: `REVIEW_REQUIRED`; CODAL search failed in 14/14 event windows; zero original-document candidates; no attestation issued. The raw upstream TSETMC JSON response body was not included in the artifact.
 
 This hash record establishes integrity of the downloaded review packet, not an attestation of the upstream response or legal corporate-action identity.
+
+
+## 8. PR304 fixed-candidate TSETMC mirror retrieval — 18 December 2026
+
+A read-only PR304 run checked 32 fixed Folad tracing numbers across the fourteen TSETMC event windows. The prepared-data endpoint returned `NETWORK_ERROR`; all 32 attachment-metadata requests also returned `NETWORK_ERROR`. The run completed and preserved an artifact, but it returned zero prepared-data rows, zero event-window candidates and zero PDF files.
+
+The candidate set included the 2022 chronology leads 944069 (capital-increase delay) and 948692 (capital-increase registration), as well as later registration candidates 1004878, 1168889, 1319725 and 1502666. Each remains unverified because no metadata or PDF bytes were retrieved. The artifact did not retain the underlying network error category, so DNS, connection timeout and other transport causes cannot be distinguished from this result.
+
+- Workflow run: https://github.com/Raminhashemi1/sahamban/actions/runs/50366785796
+- Artifact ID: `17258696526`; ZIP size: 1,597 bytes; SHA-256: `adb561601a6a77ce44fd88c7081aaa3d7db718e6ae39bb6b3d06129e05fad76b`.
+- Extracted JSON: 11,616 bytes; SHA-256: `d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790`.
+
+This is a failed network retrieval, **not** a negative filing search. It does not show that the six registration candidates or any other filing are absent. Do not repeat this same GitHub-runner-to-TSETMC-CDN probe without a changed egress path. The exact legal registration date remains unresolved; no price-adjustment or total-return authorization changes.
