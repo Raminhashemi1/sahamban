@@ -40,12 +40,12 @@ Do not label 922050 as a correction, replacement, or legally controlling version
 
 ### 2.3 LetterSerials and official originals
 
-The archive links resolve to the following official CODAL identifiers:
-- 921899: `mrtzW2jwxRIc2tDPLpJVxg==` (letter type 20; extraordinary meeting; the captured decision page resolves to `/Reports/ExtraAssembly.aspx`)
+The first archive-to-identifier association was reversed for 921899 and 921904. The corrected mapping below is grounded in the uploaded capture bundle: the `mrtz...` decision page was observed redirecting to `/Reports/ExtraAssembly.aspx`, and its returned PDF body prints tracking number 921899; the `8YID...` PDF body prints tracking number 921904 and describes the annual meeting. The corresponding scanned minutes independently agree:
+- 921899: `mrtzW2jwxRIc2tDPLpJVxg==` (letter type 20; extraordinary meeting)
 - 921904: `8YIDClFbo3ePgKAywImC5A==` (letter type 22; annual meeting)
-- 922050: `dUFz+szGGVoQmQ1nCyQYxw==`
+- 922050: `dUFz+szGGVoQmQ1nCyQYxw==` (letter type 20; annual-meeting second tracking ID)
 
-The current web retrieval route returned an internal/access error for the official CODAL decision pages and download endpoints. No original PDF bytes or attachments were captured in this verification. These LetterSerial strings are therefore recorded as archive-linked identifiers, not as verified CODAL originals.
+The current web retrieval route returned an internal/access error for the official CODAL decision pages. Separately, the owner-supplied local ZIP contains six PDF byte streams captured from `codal.ir`; its manifest records HTTP 200, `application/pdf`, and final host `codal.ir`, and the independent SHA-256 recomputation matches all six entries. The content/identity mapping is recorded in section 8 and the detailed capture audit. This supports transport provenance and byte integrity, but not a cryptographic signature or legal attestation.
 
 ## 3. Relationship to the TSEDB price observations
 
@@ -55,10 +55,10 @@ The capital action and cash dividend must remain separate event classes. A later
 
 ## 4. Disposition
 
-- 921899: capital-action metadata supported by secondary archive; official original not captured.
-- 921904: annual AGM/DPS metadata supported by secondary archive.
-- 922050: same displayed AGM/DPS summary under a second tracking ID, published the next day; correction/republication relationship unresolved.
-- Official CODAL PDFs/attachments and their SHA-256: NOT CAPTURED.
+- 921899: extraordinary-meeting/capital-increase report and minutes captured in the local ZIP; content identity and SHA-256 verified.
+- 921904: annual AGM/DPS report and minutes captured in the local ZIP; content identity and SHA-256 verified.
+- 922050: same displayed AGM/DPS summary under a second tracking ID; main report differs in board-attendance fee and other-matters text, while the minutes bytes are identical to the annual-minutes attachment captured under the 921899 candidate label.
+- Six CODAL PDF byte streams: CAPTURED in the local ZIP; SHA-256 matched to its manifest. The original filenames for the first two candidate records were mislabeled and are not filing identities.
 - Official correction chain: NOT VERIFIED.
 - Legal effective date / ex-date: NOT VERIFIED.
 - TSEDB price-transition attribution: NOT VERIFIED.
@@ -67,7 +67,7 @@ The capital action and cash dividend must remain separate event classes. A later
 
 ## 5. Safety
 
-This is a secondary-source metadata cross-check. It does not replace CODAL originals, legal filings, exchange notices, or independent financial review.
+This is a metadata and local-capture reconciliation. The local bundle records official-domain transport and byte integrity, but does not replace a signed/legal original, company-registration notice, exchange notice, or independent legal/financial review.
 
 The three archive records and their separate official URL targets are normalized in `data/market/folad/2022-08-codal-tracking-ledger.csv`. That CSV is a metadata ledger only; it is not an adjustment input.
 
@@ -85,9 +85,9 @@ The 237,000,000 figure is arithmetically consistent with approximately 81% of 29
 
 The 921899 and 921904 entries are also separate filings for separate meetings on 1401/05/11 at 09:00 and 10:00 respectively. The 921904 and 922050 annual-meeting entries repeat the same displayed summary fields; the archive alone does not establish whether the latter is a republication, a second submission, a correction, or a duplicate with different underlying bytes.
 
-## ۷. Direct official CODAL links recorded, retrieval still unavailable
+## ۷. Official CODAL links reconciled to captured filing identities
 
-The archive links resolve to these official CODAL endpoints:
+The following endpoints are the corrected filing-to-source mapping established from the captured PDF bodies, scanned minutes, and observed page redirect:
 - 921899 decision: `https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0`
 - 921899 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20`
 - 921899 extraordinary-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D`
@@ -98,7 +98,7 @@ The archive links resolve to these official CODAL endpoints:
 - 922050 PDF: `https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20`
 - 922050 annual-assembly minutes: `https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D`
 
-The web retrieval tool returned internal/access errors for all nine official endpoints in this verification. This records the direct source targets but does not mean the documents are missing from CODAL. No official bytes or hashes were captured.
+The separate web retrieval attempt returned internal/access errors, and the later GitHub Actions network probe timed out. Those tool/network failures do not contradict the already uploaded local capture bundle: its six PDF files were independently extracted, opened, checked for `%PDF-`, and hashed. The bundle does not establish a legal correction chain, registration date, ex-date, embedded digital signature, or price-adjustment authorization.
 
 
 ## 8. Correction to the previous cross-artifact identity correction — 18 December 2026
