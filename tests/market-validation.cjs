@@ -52,6 +52,12 @@ const verify=(i,p)=>context.verifyWatchQuote('46348559193224090',i,p);
   response={closingPriceDaily:[{dEven:Number(oldDate),pClosing:2100}]};
   assert.equal((await verify({dEven:Number(oldDate)},2100)).ok,false);
  });
+ await check('Stale, future and outside-session last-trade timestamps block verification',async()=>{
+  response={closingPriceDaily:[{dEven:Number(date),pClosing:2100}]};
+  assert.equal((await verify({...info,lastHEven:104459},2100)).ok,false); // 15m 1s old
+  assert.equal((await verify({...info,lastHEven:110001},2100)).ok,false); // future
+  assert.equal((await verify({...info,lastHEven:123000},2100)).ok,false); // after regular session
+ });
  await check('History request failure blocks verification',async()=>{
   fail=true;assert.equal((await verify(info,2100)).ok,false);fail=false;
  });
