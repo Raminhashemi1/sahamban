@@ -224,7 +224,10 @@
         "reportedIncreasePercent": 80.89,
         "sourceLabel": "تاریخ تغییر تعداد سهام",
         "legalRegistrationDateProven": false,
-        "exDateProven": false
+        "exDateProven": false,
+        "dateGregorian": "2022-08-09",
+        "dateType": "SECONDARY_SHARE_COUNT_CHANGE_DATE_NOT_LEGAL_REGISTRATION_DATE",
+        "separatedFromDividendAdjustmentByCalendarDays": 6
       },
       "priceAdjustmentObservation": {
         "dateJalali": "1401/05/12",
@@ -232,7 +235,19 @@
         "adjustedCloseToman": 947,
         "reportedFactor": 0.8478,
         "causeIdentifiedBySource": false,
-        "sourceWarning": "The source explicitly says its adjustment table does not identify whether an adjustment was caused by cash dividend or capital increase."
+        "sourceWarning": "The source explicitly says its adjustment table does not identify whether an adjustment was caused by cash dividend or capital increase.",
+        "dividendDpsToman": 170,
+        "preAdjustmentCloseToman": 1117,
+        "postAdjustmentCloseToman": 947,
+        "factorFromDps": 0.8478066248880931,
+        "factorFromObservedPrices": 0.8478066248880931,
+        "roundedFactorFromDps": 0.8478,
+        "roundedFactorFromObservedPrices": 0.8478,
+        "arithmeticMatchToDps": true,
+        "inferredEconomicCause": "CASH_DIVIDEND_170_TOMAN_MATHEMATICALLY_CONSISTENT",
+        "sourceAttributionVerified": false,
+        "primaryTsetmcEventVerified": false,
+        "inferenceNote": "The observed 0.8478 factor is exactly consistent to four decimals with (1117-170)/1117 and 947/1117. This strongly attributes the 12-Mordad price adjustment to the 170-toman cash dividend rather than the separate 18-Mordad share-count change. The source does not itself identify the cause and direct TSETMC event data remains unverified."
       },
       "evidenceClass": "SECONDARY_MARKET_DATA_CROSS_CHECK",
       "directTsetmcCorporateActionFeedVerified": false,
@@ -271,8 +286,19 @@
       "publishedAtJalali": "1401-10-28 17:05:15",
       "reportPeriodEndJalali": "1401/06/31",
       "registeredCapitalMillionRial": 530000000,
-      "captureStatus": "NOT_IN_LOCAL_BUNDLE",
-      "interpretation": "Codal360 relay of the issuer's monthly report for the six-month period ended 1401/06/31 reports registered capital of 530,000,000 million rial. This confirms the post-increase capital was reported by that period, not the exact legal registration date."
+      "captureStatus": "QUEUED_FOR_DIRECT_CODAL_CAPTURE",
+      "interpretation": "Codal360 relay of the issuer's monthly report for the six-month period ended 1401/06/31 reports registered capital of 530,000,000 million rial. This confirms the post-increase capital was reported by that period, not the exact legal registration date.",
+      "directCaptureCandidate": {
+        "tracingNo": "984139",
+        "filingType": "MONTHLY_ACTIVITY_REPORT",
+        "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0",
+        "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58",
+        "letterSerial": "dF+38xjRdoEPJErCDuerhA==",
+        "letterType": "58",
+        "periodEndJalali": "1401/06/31",
+        "reportedRegisteredCapitalMillionRial": 530000000,
+        "evidentiaryRole": "POST_INCREASE_CAPITAL_STATUS_CROSS_CHECK_NOT_REGISTRATION_NOTICE"
+      }
     },
     "portfolioCorrectionSignal": {
       "sourceUrl": "https://t.me/s/Codalplus_ir/162851",
@@ -290,6 +316,31 @@
       "correctionLabelSource": "CodalPlus relay",
       "directCodalReportListFetched": false,
       "status": "CORRECTION_DESIGNATION_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED"
+    },
+    "tsetmcDirectProbe": {
+      "instrument": {
+        "symbol": "فولاد",
+        "insCode": "46348559193224090"
+      },
+      "endpoints": [
+        {
+          "role": "price_adjustments",
+          "url": "https://cdn.tsetmc.com/api/ClosingPrice/GetPriceAdjustList/46348559193224090",
+          "expectedResponseKey": "priceAdjust"
+        },
+        {
+          "role": "share_changes",
+          "url": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090",
+          "expectedResponseKey": "instrumentShareChange"
+        }
+      ],
+      "targetWindowGregorian": {
+        "from": "2022-08-01",
+        "to": "2022-08-20"
+      },
+      "status": "NOT_YET_DIRECTLY_FETCHED",
+      "previousBrowserProbe": "UNVERIFIED_BROWSER_TIMEOUT",
+      "noAdjustmentOrTotalReturnApproval": true
     }
   }
 }
