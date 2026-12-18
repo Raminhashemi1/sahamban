@@ -10,6 +10,8 @@ on:
       - 'tests/fixtures/codal-original-candidate-capture-audit-v1.json'
       - 'tests/codal-iran-relay-document-capture-v1.cjs'
       - 'tests/codal-iran-relay-document-capture-v1.test.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
@@ -40,6 +42,8 @@ on:
       - 'schemas/price-basis-attestation-v1.schema.json'
       - 'config/price-basis-trust-anchors.v1.json'
       - 'tests/codal-original-intake-v138.test.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-original-candidate-probe-v1.test.cjs'
       - 'tests/fixtures/codal-original-candidate-capture-audit-v1.json'
       - 'server/worker-api.mjs'
@@ -121,6 +125,8 @@ jobs:
         run: npm --prefix codal-iran-relay test
       - name: Test bounded official CODAL PDF capture through the Iran relay
         run: node --check tests/codal-iran-relay-document-capture-v1.cjs && node --test tests/codal-iran-relay-document-capture-v1.test.cjs
+      - name: Test exact official CODAL registration-notice capture through the Iran relay
+        run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
       - name: Verify pinned Liara CLI commands without credentials
         shell: bash
         run: |
