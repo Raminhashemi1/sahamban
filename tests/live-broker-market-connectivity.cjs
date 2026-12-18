@@ -112,8 +112,7 @@ async function main(){
   quote:{lastPrice:top.lastPrice??null,closingPriceToday:top.closingPriceToday??null,
    lastTradeDateTime:top.lastTradeDateTime||null,parsedDate:quoteDate||null,parsedTime:quoteTime||null,
    lastTradeTimeVerified:Boolean(quoteTime&&quoteTime!=='00:00:00'),
-   serverNow:top.now||null,lastIntradayBarTime:lastBarTime,
-   intradayBarCount:intraday.length,unit:'RIAL'},
+   serverNow:top.now||null,unit:'RIAL'},
   history:{...historyDataShape,isSuccess:history.body?.isSuccess??null,statusCode:history.body?.statusCode??null,
    errorMessageLength:typeof history.body?.errorMessage==='string'?history.body.errorMessage.length:null,
    errorMessageSample:typeof history.body?.errorMessage==='string'?history.body.errorMessage.slice(0,180):null,
@@ -128,8 +127,8 @@ async function main(){
  };
  const agahOk=baseInfo.ok&&history.ok&&top.instrumentIsin===ISIN&&ordered.length>0;
  report.sources.agahResearch.status=agahOk?'READ_ONLY_DATA_RECEIVED':
-  [stockList,baseInfo,overview,history].some(x=>x.status===null)?'UNVERIFIED_NETWORK_TIMEOUT':
-  [stockList,baseInfo,overview,history].some(x=>x.status&&!x.ok)?'UNVERIFIED_HTTP_ERROR':'UNVERIFIED_RESPONSE_SCHEMA';
+  [baseInfo,history].some(x=>x.status===null)?'UNVERIFIED_NETWORK_TIMEOUT':
+  [baseInfo,history].some(x=>x.status&&!x.ok)?'UNVERIFIED_HTTP_ERROR':'UNVERIFIED_RESPONSE_SCHEMA';
  report.acceptance.module11=agahOk&&latestSameDate&&quoteHistoryCloseMatch?'BROKER_QUOTE_HISTORY_RECONCILED_BUT_TRADE_TIME_UNVERIFIED':'UNVERIFIED';
  report.acceptance.module16=historicalTarget&&historicalClose===expectedCloseRial?
   'SECONDARY_BROKER_NUMERIC_MATCH_1405_09_24_ORIGIN_STILL_UNVERIFIED':'UNVERIFIED';
