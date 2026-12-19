@@ -9,6 +9,8 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const API='https://cdn.tsetmc.com/api';
  const START_DATE='20200101';
+ const identityApi=typeof module==='object'&&module.exports?require('./tsetmc-exact-identity-v1.js'):globalThis.SahambanTsetmcExactIdentityV1;
+ const exactCode=value=>identityApi?.exactCode(value)??null;
  const codalEventSearchApi=typeof globalThis!=='undefined'&&globalThis.SahambanCodalEventSearchV165
   ?globalThis.SahambanCodalEventSearchV165
   :(typeof require==='function'?require('./module-3-codal-event-search-v165.js'):null);
@@ -33,7 +35,7 @@
    const date=dateKey(item?.dEven),close=Number(item?.pClosing);
    if(!date||!Number.isFinite(close)||close<=0)throw Error('RAW_HISTORY_ROW_INVALID');
    if(date<START_DATE)continue;
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('RAW_HISTORY_INSCODE_MISMATCH');
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('RAW_HISTORY_INSCODE_MISMATCH');
    if(seen.has(date))throw Error('RAW_HISTORY_DUPLICATE_DATE');
    seen.add(date);rows.push({date,close});
   }
@@ -44,7 +46,7 @@
   if(!Array.isArray(payload)||payload.length>5000)throw Error('PRICE_ADJUSTMENTS_INVALID');
   const byKey=new Map();
   for(const item of payload){
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('PRICE_ADJUSTMENT_INSCODE_MISMATCH');
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('PRICE_ADJUSTMENT_INSCODE_MISMATCH');
    const date=dateKey(item?.dEven),adjusted=Number(item?.pClosing),raw=Number(item?.pClosingNotAdjusted);
    if(!date||!Number.isFinite(adjusted)||!Number.isFinite(raw)||adjusted<=0||raw<=0)
     throw Error('PRICE_ADJUSTMENT_ROW_INVALID');
@@ -61,7 +63,7 @@
   if(!Array.isArray(payload)||payload.length>5000)throw Error('SHARE_CHANGES_INVALID');
   const seen=new Set(),events=[];
   for(const item of payload){
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
    const date=dateKey(item?.dEven),oldShares=Number(item?.numberOfShareOld),newShares=Number(item?.numberOfShareNew);
    if(!date||!Number.isFinite(oldShares)||!Number.isFinite(newShares)||oldShares<1000||newShares<1000)
     throw Error('INVALID_OR_PLACEHOLDER_SHARE_CHANGE');
@@ -141,7 +143,8 @@
     signal:controller.signal,headers:{Accept:'application/json'}});
    if(!response?.ok)throw Error('TSETMC_HTTP_'+String(response?.status??'UNKNOWN'));
    if(!/json/i.test(response.headers?.get?.('content-type')||''))throw Error('TSETMC_NON_JSON_RESPONSE');
-   return await response.json();
+   if(!identityApi)throw Error('TSETMC_EXACT_IDENTITY_PARSER_UNAVAILABLE');
+   return await identityApi.readJsonResponse(response);
   }finally{clearTimeout(timer);}
  }
  async function fetchSymbol({symbol,fetchImpl=globalThis.fetch}={}){
@@ -149,9 +152,10 @@
   if(!clean(symbol)||clean(symbol).length>80)throw Error('INVALID_SYMBOL');
   const search=await getJson(fetchImpl,API+'/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
   if(!Array.isArray(search?.instrumentSearch))throw Error('INSTRUMENT_SEARCH_SHAPE_INVALID');
-  const matches=search.instrumentSearch.filter(x=>clean(x?.lVal18AFC)===clean(symbol)&&/^\d{8,25}$/.test(String(x?.insCode??'')));
+  const matches=search.instrumentSearch.filter(x=>clean(x?.lVal18AFC)===clean(symbol));
   if(matches.length!==1)throw Error(matches.length?'TSETMC_SYMBOL_AMBIGUOUS':'TSETMC_SYMBOL_NOT_FOUND');
-  const insCode=String(matches[0].insCode);
+  const insCode=exactCode(matches[0].insCode);
+  if(!insCode)throw Error('TSETMC_INSTRUMENT_CODE_INVALID');
   const [rawPayload,priceAdjustPayload,shareChangePayload]=await Promise.all([
    getJson(fetchImpl,API+'/ClosingPrice/GetClosingPriceDailyList/'+insCode+'/0'),
    getJson(fetchImpl,API+'/ClosingPrice/GetPriceAdjustList/'+insCode),

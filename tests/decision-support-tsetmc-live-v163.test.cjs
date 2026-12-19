@@ -347,3 +347,24 @@ test('Module 3 rejects direct-CODAL envelopes whose upstream query does not matc
  assert.equal(result.directCodal,false);
  assert.equal(result.eventWindows[0].error,'CODAL_EVENT_SOURCE_QUERY_MISMATCH');
 });
+
+test('raw TSETMC numeric ID token is matched losslessly in browser bridge',async()=>{
+ const real='46348559193224090',near='46348559193224089';
+ const f=fixture();
+ for(const id of [real,near]){
+  const fetchImpl=async url=>{
+   const old=await f.fetchImpl(url);
+   const body=await old.json();
+   let json=JSON.stringify(body).split(insCode).join(real);
+   if(url.includes('GetPriceAdjustList'))json=json.replace('"'+real+'"',id);
+   return new Response(json,{headers:{'content-type':'application/json'}});
+  };
+  if(id===near)await assert.rejects(()=>live.fetchSymbol({symbol,fetchImpl}),/PRICE_ADJUSTMENT_INSCODE_MISMATCH/);
+  else{
+   const q=await live.fetchSymbol({symbol,fetchImpl});
+   assert.equal(q.priceBasisEvidence.instrument.insCode,real);
+   assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+   assert.equal(q.priceBasisEvidence.attestation.priceBasisAttested,false);
+  }
+ }
+});
