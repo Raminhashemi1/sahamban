@@ -457,6 +457,117 @@
           "rows": 15
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-pre2020-pdf-v1.zip",
+      "bytes": 503989,
+      "sha256": "9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d",
+      "workflowRun": 50514774334,
+      "job": 155866711667,
+      "artifact": 17320413199,
+      "expiresAt": "2027-01-18T17:05:24Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Corporate meeting documents may contain personal identifiers; original archive retained privately, public Git contains inventory and non-personal evidence.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 11220,
+          "sha256": "4a3b8612c053a70eb3b3ab1ca1845f23a620c0d0c9003445df6f1a008984450b"
+        },
+        {
+          "file": "codal-34346.pdf",
+          "bytes": 52626,
+          "sha256": "0bfd98b8f9a22c4d493314c8d2ad070e08dca7b1cf132e28650d79877f0410a7",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-128179.pdf",
+          "bytes": 46990,
+          "sha256": "bf78c0df4e4433edca2681959a829c03057d43ea62bd122324e171e23d591640",
+          "pages": 3,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-128112.pdf",
+          "bytes": 54785,
+          "sha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588",
+          "pages": 5,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-175504.pdf",
+          "bytes": 45548,
+          "sha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-175929.pdf",
+          "bytes": 45657,
+          "sha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-176116.pdf",
+          "bytes": 42146,
+          "sha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-176171.pdf",
+          "bytes": 45457,
+          "sha256": "95b6aa8f172d2df8b9f2bc619c2812698698c81dddc960a0166c45b26a821706",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-175444.pdf",
+          "bytes": 50906,
+          "sha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28",
+          "pages": 3,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-175511.pdf",
+          "bytes": 50909,
+          "sha256": "08a88ff3691ac7d68a3f65843fe43bbfa01a80bd63ae6489f368036aa4165a0a",
+          "pages": 3,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-230402.pdf",
+          "bytes": 45444,
+          "sha256": "87ad91965a98b010e2d43debc41a5d24955d8c45ffaef15d5d2cbe16582bc2fc",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-221500.pdf",
+          "bytes": 53256,
+          "sha256": "0b8e71db5aa011c9f20dd1ca3e597bb53927e2832750fe06eac10db428633792",
+          "pages": 4,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-515298.pdf",
+          "bytes": 41671,
+          "sha256": "a6b1252627d7170523cf1d1cb267f0b2b401d1858b31164530b9f3eabaa54ae0",
+          "pages": 2,
+          "allPagesHaveExtractableText": true
+        },
+        {
+          "file": "codal-519147.pdf",
+          "bytes": 26528,
+          "sha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8",
+          "pages": 1,
+          "allPagesHaveExtractableText": true
+        }
+      ]
     }
   ],
   "market": {
@@ -804,6 +915,36 @@
     "selectedPdfTargets": 13,
     "candidatePath": "docs/evidence/2026-12-19/folad-pre2020-candidates.json",
     "allHistoryCovered": false,
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalPre2020PdfCapture": {
+    "sourceHead": "4f57e54f8cc3c69b057c66ff898cb6a92440ed5f",
+    "ciSuccess": 19,
+    "workflowRun": 50514774334,
+    "workflowConclusion": "success",
+    "transportStatus": "ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "pdfCount": 13,
+    "pdfPages": 33,
+    "allPagesHaveExtractableText": true,
+    "registrationNotice519147": {
+      "reviewStatus": "TEXT_AND_RENDER_VERIFIED",
+      "page": 1,
+      "meetingDateJalali": "1397/11/27",
+      "issuerDeclaredRegistrationDateJalali": "1397/12/12",
+      "publishDateJalali": "1397/12/13",
+      "marketShareChangeDate": 20190219,
+      "oldCapitalMillionRial": 75000000,
+      "newCapitalMillionRial": 130000000,
+      "retainedEarningsIncreaseMillionRial": 55000000,
+      "independentRegistryCertificateVerified": false,
+      "effectiveExDateVerified": false
+    },
+    "remainingFinancialTablesReviewed": false,
+    "correctionPrecedenceVerified": false,
     "legalEffectiveDatesVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
