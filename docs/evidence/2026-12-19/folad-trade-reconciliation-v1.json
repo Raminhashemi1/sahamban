@@ -1,0 +1,68 @@
+{
+  "schema": "sahamban.folad.trade-reconciliation.v1",
+  "sourceRun": 50531545931,
+  "sourceArchiveSha256": "a15172eb6a4252cf6275c060e151d47c50efdc95178036d35f7f492681e4d41d",
+  "payloadSha256": "3916787a14114cb6755e56f1c93ce51b6b92ca0b153b07a6e05c3cc86b994300",
+  "requestInsCode": "46348559193224090",
+  "requestMarketDate": 20261219,
+  "sourceUrl": "https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261219/true",
+  "rowCount": 4863,
+  "nonCanceledRows": 4738,
+  "canceledRows": 125,
+  "distinctTradeNumbers": 4863,
+  "allRowsInsCodeNull": true,
+  "allRowsDEvenZero": true,
+  "cancellationEncoding": "INTEGER_0_OR_1_OBSERVED",
+  "firstNonCanceledHEven": 90040,
+  "lastNonCanceledHEven": 122958,
+  "nonCanceledQuantity": 286076430,
+  "nonCanceledNotionalRial": 1766325079840,
+  "archivedSnapshotMatch": {
+    "sourceRun": 50466347321,
+    "quoteLastHEven": 121003,
+    "quoteLastPriceRial": 6160,
+    "quoteTradeCount": 26885,
+    "matchingTrade": {
+      "nTran": 26885,
+      "hEven": 121003,
+      "pTran": 6160,
+      "qTitTran": 106142,
+      "canceled": 0
+    },
+    "candidateRows": 1,
+    "timePriceAndNumberMatched": true,
+    "identityDateMatched": false,
+    "subsetNonCanceledRowsThroughSample": 3930,
+    "subsetQuantityThroughSample": 239099118,
+    "quoteVolume": 2609832043
+  },
+  "datedRecordMatch": {
+    "sourceRun": 50469109878,
+    "dailyRecordHEven": 122959,
+    "dailyTradeCount": 29996,
+    "dailyLastPriceRial": 6180,
+    "dailyVolume": 2802043351,
+    "latestNonCanceledTrade": {
+      "nTran": 29996,
+      "hEven": 122958,
+      "pTran": 6180,
+      "qTitTran": 161213,
+      "canceled": 0
+    },
+    "lastPriceAndNumberMatched": true,
+    "recordTimeEqualsTradeTime": false
+  },
+  "limitations": [
+    "Request-bound symbol and date only; every row has insCode=null and dEven=0.",
+    "Integer cancellation flags observed; semantics not independently authenticated.",
+    "Summary selector true; sequence numbers unique but non-contiguous and subset volume differs from daily total.",
+    "A matched trade number and quote transaction count are numerical corroboration, not proof they are semantically identical.",
+    "No current quote or physical device acceptance."
+  ],
+  "completeTradeSequenceVerified": false,
+  "quoteSnapshotVerified": false,
+  "liveAcceptance": false,
+  "physicalDeviceAccepted": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}
