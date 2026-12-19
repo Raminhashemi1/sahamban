@@ -1,6 +1,10 @@
 import { createServer } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+// Fingerprint the actual deployed source, not a caller-supplied release label.
+const SOURCE_SHA256 = createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex');
 
 const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
@@ -160,7 +164,8 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
     if (req.headers.origin) return json(res, 403, { error: 'BROWSER_ORIGIN_NOT_ALLOWED' }, common);
 
     if (path === '/healthz') return json(res, 200, {
-      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1
+      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1,
+      sourceSha256: SOURCE_SHA256
     }, common);
 
     const auth = req.headers.authorization || '';

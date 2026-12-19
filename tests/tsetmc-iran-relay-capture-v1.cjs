@@ -35,7 +35,16 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
         headers:{Authorization:'Bearer '+token,Accept:'application/json'}
       });
       record.httpStatus=response.status;
-      if(response.status!==200) throw Error('RELAY_HTTP_'+response.status);
+      if(response.status!==200) {
+        // Only retain a known local error label, never an arbitrary response body.
+        const type=response.headers.get('content-type')||'';
+        const length=response.headers.get('content-length');
+        if (/json/i.test(type) && /^\d+$/.test(length||'') && Number(length)<=4096) {
+          const detail=await response.json().catch(()=>null);
+          if (typeof detail?.error==='string' && /^(?:NOT_FOUND|TSETMC_[A-Z_]{1,60}|UNAUTHORIZED|RELAY_RATE_LIMITED)$/.test(detail.error)) record.relayError=detail.error;
+        }
+        throw Error('RELAY_HTTP_'+response.status);
+      }
       if(response.redirected || response.headers.get('x-sahamban-relay-transport')!=='iran' ||
         response.headers.get('x-sahamban-relay-source')!=='TSETMC_DIRECT' ||
         response.headers.get('x-sahamban-relay-upstream-status')!=='200' ||
@@ -54,12 +63,13 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
     } catch (e) {
       record.error=String(e?.message||e).slice(0,160);
       // Do not continue if the source explicitly denies access or rate limits.
-      if(record.httpStatus===401||record.httpStatus===403||record.httpStatus===429) break;
+      if([401,403,404,429].includes(record.httpStatus)) break;
     }
   }
   report.transportStatus=report.requests.length===5&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
     ? 'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED':'INCOMPLETE';
   try {
+    if(!Array.isArray(payloads.search)||!payloads.quote||!Array.isArray(payloads.history)) throw Error('REQUIRED_MARKET_PAYLOADS_MISSING');
     const exact=payloads.search.filter(x=>quality.normalizeSymbol(x.lVal18AFC)==='فولاد');
     if(exact.length!==1||String(exact[0].insCode)!==code) throw Error('INSTRUMENT_IDENTITY_UNVERIFIED');
     const q=payloads.quote;

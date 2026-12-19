@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createHandler, buildSearchUrl, officialDocumentUrl } from './server.mjs';
 import { verifyIranDockerApp, verifyLiaraAppStopped } from './liara-preflight.mjs';
 
@@ -20,7 +21,8 @@ test('health endpoint is public but reports no secrets', async () => {
     const response = await fetch(base + '/healthz');
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
-      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1
+      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1,
+      sourceSha256: createHash('sha256').update(readFileSync(new URL('./server.mjs', import.meta.url))).digest('hex')
     });
   });
 });

@@ -233,15 +233,27 @@ jobs:
           node <<'NODE'
           (async () => {
             const root = 'https://' + process.env.LIARA_APP_NAME + '.liara.run';
+            const expected = require('node:crypto').createHash('sha256')
+              .update(require('node:fs').readFileSync('codal-iran-relay/server.mjs')).digest('hex');
             const deadline = Date.now()+90000;
+            let healthyButDifferent = false;
             while(Date.now()<deadline) {
               try {
-                const r=await fetch(root+'/healthz',{signal:AbortSignal.timeout(8000)});
-                if(r.ok && (await r.json()).service==='sahamban-codal-iran-relay') return;
+                const r=await fetch(root+'/healthz',{
+                  signal:AbortSignal.timeout(8000),redirect:'error',cache:'no-store'
+                });
+                const body=r.ok ? await r.json() : null;
+                if(body?.service==='sahamban-codal-iran-relay') {
+                  if(body.sourceSha256===expected) {
+                    console.log('PASS: deployed relay source SHA-256 matches checked-out source.');
+                    return;
+                  }
+                  healthyButDifferent=true;
+                }
               } catch {}
               await new Promise(resolve=>setTimeout(resolve,5000));
             }
-            throw Error('IRAN_RELAY_HEALTH_UNVERIFIED');
+            throw Error(healthyButDifferent?'IRAN_RELAY_DEPLOYED_SOURCE_MISMATCH':'IRAN_RELAY_HEALTH_UNVERIFIED');
           })().catch(e=>{console.error(e.message);process.exitCode=1;});
           NODE
           node tests/tsetmc-iran-relay-capture-v1.cjs
