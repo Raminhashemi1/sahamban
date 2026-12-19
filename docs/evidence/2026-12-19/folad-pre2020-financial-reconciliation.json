@@ -1,0 +1,245 @@
+{
+  "schema": "sahamban.folad.pre2020-financial-reconciliation.v1",
+  "sourceRun": 50514774334,
+  "sourceArchiveSha256": "9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d",
+  "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+  "insCode": "46348559193224090",
+  "reviewScope": "Text and visual review of financial/decision pages of all 13 original PDFs; dates transcribed from page 1 text, other pages not fully reviewed. Clipped share-count cells corroborated using nominal capital and market share chain.",
+  "capitalEvents": [
+    {
+      "source": {
+        "tracingNo": "34346",
+        "page": 2,
+        "pdfSha256": "0bfd98b8f9a22c4d493314c8d2ad070e08dca7b1cf132e28650d79877f0410a7"
+      },
+      "meetingDateJalali": "1389/11/19",
+      "marketEventDate": 20110214,
+      "oldShares": 15800000000,
+      "newShares": 25800000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 2100000,
+      "receivablesAndCashMillionRial": 7900000,
+      "priceAdjustBeforeRial": 3241,
+      "priceAdjustAfterRial": 2291,
+      "diagnosticReference": {
+        "numerator": 591078,
+        "denominator": 258
+      },
+      "diagnosticResidual": {
+        "numerator": 0,
+        "denominator": 258
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "128179",
+        "page": 3,
+        "pdfSha256": "bf78c0df4e4433edca2681959a829c03057d43ea62bd122324e171e23d591640"
+      },
+      "meetingDateJalali": "1392/04/29",
+      "marketEventDate": 20130727,
+      "oldShares": 25800000000,
+      "newShares": 36000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 6000000,
+      "receivablesAndCashMillionRial": 4200000,
+      "priceAdjustBeforeRial": 4349,
+      "priceAdjustAfterRial": 3233,
+      "diagnosticReference": {
+        "numerator": 1164042,
+        "denominator": 360
+      },
+      "diagnosticResidual": {
+        "numerator": -162,
+        "denominator": 360
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "176171",
+        "page": 2,
+        "pdfSha256": "95b6aa8f172d2df8b9f2bc619c2812698698c81dddc960a0166c45b26a821706"
+      },
+      "meetingDateJalali": "1393/05/12",
+      "marketEventDate": 20140806,
+      "oldShares": 36000000000,
+      "newShares": 50000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 1500000,
+      "receivablesAndCashMillionRial": 12500000,
+      "priceAdjustBeforeRial": 3362,
+      "priceAdjustAfterRial": 2670,
+      "diagnosticReference": {
+        "numerator": 1335320,
+        "denominator": 500
+      },
+      "diagnosticResidual": {
+        "numerator": -320,
+        "denominator": 500
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "230402",
+        "page": 2,
+        "pdfSha256": "87ad91965a98b010e2d43debc41a5d24955d8c45ffaef15d5d2cbe16582bc2fc"
+      },
+      "meetingDateJalali": "1394/07/20",
+      "marketEventDate": 20151018,
+      "oldShares": 50000000000,
+      "newShares": 75000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 5000000,
+      "receivablesAndCashMillionRial": 20000000,
+      "priceAdjustBeforeRial": 1162,
+      "priceAdjustAfterRial": 1041,
+      "diagnosticReference": {
+        "numerator": 781000,
+        "denominator": 750
+      },
+      "diagnosticResidual": {
+        "numerator": -250,
+        "denominator": 750
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "515298",
+        "page": 2,
+        "pdfSha256": "a6b1252627d7170523cf1d1cb267f0b2b401d1858b31164530b9f3eabaa54ae0"
+      },
+      "meetingDateJalali": "1397/11/27",
+      "marketEventDate": 20190219,
+      "oldShares": 75000000000,
+      "newShares": 130000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 55000000,
+      "receivablesAndCashMillionRial": 0,
+      "priceAdjustBeforeRial": 4888,
+      "priceAdjustAfterRial": 2820,
+      "diagnosticReference": {
+        "numerator": 3666000,
+        "denominator": 1300
+      },
+      "diagnosticResidual": {
+        "numerator": 0,
+        "denominator": 1300
+      },
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "dividendEvents": [
+    {
+      "source": {
+        "tracingNo": "128112",
+        "page": 4,
+        "pdfSha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588"
+      },
+      "meetingDateJalali": "1392/04/29",
+      "marketEventDate": 20130722,
+      "shares": 25800000000,
+      "dpsRial": 650,
+      "approvedDistributionMillionRial": 16770000,
+      "priceAdjustBeforeRial": 4999,
+      "priceAdjustAfterRial": 4349,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "175511",
+        "page": 3,
+        "pdfSha256": "08a88ff3691ac7d68a3f65843fe43bbfa01a80bd63ae6489f368036aa4165a0a"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "marketEventDate": 20140721,
+      "shares": 36000000000,
+      "dpsRial": 660,
+      "approvedDistributionMillionRial": 23760000,
+      "priceAdjustBeforeRial": 3970,
+      "priceAdjustAfterRial": 3310,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "221500",
+        "page": 3,
+        "pdfSha256": "0b8e71db5aa011c9f20dd1ca3e597bb53927e2832750fe06eac10db428633792"
+      },
+      "meetingDateJalali": "1394/04/30",
+      "marketEventDate": 20150725,
+      "shares": 50000000000,
+      "dpsRial": 450,
+      "approvedDistributionMillionRial": 22500000,
+      "priceAdjustBeforeRial": 1845,
+      "priceAdjustAfterRial": 1395,
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "capital2014NonApprovals": [
+    {
+      "source": {
+        "tracingNo": "175504",
+        "page": 2,
+        "pdfSha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "NOT_APPROVED_ADJOURNED"
+    },
+    {
+      "source": {
+        "tracingNo": "175929",
+        "page": 2,
+        "pdfSha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "NOT_APPROVED_ADJOURNED_CORRECTION"
+    },
+    {
+      "source": {
+        "tracingNo": "176116",
+        "page": 2,
+        "pdfSha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "ADJOURNMENT_STATED_ON_PAGE_1_NO_FINANCIAL_TABLE"
+    }
+  ],
+  "capital2014Approval": {
+    "tracingNo": "176171",
+    "meetingDateJalali": "1393/05/12",
+    "printedInvitationDateJalali": "1393/05/13",
+    "chronologyInconsistent": true
+  },
+  "dividend2014Original": {
+    "source": {
+      "tracingNo": "175444",
+      "page": 3,
+      "pdfSha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28"
+    },
+    "dpsDisplayedRial": 465.83,
+    "approvedDistributionMillionRial": 16770000,
+    "correctionTracingNo": "175511",
+    "correctedDpsRial": 660,
+    "correctedDistributionMillionRial": 23760000,
+    "countAsSeparateEvent": false
+  },
+  "registration2019": {
+    "source": {
+      "tracingNo": "519147",
+      "page": 1,
+      "pdfSha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8"
+    },
+    "issuerDeclaredRegistryDateJalali": "1397/12/12",
+    "independentRegistryCertificateVerified": false
+  },
+  "diagnosticAssumption": "(priceAdjustBefore * oldShares + approved receivables/cash amount in rial) / newShares. Assumes nominal amount reflected in reference calculation; not verified provider methodology, subscription payment, actual cash flow, total return, or rounding rule.",
+  "allHistoryCovered": false,
+  "correctionPrecedenceIndependentlyVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

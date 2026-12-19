@@ -943,10 +943,15 @@
       "independentRegistryCertificateVerified": false,
       "effectiveExDateVerified": false
     },
-    "remainingFinancialTablesReviewed": false,
+    "remainingFinancialTablesReviewed": true,
     "correctionPrecedenceVerified": false,
     "legalEffectiveDatesVerified": false,
     "priceAdjustmentAllowed": false,
-    "totalReturnApproved": false
+    "totalReturnApproved": false,
+    "financialReconciliationPath": "docs/evidence/2026-12-19/folad-pre2020-financial-reconciliation.json",
+    "reviewScope": "Decision/financial pages, not complete page-by-page legal review",
+    "capitalShareCountMatches": 5,
+    "dividendAmountMatches": 3,
+    "capitalMixedFundingCount": 4
   }
 }
