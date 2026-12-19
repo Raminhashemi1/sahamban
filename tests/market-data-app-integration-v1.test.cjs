@@ -79,7 +79,17 @@ test('invalid quote identity or malformed daily history cannot be shown as verif
 test('live probe preserves network, access, rate-limit and history failure states', () => {
   const probe = fs.readFileSync('tests/live-market-connectivity.cjs', 'utf8');
   assert.match(probe, /classifyFetchFailure/);
-  assert.match(probe, /normalizeDailyHistory\(historyPayload\?\.closingPriceDaily/);
+  assert.match(probe, /identifiedHistory\(historyPayload\?\.closingPriceDaily,code\)/);
+  assert.match(probe, /normalizeDailyHistory\(rows,\{expectedInsCode:code,minRows:15\}\)/);
+  assert.match(probe, /parseExactIdentityJson\(await response\.text\(\)\)/);
+  const { identifiedHistory, quoteIdentityMatches } = require('./live-market-connectivity.cjs');
+  const code = '46348559193224090';
+  const rows = Array.from({length:15}, (_,i)=>({insCode:code,dEven:20261201+i,pClosing:6000}));
+  assert.equal(identifiedHistory(rows,code).rowCount,15);
+  for (const bad of [undefined,null,'0','46348559193224089',Number(code)]) {
+    assert.equal(quoteIdentityMatches({insCode:bad},code),false);
+    assert.throws(()=>identifiedHistory([{...rows[0],insCode:bad},...rows.slice(1)],code),/MARKET_HISTORY_INSCODE_MISMATCH/);
+  }
   assert.match(probe, /UNVERIFIED_AMBIGUOUS_INSTRUMENT/);
   assert.match(probe, /UNVERIFIED_HISTORY_NOT_PUBLISHED/);
   assert.doesNotMatch(probe, /Candidate rejected/);
