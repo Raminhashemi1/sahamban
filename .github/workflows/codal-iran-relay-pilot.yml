@@ -51,6 +51,25 @@ jobs:
           set -euo pipefail
           app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
           iran_plans_json="$(npx --yes @liara/cli@9.7.0 plan list --output json --api-token "$LIARA_API_TOKEN")"
+          # Inspect only the explicitly approved, dedicated Docker app before any mutation.
+          scale="$(LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
+            node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
+          import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';
+          const result = verifyIranDockerApp(
+            JSON.parse(process.env.LIARA_APP_LIST_JSON),
+            JSON.parse(process.env.LIARA_IRAN_PLANS_JSON),
+            process.argv[2],
+            { allowSingleRunningInstanceForStop: true }
+          );
+          console.log(result.scale);
+          NODE
+          )"
+          if [[ "$scale" == "1" ]]; then
+            echo "Dedicated Iran Docker app reports scale=1; requesting a controlled stop before the pilot."
+            npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+            app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
+          fi
+          # Never start or deploy until the original strict scale-zero preflight passes.
           LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
             node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
           import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';

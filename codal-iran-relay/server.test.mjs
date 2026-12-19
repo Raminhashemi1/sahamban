@@ -238,3 +238,19 @@ test('Liara cleanup verification requires the dedicated app scale to be zero', (
   assert.throws(() => verifyLiaraAppStopped([{ Name: 'sahamban-codal-relay', Scale: 1 }], 'sahamban-codal-relay'), /LIARA_APP_STOP_NOT_CONFIRMED/);
   assert.throws(() => verifyLiaraAppStopped([], 'sahamban-codal-relay'), /LIARA_APP_NOT_FOUND/);
 });
+
+test('Liara preflight allows exactly one running dedicated instance solely for a controlled stop', () => {
+  const name = 'sahamban-codal-relay';
+  const app = { Name: name, Platform: 'docker', Plan: 'g2-small', Scale: 1 };
+  const plans = [{ Plan: 'g2-small' }];
+  const option = { allowSingleRunningInstanceForStop: true };
+  assert.equal(verifyIranDockerApp([app], plans, name, option).scale, 1);
+  assert.throws(() => verifyIranDockerApp([app], plans, name), /MUST_BE_STOPPED/);
+  for (const Scale of [2, undefined, null, '', ' ', false, true]) {
+    assert.throws(() => verifyIranDockerApp([{ ...app, Scale }], plans, name, option), /MUST_BE_STOPPED/);
+    assert.throws(() => verifyLiaraAppStopped([{ Name: name, Scale }], name), /STOP_NOT_CONFIRMED/);
+  }
+  assert.throws(() => verifyIranDockerApp([{ ...app, Platform: 'node' }], plans, name, option), /NOT_DOCKER/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'other' }], plans, name, option), /NOT_VERIFIED_AS_IRAN/);
+  assert.equal(verifyLiaraAppStopped([{ Name: name, Scale: '0' }], name).scale, 0);
+});
