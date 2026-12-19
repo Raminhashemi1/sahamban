@@ -13,7 +13,7 @@ const WINDOWS=Object.freeze([
   Object.freeze({marketDate:20190219,fromDate:'1397/10/01',toDate:'1398/01/31',oldShares:75000000000,newShares:130000000000})
 ]);
 const COVERAGE=require("../docs/evidence/2026-12-19/folad-event-coverage-v1.json");
-const GAP_WINDOWS=Object.freeze(COVERAGE.adjustments.filter(x=>x.classification==="UNATTRIBUTED_PRICE_ADJUSTMENT").map(x=>Object.freeze({marketDate:x.date,...x.discoveryWindow,observedPriceDifferenceRial:x.before-x.after})));
+const GAP_WINDOWS=Object.freeze(COVERAGE.adjustments.filter(x=>x.discoveryWindow).map(x=>Object.freeze({marketDate:x.date,...x.discoveryWindow,observedPriceDifferenceRial:x.before-x.after})));
 const PAGE_CAP=3;
 function targets(root,window,page){
   const u=new URL('/v1/codal/search',root);

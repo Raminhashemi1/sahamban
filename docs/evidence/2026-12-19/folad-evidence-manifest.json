@@ -653,6 +653,89 @@
           "sha256": "9d7ff5f81dec1be874ddfb560423a97c2e79f94e72706393e0b66ea3d879be80"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-old-adjustment-pdf-v1.zip",
+      "bytes": 376179,
+      "sha256": "5eefc3c673178e0f0c59071ff480c5e48def792dbfc5e85b587e9dcf9d95a0b8",
+      "workflowRun": 50521037579,
+      "job": 155886237088,
+      "artifact": 17322689095,
+      "expiresAt": "2027-01-18T18:05:20Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Original annual-meeting PDFs contain personal identifiers; keep originals private.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 7932,
+          "sha256": "451a78974c123af38c23211e03b4e4a78fbffea4f1ec0b3a2bfa0435b3d31a64"
+        },
+        {
+          "file": "codal-49365.pdf",
+          "bytes": 60542,
+          "sha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857",
+          "pages": 5,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-83508.pdf",
+          "bytes": 53642,
+          "sha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8",
+          "pages": 4,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-286638.pdf",
+          "bytes": 51391,
+          "sha256": "7ee11b7fcff9b8cd179a6c89d0a7626361e4e93cdabe0e624a31007a5a05a5e6",
+          "pages": 3,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-363426.pdf",
+          "bytes": 51149,
+          "sha256": "837ba3f4bb3b7ded8347b7a6b1bd82425fc551819823e78aa88622426266ba3c",
+          "pages": 4,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-366524.pdf",
+          "bytes": 51152,
+          "sha256": "c94ee02878357d9a64b0ca0dc03b5e93cf4ef90018ea2945a97b4e883910207c",
+          "pages": 4,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-457311.pdf",
+          "bytes": 45317,
+          "sha256": "a6e833bd424cd65123e4fac4aeb898a128959af6bc80a09432e3aee25b6d8a03",
+          "pages": 3,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-557772.pdf",
+          "bytes": 46407,
+          "sha256": "bb82e9fa48e1d67b734a3adf10f0e5cc38a943e8f3cf6e9b2a6a55e123c40a0b",
+          "pages": 3,
+          "reviewScope": "TEXT_AND_VISUAL_DPS_AND_TOTAL_ROWS"
+        },
+        {
+          "file": "codal-47709.pdf",
+          "bytes": 38223,
+          "sha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b",
+          "pages": 1,
+          "reviewScope": "TEXT_AND_VISUAL_REGISTRATION_PAGE"
+        },
+        {
+          "file": "codal-49363.pdf",
+          "bytes": 50339,
+          "sha256": "ef5eca8c646ecec049199c6460aeba87a8f273c8fbca6f9276251c5c230d23a0",
+          "pages": 2,
+          "reviewScope": "EXTRACTED_TEXT_ONLY"
+        }
+      ]
     }
   ],
   "market": {
@@ -1055,6 +1138,41 @@
     "searchPages": 13,
     "selectedPdfTargets": 9,
     "candidatePath": "docs/evidence/2026-12-19/folad-old-adjustment-candidates.json",
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalOldAdjustmentPdfCapture": {
+    "sourceHead": "2180b864a865449d833bf15491163b3ad9bdf002",
+    "ciSuccess": 19,
+    "workflowRun": 50521037579,
+    "workflowConclusion": "success",
+    "transportStatus": "ALL_NINE_ADVERTISED_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "pdfCount": 9,
+    "pdfPages": 29,
+    "financialReconciliationPath": "docs/evidence/2026-12-19/folad-old-dividend-reconciliation.json",
+    "dividendAmountMatches": 6,
+    "registration2011": {
+      "source": {
+        "tracingNo": "47709",
+        "page": 1,
+        "pdfSha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b"
+      },
+      "issuerDeclaredRegistryDateJalali": "1390/04/16",
+      "meetingDateJalali": "1389/11/19",
+      "marketShareChangeDate": 20110214,
+      "oldCapitalMillionRial": 15800000,
+      "newCapitalMillionRial": 25800000,
+      "retainedEarningsMillionRial": 2100000,
+      "receivablesAndCashMillionRial": 7900000,
+      "independentRegistryCertificateVerified": false
+    },
+    "missingDirectDecisionDates": [
+      20090623,
+      20100707
+    ],
     "legalEffectiveDatesVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
