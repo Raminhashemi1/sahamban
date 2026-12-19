@@ -1,0 +1,258 @@
+{
+  "schema": "sahamban.folad.historical-financial-reconciliation.v1",
+  "sourceRun": 50473543558,
+  "sourceArchiveSha256": "39dc13a67bbbc8445297da89dfd11b234c1bd8da001020c4f0125e9b3855d51f",
+  "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+  "symbol": "فولاد",
+  "insCode": "46348559193224090",
+  "reviewScope": "Financial tables extracted and visually cross-checked; not full review of every page or independent legal attestation. 749046/751160 table has clipped displayed digits, amounts reconciled against source increase totals and TSETMC; correction precedence remains unverified.",
+  "capitalEvents": [
+    {
+      "sources": [
+        {
+          "tracingNo": "599752",
+          "page": 3,
+          "pdfSha256": "df1933acce13fcbeeff36b32404b10ebdbcbda91440802a5dfb51bdaf8aaa755"
+        }
+      ],
+      "marketEventDate": 20200112,
+      "oldShares": 130000000000,
+      "newShares": 209000000000,
+      "nominalRialPerShare": 1000,
+      "capitalIncreaseMillionRial": 79000000,
+      "retainedEarningsMillionRial": 79000000,
+      "reservesMillionRial": 0,
+      "priorTradeDate": 20200105,
+      "priorCloseRial": 5715,
+      "nextTradeDate": 20200113,
+      "nextReferenceRial": 3555,
+      "impliedReferenceRational": {
+        "numerator": 742950,
+        "denominator": 209
+      },
+      "differenceRational": {
+        "numerator": 45,
+        "denominator": 209
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "749046",
+          "page": 1,
+          "pdfSha256": "fd4fdcb26cedb49fa63357924bc4be61924516370e98b31a41a3b57ed7903361"
+        },
+        {
+          "tracingNo": "751160",
+          "page": 1,
+          "pdfSha256": "6cd1ec15e30c65927cbd155f311c26c73f9c7dd7e0de6c4aa33956cb5f27064d"
+        }
+      ],
+      "marketEventDate": 20210524,
+      "oldShares": 209000000000,
+      "newShares": 293000000000,
+      "nominalRialPerShare": 1000,
+      "capitalIncreaseMillionRial": 84000000,
+      "retainedEarningsMillionRial": 83553738,
+      "reservesMillionRial": 446262,
+      "priorTradeDate": 20210518,
+      "priorCloseRial": 12440,
+      "nextTradeDate": 20210525,
+      "nextReferenceRial": 8870,
+      "impliedReferenceRational": {
+        "numerator": 2599960,
+        "denominator": 293
+      },
+      "differenceRational": {
+        "numerator": -1050,
+        "denominator": 293
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1003037",
+          "page": 2,
+          "pdfSha256": "e9939270853ec142d8a4f3c831b7fbbc5a89980518ad4be49dc76561bcf58e9e"
+        }
+      ],
+      "marketEventDate": 20230319,
+      "oldShares": 530000000000,
+      "newShares": 800000000000,
+      "nominalRialPerShare": 1000,
+      "capitalIncreaseMillionRial": 270000000,
+      "retainedEarningsMillionRial": 270000000,
+      "reservesMillionRial": 0,
+      "priorTradeDate": 20230313,
+      "priorCloseRial": 7940,
+      "nextTradeDate": 20230319,
+      "nextReferenceRial": 5260,
+      "impliedReferenceRational": {
+        "numerator": 4208200,
+        "denominator": 800
+      },
+      "differenceRational": {
+        "numerator": -200,
+        "denominator": 800
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1154650",
+          "page": 2,
+          "pdfSha256": "a0d934e6680c8e92af351db39e40bfbe0678295baf70417cf9f5ed2d07ab6076"
+        }
+      ],
+      "marketEventDate": 20240227,
+      "oldShares": 800000000000,
+      "newShares": 1080000000000,
+      "nominalRialPerShare": 1000,
+      "capitalIncreaseMillionRial": 280000000,
+      "retainedEarningsMillionRial": 280000000,
+      "reservesMillionRial": 0,
+      "priorTradeDate": 20240219,
+      "priorCloseRial": 5930,
+      "nextTradeDate": 20240228,
+      "nextReferenceRial": 4393,
+      "impliedReferenceRational": {
+        "numerator": 4744000,
+        "denominator": 1080
+      },
+      "differenceRational": {
+        "numerator": 440,
+        "denominator": 1080
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1314193",
+          "page": 2,
+          "pdfSha256": "1419860ae5c5f8b83aa3cd79188d815f2dacd75af50e1012877ef76c36e759fc"
+        }
+      ],
+      "marketEventDate": 20250312,
+      "oldShares": 1080000000000,
+      "newShares": 1500000000000,
+      "nominalRialPerShare": 1000,
+      "capitalIncreaseMillionRial": 420000000,
+      "retainedEarningsMillionRial": 420000000,
+      "reservesMillionRial": 0,
+      "priorTradeDate": 20250305,
+      "priorCloseRial": 5530,
+      "nextTradeDate": 20250312,
+      "nextReferenceRial": 3982,
+      "impliedReferenceRational": {
+        "numerator": 5972400,
+        "denominator": 1500
+      },
+      "differenceRational": {
+        "numerator": 600,
+        "denominator": 1500
+      },
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "dividendEvents": [
+    {
+      "sources": [
+        {
+          "tracingNo": "662313",
+          "page": 3,
+          "pdfSha256": "96b1e7c7b680c1e6501374c3e355c94752745473bf511ae529cc4e274aab2941"
+        }
+      ],
+      "capitalPage": 3,
+      "marketEventDate": 20200805,
+      "shares": 209000000000,
+      "dpsRial": 225,
+      "epsRial": 708,
+      "approvedDistributionMillionRial": 47025000,
+      "priceAdjustBeforeRial": 20945,
+      "priceAdjustAfterRial": 20720,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "779976",
+          "page": 3,
+          "pdfSha256": "e010eab92708a36ca6caf0bbd5e32ff2ac9e0f53f540737778a1f27c0369690d"
+        }
+      ],
+      "capitalPage": 3,
+      "marketEventDate": 20210803,
+      "shares": 293000000000,
+      "dpsRial": 400,
+      "epsRial": 1306,
+      "approvedDistributionMillionRial": 117200000,
+      "priceAdjustBeforeRial": 10950,
+      "priceAdjustAfterRial": 10550,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1059109",
+          "page": 2,
+          "pdfSha256": "64162c0ca790577b514f6e969333aa3fdf130c1e0275d9d465aef2cd396b729a"
+        }
+      ],
+      "capitalPage": 3,
+      "marketEventDate": 20230722,
+      "shares": 800000000000,
+      "dpsRial": 500,
+      "epsRial": 849,
+      "approvedDistributionMillionRial": 400000000,
+      "priceAdjustBeforeRial": 5460,
+      "priceAdjustAfterRial": 4960,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1215186",
+          "page": 3,
+          "pdfSha256": "4b39f68cf31ce3a9296fd757ac7df3fdae2a6ac569898a486fbd85e9979fa545"
+        }
+      ],
+      "capitalPage": 3,
+      "marketEventDate": 20240721,
+      "shares": 1080000000000,
+      "dpsRial": 400,
+      "epsRial": 857,
+      "approvedDistributionMillionRial": 432000000,
+      "priceAdjustBeforeRial": 5200,
+      "priceAdjustAfterRial": 4800,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "sources": [
+        {
+          "tracingNo": "1388394",
+          "page": 3,
+          "pdfSha256": "5b196e528d21fe876525c136d6f733dd1ff6bdd29b011b05ebe1a42f9c689447"
+        }
+      ],
+      "capitalPage": 3,
+      "marketEventDate": 20250804,
+      "shares": 1500000000000,
+      "dpsRial": 280,
+      "epsRial": 664,
+      "approvedDistributionMillionRial": 420000000,
+      "priceAdjustBeforeRial": 2860,
+      "priceAdjustAfterRial": 2580,
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "correctionCountAsSeparateEvent": false,
+  "legalEffectiveDatesVerified": false,
+  "independentAttestationIssued": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

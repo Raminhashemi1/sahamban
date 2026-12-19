@@ -168,6 +168,51 @@ def audit_recheck(folder=FOLDER):
             "quoteAcceptance": "UNVERIFIED", "liveAcceptance": False,
             "physicalDeviceAccepted": False, "priceAdjustmentAllowed": False, "totalReturnApproved": False}
 
+def audit_historical_financial_tables(folder=FOLDER):
+    # This file contains reviewed non-personal transcriptions, not the private
+    # source PDFs. CI checks the transcription's provenance references and
+    # arithmetic against the immutable public market archive.
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    reviewed = parse((folder / "folad-historical-financial-reconciliation.json").read_bytes())
+    archive = next(x for x in index["archives"] if x.get("workflowRun") == 50473543558)
+    check(reviewed["sourceArchiveSha256"] == archive["sha256"] == "39dc13a67bbbc8445297da89dfd11b234c1bd8da001020c4f0125e9b3855d51f", "HISTORICAL_CODAL_ARCHIVE_REF")
+    check(reviewed["marketArchiveSha256"] == ARCHIVE_HASH and reviewed["insCode"] == CODE, "HISTORICAL_MARKET_REF")
+    members = {x["file"]:x for x in archive["members"]}
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
+        shares = {r["dEven"]:r for r in parse(z.read("shares.json"))["instrumentShareChange"]}
+        adjustments = {r["dEven"]:r for r in parse(z.read("adjustments.json"))["priceAdjust"]}
+        history = sorted((r for r in parse(z.read("history.json"))["closingPriceDaily"] if r["zTotTran"] > 0), key=lambda r:r["dEven"])
+    caps,divs = reviewed["capitalEvents"],reviewed["dividendEvents"]
+    check([x["marketEventDate"] for x in caps] == [20200112,20210524,20230319,20240227,20250312], "CAPITAL_EVENT_INVENTORY")
+    check([x["marketEventDate"] for x in divs] == [20200805,20210803,20230722,20240721,20250804], "DIVIDEND_EVENT_INVENTORY")
+    used = []
+    for row in caps+divs:
+        check(row["legalEffectiveDateVerified"] is False, "LEGAL_DATE_GATE")
+        for src in row["sources"]:
+            used.append(src["tracingNo"])
+            member = members["codal-"+src["tracingNo"]+".pdf"]
+            check(src["pdfSha256"] == member["sha256"] and 1 <= src["page"] <= member["pages"], "CODAL_PAGE_REF")
+    check(sorted(used) == sorted(["599752","662313","749046","751160","779976","1003037","1059109","1154650","1215186","1314193","1388394"]), "FILING_INVENTORY")
+    for row in caps:
+        r = shares[row["marketEventDate"]]
+        check(exact_code(r["insCode"]) and r["numberOfShareOld"] == row["oldShares"] and r["numberOfShareNew"] == row["newShares"], "CAPITAL_SHARE_MISMATCH")
+        check((row["newShares"]-row["oldShares"])*row["nominalRialPerShare"] == row["capitalIncreaseMillionRial"]*1000000, "CAPITAL_AMOUNT_MISMATCH")
+        check(row["retainedEarningsMillionRial"]+row["reservesMillionRial"] == row["capitalIncreaseMillionRial"], "CAPITAL_SOURCE_SUM")
+        i = bisect_left([r["dEven"] for r in history], row["marketEventDate"])
+        before,after = history[i-1:i+1]
+        check((before["dEven"],before["pClosing"],after["dEven"],after["priceYesterday"]) == (row["priorTradeDate"],row["priorCloseRial"],row["nextTradeDate"],row["nextReferenceRial"]), "CAPITAL_REFERENCE_MISMATCH")
+        implied = Fraction(row["priorCloseRial"]*row["oldShares"],row["newShares"])
+        f = row["impliedReferenceRational"]
+        diff = row["differenceRational"]
+        check(implied == Fraction(f["numerator"],f["denominator"]) and row["nextReferenceRial"]-implied == Fraction(diff["numerator"],diff["denominator"]), "CAPITAL_DIAGNOSTIC_ARITHMETIC")
+    for row in divs:
+        r = adjustments[row["marketEventDate"]]
+        check(exact_code(r["insCode"]) and r["pClosingNotAdjusted"] == row["priceAdjustBeforeRial"] and r["pClosing"] == row["priceAdjustAfterRial"], "DIVIDEND_PRICE_FIELDS")
+        check(r["pClosingNotAdjusted"]-r["pClosing"] == row["dpsRial"] and row["shares"]*row["dpsRial"] == row["approvedDistributionMillionRial"]*1000000, "DIVIDEND_ARITHMETIC")
+    for k in ("correctionCountAsSeparateEvent","legalEffectiveDatesVerified","independentAttestationIssued","priceAdjustmentAllowed","totalReturnApproved"):
+        check(reviewed[k] is False, "HISTORICAL_GATE_CHANGED")
+    return {"capitalShareCountMatches":5,"dividendAmountMatches":5,"distinctEvents":10,"filings":11,"legalEffectiveDatesVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -179,4 +224,5 @@ if __name__ == "__main__":
     check(len(groups) == 27 and counts == {"adjustmentOnly": 15, "shareChangeOnly": 5, "mixed": 7}, "GROUP_INVENTORY")
     result["observedWindowCounts"] = counts
     result["recheck"] = audit_recheck()
+    result["historicalFinancialTables"] = audit_historical_financial_tables()
     print(json.dumps(result, ensure_ascii=False, indent=2))

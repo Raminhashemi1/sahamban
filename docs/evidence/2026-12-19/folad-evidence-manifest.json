@@ -597,7 +597,7 @@
     "filingCount": 11,
     "pdfPages": 28,
     "allPdfHaveExtractableText": true,
-    "reviewStatus": "PRELIMINARY_TEXT_EXTRACTION_NOT_FULL_PAGE_VERIFICATION",
+    "reviewStatus": "FINANCIAL_TABLES_TEXT_AND_VISUAL_CHECK_COMPLETE_OTHER_PAGES_NOT_FULLY_REVIEWED",
     "filings": [
       {
         "tracingNo": "599752",
@@ -606,7 +606,8 @@
         "financialFieldPage": 3,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "662313",
@@ -615,7 +616,8 @@
         "financialFieldPage": 3,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "749046",
@@ -624,7 +626,8 @@
         "financialFieldPage": 1,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "751160",
@@ -633,7 +636,8 @@
         "financialFieldPage": 1,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "779976",
@@ -642,7 +646,8 @@
         "financialFieldPage": 3,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1003037",
@@ -651,7 +656,8 @@
         "financialFieldPage": 2,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1059109",
@@ -660,7 +666,8 @@
         "financialFieldPage": 2,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1154650",
@@ -669,7 +676,8 @@
         "financialFieldPage": 2,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1215186",
@@ -678,7 +686,8 @@
         "financialFieldPage": 3,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1314193",
@@ -687,7 +696,8 @@
         "financialFieldPage": 2,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       },
       {
         "tracingNo": "1388394",
@@ -696,7 +706,8 @@
         "financialFieldPage": 3,
         "officialMetadataVerified": true,
         "officialPdfBytesVerified": true,
-        "fullFinancialReviewComplete": false
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
       }
     ],
     "boardCorrection": {
@@ -717,6 +728,10 @@
     "effectiveExDatesVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false,
-    "independentAttestationIssued": false
+    "independentAttestationIssued": false,
+    "financialReconciliationPath": "docs/evidence/2026-12-19/folad-historical-financial-reconciliation.json",
+    "distinctFinancialEvents": 10,
+    "capitalShareCountMatches": 5,
+    "dividendAmountMatches": 5
   }
 }
