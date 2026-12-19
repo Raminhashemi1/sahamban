@@ -224,6 +224,31 @@
           "contentReview": "DIVIDEND_AND_CAPITAL_PAGE_2_READ_AND_VISUALLY_VERIFIED_PERSONAL_IDENTIFIERS_PRESENT"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-1502445-attachment-v1.zip",
+      "bytes": 14407,
+      "sha256": "de5c2240958c6ad98a845406f90ddaeeb724b622da99d58b4bfde75e856c94f4",
+      "workflowRun": 50471770549,
+      "job": 155734261722,
+      "artifact": 17303531148,
+      "expiresAt": "2027-01-18T09:39:46Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Decision HTML contains personal national identifiers; do not commit raw archive publicly.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 985,
+          "sha256": "be9b08e6ab6c5b0b242715e0710610f882bc948f1ef6720d19fb1d6e4aa1b214"
+        },
+        {
+          "file": "decision.html",
+          "bytes": 117038,
+          "sha256": "1c671588e6571b4e63f11d9cbab30ab92ee0e263d6404f4f5777535b9a9befcf"
+        }
+      ]
     }
   ],
   "market": {
@@ -371,6 +396,40 @@
     ],
     "effectiveExDateVerified": false,
     "independentAttestationIssued": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codal1502445Followup": {
+    "sourceHead": "7c65d40bbba671ae2dd18d79fd21b78cffca1818",
+    "ciSuccess": 19,
+    "workflowRun": 50471770549,
+    "workflowConclusion": "failure",
+    "transportStatus": "INCOMPLETE",
+    "decisionHttpStatus": 200,
+    "attachmentIndexHttpStatus": 404,
+    "attachmentCaptured": false,
+    "attachmentFailureCauseEstablished": false,
+    "lastVerifiedScale": 0,
+    "reviewStatus": "SUBSTANTIVE_OFFICIAL_DECISION_HTML_REVIEWED",
+    "tracingNo": "1502445",
+    "symbol": "فولاد",
+    "meetingDateJalali": "1404/12/23",
+    "meetingTime": "09:30",
+    "invitationDatePrintedJalali": "1404/12/24",
+    "invitationChronologyInconsistent": true,
+    "permit": "DPM-IOP-04A-267",
+    "permitDateJalali": "1404/12/19",
+    "oldShares": 1500000000000,
+    "nominalRialPerShare": 1000,
+    "oldCapitalRial": 1500000000000000,
+    "approvedIncreaseRial": 435000000000000,
+    "newCapitalRialCalculated": 1935000000000000,
+    "increasePercent": 29,
+    "source": "RETAINED_EARNINGS",
+    "approvalLabel": "قطعی",
+    "registrationNoticeCrossCheck": "1502666",
+    "legalChronologyIndependentlyVerified": false,
+    "effectiveExDateVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
   }
