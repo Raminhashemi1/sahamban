@@ -1,0 +1,121 @@
+{
+  "schema": "sahamban.codal.folad-old-adjustment-candidates.v1",
+  "sourceRun": 50518717449,
+  "sourceArchiveSha256": "95e52187ee463d258dfbcd4332326bccd9ab27c2cf6478a1ef9900af70bd506b",
+  "symbol": "فولاد",
+  "pdfTargets": [
+    {
+      "tracingNo": "49365",
+      "marketDate": 20110720,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=umAFrSZKgpeqf52DLUw4nw%3d%3d&ft=1005&let=20",
+      "sourcePage": "20110720-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "83508",
+      "marketDate": 20120729,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=OLZGoggEwsQK05RGwlOOObOOOLbw%3d%3d&ft=1005&let=20",
+      "sourcePage": "20120729-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "286638",
+      "marketDate": 20160723,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=exkPZWA7iOOObOOOEL9ygTWywhbg%3d%3d&ft=1005&let=20",
+      "sourcePage": "20160723-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "363426",
+      "marketDate": 20170723,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=Zv4UOOObOOODdgOgrA0G55yviSFA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20170723-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "366524",
+      "marketDate": 20170723,
+      "role": "annual_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=ss3cxcSXXcnsKp4pCyf14g%3d%3d&ft=1005&let=20",
+      "sourcePage": "20170723-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "457311",
+      "marketDate": 20180723,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=PeAgqoFN4OOObOOOjQQQaQQQVVVcTOOObOOOe80g%3d%3d&ft=1005&let=20",
+      "sourcePage": "20180723-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "557772",
+      "marketDate": 20190722,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=Zdt6P0CV4k08CbU00oWwUA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20190722-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "47709",
+      "marketDate": 20110720,
+      "role": "registration_candidate_not_event_attribution",
+      "pdfUrl": "DownloadFile.aspx?hs=KE7OOObOOOBlv9HCKANfQSwz1u4w%3d%3d&ft=1005&let=28",
+      "sourcePage": "20110720-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "49363",
+      "marketDate": 20110720,
+      "role": "extraordinary_candidate_not_event_attribution",
+      "pdfUrl": "DownloadFile.aspx?hs=ugha2lEeiJnpy9rYJzO19A%3d%3d&ft=1005&let=22",
+      "sourcePage": "20110720-page-1.json",
+      "hasPdf": true
+    }
+  ],
+  "attachmentOnlyPriority": [
+    {
+      "tracingNo": "13663",
+      "sourcePage": "20100707-page-1.json",
+      "role": "ordinary_meeting_decision_summary",
+      "attachmentUrl": "/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d"
+    },
+    {
+      "tracingNo": "19587",
+      "sourcePage": "20100707-page-1.json",
+      "role": "post_meeting_payment_schedule",
+      "attachmentUrl": "/Reports/Attachment.aspx?LetterSerial=6UWqUQQQaQQQCDn2KGO8AKMgAAPg%3d%3d"
+    },
+    {
+      "tracingNo": "13632",
+      "sourcePage": "20090623-page-1.json",
+      "role": "payment_schedule_before_market_event_not_approval",
+      "attachmentUrl": "/Reports/Attachment.aspx?LetterSerial=uYqTRFGCT1aQ27KtmhOOObOOODgw%3d%3d"
+    }
+  ],
+  "otherPossibleEvidence": [
+    {
+      "tracingNo": "13633",
+      "role": "audited_financial_statements_before_meeting_not_approval"
+    },
+    {
+      "tracingNo": "13634",
+      "role": "invitation_not_approval"
+    },
+    {
+      "tracingNo": "13631",
+      "role": "board_report_not_approval"
+    },
+    {
+      "tracingNo": "13659",
+      "role": "audited_financial_statements_before_meeting_not_approval"
+    }
+  ],
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

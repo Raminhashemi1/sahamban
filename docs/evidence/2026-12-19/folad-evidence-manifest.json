@@ -568,6 +568,91 @@
           "allPagesHaveExtractableText": true
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-old-adjustment-gaps-v1.zip",
+      "bytes": 25339,
+      "sha256": "95e52187ee463d258dfbcd4332326bccd9ab27c2cf6478a1ef9900af70bd506b",
+      "workflowRun": 50518717449,
+      "job": 155879006335,
+      "artifact": 17321832228,
+      "expiresAt": "2027-01-18T17:42:29Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Keep raw CODAL evidence with owner; public Git contains non-personal metadata and hashes.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 16361,
+          "sha256": "c76ce04452796a56fba9bcf883fcbb963e3713bcb1d2933957f6646c556096dd"
+        },
+        {
+          "file": "20090623-page-1.json",
+          "bytes": 6519,
+          "sha256": "cbb7e34663241ff31881808ceef52a526a9edd4a1cc896be9a3d5da3890e46ad"
+        },
+        {
+          "file": "20100707-page-1.json",
+          "bytes": 9633,
+          "sha256": "be17378aefd87463515aa95b8d658eda6d3f85e8df99d5c9519fa381a3dcb455"
+        },
+        {
+          "file": "20110720-page-1.json",
+          "bytes": 21601,
+          "sha256": "a69dbdffcd2312476fc8e2c7de52d4208155e1dc390d1544447acd2303b322a5"
+        },
+        {
+          "file": "20110720-page-2.json",
+          "bytes": 4218,
+          "sha256": "4e67810d08153e81872ecea268dfd33be4109242bbc63e92ff1d1a2631540777"
+        },
+        {
+          "file": "20120729-page-1.json",
+          "bytes": 11875,
+          "sha256": "e679d7bda74f3801c7b3b1550a563756c51e5c37b7d06d720004aeebe6c40503"
+        },
+        {
+          "file": "20160723-page-1.json",
+          "bytes": 22065,
+          "sha256": "dec0c5cdaf0f0ba0313620abe3d8bd4f58489f03b203321ad606dd1106dab056"
+        },
+        {
+          "file": "20160723-page-2.json",
+          "bytes": 1286,
+          "sha256": "b478f36903aaedd0168d3abfd37bd6589f1bfa5aa95d446378a013be027d15f4"
+        },
+        {
+          "file": "20170723-page-1.json",
+          "bytes": 22024,
+          "sha256": "ce1bd708eade0acc0a0be352f3979d7ab1a5a3b08fdcb0e208a8e3252450f0ad"
+        },
+        {
+          "file": "20170723-page-2.json",
+          "bytes": 6988,
+          "sha256": "b3be64205ab59e9c2363de4320a0d50642e6b21310b973e33ef5f09214f9bc6a"
+        },
+        {
+          "file": "20180723-page-1.json",
+          "bytes": 21826,
+          "sha256": "777a534b11ac33217e52eee1fc8678fab24b0f5f4a975fbf2af22da68547b70e"
+        },
+        {
+          "file": "20180723-page-2.json",
+          "bytes": 1296,
+          "sha256": "d92d5610b50d0bdee91acd29c54aec9e8ce200fa61f050045361866478a0f1ce"
+        },
+        {
+          "file": "20190722-page-1.json",
+          "bytes": 21694,
+          "sha256": "d4c47ac83d5fe87efdb8f273aeeec869cb8de55891a41b0e6dd69ec8d0a7aca2"
+        },
+        {
+          "file": "20190722-page-2.json",
+          "bytes": 2318,
+          "sha256": "9d7ff5f81dec1be874ddfb560423a97c2e79f94e72706393e0b66ea3d879be80"
+        }
+      ]
     }
   ],
   "market": {
@@ -953,5 +1038,25 @@
     "capitalShareCountMatches": 5,
     "dividendAmountMatches": 3,
     "capitalMixedFundingCount": 4
+  },
+  "codalOldAdjustmentDiscovery": {
+    "sourceHead": "702cdb16f34a4bff29f5fe1ba6aab22b39e25b0d",
+    "ciSuccess": 19,
+    "failedPreflightRun": 50518156171,
+    "failedPreflightReason": "APPROVAL_PHRASE_MISMATCH_NO_DEPLOYMENT",
+    "workflowRun": 50518717449,
+    "workflowConclusion": "success",
+    "transportStatus": "EIGHT_BOUNDED_GAP_WINDOWS_COMPLETE",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "windowsComplete": 8,
+    "rows": 140,
+    "initialTitleCandidates": 19,
+    "searchPages": 13,
+    "selectedPdfTargets": 9,
+    "candidatePath": "docs/evidence/2026-12-19/folad-old-adjustment-candidates.json",
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
   }
 }
