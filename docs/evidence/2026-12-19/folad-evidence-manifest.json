@@ -1,0 +1,171 @@
+{
+  "schema": "sahamban.folad.evidence-index.v1",
+  "asOf": "2026-12-19",
+  "sourceHead": "c055d560149d600a960adc8e73440a5d13dace01",
+  "publicRepository": true,
+  "archives": [
+    {
+      "file": "sahamban-codal-iran-original-documents-v1.zip",
+      "bytes": 3060964,
+      "sha256": "672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420",
+      "workflowRun": 50460005779,
+      "job": 155697213527,
+      "artifact": 17298458376,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50460005779",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Original PDFs contain third-party personal identifiers; do not persist original ZIP in public Git.",
+      "members": [
+        {
+          "file": "codal-registration-notice-v1/capture.json",
+          "bytes": 7702,
+          "sha256": "a0540ed8a8892b95510693a45209397ecc9bfec339553b76717402bf485b6c4f"
+        },
+        {
+          "file": "codal-registration-notice-v1/codal-948692-registration-notice.pdf",
+          "bytes": 36292,
+          "sha256": "833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d"
+        },
+        {
+          "file": "codal-original-candidate-relay-capture-v1.json",
+          "bytes": 5561,
+          "sha256": "63b2bcf5f6bf336b874115a54c9aa90223c840a953e01b102f4fd8f805b77fb8"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921899-assembly-minutes.pdf",
+          "bytes": 977483,
+          "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921899-main-report.pdf",
+          "bytes": 45543,
+          "sha256": "ace74dd6680c72c945fa7b24dc7a38780948cd9cae9d77e180ecbd61bffc984b"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921904-assembly-minutes.pdf",
+          "bytes": 1202066,
+          "sha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921904-main-report.pdf",
+          "bytes": 52183,
+          "sha256": "5633e76189dbb9a94f4358cefd9d8da83928a9c312929726216f8485a272e65d"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-922050-assembly-minutes.pdf",
+          "bytes": 977483,
+          "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-922050-main-report.pdf",
+          "bytes": 45602,
+          "sha256": "a6d6c0c4a5c43a8dd678b1579d1159149b1a5a687d7e835ad2a7040a50bde710"
+        }
+      ]
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-evidence-v1.zip",
+      "bytes": 199825,
+      "sha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+      "workflowRun": 50466347321,
+      "job": 155717264160,
+      "artifact": 17301335706,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50466347321",
+      "expiresAt": "2027-01-18T08:40:18Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "ARCHIVE_PENDING_GIT_BLOB_VERIFICATION",
+      "members": [
+        {
+          "file": "search.json",
+          "bytes": 16153,
+          "sha256": "1aace695ad15c53590b05e1c455ea56080ecb11b8aa149373554146489e6ea14",
+          "rows": 41,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/%D9%81%D9%88%D9%84%D8%A7%D8%AF"
+        },
+        {
+          "file": "quote.json",
+          "bytes": 628,
+          "sha256": "34881febf4448c8440742ba0adc078b72cfbbd36f2f8d41c3299386379169794",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/46348559193224090"
+        },
+        {
+          "file": "history.json",
+          "bytes": 1512032,
+          "sha256": "59b0692e917049ed4789d06978f62a8a9b8d64c89b603e0c80f909ddc8e80550",
+          "rows": 4704,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/46348559193224090/0"
+        },
+        {
+          "file": "adjustments.json",
+          "bytes": 3173,
+          "sha256": "29d25461c61306fc716e44dedb0e98200cf1159de4f17eeb18667741df6263ae",
+          "rows": 23,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetPriceAdjustList/46348559193224090"
+        },
+        {
+          "file": "shares.json",
+          "bytes": 1895,
+          "sha256": "1b389841c646f4c7f03dc9a953280b476453dd0918d273f0c13d13fa716de063",
+          "rows": 12,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090"
+        }
+      ],
+      "captureManifest": "capture.json"
+    }
+  ],
+  "market": {
+    "symbol": "فولاد",
+    "insCode": "46348559193224090",
+    "transportStatus": "ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED",
+    "quoteAcceptance": "UNVERIFIED",
+    "quoteError": "QUOTE_IDENTITY_MISMATCH",
+    "quoteResponseInsCode": "0",
+    "quoteDate": 20261219,
+    "lastHEven": 121003,
+    "closingRial": 6180,
+    "lastTradeRial": 6160,
+    "priorClosingRial": 6000,
+    "priceMin": 6080,
+    "priceMax": 6180,
+    "tradeCount": 26885,
+    "volume": 2609832043,
+    "history": {
+      "rows": 4704,
+      "firstDate": 20070311,
+      "lastDate": 20261216,
+      "duplicateDates": 0,
+      "nonPositiveCloses": 0,
+      "noTradeRows": 414,
+      "allInsCodesMatch": true,
+      "previousWorkbookBaselineDate": 20261215,
+      "officialBaselineClosingRial": 5950,
+      "workbookReread": false
+    },
+    "corporate": {
+      "adjustments": 23,
+      "shareChanges": 12,
+      "allAdjustmentTypeCodesNull": true
+    },
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "liara": {
+    "lastVerifiedScale": 0,
+    "sourceHashMatch": true
+  },
+  "ci": {
+    "head": "c055d560149d600a960adc8e73440a5d13dace01",
+    "success": 19,
+    "failure": 0,
+    "event": "pull_request"
+  }
+}
