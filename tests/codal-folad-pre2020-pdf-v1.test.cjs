@@ -1,0 +1,33 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+const {TARGETS,run}=require('./codal-folad-pre2020-pdf-v1.cjs');
+const {buildOfficialPdfUrl}=require('./codal-iran-relay-registration-notice-capture-v1.cjs');
+test('fixed source inventory covers five capital windows, correction chains, three annual meetings and registration',()=>{
+ assert.deepEqual(TARGETS.map(x=>x.tracingNo),['34346','128179','128112','175504','175929','176116','176171','175444','175511','230402','221500','515298','519147']);
+ assert.equal(new Set(TARGETS.map(x=>x.marketDate)).size,5);
+ for(const t of TARGETS){assert.equal(t.hasPdf,true);assert.match(buildOfficialPdfUrl(t),/^https:\/\/codal\.ir\/DownloadFile\.aspx\?/);}
+});
+async function scenario(denyAt){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pre2020-pdf-'));
+ const calls=[];const bytes=Buffer.from('%PDF-1.7 synthetic');
+ try{
+  const report=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',outputDir:dir,fetchImpl:async url=>{
+   const u=new URL(url);assert.equal(u.pathname,'/v1/codal/document');
+   const t=TARGETS[calls.length];calls.push(u);
+   assert.equal(u.searchParams.get('url'),buildOfficialPdfUrl(t));
+   if(calls.length===denyAt)return new Response('',{status:429});
+   return new Response(bytes,{headers:{'content-type':'application/pdf','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'CODAL_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':buildOfficialPdfUrl(t),'x-sahamban-relay-document-format':'PDF','x-sahamban-relay-document-sha256':createHash('sha256').update(bytes).digest('hex')}});
+  }});
+  return {report,calls,files:fs.readdirSync(dir)};
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
+test('13 document GETs only; no search, no financial acceptance; preserve partial evidence and stop on denial',async()=>{
+ const x=await scenario();assert.equal(x.report.status,'ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED');assert.equal(x.calls.length,13);assert.equal(x.files.length,14);
+ for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(x.report[k],false);
+ const y=await scenario(3);assert.equal(y.calls.length,3);assert.equal(y.report.status,'INCOMPLETE');assert.equal(y.files.length,3);
+});

@@ -402,6 +402,61 @@
           "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-pre2020-discovery-v1.zip",
+      "bytes": 15352,
+      "sha256": "e199b825b737ad19f9261a300b565a8261ee4bafae384f9bcea0a853c60556b4",
+      "workflowRun": 50513508063,
+      "job": 155862818320,
+      "artifact": 17320141092,
+      "expiresAt": "2027-01-18T16:52:33Z",
+      "zipCRC": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Raw archive retained by owner; public Git contains hashes and non-personal candidate identifiers and advertised PDF URLs.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 15360,
+          "sha256": "2992a7467c9eeeefb4c97292d58c0a63292818e854da1e3c5bbbd82dc7cc0cef"
+        },
+        {
+          "file": "20110214-page-1.json",
+          "bytes": 12019,
+          "sha256": "b60ada1eed5fa9acfbf12c5e496ae9c42d0a717aa9af0042f45b09449aa6929a",
+          "rows": 11
+        },
+        {
+          "file": "20130727-page-1.json",
+          "bytes": 16450,
+          "sha256": "6adef10433323907fb5f4593ed5f1cbd21ca91c63aa916b914305393bc79bc21",
+          "rows": 15
+        },
+        {
+          "file": "20140806-page-1.json",
+          "bytes": 21268,
+          "sha256": "7bd5e97a6ee79754ec42012192686a7f0ab547b485bd5937147e261df2781937",
+          "rows": 20
+        },
+        {
+          "file": "20140806-page-2.json",
+          "bytes": 5290,
+          "sha256": "c71726bcec756119c1430620d9a9822256e7558c384fb9ea2d4803a0b3457183",
+          "rows": 5
+        },
+        {
+          "file": "20151018-page-1.json",
+          "bytes": 22058,
+          "sha256": "1f09fad0eadea52328b23344e3361bdf637d2084e360ec1cae04c2cad764a8cd",
+          "rows": 20
+        },
+        {
+          "file": "20190219-page-1.json",
+          "bytes": 16676,
+          "sha256": "a3e5a1456556484dfd16d638f51b151ddc2adf64255cc4b971af9feb882a7876",
+          "rows": 15
+        }
+      ]
     }
   ],
   "market": {
@@ -733,5 +788,24 @@
     "distinctFinancialEvents": 10,
     "capitalShareCountMatches": 5,
     "dividendAmountMatches": 5
+  },
+  "codalPre2020Discovery": {
+    "sourceHead": "d856b7330f2eed571c6a633c330d92207662f53e",
+    "ciSuccess": 19,
+    "workflowRun": 50513508063,
+    "workflowConclusion": "success",
+    "transportStatus": "FIVE_BOUNDED_WINDOWS_COMPLETE",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "windowsComplete": 5,
+    "rows": 86,
+    "candidates": 29,
+    "searchPages": 6,
+    "selectedPdfTargets": 13,
+    "candidatePath": "docs/evidence/2026-12-19/folad-pre2020-candidates.json",
+    "allHistoryCovered": false,
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
   }
 }

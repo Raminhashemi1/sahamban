@@ -1,0 +1,182 @@
+{
+  "schema": "sahamban.codal.folad-pre2020-candidates.v1",
+  "sourceRun": 50513508063,
+  "sourceArchiveSha256": "e199b825b737ad19f9261a300b565a8261ee4bafae384f9bcea0a853c60556b4",
+  "symbol": "فولاد",
+  "windows": [
+    {
+      "marketDate": 20110214,
+      "rows": 11,
+      "candidateTracingNumbers": [
+        "34346",
+        "33544",
+        "32977"
+      ]
+    },
+    {
+      "marketDate": 20130727,
+      "rows": 15,
+      "candidateTracingNumbers": [
+        "128112",
+        "128179",
+        "123383",
+        "123370"
+      ]
+    },
+    {
+      "marketDate": 20140806,
+      "rows": 25,
+      "candidateTracingNumbers": [
+        "176310",
+        "176171",
+        "176116",
+        "175929",
+        "175511",
+        "175504",
+        "175444",
+        "165905",
+        "172491",
+        "171773",
+        "171754"
+      ]
+    },
+    {
+      "marketDate": 20151018,
+      "rows": 20,
+      "candidateTracingNumbers": [
+        "232739",
+        "230402",
+        "229018",
+        "211010",
+        "221500",
+        "221960"
+      ]
+    },
+    {
+      "marketDate": 20190219,
+      "rows": 15,
+      "candidateTracingNumbers": [
+        "519147",
+        "515298",
+        "512244",
+        "512022",
+        "503241"
+      ]
+    }
+  ],
+  "pdfTargets": [
+    {
+      "tracingNo": "34346",
+      "marketDate": 20110214,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=PYs4qLTwHQlYI3772hfDmA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20110214-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "128179",
+      "marketDate": 20130727,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=ivyMmTdYxNi93YaJgKeq2Q%3d%3d&ft=1005&let=22",
+      "sourcePage": "20130727-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "128112",
+      "marketDate": 20130727,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=v6SV5WmQQQaQQQq1KvS91IuOOObOOOLInA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20130727-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "175504",
+      "marketDate": 20140806,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=UL4h7lQQQaQQQc8ZWKMFIkmiOQNA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "175929",
+      "marketDate": 20140806,
+      "role": "capital_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=IteiKDxKQQQaQQQTnJXbEkyU1XQQQaQQQg%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "176116",
+      "marketDate": 20140806,
+      "role": "capital_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=EbZDaEgAmQQQaQQQS8wBt1PKMP6A%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "176171",
+      "marketDate": 20140806,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=7y4ICcLQQQaQQQDvzqlKvbPYCXgA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "175444",
+      "marketDate": 20140806,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=gQ2GNwD4hCeqpOqXZJwLnA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "175511",
+      "marketDate": 20140806,
+      "role": "annual_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=TaiPQVRqVIq1Ww6V4O7qww%3d%3d&ft=1005&let=20",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "230402",
+      "marketDate": 20151018,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=JYgTUoZjPYH1OOObOOOOOObOOObJSMtyOA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20151018-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "221500",
+      "marketDate": 20151018,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=fwkCa74yHxPbuRP9HsH9FA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20151018-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "515298",
+      "marketDate": 20190219,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=QQQaQQQIP9SVQQQaQQQwHWoRh9YVuo7dTg%3d%3d&ft=1005&let=22",
+      "sourcePage": "20190219-page-1.json",
+      "hasPdf": true
+    },
+    {
+      "tracingNo": "519147",
+      "marketDate": 20190219,
+      "role": "registration_notice",
+      "pdfUrl": "DownloadFile.aspx?hs=2MlgyFDEQQQaQQQ0NAfn6DTiAjCA%3d%3d&ft=1005&let=28",
+      "sourcePage": "20190219-page-1.json",
+      "hasPdf": true
+    }
+  ],
+  "attachmentOnlyPriority": [
+    "32977",
+    "176310",
+    "232739"
+  ],
+  "allHistoryCovered": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}
