@@ -156,3 +156,11 @@ Until the 948692 PDF is captured and its body read, keep `legalRegistrationDateV
 A second PR synchronization run (`50368305999`, artifact `17259016757`) repeated the same direct GitHub-runner-to-TSETMC-CDN path and returned the identical outcome: prepared-data `NETWORK_ERROR`, 32/32 attachment metadata requests `NETWORK_ERROR`, zero candidates and zero PDFs. Its ZIP is 1,598 bytes (SHA-256 `83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf`); extracted JSON is 11,616 bytes (SHA-256 `3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7`).
 
 After the two unchanged network attempts, the PR-triggered probe was restored to **manual-only**. Ordinary PR synchronization now runs offline regressions and skips the live mirror probe. A separate Iran-region CODAL relay workflow is also manual-only and requires a pre-created Liara app, repository secrets and explicit approval; it was not started, and no paid resource was created. Do not retry either network route until the egress path changes.
+
+## 10. Issuer-attributed registration-date corroboration — 19 December 2026
+
+A contemporaneous Tejarat Gardan report (published 1401/08/04, 16:20; article 210262), attributed to the public relations office of Mobarakeh Steel, reports that the company's deputy for economic and financial affairs said the increase approved on 1401/05/11 was registered on 1401/07/30, from 293,000 to 530,000 billion rial. This is issuer-attributed press corroboration of the candidate registration date, not the original CODAL filing or registry document and not independent official verification. It is consistent with the previously captured secondary publication date for tracing number 948692. No official PDF or raw upstream response was obtained by this search.
+
+Source: https://tejaratgardan.ir/%D8%AD%D9%81%D8%B8-%D8%B1%D9%88%D9%86%D8%AF-%D8%B3%D9%88%D8%AF%D8%A2%D9%88%D8%B1%DB%8C-%D9%88-%D9%81%D8%B1%D9%88%D8%B4-%D8%AF%D8%B1-%D8%B4%D8%B1%DA%A9%D8%AA-%D8%B9%D8%B8%DB%8C%D9%85-%D9%81%D9%88%D9%84/
+
+Evidence class: ISSUER_ATTRIBUTED_PRESS_CORROBORATION_ONLY. Candidate date: 1401/07/30 (2022-10-22). Legal registration date independently verified: false. Next required evidence remains official 948692 metadata and original document bytes, followed by content review. No ex-date, price-adjustment, total-return or trading gate is changed.

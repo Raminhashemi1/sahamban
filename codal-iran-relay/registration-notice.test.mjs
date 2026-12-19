@@ -144,11 +144,15 @@ test('fails closed if the exact registration tracing number returns a different 
       fetchImpl,
       outputDir: path.join(dir, 'pdf'),
       reportPath: path.join(dir, 'capture.json')
-    }), /CODAL_TRACING_NUMBER_TITLE_MISMATCH/);
+    }), /CODAL_REGISTRATION_NOTICE_METADATA_MISSING/);
     assert.equal(calls.filter(call => call.url.pathname === '/v1/codal/document').length, 0);
     const persisted = JSON.parse(fs.readFileSync(path.join(dir, 'capture.json'), 'utf8'));
     assert.equal(persisted.status, 'INCOMPLETE');
-    assert.match(persisted.error, /TITLE_MISMATCH/);
+    assert.equal(persisted.error, 'CODAL_REGISTRATION_NOTICE_METADATA_MISSING');
+    assert.equal(persisted.registrationNotice, null);
+    assert.equal(persisted.searchCoverageComplete, false);
+    assert.ok(persisted.searchFailures.some(failure => failure.tracingNo === '948692' && failure.status === 'SEARCH_FAILED' && failure.error === 'CODAL_TRACING_NUMBER_TITLE_MISMATCH'));
+    assert.equal(persisted.registrationNoticePdf, null);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
