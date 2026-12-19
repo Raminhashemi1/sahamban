@@ -451,6 +451,62 @@ def audit_reference_diagnostics(folder=FOLDER):
             "exceptions":exceptions,"records":records,"methodologyVerified":False,
             "legalEffectiveDatesVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_trade_archive(folder=FOLDER):
+    # This reconstructs the recorded numeric corroboration from original
+    # bytes. Missing row identity and incomplete trade coverage remain blockers.
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    reviewed = parse((folder / "folad-trade-reconciliation-v1.json").read_bytes())
+    entry = next(x for x in index["archives"] if x.get("workflowRun")==50531545931)
+    raw = (folder / entry["file"]).read_bytes()
+    check(len(raw)==entry["bytes"]==44525 and sha(raw)==entry["sha256"]==reviewed["sourceArchiveSha256"]=="a15172eb6a4252cf6275c060e151d47c50efdc95178036d35f7f492681e4d41d", "TRADE_ZIP_HASH")
+    check(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==entry["gitBlobSha"]=="37f4965c6804f71732817f0e8e78089b27dd0a3f", "TRADE_GIT_BLOB")
+    with ZipFile(folder / entry["file"]) as z:
+        check(sorted(z.namelist())==["capture.json","trades-20261219.json"] and z.testzip() is None, "TRADE_ZIP_INVENTORY")
+        for member in entry["members"]:
+            body=z.read(member["file"])
+            check(len(body)==member["bytes"] and sha(body)==member["sha256"], "TRADE_MEMBER_HASH")
+        capture=parse(z.read("capture.json"))
+        payload=z.read("trades-20261219.json")
+        rows=parse(payload)["tradeHistory"]
+    req=capture["requests"]
+    check(len(req)==1 and capture["insCode"]==reviewed["requestInsCode"]==CODE and capture["mode"]=="trades", "TRADE_REQUEST_ID")
+    check(req[0]["upstreamUrl"]==reviewed["sourceUrl"]=="https://cdn.tsetmc.com/api/Trade/GetTradeHistory/"+CODE+"/20261219/true" and req[0]["httpStatus"]==200, "TRADE_PROVENANCE")
+    check(sha(payload)==req[0]["sha256"]==reviewed["payloadSha256"] and req[0]["byteCount"]==len(payload) and req[0]["rowCount"]==len(rows)==reviewed["rowCount"]==4863, "TRADE_PAYLOAD")
+    def valid_time(t):
+        return type(t) is int and 0<t<240000 and t//100%100<60 and t%100<60
+    check(all(r["insCode"] is None and type(r["dEven"]) is int and r["dEven"]==0 and type(r["canceled"]) is int and r["canceled"] in (0,1) and valid_time(r["hEven"]) and type(r["nTran"]) is int and r["nTran"]>0 for r in rows), "TRADE_ROW_SENTINELS")
+    check(len({r["nTran"] for r in rows})==reviewed["distinctTradeNumbers"]==4863, "TRADE_NUMBER_UNIQUENESS")
+    active=[r for r in rows if r["canceled"]==0]
+    check(len(active)==reviewed["nonCanceledRows"]==4738 and len(rows)-len(active)==reviewed["canceledRows"]==125, "TRADE_CANCEL_COUNTS")
+    check(sum(integer(r["qTitTran"]) for r in active)==reviewed["nonCanceledQuantity"]==286076430, "TRADE_QUANTITY")
+    check(sum(integer(r["qTitTran"])*integer(r["pTran"]) for r in active)==reviewed["nonCanceledNotionalRial"]==1766325079840, "TRADE_NOTIONAL")
+    check(min(r["hEven"] for r in active)==reviewed["firstNonCanceledHEven"]==90040 and max(r["hEven"] for r in active)==reviewed["lastNonCanceledHEven"]==122958, "TRADE_TIME_RANGE")
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
+        quote=parse(z.read("quote.json"))["closingPriceInfo"]
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-recheck-v1.zip") as z:
+        daily=parse(z.read("daily-20261219.json"))["closingPriceDaily"]
+    candidates=[r for r in active if r["hEven"]==quote["lastHEven"] and r["pTran"]==quote["pDrCotVal"]]
+    pick=lambda r:{k:r[k] for k in ("nTran","hEven","pTran","qTitTran","canceled")}
+    snap=reviewed["archivedSnapshotMatch"]
+    check(len(candidates)==snap["candidateRows"]==1 and pick(candidates[0])==snap["matchingTrade"], "TRADE_SNAPSHOT_PAIR")
+    check(candidates[0]["nTran"]==quote["zTotTran"]==snap["quoteTradeCount"]==26885 and snap["identityDateMatched"] is False, "TRADE_SNAPSHOT_NUMBER_SCOPE")
+    through=[r for r in active if r["hEven"]<=quote["lastHEven"]]
+    check(len(through)==snap["subsetNonCanceledRowsThroughSample"]==3930 and sum(integer(r["qTitTran"]) for r in through)==snap["subsetQuantityThroughSample"]==239099118, "TRADE_SNAPSHOT_SUBSET")
+    check(snap["subsetQuantityThroughSample"]!=quote["qTotTran5J"]==snap["quoteVolume"], "TRADE_SNAPSHOT_VOLUME_GAP")
+    latest=max(active,key=lambda r:(r["hEven"],r["nTran"]))
+    dated=reviewed["datedRecordMatch"]
+    check(pick(latest)==dated["latestNonCanceledTrade"] and latest["nTran"]==daily["zTotTran"]==dated["dailyTradeCount"] and latest["pTran"]==daily["pDrCotVal"]==dated["dailyLastPriceRial"], "TRADE_DAILY_PAIR")
+    check(latest["hEven"]==122958 and daily["hEven"]==dated["dailyRecordHEven"]==122959 and dated["recordTimeEqualsTradeTime"] is False, "TRADE_DAILY_TIME_SCOPE")
+    check(reviewed["nonCanceledQuantity"]!=daily["qTotTran5J"]==dated["dailyVolume"], "TRADE_DAILY_VOLUME_GAP")
+    check(capture["tradeDiagnostic"]["explicitlyIdentifiedSampleRows"]==0 and capture["quoteAcceptance"]=="UNVERIFIED", "TRADE_ORIGINAL_GATE")
+    for k in ("completeTradeSequenceVerified","quoteSnapshotVerified","liveAcceptance","physicalDeviceAccepted","priceAdjustmentAllowed","totalReturnApproved"):
+        check(reviewed[k] is False and capture["tradeDiagnostic"][k] is False, "TRADE_GATE_CHANGED")
+    return {"rows":len(rows),"nonCanceledRows":len(active),"canceledRows":len(rows)-len(active),
+            "snapshotTimePriceNumberCorroborated":True,"dailyLastPriceNumberCorroborated":True,
+            "rowIdentityDateVerified":False,"completeTradeSequenceVerified":False,
+            "quoteAcceptance":"UNVERIFIED","liveAcceptance":False,"physicalDeviceAccepted":False,
+            "priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -468,4 +524,5 @@ if __name__ == "__main__":
     result["earlyDistributionTables"] = audit_early_distribution_tables()
     result["eventCoverage"] = audit_event_coverage()
     result["referenceDiagnostics"] = audit_reference_diagnostics()
+    result["tradeArchive"] = audit_trade_archive()
     print(json.dumps(result, ensure_ascii=False, indent=2))

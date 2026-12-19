@@ -866,8 +866,7 @@
       "expiresAt": "2027-01-18T19:46:45Z",
       "zipCRC": "PASS",
       "memberHashes": "PASS",
-      "storage": "GITHUB_ARTIFACT_PENDING_PUBLIC_BLOB_ARCHIVE",
-      "expectedGitBlobSha": "37f4965c6804f71732817f0e8e78089b27dd0a3f",
+      "storage": "PUBLIC_GIT_IMMUTABLE_ARCHIVE",
       "members": [
         {
           "file": "capture.json",
@@ -881,7 +880,11 @@
           "rows": 4863,
           "source": "https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261219/true"
         }
-      ]
+      ],
+      "gitBlobSha": "37f4965c6804f71732817f0e8e78089b27dd0a3f",
+      "repositoryPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-trades-v1.zip",
+      "archiveWorkflowRun": 50532556092,
+      "archiveWorkflowJob": 155922130647
     }
   ],
   "market": {
