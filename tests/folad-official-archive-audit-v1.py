@@ -1,0 +1,128 @@
+"""Offline reproducible evidence check; never authorizes adjusted prices or trades."""
+import hashlib
+import json
+from pathlib import Path
+from zipfile import ZipFile
+from fractions import Fraction
+from datetime import datetime
+from bisect import bisect_left
+
+ROOT = Path(__file__).resolve().parents[1]
+FOLDER = ROOT / "docs/evidence/2026-12-19"
+CODE = "46348559193224090"
+ARCHIVE_HASH = "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e"
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def exact_code(value):
+    # Python preserves integer JSON tokens exactly. Floats, booleans and coercion
+    # are not acceptable instrument identifiers.
+    return (type(value) is str and value == CODE) or (type(value) is int and str(value) == CODE)
+
+def strict_object(pairs):
+    result = {}
+    for key, value in pairs:
+        check(key not in result, "DUPLICATE_JSON_KEY")
+        result[key] = value
+    return result
+
+def parse(raw):
+    return json.loads(raw, object_pairs_hook=strict_object, parse_constant=lambda value: check(False, "INVALID_JSON_CONSTANT"))
+
+def date(value):
+    check(type(value) is int and len(str(value)) == 8, "INVALID_DATE")
+    datetime.strptime(str(value), "%Y%m%d")
+    return value
+
+def integer(value):
+    check(type(value) in (int, float) and value > 0 and int(value) == value, "INVALID_POSITIVE_INTEGER")
+    return int(value)
+
+def audit(folder=FOLDER):
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    entry = next(x for x in index["archives"] if x["file"] == "sahamban-tsetmc-iran-folad-evidence-v1.zip")
+    raw = (folder / entry["file"]).read_bytes()
+    check(len(raw) == 199825 == entry["bytes"] and sha(raw) == ARCHIVE_HASH == entry["sha256"], "ZIP_HASH_MISMATCH")
+    with ZipFile(folder / entry["file"]) as z:
+        names = z.namelist()
+        check(len(names) == 6 and set(names) == {"capture.json", "search.json", "quote.json", "history.json", "adjustments.json", "shares.json"}, "ZIP_MEMBERS")
+        check(z.testzip() is None, "ZIP_CRC")
+        capture = parse(z.read("capture.json"))
+        check(capture["insCode"] == CODE and capture["transportStatus"] == "ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED", "CAPTURE_IDENTITY")
+        check(capture["quoteError"] == "QUOTE_IDENTITY_MISMATCH" and capture["quoteAcceptance"] == "UNVERIFIED", "ORIGINAL_ACCEPTANCE_CHANGED")
+        check(all(capture[k] is False for k in ("physicalDeviceAccepted", "priceAdjustmentAllowed", "totalReturnApproved")), "CAPTURE_GATE_CHANGED")
+        requests = {r["file"]: r for r in capture["requests"]}
+        check(len(requests) == 5 == len(entry["members"]), "REQUEST_COUNT")
+        payloads = {}
+        for member in entry["members"]:
+            name = member["file"]
+            data = z.read(name)
+            req = requests[name]
+            check(len(data) == member["bytes"] == req["byteCount"] and sha(data) == member["sha256"] == req["sha256"], "PAYLOAD_HASH_MISMATCH")
+            check(req["upstreamUrl"] == member["source"] and req["httpStatus"] == 200 and req["rowCount"] == member["rows"], "PROVENANCE_MISMATCH")
+            payloads[name] = parse(data)
+    search = payloads["search.json"]["instrumentSearch"]
+    exact = [r for r in search if r["lVal18AFC"] == "فولاد"]
+    check(len(exact) == 1 and exact_code(exact[0]["insCode"]), "SEARCH_IDENTITY")
+    q = payloads["quote.json"]["closingPriceInfo"]
+    check(q["insCode"] == "0" and q["instrument"] is None and q["instrumentState"]["insCode"] is None, "QUOTE_SENTINEL_CHANGED")
+    h = sorted(payloads["history.json"]["closingPriceDaily"], key=lambda r: date(r["dEven"]))
+    check(len(h) == 4704 and len({r["dEven"] for r in h}) == len(h), "HISTORY_COUNT_OR_DUPLICATE")
+    check(all(exact_code(r["insCode"]) and integer(r["pClosing"]) > 0 for r in h), "HISTORY_IDENTITY_OR_CLOSE")
+    traded = [r for r in h if r["zTotTran"] > 0]
+    check(len(h) - len(traded) == 414 and all(r["zTotTran"] >= 0 for r in h), "TRADE_COUNT")
+    dates = [r["dEven"] for r in traded]
+    bydate = {r["dEven"]: r for r in h}
+    check(h[0]["dEven"] == 20070311 and h[-1]["dEven"] == 20261216, "HISTORY_RANGE")
+    check(q["dEven"] == 20261219 and q["dEven"] not in bydate and q["priceYesterday"] == h[-1]["pClosing"] == 6000, "QUOTE_HISTORY_BOUNDARY")
+    check(bydate[20261215]["pClosing"] == 5950, "RECORDED_WORKBOOK_BASELINE")
+    adjustments = sorted(payloads["adjustments.json"]["priceAdjust"], key=lambda r: date(r["dEven"]))
+    shares = sorted(payloads["shares.json"]["instrumentShareChange"], key=lambda r: date(r["dEven"]))
+    check(len(adjustments) == 23 and len(shares) == 12, "CORPORATE_EVENT_COUNT")
+    for rows in (adjustments, shares):
+        check(len({r["dEven"] for r in rows}) == len(rows) and all(exact_code(r["insCode"]) for r in rows), "EVENT_IDENTITY_OR_DUPLICATE")
+    check(all(r["corporateTypeCode"] is None for r in adjustments), "UNEXPECTED_EVENT_TYPE")
+    for r in adjustments:
+        integer(r["pClosing"]); integer(r["pClosingNotAdjusted"])
+    for r in shares:
+        check(integer(r["numberOfShareNew"]) > integer(r["numberOfShareOld"]), "INVALID_SHARE_CHANGE")
+    check(all(x["numberOfShareNew"] == y["numberOfShareOld"] for x, y in zip(shares, shares[1:])), "SHARE_CHAIN_BREAK")
+    # Group events by observed surrounding traded sessions, not an asserted ex-date.
+    groups = {}
+    for kind, rows in (("adjustment", adjustments), ("shares", shares)):
+        for row in rows:
+            i = bisect_left(dates, row["dEven"])
+            check(0 < i < len(dates), "EVENT_OUTSIDE_TRADED_HISTORY")
+            pair = (dates[i-1], dates[i])
+            groups.setdefault(pair, []).append((row["dEven"], kind, row))
+    result = []
+    for (before, after), events in sorted(groups.items()):
+        prior = integer(bydate[before]["pClosing"])
+        reference = integer(bydate[after]["priceYesterday"])
+        result.append({"priorTradeDate":before, "nextTradeDate":after,
+                       "priorClose":prior,"nextReference":reference,
+                       "events":[{"date":d,"kind":kind} for d,kind,r in sorted(events,key=lambda e:(e[0],e[1]))]})
+    # Two distinct events in each of these windows; no general attribution.
+    e22 = next(r for r in adjustments if r["dEven"] == 20220803)
+    s22 = next(r for r in shares if r["dEven"] == 20220809)
+    e26 = next(r for r in adjustments if r["dEven"] == 20260803)
+    s26 = next(r for r in shares if r["dEven"] == 20260330)
+    check(e22["pClosingNotAdjusted"] - e22["pClosing"] == 1700, "2022_DPS_ARITHMETIC")
+    chain22 = Fraction(integer(e22["pClosing"]) * integer(s22["numberOfShareOld"]), integer(s22["numberOfShareNew"]))
+    chain26 = Fraction(integer(bydate[20260225]["pClosing"]) * integer(s26["numberOfShareOld"]), integer(s26["numberOfShareNew"]))
+    check(bydate[20220809]["priceYesterday"] == 5240 and abs(chain22 - 5240) < 5, "2022_REFERENCE_CHECK")
+    check(abs(chain26 - integer(e26["pClosingNotAdjusted"])) < 1 and e26["pClosingNotAdjusted"] - e26["pClosing"] == 55 and bydate[20260808]["priceYesterday"] == 2549, "2026_REFERENCE_CHECK")
+    return {"status":"ARCHIVE_INTEGRITY_AND_HISTORICAL_OBSERVATIONS_VERIFIED",
+            "quoteIdentity":"UNVERIFIED_ZERO_SENTINEL", "quoteHistory":"UNVERIFIED_HISTORY_NOT_PUBLISHED_AT_CAPTURE",
+            "historyRows":len(h), "tradedRows":len(traded), "eventGroups":result,
+            "chain2022":{"impliedReference":str(chain22),"observedReference":5240},
+            "chain2026":{"impliedPreDividendReference":str(chain26),"observedPreDividendReference":2604,"observedNextReference":2549},
+            "physicalDeviceAccepted":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
+if __name__ == "__main__":
+    print(json.dumps(audit(), ensure_ascii=False, indent=2))
