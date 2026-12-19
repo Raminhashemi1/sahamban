@@ -49,9 +49,18 @@ function normalizeLetter(letter) {
     'PublishDateTime', 'publishDateTime', 'PublishDateTimeJalali',
     'publishDateTimeJalali', 'PublishDateTime_Gregorian'
   ]);
-  const hasPdfRaw = valueOf(letter, ['HasPDFReport', 'hasPdfReport', 'HasPdfReport', 'hasPDFReport']);
-  const hasPdfText = hasPdfRaw === null ? '' : String(hasPdfRaw).trim().toLowerCase();
-  const hasPdf = hasPdfRaw === null ? null : (hasPdfRaw === true || hasPdfText === 'true' || hasPdfText === '1');
+  // Public CODAL response examples advertise HasPdf and PdfUrl, rather than standalone serial/type.
+  const flags = ['HasPdf', 'hasPdf', 'HasPDFReport', 'hasPdfReport', 'HasPdfReport', 'hasPDFReport']
+    .filter(key => letter?.[key] !== undefined && letter?.[key] !== null)
+    .map(key => {
+      const flag = letter[key];
+      const normalized = typeof flag === 'string' ? flag.trim().toLowerCase() : flag;
+      if ([true, 1, '1', 'true'].includes(normalized)) return true;
+      if ([false, 0, '0', 'false'].includes(normalized)) return false;
+      return null;
+    });
+  const hasPdf = flags.length && new Set(flags).size === 1 ? flags[0] : null;
+  const pdfUrl = valueOf(letter, ['PdfUrl', 'pdfUrl']);
   return {
     tracingNo,
     symbol,
@@ -60,6 +69,7 @@ function normalizeLetter(letter) {
     letterType: Number.isSafeInteger(letterType) && letterType > 0 ? letterType : null,
     publishDateTime: publishDateTime === null ? null : String(publishDateTime),
     hasPdf,
+    pdfUrl,
     rawLetter: letter
   };
 }
@@ -146,6 +156,7 @@ async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, ti
     letterSerial: match.letterSerial,
     letterType: match.letterType,
     hasPdf: match.hasPdf,
+    pdfUrl: match.pdfUrl,
     rawSearchPayloadSha256: crypto.createHash('sha256').update(raw).digest('hex'),
     matchedLetter: match.rawLetter,
     upstreamUrl: response.headers.get('x-sahamban-relay-upstream-url'),
@@ -153,6 +164,30 @@ async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, ti
   };
 }
 function buildOfficialPdfUrl(letter) {
+  // Trust only the exact search record and the existing official-document host/path allowlist.
+  // Never guess a serial or letter type; reject conflicting or duplicate query metadata.
+  if (letter.pdfUrl !== null && letter.pdfUrl !== undefined) {
+    const raw = letter.pdfUrl;
+    if (typeof raw !== 'string' || raw.length > 2048 || /[\s\\\u0000-\u001f\u007f]/.test(raw)) {
+      throw new Error('CODAL_REGISTRATION_PDF_URL_INVALID');
+    }
+    const absolute = /^\/?DownloadFile\.aspx\?/i.test(raw)
+      ? 'https://codal.ir/' + raw.replace(/^\//, '') : raw;
+    const checked = officialPdfUrl(absolute);
+    if (!checked) throw new Error('CODAL_REGISTRATION_PDF_URL_INVALID');
+    const url = new URL(checked);
+    const params = url.searchParams;
+    if (params.size !== 3 || ['hs', 'ft', 'let'].some(key => params.getAll(key).length !== 1) ||
+        params.get('ft') !== '1005' || !params.get('hs') ||
+        !/^[1-9][0-9]*$/.test(params.get('let')) || !Number.isSafeInteger(Number(params.get('let')))) {
+      throw new Error('CODAL_REGISTRATION_PDF_URL_INVALID');
+    }
+    if ((letter.letterSerial && letter.letterSerial !== params.get('hs')) ||
+        (letter.letterType !== null && letter.letterType !== undefined && letter.letterType !== Number(params.get('let')))) {
+      throw new Error('CODAL_REGISTRATION_PDF_METADATA_CONFLICT');
+    }
+    return checked;
+  }
   if (!letter.letterSerial || !Number.isSafeInteger(letter.letterType) || letter.letterType <= 0) {
     throw new Error('CODAL_REGISTRATION_LETTER_SERIAL_OR_TYPE_MISSING');
   }

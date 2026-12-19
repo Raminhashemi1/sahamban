@@ -108,6 +108,50 @@ test('builds exact relay and official upstream URLs with fixed dates and tracing
   assert.throws(() => buildOfficialPdfUrl({ letterSerial: null, letterType: 58 }), /LETTER_SERIAL_OR_TYPE_MISSING/);
 });
 
+test('accepts documented HasPdf/PdfUrl response shape without guessing standalone serial or type', async () => {
+  const dir = tempDir();
+  try {
+    let calls = 0;
+    const relative = 'DownloadFile.aspx?hs=REG%2BSERIAL%2FABC%3D%3D&ft=1005&let=58';
+    const report = await captureRegistrationNotice({
+      appName: 'sahamban-codal-relay', token: TOKEN,
+      outputDir: path.join(dir, 'pdfs'), reportPath: path.join(dir, 'capture.json'),
+      fetchImpl: async requestUrl => {
+        const url = new URL(requestUrl);
+        if (url.pathname === '/v1/codal/search') {
+          return searchResponse(url.searchParams.get('tracingNo'), { letter: {
+            LetterSerial: undefined, LetterType: undefined, HasPDFReport: undefined,
+            HasPdf: true, PdfUrl: relative
+          } });
+        }
+        calls++;
+        const source = url.searchParams.get('url');
+        assert.equal(source, 'https://codal.ir/' + relative);
+        return pdfResponse(source);
+      }
+    });
+    assert.equal(calls, 1);
+    assert.equal(report.status, 'REGISTRATION_NOTICE_PDF_CAPTURED');
+    assert.equal(report.registrationNoticePdf.sha256, PDF_SHA);
+    assert.equal(report.legalRegistrationDateVerified, false);
+    assert.equal(report.adjustmentAllowed, false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('rejects conflicting PDF flags, off-host URLs, duplicate parameters and conflicting serials', () => {
+  assert.equal(normalizeLetter({ HasPdf: true, HasPDFReport: false }).hasPdf, null);
+  const good = 'https://codal.ir/DownloadFile.aspx?hs=abc&ft=1005&let=58';
+  for (const pdfUrl of [
+    good.replace('codal.ir', 'example.com'), good + '&hs=other',
+    good.replace('ft=1005', 'ft=1'), good.replace('let=58', 'let=0'),
+    good.replace('hs=abc', 'hs='), good + '&extra=x'
+  ]) {
+    assert.throws(() => buildOfficialPdfUrl({ pdfUrl }), /PDF_URL_INVALID/);
+  }
+  assert.throws(() => buildOfficialPdfUrl({ pdfUrl: good, letterSerial: 'other', letterType: 58 }), /METADATA_CONFLICT/);
+  assert.throws(() => buildOfficialPdfUrl({ pdfUrl: good, letterSerial: 'abc', letterType: 20 }), /METADATA_CONFLICT/);
+});
+
 test('captures exact CODAL metadata and one PDF only after upstream provenance and SHA-256 checks', async () => {
   const dir = tempDir();
   try {
