@@ -9,20 +9,54 @@ const quality = require('../market-data-quality-v1.js');
 const { classifyTehranQuoteFreshness } = require('./market-freshness-v111.cjs');
 const code = '46348559193224090';
 const origin = 'https://cdn.tsetmc.com';
-const targets = {
+const initialTargets = {
   search: ['/api/Instrument/GetInstrumentSearch/' + encodeURIComponent('فولاد'), 'instrumentSearch'],
   quote: ['/api/ClosingPrice/GetClosingPriceInfo/' + code, 'closingPriceInfo'],
   history: ['/api/ClosingPrice/GetClosingPriceDailyList/' + code + '/0', 'closingPriceDaily'],
   adjustments: ['/api/ClosingPrice/GetPriceAdjustList/' + code, 'priceAdjust'],
   shares: ['/api/Instrument/GetInstrumentShareChange/' + code, 'instrumentShareChange']
 };
+const recheckTargets = Object.freeze({
+  instrument: ['/api/Instrument/GetInstrumentInfo/' + code, 'instrumentInfo'],
+  'daily-20261219': ['/api/ClosingPrice/GetClosingPriceDaily/' + code + '/20261219', 'closingPriceDaily'],
+  'intraday-20261219': ['/api/ClosingPrice/GetClosingPriceHistory/' + code + '/20261219', 'closingPriceHistory']
+});
+function assessRecheck(payloads) {
+  // A diagnostic only: endpoint agreement is not an independent provider or contract.
+  // Never coerce unsafe numeric identifiers to strings.
+  const date = 20261219;
+  const sample = { dEven:date, hEven:121003, pClosing:6180, pDrCotVal:6160,
+    priceYesterday:6000, zTotTran:26885, qTotTran5J:2609832043 };
+  const exactId = x => typeof x === 'string' && x === code;
+  const m = payloads.instrument;
+  const meta = !!m && exactId(m.insCode) && quality.normalizeSymbol(m.lVal18AFC)==='فولاد' &&
+    m.instrumentID==='IRO1FOLD0001';
+  const single = value => Array.isArray(value) ? (value.length===1 ? value[0] : null) : value;
+  const daily = single(payloads['daily-20261219']);
+  const dayVerified = !!daily && exactId(daily.insCode) && daily.dEven===date &&
+    typeof daily.pClosing==='number' && Number.isFinite(daily.pClosing) && daily.pClosing>0 &&
+    typeof daily.zTotTran==='number' && daily.zTotTran>0;
+  const rows = payloads['intraday-20261219'];
+  const candidates = Array.isArray(rows) ? rows.filter(x=>x?.hEven===sample.hEven) : [];
+  const exactSample = candidates.length===1 && exactId(candidates[0].insCode) &&
+    Object.keys(sample).every(key=>candidates[0][key]===sample[key]);
+  return { marketDate:date, sample, instrumentMetadataVerified:meta,
+    datedRecordVerified:dayVerified, datedCloseRial:dayVerified?daily.pClosing:null,
+    intradayRows:Array.isArray(rows)?rows.length:null, sameTimestampRows:candidates.length,
+    archivedSnapshotFieldsAndIdentityMatched:exactSample,
+    snapshotCorroboration:meta&&dayVerified&&exactSample?'EXACT_FIELDS_CORROBORATED_BY_SEPARATE_ENDPOINTS':'UNVERIFIED',
+    quoteAcceptance:'UNVERIFIED', liveAcceptance:false, physicalDeviceAccepted:false,
+    priceAdjustmentAllowed:false,totalReturnApproved:false };
+}
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, outputDir = path.join('test-artifacts','tsetmc-iran-relay-v1') } = {}) {
+  fetchImpl = globalThis.fetch, mode = 'initial', outputDir = path.join('test-artifacts',mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  if(!['initial','recheck'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
+  const targets=mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
   if (typeof token !== 'string' || token.length < 32) throw Error('RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
   const report = { schema:'sahamban.tsetmc.iran.capture.v1', startedAt:new Date().toISOString(),
-    symbol:'فولاد', insCode:code, requests:[], transportStatus:'INCOMPLETE',
+    symbol:'فولاد', insCode:code, mode, requests:[], transportStatus:'INCOMPLETE',
     quoteAcceptance:'UNVERIFIED', physicalDeviceAccepted:false, priceAdjustmentAllowed:false, totalReturnApproved:false };
   const payloads = {};
   for (const [role,[suffix,key]] of Object.entries(targets)) {
@@ -57,7 +91,12 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       record.file=role+'.json';record.sha256=hash;record.byteCount=bytes.length;
       fs.writeFileSync(path.join(outputDir,record.file),bytes);
       const data=JSON.parse(bytes.toString('utf8'))?.[key];
-      if(role==='quote' ? (!data||typeof data!=='object'||Array.isArray(data)) : !Array.isArray(data)) throw Error('SCHEMA_UNVERIFIED');
+      const object=!!data&&typeof data==='object'&&!Array.isArray(data);
+      if(role==='quote'||role==='instrument') {
+        if(!object) throw Error('SCHEMA_UNVERIFIED');
+      }else if(role==='daily-20261219') {
+        if(!object&&!Array.isArray(data)) throw Error('SCHEMA_UNVERIFIED');
+      }else if(!Array.isArray(data)) throw Error('SCHEMA_UNVERIFIED');
       record.status='OFFICIAL_PAYLOAD_CAPTURED';record.rowCount=Array.isArray(data)?data.length:1;
       payloads[role]=data;
     } catch (e) {
@@ -66,9 +105,10 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if([401,403,404,429].includes(record.httpStatus)) break;
     }
   }
-  report.transportStatus=report.requests.length===5&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
-    ? 'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED':'INCOMPLETE';
-  try {
+  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
+    ? (mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+  if(mode==='recheck') report.recheck=assessRecheck(payloads);
+  else try {
     if(!Array.isArray(payloads.search)||!payloads.quote||!Array.isArray(payloads.history)) throw Error('REQUIRED_MARKET_PAYLOADS_MISSING');
     const exact=payloads.search.filter(x=>quality.normalizeSymbol(x.lVal18AFC)==='فولاد');
     if(exact.length!==1||String(exact[0].insCode)!==code) throw Error('INSTRUMENT_IDENTITY_UNVERIFIED');
@@ -94,6 +134,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run().then(r=>{if(r.transportStatus!=='ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED')process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run};
+module.exports={run,assessRecheck};

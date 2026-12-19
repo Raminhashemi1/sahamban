@@ -306,3 +306,27 @@ test('fixed TSETMC diagnostic never follows redirects or accepts non-JSON, overs
     });
   }
 });
+
+test('Folad follow-up routes are limited to instrument details and the exact archived market date', async () => {
+  const calls = [];
+  await withServer(async (url, options) => {
+    calls.push(String(url));
+    assert.equal(options.redirect, 'error');
+    return new Response('{}', {status:200, headers:{'content-type':'application/json'}});
+  }, async base => {
+    const route = base+'/v1/tsetmc/folad/';
+    const headers = {Authorization:'Bearer '+TOKEN};
+    for (const role of ['instrument','daily-20261219','intraday-20261219']) {
+      assert.equal((await fetch(route+role)).status,401);
+      assert.equal((await fetch(route+role,{headers})).status,200);
+    }
+    for (const role of ['daily-20261220','intraday-20261218','daily-20261219?date=20261220','instrument?code=1']) {
+      assert.equal((await fetch(route+role,{headers})).status,400);
+    }
+    assert.deepEqual(calls,[
+      'https://cdn.tsetmc.com/api/Instrument/GetInstrumentInfo/46348559193224090',
+      'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261219',
+      'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceHistory/46348559193224090/20261219'
+    ]);
+  });
+});
