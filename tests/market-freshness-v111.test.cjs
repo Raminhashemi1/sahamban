@@ -120,6 +120,32 @@ test('applies the TSE continuous-session extension from 1405/10/08 (2026-12-29)'
   assert.equal(at1300.status, 'UNVERIFIED_OUTSIDE_SESSION');
 });
 
+test('rejects coercible non-decimal and non-primitive timestamps before freshness classification', () => {
+  const invalid = [
+    null, undefined, '', ' ', ' 111500', '111500 ', '111500\n',
+    '1.115e5', '0x1b38c', '+111500', '111500.0', '0111500',
+    [111500], ['111500'], { valueOf: () => 111500 }, new Number(111500),
+    true, false, 111500n, Symbol('111500'), NaN, Infinity, -1, 111500.5
+  ];
+  for (const value of invalid) {
+    assert.equal(parseTradeTime(value), null);
+    assert.equal(classifyTehranQuoteFreshness({
+      marketDate: '20261102', lastTradeTime: value, now: duringSession
+    }).status, 'UNVERIFIED_MISSING_TRADE_TIME');
+  }
+  for (const value of [111500, '111500']) {
+    assert.equal(parseTradeTime(value).time, '11:15:00');
+    assert.equal(classifyTehranQuoteFreshness({
+      marketDate: '20261102', lastTradeTime: value, now: duringSession
+    }).status, 'FRESH');
+  }
+  assert.equal(parseTradeTime('090000').time, '09:00:00');
+  assert.equal(parseTradeTime('90000').time, '09:00:00');
+  assert.equal(classifyTehranQuoteFreshness({
+    marketDate: '20261102', lastTradeTime: '000000', now: duringSession
+  }).status, 'UNVERIFIED_TRADE_OUTSIDE_SESSION');
+});
+
 test('same freshness contract is exposed to the browser without a second implementation', () => {
   const source = fs.readFileSync(require.resolve('../market-freshness-v111.js'), 'utf8');
   const sandbox = { Intl, Date, Set, Number, String, TypeError };

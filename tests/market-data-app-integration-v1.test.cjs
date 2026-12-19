@@ -87,12 +87,12 @@ test('live probe preserves network, access, rate-limit and history failure state
 
 test('validator loads before app.js and is included in the offline cache', () => {
   const validatorScript = index.indexOf('./market-data-quality-v1.js?v=1.4');
-  const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.2');
+  const freshnessScript = index.indexOf('./market-freshness-v111.js?v=111.3');
   const appScript = index.indexOf('./app.js?v=152.12');
   assert.ok(validatorScript >= 0 && freshnessScript > validatorScript && appScript > freshnessScript);
   assert.match(worker, /const CACHE='sahamban-static-v150-\d+'/);
-  assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.4') < worker.indexOf('./market-freshness-v111.js?v=111.2'));
-  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.2') < worker.indexOf('./app.js?v=152.12'));
+  assert.ok(worker.indexOf('./market-data-quality-v1.js?v=1.4') < worker.indexOf('./market-freshness-v111.js?v=111.3'));
+  assert.ok(worker.indexOf('./market-freshness-v111.js?v=111.3') < worker.indexOf('./app.js?v=152.12'));
   assert.match(freshness, /SahambanMarketFreshnessV111/);
 });
 
@@ -114,7 +114,7 @@ test('Module 11 quote alerts require a current Tehran session and a trade within
 });
 
 test('Module 11 browser diagnostic reuses the shared Tehran freshness validator', () => {
-  assert.match(diagnostics, /market-freshness-v111\.js\?v=111\.2/);
+  assert.match(diagnostics, /market-freshness-v111\.js\?v=111\.3/);
   assert.match(diagnostics, /helper\.classifyTehranQuoteFreshness/);
   assert.match(diagnostics, /UNVERIFIED_TRADE_OUTSIDE_SESSION/);
   assert.doesNotMatch(diagnostics, /function tehranMarketNow\(\)/);

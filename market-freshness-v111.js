@@ -37,7 +37,8 @@
  }
 
  function parseTradeTime(value){
-  if(value===null||value===undefined||value==='')return null;
+  // Accept only primitive decimal HHMMSS values; never coerce objects or alternate numeric syntax.
+  if(typeof value!=='number'&&(typeof value!=='string'||value.length<1||value.length>6||/[^0-9]/.test(value)))return null;
   const number=Number(value);
   if(!Number.isFinite(number)||number<0||!Number.isInteger(number))return null;
   const digits=String(number).padStart(6,'0');
