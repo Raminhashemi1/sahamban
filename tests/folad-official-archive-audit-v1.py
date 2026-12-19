@@ -124,5 +124,59 @@ def audit(folder=FOLDER):
             "chain2026":{"impliedPreDividendReference":str(chain26),"observedPreDividendReference":2604,"observedNextReference":2549},
             "physicalDeviceAccepted":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_recheck(folder=FOLDER):
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    entry = next(x for x in index["archives"] if x["file"] == "sahamban-tsetmc-iran-folad-recheck-v1.zip")
+    raw = (folder / entry["file"]).read_bytes()
+    check(len(raw) == entry["bytes"] == 2272 and sha(raw) == entry["sha256"] == "d0c8ccbe605d2f91f76138db199d9253538bd8b012b3c0be0670367e3f50db84", "RECHECK_ZIP_HASH")
+    with ZipFile(folder / entry["file"]) as z:
+        check(len(z.namelist()) == 4 and set(z.namelist()) == {"capture.json", "instrument.json", "daily-20261219.json", "intraday-20261219.json"}, "RECHECK_MEMBERS")
+        check(z.testzip() is None, "RECHECK_CRC")
+        body = z.read("capture.json")
+        check(len(body) == entry["captureManifestBytes"] and sha(body) == entry["captureManifestSha256"], "RECHECK_CAPTURE_HASH")
+        capture = parse(body)
+        check(capture["insCode"] == CODE and capture["mode"] == "recheck" and capture["transportStatus"] == "ALL_THREE_RECHECK_PAYLOADS_CAPTURED", "RECHECK_CAPTURE_ID")
+        reqs = {r["file"]: r for r in capture["requests"]}
+        check(len(reqs) == 3 == len(entry["members"]), "RECHECK_REQUEST_COUNT")
+        payloads = {}
+        for member in entry["members"]:
+            name = member["file"]
+            data = z.read(name)
+            req = reqs[name]
+            check(len(data) == member["bytes"] == req["byteCount"] and sha(data) == member["sha256"] == req["sha256"], "RECHECK_PAYLOAD_HASH")
+            check(req["upstreamUrl"] == member["source"] and req["httpStatus"] == 200 and req["rowCount"] == member["rows"], "RECHECK_PROVENANCE")
+            payloads[name] = parse(data)
+    instrument = payloads["instrument.json"]["instrumentInfo"]
+    daily = payloads["daily-20261219.json"]["closingPriceDaily"]
+    intraday = payloads["intraday-20261219.json"]["closingPriceHistory"]
+    check(exact_code(instrument["insCode"]) and instrument["lVal18AFC"] == "فولاد" and instrument["instrumentID"] == "IRO1FOLD0001" and instrument["cIsin"] == "IRO1FOLD0009", "RECHECK_INSTRUMENT_ID")
+    check(instrument["zTitad"] == 1935000000000, "RECHECK_SHARES")
+    check(exact_code(daily["insCode"]) and daily["dEven"] == 20261219 and daily["hEven"] == 122959 and daily["yClose"] is True, "RECHECK_DAILY_ID")
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as original:
+        quote = parse(original.read("quote.json"))["closingPriceInfo"]
+    check(daily["pClosing"] == quote["pClosing"] == 6180 and daily["priceYesterday"] == quote["priceYesterday"] == 6000, "RECHECK_CLOSE_MATCH")
+    check(daily["pDrCotVal"] == 6180 and daily["zTotTran"] == 29996 and daily["qTotTran5J"] == 2802043351, "RECHECK_DAILY_FIELDS")
+    check(daily["hEven"] != quote["lastHEven"] and quote["insCode"] == "0" and intraday == [], "RECHECK_TIME_AND_SENTINEL_BOUNDARY")
+    r = capture["recheck"]
+    check(r["instrumentMetadataVerified"] is True and r["datedRecordVerified"] is True and r["datedCloseRial"] == 6180 and r["intradayRows"] == 0, "RECHECK_MANIFEST_MATCH")
+    check(capture["quoteAcceptance"] == r["quoteAcceptance"] == r["snapshotCorroboration"] == "UNVERIFIED", "RECHECK_GATE_CHANGED")
+    for k in ("physicalDeviceAccepted", "priceAdjustmentAllowed", "totalReturnApproved"):
+        check(capture[k] is False and r[k] is False, "RECHECK_GATE_CHANGED")
+    check(r["liveAcceptance"] is False and r["archivedSnapshotFieldsAndIdentityMatched"] is False, "RECHECK_GATE_CHANGED")
+    return {"instrumentMetadataVerified": True, "datedCloseMatchesArchivedQuote": True,
+            "datedRecordHEven": daily["hEven"], "intradayRows": 0,
+            "quoteAcceptance": "UNVERIFIED", "liveAcceptance": False,
+            "physicalDeviceAccepted": False, "priceAdjustmentAllowed": False, "totalReturnApproved": False}
+
 if __name__ == "__main__":
-    print(json.dumps(audit(), ensure_ascii=False, indent=2))
+    result = audit()
+    groups = result["eventGroups"]
+    counts = {"adjustmentOnly": 0, "shareChangeOnly": 0, "mixed": 0}
+    for group in groups:
+        kinds = {e["kind"] for e in group["events"]}
+        check(kinds in ({"adjustment"}, {"shares"}, {"adjustment", "shares"}), "UNKNOWN_GROUP_KIND")
+        counts["mixed" if len(kinds) == 2 else "adjustmentOnly" if "adjustment" in kinds else "shareChangeOnly"] += 1
+    check(len(groups) == 27 and counts == {"adjustmentOnly": 15, "shareChangeOnly": 5, "mixed": 7}, "GROUP_INVENTORY")
+    result["observedWindowCounts"] = counts
+    result["recheck"] = audit_recheck()
+    print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -123,6 +123,50 @@
       "gitBlobSha": "7997f291dffdc4f5063161ac8bcf830663feb86b",
       "archiveVerificationRun": 50467373193,
       "archiveVerificationJob": 155720450040
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-recheck-v1.zip",
+      "bytes": 2272,
+      "sha256": "d0c8ccbe605d2f91f76138db199d9253538bd8b012b3c0be0670367e3f50db84",
+      "workflowRun": 50469109878,
+      "job": 155725849387,
+      "artifact": 17302196442,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50469109878",
+      "expiresAt": "2027-01-18T09:11:43Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "GIT_BLOB_VERIFIED",
+      "gitPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-recheck-v1.zip",
+      "gitBlobSha": "8de4a8a9069b85d1a44d6a67bbc13d6882f660b1",
+      "members": [
+        {
+          "file": "instrument.json",
+          "bytes": 987,
+          "sha256": "f3a1469715773f40f9d3f32bc46986e7fcb5c6f80284c16794968961354fdad7",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentInfo/46348559193224090"
+        },
+        {
+          "file": "daily-20261219.json",
+          "bytes": 351,
+          "sha256": "083d0360338e563b828ccb1167797ea92135370890aee41d42fda3209cd95c90",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261219"
+        },
+        {
+          "file": "intraday-20261219.json",
+          "bytes": 26,
+          "sha256": "95a9838bd5a5f5b5a43eecca45d74bb24b63b70815efe42a4dff30fdc031f5ec",
+          "rows": 0,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceHistory/46348559193224090/20261219"
+        }
+      ],
+      "captureManifest": "capture.json",
+      "captureManifestBytes": 2414,
+      "captureManifestSha256": "310af724ce2f8764ee29ee1e1b1543dd5f1bec014736d97d96b5cf283454b595"
     }
   ],
   "market": {
@@ -171,5 +215,44 @@
     "success": 19,
     "failure": 0,
     "event": "pull_request"
+  },
+  "recheck": {
+    "sourceHead": "7fa413b2ec0f1f6c39cfc54e0eb07e6426ca6941",
+    "ciSuccess": 19,
+    "workflowRun": 50469109878,
+    "checkedAt": "2026-12-19T09:11:43.675Z",
+    "transportStatus": "ALL_THREE_RECHECK_PAYLOADS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "instrumentMetadataVerified": true,
+    "insCode": "46348559193224090",
+    "instrumentID": "IRO1FOLD0001",
+    "cIsin": "IRO1FOLD0009",
+    "shares": 1935000000000,
+    "datedRecordVerified": true,
+    "datedCloseRial": 6180,
+    "datedLastRial": 6180,
+    "datedRecordHEven": 122959,
+    "datedRecordYClose": true,
+    "datedRecordPriceYesterday": 6000,
+    "datedRecordTrades": 29996,
+    "datedRecordVolume": 2802043351,
+    "archivedSnapshotClosingPriceMatched": true,
+    "intradayRows": 0,
+    "archivedSnapshotFieldsAndIdentityMatched": false,
+    "snapshotCorroboration": "UNVERIFIED",
+    "quoteAcceptance": "UNVERIFIED",
+    "liveAcceptance": false,
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "corporateWindowAudit": {
+    "observedWindows": 27,
+    "adjustmentOnly": 15,
+    "shareChangeOnly": 5,
+    "mixed": 7,
+    "classification": "OBSERVED_BETWEEN_TRADED_SESSIONS_NOT_LEGAL_EX_DATE",
+    "priceAdjustmentAllowed": false
   }
 }
