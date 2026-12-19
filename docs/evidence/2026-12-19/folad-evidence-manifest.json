@@ -75,7 +75,7 @@
       "expiresAt": "2027-01-18T08:40:18Z",
       "zipCRC": "PASS",
       "memberHashes": "PASS",
-      "storage": "ARCHIVE_PENDING_GIT_BLOB_VERIFICATION",
+      "storage": "GIT_BLOB_VERIFIED",
       "members": [
         {
           "file": "search.json",
@@ -118,7 +118,11 @@
           "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090"
         }
       ],
-      "captureManifest": "capture.json"
+      "captureManifest": "capture.json",
+      "gitPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-evidence-v1.zip",
+      "gitBlobSha": "7997f291dffdc4f5063161ac8bcf830663feb86b",
+      "archiveVerificationRun": 50467373193,
+      "archiveVerificationJob": 155720450040
     }
   ],
   "market": {
