@@ -249,6 +249,159 @@
           "sha256": "1c671588e6571b4e63f11d9cbab30ab92ee0e263d6404f4f5777535b9a9befcf"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-historical-followup-v1.zip",
+      "bytes": 492611,
+      "sha256": "39dc13a67bbbc8445297da89dfd11b234c1bd8da001020c4f0125e9b3855d51f",
+      "workflowRun": 50473543558,
+      "job": 155739818887,
+      "artifact": 17303464227,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50473543558",
+      "expiresAt": "2027-01-18T10:00:34Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Corporate meeting documents may contain personal national identifiers; preserve original archive privately, no public Git binary publication.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 37010,
+          "sha256": "8eceef702e40e1efb4af214d85c625ccf294560462a933f3412626b75f9c90bb"
+        },
+        {
+          "file": "search-599752.json",
+          "bytes": 1147,
+          "sha256": "014a6a6676b851fce431004c55f03205ce6b080153c805632d233c45ba4717bb"
+        },
+        {
+          "file": "codal-599752.pdf",
+          "bytes": 52539,
+          "sha256": "df1933acce13fcbeeff36b32404b10ebdbcbda91440802a5dfb51bdaf8aaa755",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-662313.json",
+          "bytes": 1165,
+          "sha256": "de0e615586233b184a15f426625c64ed634faeca1b66617b8a1c65f46fef40e7"
+        },
+        {
+          "file": "codal-662313.pdf",
+          "bytes": 45787,
+          "sha256": "96b1e7c7b680c1e6501374c3e355c94752745473bf511ae529cc4e274aab2941",
+          "pages": 4,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-749046.json",
+          "bytes": 1112,
+          "sha256": "3e6eb305c450e16d0dab9485bf4f96c28f5dc71d32e3b40db422a2417becac4e"
+        },
+        {
+          "file": "codal-749046.pdf",
+          "bytes": 41848,
+          "sha256": "fd4fdcb26cedb49fa63357924bc4be61924516370e98b31a41a3b57ed7903361",
+          "pages": 1,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-751160.json",
+          "bytes": 1110,
+          "sha256": "5362c892e980b51daa1fdc375e0707691a32b7321158e59355edf0371b45fd2f"
+        },
+        {
+          "file": "codal-751160.pdf",
+          "bytes": 41847,
+          "sha256": "6cd1ec15e30c65927cbd155f311c26c73f9c7dd7e0de6c4aa33956cb5f27064d",
+          "pages": 1,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-779976.json",
+          "bytes": 1151,
+          "sha256": "4ef7d1177f1585654aad1c8a2567df644c0c5e3f5e6907895a77cb8cef198100"
+        },
+        {
+          "file": "codal-779976.pdf",
+          "bytes": 46733,
+          "sha256": "e010eab92708a36ca6caf0bbd5e32ff2ac9e0f53f540737778a1f27c0369690d",
+          "pages": 4,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1003037.json",
+          "bytes": 1149,
+          "sha256": "fa793acfe5dd8358ebe47ff7b296339b93c25c529268be850c6ee05267f77483"
+        },
+        {
+          "file": "codal-1003037.pdf",
+          "bytes": 52694,
+          "sha256": "e9939270853ec142d8a4f3c831b7fbbc5a89980518ad4be49dc76561bcf58e9e",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1059109.json",
+          "bytes": 1153,
+          "sha256": "178aba6aef9e9fb5719338f01bdc2680082ce4b658007acf2a26782dfb975844"
+        },
+        {
+          "file": "codal-1059109.pdf",
+          "bytes": 54914,
+          "sha256": "64162c0ca790577b514f6e969333aa3fdf130c1e0275d9d465aef2cd396b729a",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1154650.json",
+          "bytes": 1135,
+          "sha256": "8f1cf5f81e7e80878ab6ea0adcd464d7af716a16767f32fcf6debf9472ad7694"
+        },
+        {
+          "file": "codal-1154650.pdf",
+          "bytes": 53692,
+          "sha256": "a0d934e6680c8e92af351db39e40bfbe0678295baf70417cf9f5ed2d07ab6076",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1215186.json",
+          "bytes": 1139,
+          "sha256": "7e5c2e5febda949b79aa77879b72c3f391093339dd2b6d7ac339bd76eef7d811"
+        },
+        {
+          "file": "codal-1215186.pdf",
+          "bytes": 55175,
+          "sha256": "4b39f68cf31ce3a9296fd757ac7df3fdae2a6ac569898a486fbd85e9979fa545",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1314193.json",
+          "bytes": 1153,
+          "sha256": "992ef67f85a56197b46587e5973f76bea2805ed2ca68105a33282e969397192a"
+        },
+        {
+          "file": "codal-1314193.pdf",
+          "bytes": 53815,
+          "sha256": "1419860ae5c5f8b83aa3cd79188d815f2dacd75af50e1012877ef76c36e759fc",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1388394.json",
+          "bytes": 1157,
+          "sha256": "19659c586ef7349a0bd326ad58f47b67aae91619ad765d564b37300d088f1ae4"
+        },
+        {
+          "file": "codal-1388394.pdf",
+          "bytes": 59680,
+          "sha256": "5b196e528d21fe876525c136d6f733dd1ff6bdd29b011b05ebe1a42f9c689447",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        }
+      ]
     }
   ],
   "market": {
@@ -432,5 +585,138 @@
     "effectiveExDateVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
+  },
+  "codalHistorical": {
+    "sourceHead": "3175bded32d94e25b7e347cd4b205865080d3b56",
+    "ciSuccess": 19,
+    "workflowRun": 50473543558,
+    "workflowConclusion": "success",
+    "transportStatus": "ALL_ELEVEN_OFFICIAL_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "filingCount": 11,
+    "pdfPages": 28,
+    "allPdfHaveExtractableText": true,
+    "reviewStatus": "PRELIMINARY_TEXT_EXTRACTION_NOT_FULL_PAGE_VERIFICATION",
+    "filings": [
+      {
+        "tracingNo": "599752",
+        "publishJalali": "1398/10/21 10:40:18",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "662313",
+        "publishJalali": "1399/05/15 16:52:55",
+        "pages": 4,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "749046",
+        "publishJalali": "1400/03/01 13:57:53",
+        "pages": 1,
+        "financialFieldPage": 1,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "751160",
+        "publishJalali": "1400/03/05 09:15:20",
+        "pages": 1,
+        "financialFieldPage": 1,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "779976",
+        "publishJalali": "1400/05/11 22:03:28",
+        "pages": 4,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1003037",
+        "publishJalali": "1401/12/24 10:46:31",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1059109",
+        "publishJalali": "1402/04/29 20:16:13",
+        "pages": 3,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1154650",
+        "publishJalali": "1402/12/02 18:07:50",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1215186",
+        "publishJalali": "1403/05/02 13:08:20",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1314193",
+        "publishJalali": "1403/12/19 13:15:53",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      },
+      {
+        "tracingNo": "1388394",
+        "publishJalali": "1404/05/13 21:22:15",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false
+      }
+    ],
+    "boardCorrection": {
+      "original": "749046",
+      "correction": "751160",
+      "officialMetadataCorrectionLabel": true,
+      "officialPdfBytesIdentical": false,
+      "extractedTextDiffOnlyTracingNumber": true,
+      "renderIdentical": false,
+      "capitalBeforeShares": 209000000000,
+      "capitalAfterShares": 293000000000,
+      "retainedEarningsIncreaseRial": 83553738000000,
+      "reserveIncreaseRial": 446262000000,
+      "governingVersionIndependentlyVerified": false,
+      "countAsSeparateEvents": false
+    },
+    "pre2020CoverageComplete": false,
+    "effectiveExDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false,
+    "independentAttestationIssued": false
   }
 }
