@@ -369,6 +369,88 @@ def audit_event_coverage(folder=FOLDER):
         check(coverage[k] is False, "COVERAGE_GATE_CHANGED")
     return {"adjustmentRecords":23,"capitalAmountCorroborated":5,"dividendAmountCorroborated":18,"directDividendAmountCorroborated":16,"reportedDistributionAmountCorroborated":2,"missingDirectDecisionDates":early["missingDirectDecisionDates"],"unattributed":0,"shareChangeRecordsWithRelatedDocuments":12,"missingDates":missing,"methodologyVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_reference_diagnostics(folder=FOLDER):
+    # This is an offline reference-price reconstruction, NOT a total-return
+    # index, provider methodology, cash subscription assumption for investors,
+    # legal ex-date assertion, or attestation. Never feed into portfolio prices.
+    groups = audit(folder)["eventGroups"]
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    pre = parse((folder / "folad-pre2020-financial-reconciliation.json").read_bytes())
+    hist = parse((folder / "folad-historical-financial-reconciliation.json").read_bytes())
+    old = parse((folder / "folad-old-dividend-reconciliation.json").read_bytes())
+    early = parse((folder / "folad-2009-2010-distribution-reconciliation.json").read_bytes())
+    coverage = parse((folder / "folad-event-coverage-v1.json").read_bytes())
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
+        a = {r["dEven"]:r for r in parse(z.read("adjustments.json"))["priceAdjust"]}
+        s = {r["dEven"]:r for r in parse(z.read("shares.json"))["instrumentShareChange"]}
+    cash = {r["marketEventDate"]:r["receivablesAndCashMillionRial"]*1000000 for r in pre["capitalEvents"]}
+    for r in hist["capitalEvents"]:
+        check(r["retainedEarningsMillionRial"]+r["reservesMillionRial"] == r["capitalIncreaseMillionRial"], "DIAGNOSTIC_NONCASH_SOURCE")
+        cash[r["marketEventDate"]] = 0
+    # 2022 retained earnings: issuer-declared registration 948692;
+    # recorded annual decision 921904/922050. 2026: 1502666/1582657.
+    # These are reviewed source records, not newly authenticated original PDFs.
+    check(any(x.get("workflowRun")==50460005779 for x in index["archives"]), "DIAGNOSTIC_2022_SOURCE")
+    cash[20220809] = 0
+    filings = {r["tracingNo"]:r for r in index["codal2026"]["filings"]}
+    check(filings["1502666"]["source"] == "RETAINED_EARNINGS", "DIAGNOSTIC_2026_SOURCE")
+    cash[20260330] = 0
+    dps = {r["marketEventDate"]:r["dpsRial"] for packet in (pre,hist,old) for r in packet["dividendEvents"]}
+    dps.update({r["marketEventDate"]:r["impliedDpsRial"] for r in early["events"]})
+    dps[20220803] = 1700
+    dps[20260803] = filings["1582657"]["dpsRial"]
+    paired = {r["date"] for r in coverage["adjustments"] if r["classification"]=="CAPITAL_AMOUNT_CORROBORATED"}
+    check(set(cash)==set(s) and len(dps)==18 and set(dps)|paired==set(a) and not (set(dps)&paired) and paired<=set(s), "DIAGNOSTIC_EVENT_INVENTORY")
+    check(sum(v>0 for v in cash.values())==4 and len(paired)==5, "DIAGNOSTIC_FUNDING_INVENTORY")
+    for day,amount in dps.items():
+        check(a[day]["pClosingNotAdjusted"]-a[day]["pClosing"] == amount, "DIAGNOSTIC_DPS_MISMATCH")
+    def rational(x):
+        return {"numerator":x.numerator,"denominator":x.denominator}
+    records=[]
+    used=set()
+    for group in groups:
+        price=Fraction(group["priorClose"])
+        naive=price
+        steps=[]
+        for day in sorted({r["date"] for r in group["events"]}):
+            kinds={r["kind"] for r in group["events"] if r["date"]==day}
+            for kind in kinds:
+                check((day,kind) not in used, "DIAGNOSTIC_DUPLICATE_EVENT")
+                used.add((day,kind))
+            if "adjustment" in kinds:
+                naive*=Fraction(integer(a[day]["pClosing"]),integer(a[day]["pClosingNotAdjusted"]))
+            start=price
+            if "shares" in kinds:
+                check(day in cash and (("adjustment" in kinds)==(day in paired)), "DIAGNOSTIC_PAIRED_CAPITAL")
+                old_shares,new_shares=integer(s[day]["numberOfShareOld"]),integer(s[day]["numberOfShareNew"])
+                price=(price*old_shares+cash[day])/new_shares
+                naive*=Fraction(old_shares,new_shares)
+                role="CAPITAL_REFERENCE_WITH_APPROVED_FUNDING"
+            else:
+                check(day in dps, "DIAGNOSTIC_DIVIDEND_REQUIRED")
+                price-=dps[day]
+                role="DIVIDEND_REFERENCE"
+            check(price>0, "DIAGNOSTIC_NONPOSITIVE_REFERENCE")
+            steps.append({"date":day,"role":role,"pairedCapitalObservationCountedOnce":day in paired,
+                          "input":rational(start),"output":rational(price)})
+        residual=group["nextReference"]-price
+        records.append({"priorTradeDate":group["priorTradeDate"],"nextTradeDate":group["nextTradeDate"],
+                        "priorClose":group["priorClose"],"observedReference":group["nextReference"],
+                        "diagnosticReference":rational(price),"observedMinusDiagnostic":rational(residual),
+                        "naiveDoubleStreamReference":rational(naive),"steps":steps})
+    check(len(used)==35 and len(records)==27, "DIAGNOSTIC_OBSERVATION_COVERAGE")
+    def residual(row):
+        f=row["observedMinusDiagnostic"]
+        return Fraction(f["numerator"],f["denominator"])
+    exceptions=[r for r in records if abs(residual(r))>=1]
+    check(len(exceptions)==3 and [r["nextTradeDate"] for r in exceptions]==[20200810,20210525,20220809], "DIAGNOSTIC_EXCEPTION_INVENTORY")
+    check(sum(residual(r)==0 for r in records)==16, "DIAGNOSTIC_EXACT_COUNT")
+    return {"scope":"OFFLINE_REFERENCE_DIAGNOSTIC_NOT_TOTAL_RETURN",
+            "windows":27,"rawObservations":35,"pairedCapitalObservationsCountedOnce":5,
+            "exactReferenceMatches":16,"absoluteResidualBelowOneRial":24,
+            "exceptions":exceptions,"records":records,"methodologyVerified":False,
+            "legalEffectiveDatesVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -385,4 +467,5 @@ if __name__ == "__main__":
     result["oldDividendTables"] = audit_old_dividend_tables()
     result["earlyDistributionTables"] = audit_early_distribution_tables()
     result["eventCoverage"] = audit_event_coverage()
+    result["referenceDiagnostics"] = audit_reference_diagnostics()
     print(json.dumps(result, ensure_ascii=False, indent=2))
