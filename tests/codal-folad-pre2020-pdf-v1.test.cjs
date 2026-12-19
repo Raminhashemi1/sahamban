@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {TARGETS,GAP_TARGETS,run}=require('./codal-folad-pre2020-pdf-v1.cjs');
+const {TARGETS,GAP_TARGETS,PAYMENT_TARGETS,run}=require('./codal-folad-pre2020-pdf-v1.cjs');
 const {buildOfficialPdfUrl}=require('./codal-iran-relay-registration-notice-capture-v1.cjs');
 test('fixed source inventory covers five capital windows, correction chains, three annual meetings and registration',()=>{
  assert.deepEqual(TARGETS.map(x=>x.tracingNo),['34346','128179','128112','175504','175929','176116','176171','175444','175511','230402','221500','515298','519147']);
@@ -13,16 +13,17 @@ test('fixed source inventory covers five capital windows, correction chains, thr
  for(const t of TARGETS){assert.equal(t.hasPdf,true);assert.match(buildOfficialPdfUrl(t),/^https:\/\/codal\.ir\/DownloadFile\.aspx\?/);}
 });
 async function scenario(denyAt,mode='capital'){
- const targets=mode==='gaps'?GAP_TARGETS:TARGETS;
+ const targets=mode==='payments'?PAYMENT_TARGETS:mode==='gaps'?GAP_TARGETS:TARGETS;
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pre2020-pdf-'));
  const calls=[];const bytes=Buffer.from('%PDF-1.7 synthetic');
  try{
   const report=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',outputDir:dir,mode,fetchImpl:async url=>{
    const u=new URL(url);assert.equal(u.pathname,'/v1/codal/document');
    const t=targets[calls.length];calls.push(u);
-   assert.equal(u.searchParams.get('url'),buildOfficialPdfUrl(t));
+   const sourceUrl=mode==='payments'?t.sourceUrl:buildOfficialPdfUrl(t);
+   assert.equal(u.searchParams.get('url'),sourceUrl);
    if(calls.length===denyAt)return new Response('',{status:429});
-   return new Response(bytes,{headers:{'content-type':'application/pdf','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'CODAL_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':buildOfficialPdfUrl(t),'x-sahamban-relay-document-format':'PDF','x-sahamban-relay-document-sha256':createHash('sha256').update(bytes).digest('hex')}});
+   return new Response(bytes,{headers:{'content-type':'application/pdf','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'CODAL_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':sourceUrl,'x-sahamban-relay-document-format':'PDF','x-sahamban-relay-document-sha256':createHash('sha256').update(bytes).digest('hex')}});
   }});
   return {report,calls,files:fs.readdirSync(dir)};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -39,4 +40,11 @@ test('nine exact new advertised documents, no repeats, no attribution from metad
  const a=await scenario(undefined,'gaps');assert.equal(a.report.status,'ALL_NINE_ADVERTISED_PDFS_CAPTURED');assert.equal(a.calls.length,9);assert.equal(a.files.length,10);
  for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
  const b=await scenario(2,'gaps');assert.equal(b.calls.length,2);assert.equal(b.report.status,'INCOMPLETE');
+});
+
+test('two literal payment attachment links from captured HTML; no repeat of 404 index or promotion to decision',async()=>{
+ assert.deepEqual(PAYMENT_TARGETS.map(x=>x.tracingNo),['19587','13632']);
+ const a=await scenario(undefined,'payments');assert.equal(a.report.status,'BOTH_PAYMENT_PDFS_CAPTURED');assert.equal(a.calls.length,2);assert.equal(a.files.length,3);
+ for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
+ const b=await scenario(1,'payments');assert.equal(b.calls.length,1);assert.equal(b.report.status,'INCOMPLETE');
 });

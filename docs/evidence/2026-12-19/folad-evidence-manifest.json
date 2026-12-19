@@ -736,6 +736,36 @@
           "reviewScope": "EXTRACTED_TEXT_ONLY"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-old-attachments-v1.zip",
+      "bytes": 6270,
+      "sha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+      "workflowRun": 50523062111,
+      "job": 155892497410,
+      "artifact": 17323966691,
+      "expiresAt": "2027-01-18T18:23:46Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Original HTML retained privately; public metadata limited to exact advertised file links and hashes.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 2148,
+          "sha256": "3ca1bab8d47113fc3bdc3eb85a4de529a494b03c06f60ffbb91ccd8a7c6dc900"
+        },
+        {
+          "file": "13632-index.html",
+          "bytes": 6270,
+          "sha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad"
+        },
+        {
+          "file": "19587-index.html",
+          "bytes": 6181,
+          "sha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3"
+        }
+      ]
     }
   ],
   "market": {
@@ -1173,6 +1203,40 @@
       20090623,
       20100707
     ],
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalOldAttachmentDiscovery": {
+    "sourceHead": "e559d4b47d06df4affac58633cc5aef87591ff36",
+    "ciSuccess": 19,
+    "workflowRun": 50523062111,
+    "workflowConclusion": "failure",
+    "transportStatus": "PARTIAL_ATTACHMENT_DISCOVERY",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "requests": [
+      {
+        "tracingNo": "13663",
+        "relayHttpStatus": 404,
+        "causeEstablished": false
+      },
+      {
+        "tracingNo": "19587",
+        "relayHttpStatus": 200,
+        "anchorCount": 0,
+        "staticOnclickPdfLinkCount": 1
+      },
+      {
+        "tracingNo": "13632",
+        "relayHttpStatus": 200,
+        "anchorCount": 0,
+        "staticOnclickPdfLinkCount": 1
+      }
+    ],
+    "pdfDownloads": 0,
+    "exactLinkPath": "docs/evidence/2026-12-19/folad-old-payment-attachment-links.json",
+    "directDecisionVerified": false,
     "legalEffectiveDatesVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false

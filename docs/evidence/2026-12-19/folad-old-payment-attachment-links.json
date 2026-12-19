@@ -1,0 +1,28 @@
+{
+  "schema": "sahamban.codal.folad-old-payment-attachment-links.v1",
+  "sourceRun": 50523062111,
+  "sourceArchiveSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+  "pdfTargets": [
+    {
+      "tracingNo": "19587",
+      "role": "post_meeting_payment_schedule_not_decision",
+      "hasPdf": true,
+      "sourcePage": "19587-index.html",
+      "sourcePageSha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3",
+      "sourceUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d"
+    },
+    {
+      "tracingNo": "13632",
+      "role": "pre_market_payment_schedule_not_decision",
+      "hasPdf": true,
+      "sourcePage": "13632-index.html",
+      "sourcePageSha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad",
+      "sourceUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d"
+    }
+  ],
+  "extractionMethod": "Manual static inspection of exact HTML bytes: table id dgAttachmentList, GridItem tr onclick literal window.open('DownloadFile.aspx?id=...'); PDF icon, no anchors. Relative URL resolved against original /Reports/Attachment.aspx page. No JavaScript executed. HasPdf here denotes PDF icon in listing, not verified document bytes.",
+  "directDecisionVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}
