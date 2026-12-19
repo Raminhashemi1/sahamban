@@ -166,3 +166,19 @@ test('rejects last-trade times outside the regular Tehran session', () => {
 });
 
 console.log('PASS v111 market freshness: same-session date, last-trade age, outside-session and malformed/missing timestamps');
+
+
+test('live acceptance rejects missing, sentinel, ambiguous and rounded instrument identifiers',()=>{
+ const {resolveInstrument,quoteIdentityMatches,identifiedHistory}=require('./live-market-connectivity.cjs');
+ const {parseExactIdentityJson}=require('../tsetmc-exact-identity-v1.js');
+ const code='46348559193224090',target='فولاد';
+ const row={lVal18AFC:target,insCode:code};
+ assert.deepEqual(resolveInstrument([row],target),{status:'IDENTIFIED',code});
+ for(const other of [{...row,insCode:null},{...row,insCode:code},{...row,insCode:'46348559193224089'}])assert.equal(resolveInstrument([row,other],target).status,'UNVERIFIED_AMBIGUOUS_INSTRUMENT');
+ for(const value of [undefined,null,'0',Number(code),'46348559193224089'])assert.equal(quoteIdentityMatches({insCode:value},code),false);
+ assert.equal(quoteIdentityMatches(parseExactIdentityJson('{"insCode":46348559193224090}'),code),true);
+ assert.equal(quoteIdentityMatches(parseExactIdentityJson('{"insCode":46348559193224089}'),code),false);
+ const history=Array.from({length:15},(_,i)=>({insCode:code,dEven:20261201+i,pClosing:6000}));
+ assert.equal(identifiedHistory(history,code).rowCount,15);
+ for(const value of [undefined,null,'0',Number(code),'46348559193224089'])assert.throws(()=>identifiedHistory(history.map((r,i)=>i===0?{...r,insCode:value}:r),code),/MARKET_HISTORY_INSCODE_MISMATCH/);
+});

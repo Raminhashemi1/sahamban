@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {classifyTehranQuoteFreshness}=require('./market-freshness-v111.cjs');
 const marketQuality=require('../market-data-quality-v1.js');
+const {exactCode,parseExactIdentityJson}=require('../tsetmc-exact-identity-v1.js');
 
 const API='https://cdn.tsetmc.com/api';
 const symbol='فولاد';
@@ -21,11 +22,27 @@ function recordOutcome(status,details={}){
 }
 const norm=s=>String(s??'').replace(/[\u200c\u200e\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase();
 const number=v=>Number(v);
+// A matching URL or matching price cannot replace explicit response identity.
+function resolveInstrument(rows,target){
+ const matches=rows.filter(x=>norm(x?.lVal18AFC)===norm(target));
+ if(!matches.length)return {status:'UNVERIFIED_NO_EXACT_INSTRUMENT'};
+ if(matches.length!==1)return {status:'UNVERIFIED_AMBIGUOUS_INSTRUMENT',candidate_count:matches.length};
+ const code=exactCode(matches[0].insCode);
+ return code?{status:'IDENTIFIED',code}:{status:'UNVERIFIED_INSTRUMENT_IDENTITY_MISMATCH'};
+}
+function quoteIdentityMatches(info,code){
+ return exactCode(code)!==null&&exactCode(info?.insCode)===exactCode(code);
+}
+function identifiedHistory(rows,code){
+ if(!Array.isArray(rows)||!exactCode(code)||!rows.every(r=>quoteIdentityMatches(r,code)))
+  throw Error('MARKET_HISTORY_INSCODE_MISMATCH');
+ return marketQuality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:15});
+}
 async function get(path){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),12000);
  try{
-  const response=await fetch(API+path,{method:'GET',cache:'no-store',signal:controller.signal,headers:{accept:'application/json','user-agent':'Mozilla/5.0'}});
+  const response=await fetch(API+path,{method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,headers:{accept:'application/json','user-agent':'Mozilla/5.0'}});
   if(!response.ok){
    const error=new Error('TSETMC_HTTP_'+response.status);
    error.code='TSETMC_HTTP_'+response.status;
@@ -37,7 +54,7 @@ async function get(path){
    error.code='TSETMC_NON_JSON_RESPONSE';
    throw error;
   }
-  try{return await response.json();}
+  try{return parseExactIdentityJson(await response.text());}
   catch(_){
    const error=new Error('TSETMC_JSON_INVALID');
    error.code='TSETMC_JSON_INVALID';
@@ -65,33 +82,26 @@ function dataError(error){
  return /^MARKET_HISTORY_/.test(String(error?.message||'')) ||
   ['TSETMC_QUOTE_SCHEMA_INVALID','TSETMC_QUOTE_DATA_INVALID'].includes(String(error?.message||''));
 }
-(async()=>{
+async function run(){
  console.log('LIVE TEST: resolving public symbol '+symbol);
  const search=await get('/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
  if(!Array.isArray(search?.instrumentSearch)){
   recordOutcome('UNVERIFIED_SEARCH_SCHEMA',{search_response_type:typeof search?.instrumentSearch});
   return;
  }
- const candidates=[...new Set(search.instrumentSearch
-  .filter(x=>norm(x.lVal18AFC)===norm(symbol)&&/^\d{8,25}$/.test(String(x.insCode??'')))
-  .map(x=>String(x.insCode)))];
- if(candidates.length===0){
-  recordOutcome('UNVERIFIED_NO_EXACT_INSTRUMENT',{search_row_count:search.instrumentSearch.length});
+ const resolution=resolveInstrument(search.instrumentSearch,symbol);
+ if(resolution.status!=='IDENTIFIED'){
+  recordOutcome(resolution.status,{search_row_count:search.instrumentSearch.length,...resolution});
   return;
  }
- if(candidates.length!==1){
-  recordOutcome('UNVERIFIED_AMBIGUOUS_INSTRUMENT',{candidate_count:candidates.length,candidate_codes:candidates});
-  return;
- }
-
- const code=candidates[0];
+ const code=resolution.code;
  const infoPayload=await get('/ClosingPrice/GetClosingPriceInfo/'+code);
  const info=infoPayload?.closingPriceInfo;
  if(!info||typeof info!=='object'||Array.isArray(info)){
   const error=new Error('TSETMC_QUOTE_SCHEMA_INVALID');
   throw error;
  }
- if(info.insCode!==undefined&&String(info.insCode)!==code){
+ if(!quoteIdentityMatches(info,code)){
   recordOutcome('UNVERIFIED_INSTRUMENT_IDENTITY_MISMATCH',{instrument_code:code,response_ins_code:String(info.insCode)});
   return;
  }
@@ -108,9 +118,7 @@ function dataError(error){
  }
 
  const historyPayload=await get('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
- const history=marketQuality.normalizeDailyHistory(historyPayload?.closingPriceDaily,{
-  expectedInsCode:code,minRows:15
- });
+ const history=identifiedHistory(historyPayload?.closingPriceDaily,code);
  const sameDay=history.rows.filter(row=>row.date===date);
  if(sameDay.length===0){
   if(history.lastDate<date){
@@ -172,7 +180,8 @@ function dataError(error){
   last_trade_time:freshness.lastTradeTime,last_trade_age_minutes:freshness.ageMinutes,
   history_rows:history.rowCount
  });
-})().catch(error=>{
+}
+if(require.main===module)run().catch(error=>{
  const failure=marketQuality.classifyFetchFailure(error);
  const status=dataError(error)?'UNVERIFIED_MARKET_DATA_INVALID':failure.status;
  recordOutcome(status,{
@@ -190,3 +199,5 @@ function dataError(error){
   process.exitCode=0;
  }
 });
+
+module.exports={resolveInstrument,quoteIdentityMatches,identifiedHistory};
