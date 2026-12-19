@@ -330,3 +330,39 @@ test('Folad follow-up routes are limited to instrument details and the exact arc
     ]);
   });
 });
+
+test('blank filing follow-up exposes only the two exact advertised pages as inert hashed bytes', async () => {
+  const calls=[];
+  const raw='<html><body>fixture</body></html>';
+  await withServer(async (url,options)=>{
+    calls.push(String(url));
+    assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+    return new Response(raw,{headers:{'content-type':'text/html; charset=utf-8'}});
+  },async base=>{
+    const route=base+'/v1/codal/1502445/';
+    const headers={Authorization:'Bearer '+TOKEN};
+    assert.equal((await fetch(route+'decision')).status,401);
+    assert.equal((await fetch(route+'decision',{headers:{...headers,Origin:'https://example.com'}})).status,403);
+    for(const bad of ['constructor','other','decision?url=https://example.com']){
+      assert.equal((await fetch(route+bad,{headers})).status,400);
+    }
+    for(const role of ['decision','attachments']){
+      const response=await fetch(route+role,{headers});
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('content-type'),'application/octet-stream');
+      assert.equal(response.headers.get('x-sahamban-relay-original-content-type'),'text/html');
+      assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(raw).digest('hex'));
+      assert.equal(await response.text(),raw);
+    }
+    assert.deepEqual(calls,['https://codal.ir/Reports/Decision.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&rt=0&let=22&ct=0&ft=-1','https://codal.ir/Reports/Attachment.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d']);
+  });
+});
+
+test('fixed HTML evidence rejects redirects, denial and unexpected content',async()=>{
+  for(const [status,type,expected] of [[302,'text/html',502],[403,'text/html',403],[429,'text/html',429],[200,'application/json',502]]){
+    await withServer(async()=>new Response('fixture',{status,headers:{'content-type':type}}),async base=>{
+      const response=await fetch(base+'/v1/codal/1502445/decision',{headers:{Authorization:'Bearer '+TOKEN}});
+      assert.equal(response.status,expected);
+    });
+  }
+});

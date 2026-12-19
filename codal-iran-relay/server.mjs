@@ -10,6 +10,11 @@ const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const SEARCH_HOST = 'search.codal.ir';
 const TOKEN_MIN_LENGTH = 32;
+// Exact links from the official 1502445 search response, Run 12.
+const CODAL_1502445_PAGES = Object.freeze({
+  decision: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&rt=0&let=22&ct=0&ft=-1',
+  attachments: 'https://codal.ir/Reports/Attachment.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d'
+});
 const TSETMC_ORIGIN = 'https://cdn.tsetmc.com';
 const FOLAD_INSCODE = '46348559193224090';
 const TSETMC_TARGETS = Object.freeze({
@@ -220,6 +225,48 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
           error: timedOut ? 'TSETMC_UPSTREAM_TIMEOUT' : 'TSETMC_UPSTREAM_NETWORK_ERROR'
         }, common);
       } finally { clearTimeout(timer); }
+      return;
+    }
+
+    // Only the two advertised HTML pages for this known blank-PDF filing.
+    // Return inert bytes, not renderable HTML; do not execute or follow page content.
+    if (path.startsWith('/v1/codal/1502445/')) {
+      const role = path.slice('/v1/codal/1502445/'.length);
+      if (!Object.hasOwn(CODAL_1502445_PAGES, role) || requestUrl.search) {
+        return json(res, 400, {error:'INVALID_CODAL_FIXED_PAGE'}, common);
+      }
+      const sourceUrl = CODAL_1502445_PAGES[role];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const upstream = await fetchImpl(sourceUrl, {
+          method:'GET', cache:'no-store', redirect:'error', signal:controller.signal,
+          headers:{Accept:'text/html, application/xhtml+xml'}
+        });
+        if ([401,403,429].includes(upstream.status)) {
+          return json(res,upstream.status,{error:'CODAL_ACCESS_DENIED_OR_RATE_LIMITED'},common);
+        }
+        if (upstream.status !== 200 || upstream.redirected === true ||
+            (upstream.url && upstream.url !== sourceUrl)) {
+          return json(res,502,{error:'CODAL_FIXED_PAGE_UPSTREAM_UNVERIFIED'},common);
+        }
+        const type = (upstream.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+        if (!['text/html','application/xhtml+xml'].includes(type)) {
+          return json(res,502,{error:'CODAL_FIXED_PAGE_CONTENT_TYPE'},common);
+        }
+        const bytes = await boundedBytes(upstream,MAX_SEARCH_BYTES);
+        if (!bytes) return json(res,502,{error:'CODAL_FIXED_PAGE_SIZE'},common);
+        res.writeHead(200,relayHeaders(sourceUrl,200,'application/octet-stream',{
+          'content-length':String(bytes.length),
+          'content-disposition':'attachment; filename="codal-1502445-'+role+'.html"',
+          'x-sahamban-relay-original-content-type':type,
+          'x-sahamban-relay-payload-sha256':createHash('sha256').update(bytes).digest('hex'),
+          'content-security-policy':"default-src 'none'; sandbox"
+        }));
+        res.end(bytes);
+      } catch {
+        return json(res,502,{error:'CODAL_FIXED_PAGE_NETWORK_ERROR'},common);
+      } finally {clearTimeout(timer);}
       return;
     }
 
