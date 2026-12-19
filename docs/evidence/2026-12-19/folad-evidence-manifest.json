@@ -167,6 +167,63 @@
       "captureManifest": "capture.json",
       "captureManifestBytes": 2414,
       "captureManifestSha256": "310af724ce2f8764ee29ee1e1b1543dd5f1bec014736d97d96b5cf283454b595"
+    },
+    {
+      "file": "sahamban-codal-folad-2026-followup-v1.zip",
+      "bytes": 76636,
+      "sha256": "54a972abff43e7a02bb0d75d6e5a60146d521340e581f95ff9012183664d64f3",
+      "workflowRun": 50470655526,
+      "job": 155730750925,
+      "artifact": 17302534042,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50470655526",
+      "expiresAt": "2027-01-18T09:27:44Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Annual meeting PDF contains personal national identifiers. Preserve original bytes privately; do not commit whole ZIP to public Git.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 10318,
+          "sha256": "07231247182a7ff3564f1bb10b7f27328aca07e206f3d41942fe7a05bc24397d"
+        },
+        {
+          "file": "search-1502445.json",
+          "bytes": 1135,
+          "sha256": "3aec479e2a1c2f15b9080fa1bbb20937ef279a4c1089d229d3ded73fd6616644"
+        },
+        {
+          "file": "codal-1502445.pdf",
+          "bytes": 1965,
+          "sha256": "65d572d15dee63337befc3a7e9398a0d6d7fb1a007c5a3f0a827594f900992a1",
+          "pages": 1,
+          "contentReview": "BLANK_PAGE_NO_TEXT_NO_SUBSTANTIVE_EVIDENCE"
+        },
+        {
+          "file": "search-1502666.json",
+          "bytes": 1099,
+          "sha256": "aa7a8e7e105dfcfaae683d7b278c3716e231627d33e3b6ef9feb3385b5725410"
+        },
+        {
+          "file": "codal-1502666.pdf",
+          "bytes": 25916,
+          "sha256": "3e41106f85ce5310a1e0508b4fa375c7e2bbe780115bc7a382c2b91ac676353f",
+          "pages": 1,
+          "contentReview": "ISSUER_REGISTRATION_NOTICE_READ_AND_VISUALLY_VERIFIED"
+        },
+        {
+          "file": "search-1582657.json",
+          "bytes": 1155,
+          "sha256": "0e568302ae288f6111dda52feb0d0ac33dd59d198ff17203aff9ad87552b5838"
+        },
+        {
+          "file": "codal-1582657.pdf",
+          "bytes": 57569,
+          "sha256": "a263cf16abce6c1fbc23f441cb8ef5013559fe9a53e7249e63f4d2174f168a07",
+          "pages": 3,
+          "contentReview": "DIVIDEND_AND_CAPITAL_PAGE_2_READ_AND_VISUALLY_VERIFIED_PERSONAL_IDENTIFIERS_PRESENT"
+        }
+      ]
     }
   ],
   "market": {
@@ -254,5 +311,67 @@
     "mixed": 7,
     "classification": "OBSERVED_BETWEEN_TRADED_SESSIONS_NOT_LEGAL_EX_DATE",
     "priceAdjustmentAllowed": false
+  },
+  "codal2026": {
+    "sourceHead": "5ff25e9818d7c6dc8e907ec57f5628b5a294f0a3",
+    "ciSuccess": 19,
+    "workflowRun": 50470655526,
+    "transportStatus": "ALL_THREE_OFFICIAL_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "reviewStatus": "TWO_SUBSTANTIVE_DOCUMENTS_ONE_BLANK_PDF",
+    "filings": [
+      {
+        "tracingNo": "1502445",
+        "symbol": "فولاد",
+        "publishJalali": "1404/12/24 10:15:14",
+        "title": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۴۰۴/۱۲/۲۹",
+        "hasAttachment": true,
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&ft=1005&let=22",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": false,
+        "attachmentCaptured": false
+      },
+      {
+        "tracingNo": "1502666",
+        "symbol": "فولاد",
+        "publishJalali": "1404/12/25 08:17:44",
+        "title": "آگهی ثبت افزایش سرمایه",
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=ZbXvfP9O8V3OOObOOOIsCRmgOOObOOO6bg%3d%3d&ft=1005&let=28",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": true,
+        "registrationDateJalali": "1404/12/24",
+        "registrationEvidence": "OFFICIAL_ISSUER_DECLARED_DATE",
+        "registryOriginIndependentlyVerified": false,
+        "permit": "DPM-IOP-04A-267",
+        "permitDateJalali": "1404/12/19",
+        "meetingDateJalali": "1404/12/23",
+        "oldCapitalRial": 1500000000000000,
+        "newCapitalRial": 1935000000000000,
+        "increaseRial": 435000000000000,
+        "source": "RETAINED_EARNINGS",
+        "increasePercent": 29
+      },
+      {
+        "tracingNo": "1582657",
+        "symbol": "فولاد",
+        "publishJalali": "1405/05/25 14:55:26",
+        "title": "تصمیمات مجمع عمومی عادی سالیانه (اصلاحیه)",
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=JRmOKTOETROMnQORVbHuUw%3d%3d&ft=1005&let=20",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": true,
+        "meetingJalali": "1405/05/11 09:00",
+        "fiscalEndJalali": "1404/12/29",
+        "capitalRial": 1935000000000000,
+        "dpsRial": 55,
+        "epsRial": 518,
+        "approvedDistributionRial": 106425000000000,
+        "correctionPrecedenceVerified": false
+      }
+    ],
+    "effectiveExDateVerified": false,
+    "independentAttestationIssued": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
   }
 }
