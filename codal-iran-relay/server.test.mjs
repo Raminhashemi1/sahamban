@@ -366,3 +366,20 @@ test('fixed HTML evidence rejects redirects, denial and unexpected content',asyn
     });
   }
 });
+
+
+test('old attachment indexes are exactly the three advertised URLs; no arbitrary route or query', async()=>{
+ const expected={"13632":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=uYqTRFGCT1aQ27KtmhOOObOOODgw%3d%3d","13663":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d","19587":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=6UWqUQQQaQQQCDn2KGO8AKMgAAPg%3d%3d"};
+ const calls=[];const raw='<html>fixture</html>';
+ await withServer(async(url,options)=>{calls.push(String(url));assert.equal(options.redirect,'error');return new Response(raw,{headers:{'content-type':'text/html'}});},async base=>{
+  const route=base+'/v1/codal/old-attachments/';const headers={Authorization:'Bearer '+TOKEN};
+  assert.equal((await fetch(route+'13663')).status,401);
+  assert.equal((await fetch(route+'13663',{headers:{...headers,Origin:'https://example.com'}})).status,403);
+  for(const id of ['other','constructor','13663?url=https://example.com','13664'])assert.equal((await fetch(route+id,{headers})).status,400);
+  assert.equal(calls.length,0);
+  for(const id of ['13663','19587','13632']){
+   const response=await fetch(route+id,{headers});assert.equal(response.status,200);assert.equal(response.headers.get('x-sahamban-relay-upstream-url'),expected[id]);assert.equal(response.headers.get('content-type'),'application/octet-stream');assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(raw).digest('hex'));assert.equal(await response.text(),raw);
+  }
+  assert.deepEqual(calls,['13663','19587','13632'].map(id=>expected[id]));
+ });
+});

@@ -15,6 +15,12 @@ const CODAL_1502445_PAGES = Object.freeze({
   decision: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&rt=0&let=22&ct=0&ft=-1',
   attachments: 'https://codal.ir/Reports/Attachment.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d'
 });
+// Exact three attachment-index URLs advertised by official Run 18.
+const CODAL_OLD_ATTACHMENT_PAGES = Object.freeze({
+  "13632": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uYqTRFGCT1aQ27KtmhOOObOOODgw%3d%3d",
+  "13663": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d",
+  "19587": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=6UWqUQQQaQQQCDn2KGO8AKMgAAPg%3d%3d"
+});
 const TSETMC_ORIGIN = 'https://cdn.tsetmc.com';
 const FOLAD_INSCODE = '46348559193224090';
 const TSETMC_TARGETS = Object.freeze({
@@ -228,14 +234,16 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
       return;
     }
 
-    // Only the two advertised HTML pages for this known blank-PDF filing.
-    // Return inert bytes, not renderable HTML; do not execute or follow page content.
-    if (path.startsWith('/v1/codal/1502445/')) {
-      const role = path.slice('/v1/codal/1502445/'.length);
-      if (!Object.hasOwn(CODAL_1502445_PAGES, role) || requestUrl.search) {
+    // Fixed advertised HTML pages only; return inert bytes, never execute HTML.
+    if (path.startsWith('/v1/codal/1502445/') || path.startsWith('/v1/codal/old-attachments/')) {
+      const old = path.startsWith('/v1/codal/old-attachments/');
+      const prefix = old ? '/v1/codal/old-attachments/' : '/v1/codal/1502445/';
+      const allowed = old ? CODAL_OLD_ATTACHMENT_PAGES : CODAL_1502445_PAGES;
+      const role = path.slice(prefix.length);
+      if (!Object.hasOwn(allowed, role) || requestUrl.search) {
         return json(res, 400, {error:'INVALID_CODAL_FIXED_PAGE'}, common);
       }
-      const sourceUrl = CODAL_1502445_PAGES[role];
+      const sourceUrl = allowed[role];
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
       try {
@@ -248,7 +256,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         }
         if (upstream.status !== 200 || upstream.redirected === true ||
             (upstream.url && upstream.url !== sourceUrl)) {
-          return json(res,502,{error:'CODAL_FIXED_PAGE_UPSTREAM_UNVERIFIED'},common);
+          return json(res,502,{error:'CODAL_FIXED_PAGE_UPSTREAM_UNVERIFIED',upstreamStatus:upstream.status},common);
         }
         const type = (upstream.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
         if (!['text/html','application/xhtml+xml'].includes(type)) {
@@ -258,7 +266,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         if (!bytes) return json(res,502,{error:'CODAL_FIXED_PAGE_SIZE'},common);
         res.writeHead(200,relayHeaders(sourceUrl,200,'application/octet-stream',{
           'content-length':String(bytes.length),
-          'content-disposition':'attachment; filename="codal-1502445-'+role+'.html"',
+          'content-disposition':'attachment; filename="codal-'+(old?'old-':'1502445-')+role+'.html"',
           'x-sahamban-relay-original-content-type':type,
           'x-sahamban-relay-payload-sha256':createHash('sha256').update(bytes).digest('hex'),
           'content-security-policy':"default-src 'none'; sandbox"
