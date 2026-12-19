@@ -1,0 +1,42 @@
+name: Sahamban Folad corporate-action evidence probe v1
+on:
+  push:
+    branches:
+      - 'feat/modules-11-16-market-data-validation-v1'
+    paths:
+      - 'tests/codal-original-candidate-probe-v1.cjs'
+      - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/tsetmc-folad-corporate-action-probe-v1.cjs'
+      - 'tests/tsetmc-folad-corporate-action-probe-v1.test.cjs'
+      - '.github/workflows/folad-corporate-action-evidence-probe-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read-only-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Run deterministic evidence-probe tests
+        run: node --test tests/codal-original-candidate-probe-v1.test.cjs tests/tsetmc-folad-corporate-action-probe-v1.test.cjs
+      - name: Capture direct CODAL filing metadata and PDFs
+        run: node tests/codal-original-candidate-probe-v1.cjs
+        continue-on-error: true
+      - name: Probe direct TSETMC price-adjustment and share-change feeds
+        run: node tests/tsetmc-folad-corporate-action-probe-v1.cjs
+        continue-on-error: true
+      - name: Preserve bounded read-only evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-folad-corporate-action-evidence-v1
+          path: |
+            test-artifacts/codal-original-candidate-probe-v1.json
+            test-artifacts/codal-original-candidates-v1/
+            test-artifacts/tsetmc-folad-corporate-action-probe-v1.json
+          if-no-files-found: warn
+          retention-days: 30

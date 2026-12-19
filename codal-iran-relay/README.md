@@ -8,7 +8,9 @@ The 2026-12-15 checks showed:
 - direct CODAL search from the GitHub runner timed out;
 - direct CODAL search from the published mobile browser timed out;
 - the TSETMC browser-origin fallback also failed in that run;
-- the Module 3 live packet had 1,667 raw TSETMC history rows and 1,667 capital-only adjusted rows, but no total-return series, one unresolved corporate-action overlap, 0/14 completed official CODAL event windows, and no original CODAL documents.
+- the Module 3 live packet had 1,667 TSETMC history rows and 1,667 capital-only adjusted rows, but no total-return series and fourteen unresolved official CODAL event windows.
+- the owner-supplied local ZIP subsequently provided six hash-verified PDF byte streams for 2022 filings 921899, 921904 and 922050; their content mapping is resolved, but no registration notice is included.
+- a prior TSETMC-mirror event-window artifact identifies 944069 (delay-in-registration notice, 1401/07/16) and 948692 (capital-increase registration notice, 1401/07/30; PDF/HTML reported available). The 948692 PDF bytes and official CODAL LetterSerial are not yet captured.
 
 The relay tests one specific hypothesis: an application running in an Iran-region data centre may have a different permitted network path to CODAL. It does not bypass login, CAPTCHA, rate limits, or access denials. Explicit 401, 403, and 429 responses are preserved; redirects are rejected.
 
@@ -64,7 +66,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
        liara app start --app YOUR_LIARA_APP_NAME
        liara deploy --platform docker --port 8080 --build-location iran --app YOUR_LIARA_APP_NAME --path codal-iran-relay
 
-5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated search for فولاد and one for ونوین. Confirm the relay response contains:
+5. The CLI build-location flag controls where the image is built; it does not change the app's runtime region. Verify the app was created on an Iran-region plan. Verify /healthz, then run one authenticated general search for فولاد and the exact bounded tracing-number searches for 944069 and 948692. Confirm the relay response contains:
    - HTTP 200;
    - X-Sahamban-Relay-Transport: iran;
    - X-Sahamban-Relay-Source: CODAL_DIRECT;
@@ -74,7 +76,7 @@ Liara is the selected candidate, not an already-connected or paid service. Its p
 
 ## Automated short pilot workflow
 
-A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deploying, it verifies that the exact named app exists, is Docker-based, uses a plan listed by Liara as an available Iran-region plan, and is already stopped (scale=0) so an accidentally running app is rejected before the pilot starts. It sets the private token, starts the app (required by the current CLI before deployment), deploys the relay, and stops the app only if the start step succeeded. It then queries Liara again and requires the app scale to be zero; if stop cannot be confirmed, the workflow fails visibly. Before running it, the account owner must:
+A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-iran-relay-pilot.yml. It never creates a Liara app or selects a paid plan. Before deploying, it verifies that the exact named app exists, is Docker-based, uses a plan listed by Liara as an available Iran-region plan, and is stopped (scale=0) before the pilot starts. If the owner-approved, exact dedicated Iran Docker app reports precisely one running instance, the pilot first requests a controlled stop through the pinned Liara CLI and re-reads app state. Unknown or multiple-instance scale values, a failed stop, or failure of the original strict scale-zero preflight prevent start/deployment. This handles the newly created app whose console stop button is disabled; it does not assume that the provider will accept the stop request. It sets the private token, starts the app (required by the current CLI before deployment), deploys the relay, and stops the app only if the start step succeeded. It then queries Liara again and requires the app scale to be zero; if stop cannot be confirmed, the workflow fails visibly. Before running it, the account owner must:
 
 - create a Docker app on an Iran-region plan in Liara;
 - generate the relay secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Do not send it in chat or commit it to the repository;
@@ -82,10 +84,24 @@ A manual-only GitHub Actions workflow is prepared at .github/workflows/codal-ira
 - on the **Variables** tab, add repository variable LIARA_APP_NAME with the dedicated app name you created;
 - open **Actions → Temporary Liara Iran CODAL egress test → Run workflow**, enter the exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST, and start the run.
 
-The workflow starts the existing app, deploys this relay, checks one live official CODAL search, and then stops the app even if the network test fails. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful test too; keeping it online for Worker integration requires a separate explicit decision. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
+The workflow starts the existing app, deploys this relay, checks one general official CODAL search, then performs exact tracing-number searches for 944069 and 948692 within 1401/07/01–1401/07/30. It captures the 948692 registration-notice PDF plus the six previously identified PDFs (three main filing reports and three assembly minutes). The 944069 delay notice is preserved as official search metadata; no PDF is assumed for that record. It uploads SHA-256/provenance manifests and captured PDF bytes, then stops the app even if a network test fails. Both capture steps are attempted independently; the workflow fails unless the 948692 PDF and all six fixed PDFs pass transport, size, signature and SHA-256 checks. Artifact upload and stop/scale-zero verification still run after capture failure. Cleanup is also triggered when the app-start command itself returns a failure, because a failed CLI response may still follow a partial start. This prevents an unsuccessful feasibility test from leaving compute running. The app is stopped after a successful search/document capture too; keeping it online for Worker integration requires a separate explicit decision. The six-file capture does not itself verify the legal event, correction chain, financial figures or adjustment factors. Stopping is not a guarantee that every provider charge becomes zero; check Liara billing for any reserved resources and delete the test app if it will not be used again.
 
 ## Next integration step
 
 Only after a real Iran-region smoke test passes, wire the relay URL and token into the Cloudflare Worker as secrets/configuration. The Worker will remain the only public entry point and will continue to enforce the existing exact PWA origin, per-IP rate limit, strict query validation, and no-store response policy. The PWA must never receive the relay token.
 
 No Cloudflare deployment, Liara account creation, paid resource, or secret provisioning is performed by this repository change.
+
+
+### 2022 registration-notice target
+
+The exact tracing-number searches use the relay's bounded `tracingNo` filter, not an unrestricted query. The targets are:
+
+- `944069`: `اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه`, secondary publication date 1401/07/16. Preserve the official CODAL search metadata; do not assume a PDF attachment.
+- `948692`: `آگهی ثبت افزایش سرمایه`, secondary mirror publication date 1401/07/30. Require a matching official CODAL search row, extract its LetterSerial and LetterType from the response, construct the official PDF URL from those returned fields, then capture and hash the PDF through the Iran relay. Never hard-code or guess the LetterSerial.
+
+The 1401/07/30 publication date is not itself the legal registration date. The exact date must be read from the captured official PDF and independently checked against the notice text. Until then `legalRegistrationDateVerified=false` and adjustment/total-return gates remain closed.
+
+### Bounded TSETMC reuse after successful CODAL capture
+
+Use the same manual Workflow on the development branch with approval `RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST`. It reuses the already provisioned dedicated Iran Docker app, existing secrets and scale-zero checks. It does not repeat CODAL PDF downloads. Five authenticated fixed GET routes target only Folad (46348559193224090) on cdn.tsetmc.com: search, quote, daily history, price adjustments and share changes. No caller-supplied URL, code or symbol; no redirects, no public browser access, no retries, 2 MiB response cap per request. Artifacts retain original JSON bytes, SHA-256, source URL and separate freshness/reconciliation verdict. A transport pass is not module acceptance. The workbook baseline is a previously recorded value, not a reread. The same stop and scale-zero verification run even on failure. No permanent deployment, no adjustment or trading authorization.

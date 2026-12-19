@@ -1,11 +1,32 @@
 import { createServer } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+// Fingerprint the actual deployed source, not a caller-supplied release label.
+const SOURCE_SHA256 = createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex');
 
 const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const SEARCH_HOST = 'search.codal.ir';
 const TOKEN_MIN_LENGTH = 32;
+// Exact links from the official 1502445 search response, Run 12.
+const CODAL_1502445_PAGES = Object.freeze({
+  decision: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&rt=0&let=22&ct=0&ft=-1',
+  attachments: 'https://codal.ir/Reports/Attachment.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d'
+});
+const TSETMC_ORIGIN = 'https://cdn.tsetmc.com';
+const FOLAD_INSCODE = '46348559193224090';
+const TSETMC_TARGETS = Object.freeze({
+  search: '/api/Instrument/GetInstrumentSearch/' + encodeURIComponent('فولاد'),
+  quote: '/api/ClosingPrice/GetClosingPriceInfo/' + FOLAD_INSCODE,
+  history: '/api/ClosingPrice/GetClosingPriceDailyList/' + FOLAD_INSCODE + '/0',
+  adjustments: '/api/ClosingPrice/GetPriceAdjustList/' + FOLAD_INSCODE,
+  shares: '/api/Instrument/GetInstrumentShareChange/' + FOLAD_INSCODE,
+  instrument: '/api/Instrument/GetInstrumentInfo/' + FOLAD_INSCODE,
+  'daily-20261219': '/api/ClosingPrice/GetClosingPriceDaily/' + FOLAD_INSCODE + '/20261219',
+  'intraday-20261219': '/api/ClosingPrice/GetClosingPriceHistory/' + FOLAD_INSCODE + '/20261219'
+});
 
 function json(res, status, value, extra = {}) {
   const body = Buffer.from(JSON.stringify(value));
@@ -111,10 +132,14 @@ function relayHeaders(sourceUrl, upstreamStatus, contentType, extra = {}) {
 
 function buildSearchUrl(params) {
   const keys = [...params.keys()];
-  if (keys.some(key => !['symbol', 'pageNumber', 'fromDate', 'toDate'].includes(key))) return null;
+  if (keys.some(key => !['symbol', 'pageNumber', 'fromDate', 'toDate', 'tracingNo'].includes(key))) return null;
   if (params.getAll('symbol').length !== 1) return null;
   const symbol = params.get('symbol');
   if (!validSymbol(symbol)) return null;
+  const tracingNoValues = params.getAll('tracingNo');
+  if (tracingNoValues.length > 1) return null;
+  const tracingNo = tracingNoValues[0] ?? '-1';
+  if (tracingNo !== '-1' && !/^[1-9]\d{5,11}$/.test(tracingNo)) return null;
   const pageRaw = params.get('pageNumber') ?? '1';
   if (!/^[1-9]\d?$/.test(pageRaw)) return null;
   const pageNumber = Number(pageRaw);
@@ -126,7 +151,7 @@ function buildSearchUrl(params) {
   const url = new URL('https://' + SEARCH_HOST + '/api/search/v2/q');
   url.search = new URLSearchParams({
     Symbol: symbol, PageNumber: String(pageNumber), LetterType: '-1',
-    Category: '-1', TracingNo: '-1', search: 'true',
+    Category: '-1', TracingNo: tracingNo, search: 'true',
     ...(from !== null ? { FromDate: from, ToDate: to } : {})
   }).toString();
   return url;
@@ -147,7 +172,8 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
     if (req.headers.origin) return json(res, 403, { error: 'BROWSER_ORIGIN_NOT_ALLOWED' }, common);
 
     if (path === '/healthz') return json(res, 200, {
-      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1
+      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1,
+      sourceSha256: SOURCE_SHA256
     }, common);
 
     const auth = req.headers.authorization || '';
@@ -159,6 +185,90 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
     if (nowMs - windowStarted >= 60_000) { windowStarted = nowMs; windowCount = 0; }
     windowCount += 1;
     if (windowCount > 60) return json(res, 429, { error: 'RELAY_RATE_LIMITED' }, common);
+
+    // Fixed public-data diagnostic only: no caller-supplied host, symbol, code or query.
+    if (path.startsWith('/v1/tsetmc/folad/')) {
+      const role = path.slice('/v1/tsetmc/folad/'.length);
+      if (!Object.hasOwn(TSETMC_TARGETS, role) || requestUrl.search) {
+        return json(res, 400, { error: 'INVALID_TSETMC_FIXED_TARGET' }, common);
+      }
+      const sourceUrl = TSETMC_ORIGIN + TSETMC_TARGETS[role];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      try {
+        const upstream = await fetchImpl(sourceUrl, {
+          method: 'GET', cache: 'no-store', redirect: 'error', signal: controller.signal,
+          headers: { Accept: 'application/json' }
+        });
+        if (upstream.status === 401 || upstream.status === 403 || upstream.status === 429) {
+          return json(res, upstream.status, { error: 'TSETMC_ACCESS_DENIED_OR_RATE_LIMITED', upstreamStatus: upstream.status }, common);
+        }
+        if (upstream.status !== 200 || upstream.redirected === true ||
+            (upstream.url && upstream.url !== sourceUrl)) {
+          return json(res, 502, { error: 'TSETMC_UPSTREAM_UNVERIFIED', upstreamStatus: upstream.status }, common);
+        }
+        const contentType = upstream.headers.get('content-type') || '';
+        if (!/json/i.test(contentType)) return json(res, 502, { error: 'TSETMC_NON_JSON_RESPONSE' }, common);
+        const bytes = await boundedBytes(upstream, MAX_SEARCH_BYTES);
+        if (!bytes) return json(res, 502, { error: 'TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY' }, common);
+        try { JSON.parse(bytes.toString('utf8')); }
+        catch { return json(res, 502, { error: 'TSETMC_INVALID_JSON' }, common); }
+        res.writeHead(200, relayHeaders(sourceUrl, 200, 'application/json', {
+          'x-sahamban-relay-source': 'TSETMC_DIRECT',
+          'x-sahamban-relay-payload-sha256': createHash('sha256').update(bytes).digest('hex'),
+          'content-length': String(bytes.length)
+        }));
+        res.end(bytes);
+      } catch (error) {
+        const timedOut = error?.name === 'AbortError' || error?.name === 'TimeoutError';
+        return json(res, timedOut ? 504 : 502, {
+          error: timedOut ? 'TSETMC_UPSTREAM_TIMEOUT' : 'TSETMC_UPSTREAM_NETWORK_ERROR'
+        }, common);
+      } finally { clearTimeout(timer); }
+      return;
+    }
+
+    // Only the two advertised HTML pages for this known blank-PDF filing.
+    // Return inert bytes, not renderable HTML; do not execute or follow page content.
+    if (path.startsWith('/v1/codal/1502445/')) {
+      const role = path.slice('/v1/codal/1502445/'.length);
+      if (!Object.hasOwn(CODAL_1502445_PAGES, role) || requestUrl.search) {
+        return json(res, 400, {error:'INVALID_CODAL_FIXED_PAGE'}, common);
+      }
+      const sourceUrl = CODAL_1502445_PAGES[role];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const upstream = await fetchImpl(sourceUrl, {
+          method:'GET', cache:'no-store', redirect:'error', signal:controller.signal,
+          headers:{Accept:'text/html, application/xhtml+xml'}
+        });
+        if ([401,403,429].includes(upstream.status)) {
+          return json(res,upstream.status,{error:'CODAL_ACCESS_DENIED_OR_RATE_LIMITED'},common);
+        }
+        if (upstream.status !== 200 || upstream.redirected === true ||
+            (upstream.url && upstream.url !== sourceUrl)) {
+          return json(res,502,{error:'CODAL_FIXED_PAGE_UPSTREAM_UNVERIFIED'},common);
+        }
+        const type = (upstream.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+        if (!['text/html','application/xhtml+xml'].includes(type)) {
+          return json(res,502,{error:'CODAL_FIXED_PAGE_CONTENT_TYPE'},common);
+        }
+        const bytes = await boundedBytes(upstream,MAX_SEARCH_BYTES);
+        if (!bytes) return json(res,502,{error:'CODAL_FIXED_PAGE_SIZE'},common);
+        res.writeHead(200,relayHeaders(sourceUrl,200,'application/octet-stream',{
+          'content-length':String(bytes.length),
+          'content-disposition':'attachment; filename="codal-1502445-'+role+'.html"',
+          'x-sahamban-relay-original-content-type':type,
+          'x-sahamban-relay-payload-sha256':createHash('sha256').update(bytes).digest('hex'),
+          'content-security-policy':"default-src 'none'; sandbox"
+        }));
+        res.end(bytes);
+      } catch {
+        return json(res,502,{error:'CODAL_FIXED_PAGE_NETWORK_ERROR'},common);
+      } finally {clearTimeout(timer);}
+      return;
+    }
 
     if (path === '/v1/codal/search') {
       const upstreamUrl = buildSearchUrl(requestUrl.searchParams);

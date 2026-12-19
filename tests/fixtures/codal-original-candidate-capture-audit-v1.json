@@ -1,0 +1,827 @@
+{
+  "schema": "sahamban.module16.codal-original-capture-audit.v1",
+  "capturedAt": "2026-12-18T16:37:16.140Z",
+  "sourceBundle": {
+    "fileName": "sahamban-codal-evidence.zip",
+    "byteCount": 3029198,
+    "sha256": "f7a29c0fad40ad83add5ba2f868a5aee07b3e8e9ba23b38d630d3e26d93f3aa0",
+    "zipIntegrity": "PASS"
+  },
+  "sourceManifest": {
+    "fileName": "codal-original-candidate-probe-v1.json",
+    "byteCount": 7794,
+    "sha256": "78c48e893ee0793e428f691b8faa55e63aeec44be75b3da0dccd5006b4cf91fd",
+    "candidateCount": 3,
+    "requestCount": 9,
+    "capturedPdfDocumentCount": 6,
+    "capturedPdfBytesTotal": 3300360
+  },
+  "documents": [
+    {
+      "captureFileName": "codal-921899-main-report.pdf",
+      "capturedTracingNo": "921899",
+      "contentTracingNo": "921904",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 45543,
+      "pages": 3,
+      "sha256": "200b322075229e867e68eaf0ecdad577de99c5603f63beb6a1c805f498014138",
+      "identityDisposition": "FILENAME_AND_CAPTURE_LABEL_MISMATCH"
+    },
+    {
+      "captureFileName": "codal-921899-assembly-minutes.pdf",
+      "capturedTracingNo": "921899",
+      "contentTracingNo": null,
+      "eventType": "ANNUAL_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 977483,
+      "pages": 3,
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "identityDisposition": "AGM_MINUTES; SAME_BYTES_AS_922050_ATTACHMENT"
+    },
+    {
+      "captureFileName": "codal-921904-main-report.pdf",
+      "capturedTracingNo": "921904",
+      "contentTracingNo": "921899",
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 52183,
+      "pages": 2,
+      "sha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "identityDisposition": "FILENAME_AND_CAPTURE_LABEL_MISMATCH"
+    },
+    {
+      "captureFileName": "codal-921904-assembly-minutes.pdf",
+      "capturedTracingNo": "921904",
+      "contentTracingNo": null,
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 1202066,
+      "pages": 3,
+      "sha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+      "identityDisposition": "MATCHES_921899_EXTRAORDINARY_MEETING_CONTENT"
+    },
+    {
+      "captureFileName": "codal-922050-main-report.pdf",
+      "capturedTracingNo": "922050",
+      "contentTracingNo": "922050",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "documentRole": "main_report_pdf",
+      "byteCount": 45602,
+      "pages": 3,
+      "sha256": "cc95e21f850abf6c3bddbe504f3efdb32f9bd7a5841b43ef1c71efee2c5a9cfd",
+      "identityDisposition": "TRACKING_NUMBER_MATCHES; RELATED_AGM_REPORT_VARIANT"
+    },
+    {
+      "captureFileName": "codal-922050-assembly-minutes.pdf",
+      "capturedTracingNo": "922050",
+      "contentTracingNo": null,
+      "eventType": "ANNUAL_GENERAL_MEETING_MINUTES",
+      "documentRole": "assembly_minutes",
+      "byteCount": 977483,
+      "pages": 3,
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "identityDisposition": "BYTE_IDENTICAL_TO_921904_AGM_MINUTES_ATTACHMENT"
+    }
+  ],
+  "duplicateBinaryGroups": [
+    {
+      "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "files": [
+        "codal-921899-assembly-minutes.pdf",
+        "codal-922050-assembly-minutes.pdf"
+      ]
+    }
+  ],
+  "observedDifferences": {
+    "relatedAnnualMeetingTrackingNumbers": [
+      "921904",
+      "922050"
+    ],
+    "meetingDateTimeJalali": "1401/05/11 10:00",
+    "boardAttendanceFeeRialPerMeeting": {
+      "trackingNo921904": 45000000,
+      "trackingNo922050": 90000000
+    },
+    "otherMattersText": "DIFFERENT",
+    "assemblyMinutes": "BYTE_IDENTICAL",
+    "correctionChainVerified": false,
+    "separateDividendEvents": false,
+    "correctionDesignationSecondaryConfirmed": true
+  },
+  "legalFacts": {
+    "extraordinaryMeeting": {
+      "trackingNo": "921899",
+      "meetingDateTimeJalali": "1401/05/11 09:00",
+      "registeredCapitalBeforeThousandBillionRial": 293,
+      "capitalIncreaseThousandBillionRial": 237,
+      "registeredCapitalAfterThousandBillionRial": 530,
+      "capitalIncreasePercentReported": 81,
+      "capitalIncreaseSource": "retained_earnings",
+      "nominalValueRialPerShare": 1000,
+      "sharesAfter": 530000000000,
+      "bonusSharesEligibleForFY1400Profit": false
+    },
+    "annualMeeting": {
+      "trackingNo": "921904",
+      "meetingDateTimeJalali": "1401/05/11 10:00",
+      "registeredCapitalThousandBillionRial": 293,
+      "epsRial": 2868,
+      "dpsRial": 1700,
+      "totalDividendThousandBillionRial": 498.1,
+      "minutesConfirmDps": true
+    }
+  },
+  "limitations": {
+    "originTransport": "All six PDF GET records in the capture manifest report HTTP 200, application/pdf and finalHost codal.ir.",
+    "originalReportVerified": false,
+    "legalEventVerified": false,
+    "embeddedDigitalSignatureVerified": false,
+    "correctionChainVerified": false,
+    "officialRegistrationNoticeCaptured": false,
+    "effectiveExDateVerified": false,
+    "priceAdjustmentAllowed": false,
+    "attestationIssued": false,
+    "note": "The bundle is byte-integrity checked and its content was extracted/OCR-reviewed. This does not constitute a legal attestation, a verified correction chain, proof of registration/effective dates, or approval of an adjusted price series."
+  },
+  "publicCrossChecks": {
+    "codal360PublicationChronology": {
+      "sourceUrl": "https://t.me/s/Codal360_ir?after=172474",
+      "posts": [
+        {
+          "trackingNo": "921899",
+          "publishedAtJalali": "1401-05-11 23:09:47",
+          "meetingAtJalali": "1401/05/11 09:00",
+          "eventType": "EXTRAORDINARY_GENERAL_MEETING"
+        },
+        {
+          "trackingNo": "921904",
+          "publishedAtJalali": "1401-05-11 23:39:48",
+          "meetingAtJalali": "1401/05/11 10:00",
+          "eventType": "ANNUAL_GENERAL_MEETING"
+        },
+        {
+          "trackingNo": "922050",
+          "publishedAtJalali": "1401-05-12 16:14:46",
+          "meetingAtJalali": "1401/05/11 10:00",
+          "eventType": "ANNUAL_GENERAL_MEETING"
+        }
+      ],
+      "laterPostGapSeconds": 59698,
+      "sameAnnualMeetingSummaryFields": [
+        "meetingAtJalali",
+        "registeredCapital",
+        "epsRial",
+        "dpsRial",
+        "retainedEarnings"
+      ],
+      "correctionChainProven": false,
+      "interpretation": "The later 922050 post is explicitly labelled (اصلاحیه) in a second CodalPlus relay, which reports the 90m-rial attendance fee versus 45m in the original 921904 post. Direct CODAL ReportList URLs for both tracking numbers were recovered. This corroborates the correction designation, but the primary CODAL page and legal precedence have not been independently fetched/verified.",
+      "codalUrls": [
+        {
+          "trackingNo": "921899",
+          "letterSerial": "mrtzW2jwxRIc2tDPLpJVxg==",
+          "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0",
+          "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20",
+          "minutesAttachmentId": "NfPp8NDziP3bmXn0JB67tA==",
+          "pageFinalPathObserved": "/Reports/ExtraAssembly.aspx"
+        },
+        {
+          "trackingNo": "921904",
+          "letterSerial": "8YIDClFbo3ePgKAywImC5A==",
+          "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0",
+          "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22",
+          "minutesAttachmentId": "DRLwcmSkxaOAd9n+pumK2A==",
+          "pageFinalPathObserved": "/Reports/Decision.aspx"
+        },
+        {
+          "trackingNo": "922050",
+          "letterSerial": "dUFz+szGGVoQmQ1nCyQYxw==",
+          "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0",
+          "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20",
+          "minutesAttachmentId": "I5bTOMTLjUXy9QPrFLTgsQ==",
+          "pageFinalPathObserved": "/Reports/Decision.aspx"
+        }
+      ],
+      "directCodalUrlsRecoveredFromRelay": true,
+      "note": "Distinct LetterSerial values establish distinct CODAL submissions. The captured 921904 and 922050 assembly-minutes PDF bytes are identical despite different attachment IDs; this does not establish correction precedence."
+    },
+    "capitalIncreaseApprovalSecondary": {
+      "sourceUrl": "https://t.me/s/afzayeshs/8105?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF",
+      "proposalCorrectionDateJalali": "1401/03/10",
+      "priorProposedIncreaseRial": 277000000000000,
+      "correctedProposedIncreaseRial": 237000000000000,
+      "regulatorPermissionDateJalali": "1401/04/08",
+      "regulatorPermissionCode": "DPM-IOP-01A-036",
+      "approvedIncreaseRial": 237000000000000,
+      "evidenceClass": "SECONDARY_RELAY_OF_CODAL_TEXT",
+      "officialCodalRegistrationNoticeCaptured": false,
+      "interpretation": "Useful corroboration of the corrected 237-trillion-rial proposal and regulator permission; this relay is not the registration notice and does not prove the registry date."
+    },
+    "marketDataSecondary": {
+      "sourceUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
+      "shareCountChange": {
+        "dateJalali": "1401/05/18",
+        "sharesBefore": 293000000000,
+        "sharesAfter": 530000000000,
+        "reportedIncreasePercent": 80.89,
+        "sourceLabel": "تاریخ تغییر تعداد سهام",
+        "legalRegistrationDateProven": false,
+        "exDateProven": false,
+        "dateGregorian": "2022-08-09",
+        "dateType": "SECONDARY_SHARE_COUNT_CHANGE_DATE_NOT_LEGAL_REGISTRATION_DATE",
+        "separatedFromDividendAdjustmentByCalendarDays": 6
+      },
+      "priceAdjustmentObservation": {
+        "dateJalali": "1401/05/12",
+        "closeBeforeAdjustmentToman": 1117,
+        "adjustedCloseToman": 947,
+        "reportedFactor": 0.8478,
+        "causeIdentifiedBySource": false,
+        "sourceWarning": "The source explicitly says its adjustment table does not identify whether an adjustment was caused by cash dividend or capital increase.",
+        "dividendDpsToman": 170,
+        "preAdjustmentCloseToman": 1117,
+        "postAdjustmentCloseToman": 947,
+        "factorFromDps": 0.8478066248880931,
+        "factorFromObservedPrices": 0.8478066248880931,
+        "roundedFactorFromDps": 0.8478,
+        "roundedFactorFromObservedPrices": 0.8478,
+        "arithmeticMatchToDps": true,
+        "inferredEconomicCause": "CASH_DIVIDEND_170_TOMAN_MATHEMATICALLY_CONSISTENT",
+        "sourceAttributionVerified": false,
+        "primaryTsetmcEventVerified": true,
+        "inferenceNote": "The 2026-12-15 TSETMC live packet contains a normalized TSETMC_PRICE_ADJUST_LIST event row confirming the 2022-08-03 date and 0.8478066248880931 ratio. The raw upstream JSON body was not retained and the TSETMC row does not state the economic cause. The 170-toman DPS arithmetic is consistent, but causal attribution remains unverified.",
+        "primaryTsetmcCauseVerified": false
+      },
+      "evidenceClass": "TSETMC_LIVE_NORMALIZED_ROWS_WITH_SECONDARY_MARKET_CROSS_CHECK",
+      "directTsetmcCorporateActionFeedVerified": true,
+      "officialRegistrationNoticeCaptured": false,
+      "priceAdjustmentAllowed": false,
+      "interpretation": "The 2026-12-15 live packet contains normalized TSETMC_PRICE_ADJUST_LIST (2022-08-03) and TSETMC_INSTRUMENT_SHARE_CHANGE (2022-08-09, 293bn to 530bn shares) rows; the packet was retrieved through an allowlisted Cloudflare Worker proxy. BourseEye independently cross-checks the share-count date and price ratio. TSETMC confirms market event dates and ratios, not the legal registry date or the economic cause of the price adjustment. The raw upstream response body was not retained; no official registration notice or ex-date is captured.",
+      "directTsetmcEvidenceRunId": 49573025960
+    },
+    "codalPlusCorrectionLabel": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/159247",
+      "original": {
+        "trackingNo": "921904",
+        "publishedAtJalali": "1401/05/11 23:35:49",
+        "correctionLabelPresent": false,
+        "boardAttendanceFeeRialPerMeeting": 45000000,
+        "codalReportListUrl": "https://www.codal.ir/ReportList.aspx?TracingNo=921904&search="
+      },
+      "correction": {
+        "trackingNo": "922050",
+        "publishedAtJalali": "1401/05/12 16:09:21",
+        "codalLabel": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۴۰۰/۱۲/۲۹(اصلاحیه)",
+        "boardAttendanceFeeRialPerMeeting": 90000000,
+        "codalReportListUrl": "https://www.codal.ir/ReportList.aspx?TracingNo=922050&search=",
+        "directDecisionUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0"
+      },
+      "correctionDesignationSecondaryConfirmed": true,
+      "primaryCodalPageFetched": false,
+      "legalPrecedenceVerified": false,
+      "countAsSeparateDividendEvents": false,
+      "interpretation": "CodalPlus explicitly labels 922050 as an amendment and the PDF capture shows the 45m-to-90m board attendance fee change. This supports treating 922050 as the corrected filing rather than a second dividend event. The original CODAL ReportList endpoint has been identified but could not be fetched in this review, so primary-source legal precedence remains unverified."
+    },
+    "capitalStatusAsOfSecondary": {
+      "sourceUrl": "https://t.me/s/Codal360_ir/188941",
+      "trackingNo": "984139",
+      "codalPageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0",
+      "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58",
+      "publishedAtJalali": "1401-10-28 17:05:15",
+      "reportPeriodEndJalali": "1401/06/31",
+      "registeredCapitalMillionRial": 530000000,
+      "captureStatus": "DIRECT_CAPTURE_ATTEMPTED_NETWORK_TIMEOUT",
+      "interpretation": "Codal360 relay of the issuer's monthly report for the six-month period ended 1401/06/31 reports registered capital of 530,000,000 million rial. This confirms the post-increase capital was reported by that period, not the exact legal registration date.",
+      "directCaptureCandidate": {
+        "tracingNo": "984139",
+        "filingType": "MONTHLY_ACTIVITY_REPORT",
+        "pageUrl": "https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0",
+        "pdfUrl": "https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58",
+        "letterSerial": "dF+38xjRdoEPJErCDuerhA==",
+        "letterType": "58",
+        "periodEndJalali": "1401/06/31",
+        "reportedRegisteredCapitalMillionRial": 530000000,
+        "evidentiaryRole": "POST_INCREASE_CAPITAL_STATUS_CROSS_CHECK_NOT_REGISTRATION_NOTICE"
+      },
+      "captureAttempt": {
+        "workflowRunId": 50355696891,
+        "artifactId": 17252473325,
+        "artifactUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50355696891/artifacts/17252473325",
+        "checkedAt": "2026-12-18T18:02:55Z",
+        "requests": 11,
+        "capturedPdfDocumentCount": 0,
+        "capturedPdfBytesTotal": 0,
+        "allStatuses": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT",
+        "interpretation": "The GitHub runner attempted the decision page and PDF for 984139 plus the existing filings; all 11 CODAL requests timed out. No PDF bytes or SHA-256 were obtained."
+      }
+    },
+    "portfolioCorrectionSignal": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/162851",
+      "issuer": "وسکرمان",
+      "reportType": "portfolio_status",
+      "publishedAtJalali": "1401/06/06 13:31:27",
+      "correctionReason": "سرمايه شرکت فولاد مبارکه اصفهان براساس افزايش سرمايه انجام شده توسط شرکت اصلاح گرديد.",
+      "interpretation": "A secondary relay says an investor portfolio report was corrected because Folad's capital increase had been performed by this date. This is corroborating chronology only, not the issuer's registration notice or legal effective date."
+    },
+    "correctionDesignation": {
+      "sourceUrl": "https://t.me/s/Codalplus_ir/159247",
+      "codalReportListOriginal": "https://www.codal.ir/ReportList.aspx?TracingNo=921904&search=",
+      "codalReportListCorrection": "https://www.codal.ir/ReportList.aspx?TracingNo=922050&search=",
+      "correctionLabel": "اصلاحیه",
+      "correctionLabelSource": "CodalPlus relay",
+      "directCodalReportListFetched": false,
+      "status": "CORRECTION_DESIGNATION_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED"
+    },
+    "tsetmcDirectProbe": {
+      "instrument": {
+        "symbol": "فولاد",
+        "insCode": "46348559193224090"
+      },
+      "endpoints": [
+        {
+          "role": "price_adjustments",
+          "url": "https://cdn.tsetmc.com/api/ClosingPrice/GetPriceAdjustList/46348559193224090",
+          "expectedResponseKey": "priceAdjust"
+        },
+        {
+          "role": "share_changes",
+          "url": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090",
+          "expectedResponseKey": "instrumentShareChange"
+        }
+      ],
+      "targetWindowGregorian": {
+        "from": "2022-08-01",
+        "to": "2022-08-20"
+      },
+      "status": "DIRECT_PROBE_ATTEMPTED_NETWORK_TIMEOUT",
+      "previousBrowserProbe": "UNVERIFIED_BROWSER_TIMEOUT",
+      "noAdjustmentOrTotalReturnApproval": true,
+      "captureAttempt": {
+        "workflowRunId": 50355696891,
+        "artifactId": 17252473325,
+        "checkedAt": "2026-12-18T18:03:16Z",
+        "endpointsAttempted": 2,
+        "statuses": [
+          "NETWORK_ERROR",
+          "NETWORK_ERROR"
+        ],
+        "networkCategory": "CONNECT_TIMEOUT",
+        "elapsedMs": [
+          10519,
+          10493
+        ],
+        "interpretation": "Both direct TSETMC endpoints timed out from the GitHub Actions runner. No official event payload was received."
+      },
+      "priorSuccessfulLivePacket": {
+        "captureRunId": 49573025960,
+        "artifactId": 16896636815,
+        "checkedAt": "2026-12-15T15:15:14.755Z",
+        "status": "THREE_MODE_FETCHED_FOR_REVIEW",
+        "normalizedEventRowsCaptured": true,
+        "rawResponseBodyRetained": false,
+        "shareChangeDate": "20220809",
+        "shareChangeOldShares": 293000000000,
+        "shareChangeNewShares": 530000000000,
+        "priceAdjustmentDate": "20220803",
+        "priceAdjustmentRatio": 0.8478066248880931,
+        "interpretation": "A successful prior live packet contains normalized TSETMC event rows. The later 2026-12-18 direct re-probe timed out; that timeout does not erase the earlier event evidence. The raw upstream JSON body was not retained."
+      }
+    },
+    "tsetmcMirrorCandidateProbe": {
+      "workflowRunId": 50366785796,
+      "workflowUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50366785796",
+      "jobId": 155382883907,
+      "artifactId": 17258696526,
+      "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+      "artifactZipByteCount": 1597,
+      "artifactZipSha256": "adb561601a6a77ce44fd88c7081aaa3d7db718e6ae39bb6b3d06129e05fad76b",
+      "extractedFileName": "codal-tsetmc-mirror-candidate-probe-v1.json",
+      "extractedJsonByteCount": 11616,
+      "extractedJsonSha256": "d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790",
+      "checkedAt": "2026-12-18T19:07:43.299Z",
+      "source": "TSETMC_CODAL_MIRROR",
+      "sourceHosts": [
+        "https://cdn.tsetmc.com",
+        "https://cdn10.tsetmc.com"
+      ],
+      "candidatesRequested": 32,
+      "preparedDataStatus": "NETWORK_ERROR",
+      "preparedDataRows": 0,
+      "eventWindows": 14,
+      "eventWindowsWithCandidates": 0,
+      "uniqueCandidateCount": 0,
+      "attachmentMetadataNetworkErrorCount": 32,
+      "pdfFilesCaptured": 0,
+      "registrationCandidates": [
+        {
+          "tracingNo": "944069",
+          "expectedLetterType": "CAPITAL_INCREASE_DELAY_NOTICE",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "948692",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1004878",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1168889",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1319725",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        },
+        {
+          "tracingNo": "1502666",
+          "expectedLetterType": "CAPITAL_INCREASE_REGISTRATION",
+          "status": "NETWORK_ERROR"
+        }
+      ],
+      "networkFailureDetailRetained": false,
+      "directCodal": false,
+      "officialCodalOriginVerified": false,
+      "legalRegistrationDateVerified": false,
+      "interpretation": "The PR304 workflow job completed successfully, but the read-only TSETMC mirror API returned NETWORK_ERROR for the prepared-data request and all 32 fixed tracing-number metadata requests. Zero candidates and zero PDFs were returned. This is an unsuccessful network retrieval, not evidence that the filings do not exist. No legal registration date or official CODAL provenance is established.",
+      "repeat": {
+        "workflowRunId": 50368305999,
+        "workflowUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50368305999",
+        "artifactId": 17259016757,
+        "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+        "artifactZipByteCount": 1598,
+        "artifactZipSha256": "83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf",
+        "extractedFileName": "codal-tsetmc-mirror-candidate-probe-v1.json",
+        "extractedJsonByteCount": 11616,
+        "extractedJsonSha256": "3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7",
+        "checkedAt": "2026-12-18T19:16:03.575Z",
+        "preparedDataStatus": "NETWORK_ERROR",
+        "preparedDataRows": 0,
+        "candidatesRequested": 32,
+        "attachmentMetadataNetworkErrorCount": 32,
+        "pdfFilesCaptured": 0,
+        "sameOutcomeAsFirstRun": true,
+        "interpretation": "A second PR synchronization run repeated the same GitHub-runner-to-TSETMC-CDN path and produced the same network-error outcome. The workflow is now gated to the PR opened event or explicit workflow_dispatch so later PR synchronizations do not repeat this unchanged route."
+      }
+    },
+    "registrationNoticeCandidates": {
+      "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
+      "records": [
+        {
+          "tracingNo": "944069",
+          "role": "capital_increase_delay_notice",
+          "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
+          "publishedDateGregorian": "2022-10-08",
+          "publishedDateJalali": "1401/07/16",
+          "publishedTimeJalali": "09:06:30",
+          "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW_AND_CODALPLUS_SECONDARY",
+          "codalPlusPostUrl": "https://t.me/s/Codalplus_ir/168306",
+          "codalPlusAttachmentLabel": "دلایل عدم ثبت افزایش سرمایه",
+          "mirrorWindowEventDate": "2022-08-09",
+          "mirrorDistanceDays": 60,
+          "hasPdf": false,
+          "hasHtml": false,
+          "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PRIMARY_PAGE_OR_ATTACHMENT_BYTES"
+        },
+        {
+          "tracingNo": "948692",
+          "role": "capital_increase_registration_notice",
+          "title": "آگهی ثبت افزایش سرمایه",
+          "publishedDateGregorian": "2022-10-22",
+          "publishedDateJalali": "1401/07/30",
+          "source": "TSETMC_CODAL_MIRROR_EVENT_WINDOW",
+          "mirrorWindowEventDate": "2023-03-19",
+          "mirrorDistanceDays": 148,
+          "hasPdf": true,
+          "hasHtml": true,
+          "evidenceStatus": "SECONDARY_METADATA_ONLY_NO_PDF_BYTES_CAPTURED"
+        }
+      ],
+      "candidateWindow": {
+        "likelyNotRegisteredAsOfJalali": "1401/07/16",
+        "registrationNoticePublishedByJalali": "1401/07/30",
+        "exactLegalRegistrationDateJalali": null,
+        "evidenceClass": "SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY",
+        "interpretation": "The 944069 delay-in-registration title and the 948692 registration-notice title suggest a candidate window after the 1401/07/16 delay notice and by the 1401/07/30 registration-notice publication. The delay notice body and registration notice PDF have not yet been captured from official CODAL, so this is not a legal date determination."
+      },
+      "primaryOfficialCodalBytesCaptured": false
+    }
+  },
+  "resolvedDocumentMapping": [
+    {
+      "trackingNo": "921899",
+      "eventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "mrtzW2jwxRIc2tDPLpJVxg==",
+      "letterType": "20",
+      "minutesAttachmentId": "NfPp8NDziP3bmXn0JB67tA==",
+      "mainReportFile": "codal-921904-main-report.pdf",
+      "mainReportSha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "minutesFile": "codal-921904-assembly-minutes.pdf",
+      "minutesSha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0",
+      "evidence": [
+        "PDF body prints tracking number 921899 and identifies extraordinary general meeting",
+        "page URL resolves to /Reports/ExtraAssembly.aspx",
+        "minutes OCR identifies extraordinary general meeting and 293,000 to 530,000 billion rial capital increase"
+      ]
+    },
+    {
+      "trackingNo": "921904",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "8YIDClFbo3ePgKAywImC5A==",
+      "letterType": "22",
+      "minutesAttachmentId": "DRLwcmSkxaOAd9n+pumK2A==",
+      "mainReportFile": "codal-921899-main-report.pdf",
+      "mainReportSha256": "200b322075229e867e68eaf0ecdad577de99c5603f63beb6a1c805f498014138",
+      "minutesFile": "codal-921899-assembly-minutes.pdf",
+      "minutesSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "evidence": [
+        "PDF body prints tracking number 921904 and identifies annual general meeting",
+        "page URL remains /Reports/Decision.aspx",
+        "minutes OCR identifies annual general meeting and DPS 1,700 rial per share"
+      ]
+    },
+    {
+      "trackingNo": "922050",
+      "eventType": "ANNUAL_GENERAL_MEETING_DECISIONS",
+      "letterSerial": "dUFz+szGGVoQmQ1nCyQYxw==",
+      "letterType": "20",
+      "minutesAttachmentId": "I5bTOMTLjUXy9QPrFLTgsQ==",
+      "mainReportFile": "codal-922050-main-report.pdf",
+      "mainReportSha256": "cc95e21f850abf6c3bddbe504f3efdb32f9bd7a5841b43ef1c71efee2c5a9cfd",
+      "minutesFile": "codal-922050-assembly-minutes.pdf",
+      "minutesSha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803",
+      "evidence": [
+        "PDF body prints tracking number 922050 and identifies annual general meeting",
+        "minutes bytes are identical to the annual-meeting minutes captured under the 921904 candidate label"
+      ]
+    }
+  ],
+  "identityResolutionNote": "The original capture candidate labels for 921899 and 921904 were reversed. The PDF body tracking numbers, assembly type, scanned minutes OCR, and the 921899 candidate page redirect to /Reports/ExtraAssembly.aspx establish the corrected mapping above. Original ZIP member names remain unchanged; resolvedDocumentMapping links each true filing to the actual captured member and hash.",
+  "registrationDateResolution": {
+    "event": {
+      "trackingNo": "921899",
+      "meetingDateJalali": "1401/05/11 09:00",
+      "capitalBeforeMillionRial": 293000000,
+      "capitalIncreaseMillionRial": 237000000,
+      "capitalAfterMillionRial": 530000000,
+      "source": "captured CODAL PDF and minutes",
+      "regulatorPermissionCode": "DPM-IOP-01A-036",
+      "regulatorPermissionDateJalali": "1401/04/08"
+    },
+    "secondaryShareCountChange": {
+      "dateJalali": "1401/05/18",
+      "sharesBefore": 293000000000,
+      "sharesAfter": 530000000000,
+      "sourceUrl": "https://bourseeye.com/stocks/870/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86/capital-increases",
+      "sourceField": "تاریخ تغییر تعداد سهام",
+      "legalRegistrationDateProven": false,
+      "exDateProven": false
+    },
+    "secondaryPriceAdjustment": {
+      "dateJalali": "1401/05/12",
+      "closeBeforeToman": 1117,
+      "adjustedCloseToman": 947,
+      "reportedFactor": 0.8478,
+      "dpsToman": 170,
+      "calculatedFactor": 0.8478066248880931,
+      "arithmeticMatch": true,
+      "primaryTsetmcAttributionVerified": false,
+      "primaryTsetmcEventRowCaptured": true,
+      "primaryTsetmcCauseAttributionVerified": false
+    },
+    "laterCapitalStatus": {
+      "trackingNo": "984139",
+      "reportPeriodEndJalali": "1401/06/31",
+      "publishedAtJalali": "1401/10/28 17:05:15",
+      "reportedRegisteredCapitalMillionRial": 530000000,
+      "sourceUrl": "https://t.me/s/Codal360_ir/188941",
+      "exactRegistrationDateProven": false
+    },
+    "primaryEvidence": {
+      "codalRegistrationNoticeCaptured": false,
+      "codal984139CaptureStatus": "CONNECT_TIMEOUT",
+      "tsetmcPriceAdjustPayloadCaptured": false,
+      "tsetmcShareChangePayloadCaptured": false,
+      "webDirectFetchAccessible": false,
+      "searchMissIsProofOfAbsence": false,
+      "normalizedTsetmcEventRowsCaptured": true,
+      "tsetmcLivePacketRunId": 49573025960,
+      "tsetmcRawResponseBodyRetained": false,
+      "tsetmcEventRowsCapturedFromAllowlistedWorker": true,
+      "rawTsetmcResponseBodyRetained": false
+    },
+    "disposition": {
+      "status": "LEGAL_REGISTRATION_DATE_2022_UNRESOLVED_LATE_REGISTRATION_CANDIDATE_FOUND",
+      "legalRegistrationDateJalali": null,
+      "effectiveExDateJalali": null,
+      "priceAdjustmentAllowed": false,
+      "totalReturnApproved": false,
+      "attestationIssued": false,
+      "doNotPromote1401_05_18ToLegalRegistrationDate": true,
+      "marketShareCountChangeDateJalali": "1401/05/18",
+      "priceAdjustmentEventDateJalali": "1401/05/12",
+      "note": "TSETMC normalized event rows confirm the market share-count event on 1401/05/18, but this predates the later 944069 delay-in-registration notice (1401/07/16) and 948692 registration-notice publication (1401/07/30). These two later tracing numbers create a secondary candidate window for the legal registration date; neither notice body nor 948692 PDF bytes have yet been captured from official CODAL. The 1401/05/18 TSETMC date must not be used as the legal registration date.",
+      "registrationDelayNoticeCandidateTracingNo": "944069",
+      "registrationNoticeCandidateTracingNo": "948692",
+      "registrationDateCandidateWindowJalali": {
+        "after": "1401/07/16",
+        "onOrBefore": "1401/07/30",
+        "evidenceClass": "SECONDARY_METADATA_ONLY"
+      },
+      "registrationNoticeCandidatePublicationDateJalali": "1401/07/30",
+      "delayNoticePublicationDateJalali": "1401/07/16"
+    },
+    "pdfTimingConstraint": {
+      "sourceTrackingNo": "921899",
+      "sourceEventType": "EXTRAORDINARY_GENERAL_MEETING_DECISIONS",
+      "localZipMember": "codal-921904-main-report.pdf",
+      "localZipMemberLabelNote": "Original ZIP member label reflects the reversed capture candidate; content-resolved identity is 921899.",
+      "pageNumber": 2,
+      "sha256": "86c437f5dbf91c06dee593115928c6005dd2aa80f227703ffcb03e9e0175462d",
+      "sourceText": "با توجه به زمان برگزاری مجمع عمومی عادی سالیانه منتهی به 1400/12/29 شرکت، افزایش سرمایه فوق تا زمان برگزاری این مجمع نزد مرجع ثبت شرکت ها به ثبت نخواهد رسید",
+      "referencedAnnualMeetingTrackingNo": "921904",
+      "extraordinaryMeetingDateTimeJalali": "1401/05/11 09:00",
+      "legalInterpretation": "The extraordinary-meeting PDF says the increase would not be registered before the annual general meeting. It establishes a lower timing constraint only; it does not state the actual registration date.",
+      "exactRegistrationDateProvided": false,
+      "registrationNotBeforeAnnualMeeting": true,
+      "annualMeetingDateJalali": "1401/05/11",
+      "annualMeetingScheduledStartTimeJalali": "10:00",
+      "annualMeetingEndTimeKnown": false,
+      "lowerBoundInterpretation": "The increase could not be registered before the annual meeting was held. The meeting was scheduled for 10:00; its completion time is not in the captured report, so no exact intraday lower-bound timestamp is assigned."
+    },
+    "primaryTsetmcLivePacket": {
+      "source": "TSETMC",
+      "captureRunId": 49573025960,
+      "artifactId": 16896636815,
+      "checkedAt": "2026-12-15T15:15:14.755Z",
+      "packetStatus": "THREE_MODE_FETCHED_FOR_REVIEW",
+      "instrument": {
+        "symbol": "فولاد",
+        "insCode": "46348559193224090"
+      },
+      "shareChange": {
+        "dateGregorian": "20220809",
+        "dateJalali": "1401/05/18",
+        "oldShares": 293000000000,
+        "newShares": 530000000000,
+        "ratio": 0.5528301886792453,
+        "source": "TSETMC_INSTRUMENT_SHARE_CHANGE",
+        "meaning": "TSETMC share-count-change event date; not proof of registry filing date."
+      },
+      "priceAdjustment": {
+        "dateGregorian": "20220803",
+        "dateJalali": "1401/05/12",
+        "ratio": 0.8478066248880931,
+        "source": "TSETMC_PRICE_ADJUST_LIST",
+        "meaning": "TSETMC price-adjustment event date; the feed does not state its economic cause."
+      },
+      "normalizedEventRowsCaptured": true,
+      "rawResponseBodyRetained": false,
+      "legalRegistrationDateProven": false,
+      "exDateProven": false,
+      "transport": "ALLOWLISTED_CLOUDFLARE_WORKER_PROXY",
+      "artifactFileName": "module-3-folad-live-packet-2026-12-15.zip",
+      "artifactZipByteCount": 4668,
+      "artifactZipSha256": "aeaa9eb3d511a981b107a40a5381bc9092b5d6359ee7f265044108895f10cce3",
+      "extractedFileName": "module-3-live-attestation-v164.json",
+      "extractedJsonByteCount": 49616,
+      "extractedJsonSha256": "825f19688f1ea78516b261efb253fd9b4504d40bd20b87509d049a48de76ac95",
+      "reviewPacketStatus": "REVIEW_REQUIRED",
+      "codalSearchStatus": "DIRECT_CODAL_EVENT_WINDOWS_UNAVAILABLE",
+      "codalSearchFailedWindowCount": 14,
+      "originalDocumentCandidateCount": 0,
+      "attestationStatus": "NOT_ISSUED",
+      "attestationBlockers": [
+        "TSETMC_EVENT_OVERLAPS_REQUIRE_CODAL_RECONCILIATION",
+        "DIRECT_CODAL_EVENT_WINDOW_METADATA_COVERAGE_INCOMPLETE",
+        "ORIGINAL_CODAL_DOCUMENT_COVERAGE_INCOMPLETE",
+        "APPROVED_ED25519_PUBLIC_KEY_NOT_CONFIGURED",
+        "INDEPENDENT_DOCUMENT_AND_RATIO_REVIEW_NOT_SUPPLIED",
+        "CODAL_REVIEW_PACKET_REQUIRES_INDEPENDENT_COMPLETION",
+        "ED25519_PRIVATE_KEY_NOT_PROVIDED_TO_CI"
+      ]
+    },
+    "secondaryRegistrationNoticeCandidates": [
+      {
+        "tracingNo": "944069",
+        "dateJalali": "1401/07/16",
+        "title": "اطلاع‌رسانی در خصوص علت تأخیر در ثبت افزایش سرمایه",
+        "role": "capital_increase_delay_notice",
+        "evidenceClass": "SECONDARY_MIRROR_ARCHIVE_CANDIDATE_ONLY",
+        "officialSearchMetadataCaptured": false,
+        "originalPdfCaptured": false
+      },
+      {
+        "tracingNo": "948692",
+        "dateJalali": "1401/07/30",
+        "title": "آگهی ثبت افزایش سرمایه",
+        "role": "capital_increase_registration_notice",
+        "evidenceClass": "SECONDARY_MIRROR_ARCHIVE_CANDIDATE_ONLY",
+        "officialSearchMetadataCaptured": false,
+        "originalPdfCaptured": false,
+        "capturePdfPlanned": true
+      }
+    ],
+    "secondaryCandidateRegistrationWindow": {
+      "likelyNotRegisteredAsOfJalali": "1401/07/16",
+      "registrationNoticePublishedByJalali": "1401/07/30",
+      "exactLegalRegistrationDateJalali": null,
+      "evidenceClass": "SECONDARY_METADATA_CANDIDATE_WINDOW_ONLY",
+      "interpretation": "The 944069 delay-in-registration title and the 948692 registration-notice title suggest a candidate window after the 1401/07/16 delay notice and by the 1401/07/30 registration-notice publication. The delay notice body and registration notice PDF have not yet been captured from official CODAL, so this is not a legal date determination."
+    },
+    "registrationNoticeCandidate2022": {
+      "tracingNo": "948692",
+      "symbol": "فولاد",
+      "title": "آگهی ثبت افزایش سرمایه",
+      "publishedDateGregorian": "2022-10-22",
+      "publishedDateJalali": "1401/07/30",
+      "daysAfterTsetmcShareChange": 74,
+      "hasPdfInPreparedData": true,
+      "evidenceClass": "TEMPORAL_AND_TITLE_CANDIDATE_ONLY",
+      "likelyRelatesToTrackingNo": "921899",
+      "likelyRelatesToCapitalChange": "293000000_to_530000000_billion_rial",
+      "pdfCaptured": false,
+      "exactRegistrationDateJalali": null,
+      "officialCodalOriginVerified": false
+    },
+    "delayNoticeCandidate2022": {
+      "tracingNo": "944069",
+      "symbol": "فولاد",
+      "title": "اطلاع رسانی در خصوص علت تاخیر در ثبت افزایش سرمایه",
+      "publishedDateGregorian": "2022-10-08",
+      "publishedDateJalali": "1401/07/16",
+      "daysAfterTsetmcShareChange": 60,
+      "hasPdfInPreparedData": false,
+      "evidenceClass": "TEMPORAL_AND_TITLE_CANDIDATE_ONLY",
+      "pdfCaptured": false
+    },
+    "mirrorReprobe2022": {
+      "workflowRunId": 50366785796,
+      "artifactId": 17258696526,
+      "artifactName": "sahamban-codal-tsetmc-mirror-candidate-probe-v1",
+      "checkedAt": "2026-12-18T19:07:43.299Z",
+      "candidateCount": 32,
+      "preparedDataStatus": "NETWORK_ERROR",
+      "attachmentMetadataNetworkErrorCount": 32,
+      "sourceHosts": [
+        "https://cdn.tsetmc.com",
+        "https://cdn10.tsetmc.com"
+      ],
+      "artifactZipByteCount": 1597,
+      "artifactZipSha256": "adb561601a6a77ce44fd88c7081aaa3d7db718e6ae39bb6b3d06129e05fad76b",
+      "extractedJsonByteCount": 11616,
+      "extractedJsonSha256": "d705a29b593654a2662b13d4132e1f64a604ab1dd4b1a696fcfb907ea3d49790",
+      "candidates": {
+        "944069": "NETWORK_ERROR",
+        "948692": "NETWORK_ERROR"
+      },
+      "capturedPdfCount": 0,
+      "directCodal": false,
+      "secondAttempt": {
+        "workflowRunId": 50368305999,
+        "artifactId": 17259016757,
+        "candidateCount": 32,
+        "preparedDataStatus": "NETWORK_ERROR",
+        "attachmentMetadataNetworkErrorCount": 32,
+        "capturedPdfCount": 0,
+        "artifactZipByteCount": 1598,
+        "artifactZipSha256": "83eaada2f281b2254314b48a115f9d3f7b9bb0c03659d5d29e93180a2b84f7cf",
+        "extractedJsonByteCount": 11616,
+        "extractedJsonSha256": "3380ee81f0fdb5850f1443f314b977a1bc5ca016882f1c3b6ba3d69092fdffd7",
+        "note": "Identical GitHub-runner-to-TSETMC-CDN route; no changed egress path."
+      }
+    },
+    "registrationNoticeCapturePlan": {
+      "searchWindow": {
+        "fromDateJalali": "1401/07/01",
+        "toDateJalali": "1401/07/30"
+      },
+      "source": "OFFICIAL_CODAL_VIA_OWNER_PROVISIONED_IRAN_RELAY",
+      "exactTracingNumberSearches": [
+        "944069",
+        "948692"
+      ],
+      "officialPdfTracingNo": "948692",
+      "manualWorkflow": ".github/workflows/codal-iran-relay-pilot.yml",
+      "explicitApprovalPhrase": "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST",
+      "requiredLiaraAppVariable": "LIARA_APP_NAME",
+      "requiredSecrets": [
+        "LIARA_API_TOKEN",
+        "CODAL_RELAY_TOKEN"
+      ],
+      "executed": false,
+      "exactLegalRegistrationDateExtracted": false,
+      "legalRegistrationDateVerified": false,
+      "effectiveExDateVerified": false,
+      "priceAdjustmentAllowed": false,
+      "totalReturnApproved": false
+    }
+  }
+}

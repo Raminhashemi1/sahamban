@@ -78,8 +78,10 @@ test('an explicit user selection in the TSETMC results persists a per-device sym
  const end=source.indexOf("\n$('marketHistory').addEventListener",start);
  assert.ok(start>=0&&end>start,'market result selection handler must exist');
  const handler=source.slice(start,end);
- assert.match(handler,/const symbol=\$\('marketSymbol'\)\.value\.trim\(\)/);
- assert.match(handler,/saved\[symbol\]=code/);
+ assert.match(handler,/const selected=\$\('marketMatches'\)\.selectedOptions\?\.\[0\]/);
+ assert.match(handler,/const symbol=selected\?\.dataset\?\.symbol\|\|''/);
+ assert.match(handler,/saved\[quality\.normalizeSymbol\(symbol\)\]=code/);
+ assert.doesNotMatch(handler,/const symbol=\$\('marketSymbol'\)\.value\.trim\(\)/);
  assert.match(handler,/sahamban-instrument-mappings-v1/);
  assert.match(handler,/localStorage\.getItem\(key\)!==serialized/);
 });

@@ -479,8 +479,12 @@ async function main(){
   console.log('PASS: adding a holding never silently removes example-shaped existing positions');
 
   // Mock market responses: no request is sent to the real exchange.
-  const currentDate=new Date();
-  const date=[currentDate.getFullYear(),String(currentDate.getMonth()+1).padStart(2,'0'),String(currentDate.getDate()).padStart(2,'0')].join('');
+  // Use a known Tehran trading session (Wednesday) so the freshness gate is deterministic,
+  // independent of the CI runner's weekday and timezone.
+  const marketTestInstant=new Date('2026-12-16T07:30:00.000Z'); // 11:00 Asia/Tehran
+  await page.clock.install({time:marketTestInstant});
+  const currentDate=marketTestInstant;
+  const date=[currentDate.getUTCFullYear(),String(currentDate.getUTCMonth()+1).padStart(2,'0'),String(currentDate.getUTCDate()).padStart(2,'0')].join('');
   const previousDate=new Date(currentDate);previousDate.setDate(previousDate.getDate()-1);
   const yesterday=[previousDate.getFullYear(),String(previousDate.getMonth()+1).padStart(2,'0'),String(previousDate.getDate()).padStart(2,'0')].join('');
   let sameDate=false;
@@ -489,13 +493,13 @@ async function main(){
    const endpoint=route.request().url();
    let body;
    if(endpoint.includes('GetClosingPriceDailyList'))body={closingPriceDaily:[{dEven:sameDate?Number(date):Number(yesterday),pClosing:2100}]};
-   else if(endpoint.includes('GetClosingPriceInfo'))body={closingPriceInfo:{insCode:endpoint.split('/').pop().split('?')[0],dEven:Number(date),pClosing:2100}};
+   else if(endpoint.includes('GetClosingPriceInfo'))body={closingPriceInfo:{insCode:endpoint.split('/').pop().split('?')[0],dEven:Number(date),pClosing:2100,lastHEven:105900}};
    else throw Error('Unexpected market API route: '+endpoint);
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
   await page.evaluate(()=>{location.hash='marketSection'});
-  await page.locator('#marketCode').fill('46348559193224090');
   await page.locator('#marketSymbol').fill('فولاد');
+  await page.locator('#marketCode').fill('46348559193224090');
   await page.locator('#liveStop').fill('2000');
   await page.locator('#liveTarget').fill('2050'); // price crosses upper threshold, but history is mismatched
   await page.locator('#marketQuote').click();

@@ -1,0 +1,135 @@
+{
+  "schema": "sahamban.folad.live-network-probe.v1",
+  "checkedAt": "2026-12-18T18:05:40.283Z",
+  "workflow": {
+    "name": "Sahamban Folad corporate-action evidence probe v1",
+    "runId": 50356030464,
+    "jobId": 155345473633,
+    "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50356030464",
+    "result": "SUCCESS",
+    "deterministicTests": {
+      "total": 19,
+      "passed": 19,
+      "failed": 0
+    },
+    "artifact": {
+      "id": 17253721986,
+      "name": "sahamban-folad-corporate-action-evidence-v1",
+      "sizeBytes": 2557,
+      "sha256": "c2db9a2cf60b94bc57f92bde4b612f1b99984739d8092756358e2551b51b7974",
+      "retentionDays": 30
+    }
+  },
+  "codal": {
+    "candidateCount": 4,
+    "requestCount": 11,
+    "capturedPdfDocumentCount": 0,
+    "capturedPdfBytesTotal": 0,
+    "status": "UNVERIFIED_DIRECT_CODAL",
+    "networkCategoryCounts": {
+      "CONNECT_TIMEOUT": 11
+    },
+    "requests": [
+      {
+        "trackingNo": "921899",
+        "role": "decision_page",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "921899",
+        "role": "main_report_pdf",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "921899",
+        "role": "assembly_minutes",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "921904",
+        "role": "decision_page",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "921904",
+        "role": "main_report_pdf",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "921904",
+        "role": "assembly_minutes",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "922050",
+        "role": "decision_page",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "922050",
+        "role": "main_report_pdf",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "922050",
+        "role": "assembly_minutes",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "984139",
+        "role": "decision_page",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      },
+      {
+        "trackingNo": "984139",
+        "role": "main_report_pdf",
+        "status": "NETWORK_ERROR",
+        "networkCategory": "CONNECT_TIMEOUT"
+      }
+    ],
+    "originalReportVerified": false,
+    "legalEventVerified": false
+  },
+  "tsetmc": {
+    "instrument": {
+      "symbol": "فولاد",
+      "insCode": "46348559193224090"
+    },
+    "dateWindowGregorian": {
+      "from": "20220801",
+      "to": "20220820"
+    },
+    "status": "UNVERIFIED_DIRECT_TSETMC",
+    "results": [
+      {
+        "role": "price_adjustments",
+        "url": "https://cdn.tsetmc.com/api/ClosingPrice/GetPriceAdjustList/46348559193224090",
+        "status": "NETWORK_ERROR",
+        "elapsedMs": 10527,
+        "networkCategory": "CONNECT_TIMEOUT",
+        "errorCode": "UND_ERR_CONNECT_TIMEOUT"
+      },
+      {
+        "role": "share_changes",
+        "url": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090",
+        "status": "NETWORK_ERROR",
+        "elapsedMs": 10495,
+        "networkCategory": "CONNECT_TIMEOUT",
+        "errorCode": "UND_ERR_CONNECT_TIMEOUT"
+      }
+    ],
+    "priceAdjustmentAllowed": false,
+    "totalReturnSeriesApproved": false
+  },
+  "conclusion": "The workflow and all 19 deterministic tests completed successfully, but the live probes did not retrieve source data. All 11 direct CODAL GETs and both TSETMC GETs ended in CONNECT_TIMEOUT. This is not evidence of HTTP 403/404, missing filings, empty corporate-action data, or legal nonexistence. No official PDF bytes were captured; no legal registration/effective date was verified; no price adjustment or total-return series is authorized. No Liara deployment or paid relay was used."
+}

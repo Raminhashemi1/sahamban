@@ -361,21 +361,65 @@ The retained transport matrix from run `49591322117` (artifact `16904788854`) es
 
 This is evidence of an egress/connectivity timeout on the tested runner path. It is not evidence that the official filing is absent, nor evidence of a CODAL anti-bot block.
 
-### Actual Module 3 coverage remains unchanged
+### Actual Module 3 coverage and the later 2022 local capture
 
-The retained فولاد live-attestation artifact from run `49573025960` records 1,667 TSETMC history rows and fourteen event windows (seven price-adjustment events and seven share-change events). All fourteen official-Worker event-window requests failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`; zero official CODAL candidates and zero original documents were retrieved in that run.
+The retained فولاد live-attestation artifact from run `49573025960` records 1,667 TSETMC history rows and fourteen event windows (seven price-adjustment events and seven share-change events). All fourteen official-Worker event-window requests failed with `CODAL_WORKER_HTTP_502_CODAL_NETWORK_ERROR`; zero official CODAL candidates were returned by that run. The same packet does contain normalized direct TSETMC event rows for the 2022-08-03 price adjustment and 2022-08-09 share-count change; the raw upstream JSON body was not retained.
 
 The separate TSETMC mirror discovery artifact from run `49591322117` found candidates in all fourteen windows, 119 unique tracing numbers, selected thirty candidates and captured twenty-eight PDFs. The 36-page OCR coverage is complete for the fourteen retained mirror PDFs. These results remain mirror evidence only and do not establish CODAL origin.
 
+**Additional owner-supplied local capture, reconciled 2026-12-18:** the ZIP `sahamban-codal-evidence.zip` (3,029,198 bytes; SHA-256 `f7a29c0fad40ad83add5ba2f868a5aee07b3e8e9ba23b38d630d3e26d93f3aa0`) contains six PDF byte streams for filings 921899, 921904 and 922050. Its manifest records HTTP 200, `application/pdf`, final host `codal.ir`; all six member hashes were independently recomputed. The original filenames for the first two candidate records were reversed; the PDF body tracking numbers and minutes OCR resolve the correct mapping. This local 2022 bundle is real captured evidence and supersedes the older statement that no original CODAL bytes were available for the 2022 pair. It does **not** fill the other eleven event windows or independently attest legal registration/effective dates.
+
 ### Current disposition and next dependency
 
-- Official CODAL origin verified: **false**.
-- Original CODAL reports verified: **false**.
-- Legal identity of all fourteen events independently verified: **false**.
+- 2022 local capture: **six PDF byte streams captured and hash-verified**; content mapping for 921899 (extraordinary meeting), 921904 (annual meeting) and 922050 (second annual-meeting record) is resolved.
+- Local capture manifest identifies the official transport host as `codal.ir`; independent legal/cryptographic attestation of the filings is **not issued**.
+- Other eleven event windows: original CODAL bytes and legal identities remain **unverified**.
+- Exact legal registration date for the 921899 capital increase: **unresolved**. The PDF says it would not be registered before the 921904 annual meeting; TSETMC records the share-count event on 1401/05/18, which is a market event date, not proof of registry filing date.
+- 922050 annual-meeting minutes are byte-identical to the 921904 minutes; the main reports differ. CodalPlus secondary metadata labels 922050 as a correction, but legal precedence remains unverified.
 - Total-return series: **unavailable**.
 - Capital adjustment allowed: **false**.
 - Attestation issued: **false**.
 
 The repository already contains the read-only Iran relay pilot workflow at `.github/workflows/codal-iran-relay-pilot.yml`. It requires an owner-provisioned dedicated Iran-region Liara Docker app, `LIARA_API_TOKEN`, a private `CODAL_RELAY_TOKEN` of at least 32 characters, and the `LIARA_APP_NAME` repository variable. The workflow validates the app/plan, performs one official CODAL search and stops the temporary app. No Liara resource was provisioned or started in this work, and no credentials were created or assumed.
 
-**Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata and original document bytes. Until then, the Module 3 price basis remains explicitly blocked.
+**Stop condition:** do not repeat the already-documented GitHub-runner/Cloudflare timeout probes as if they could resolve the blocker. The next live retrieval must use the owner-provisioned Iran relay or a separately confirmed official-access environment, then retain the exact official search metadata, the 984139 registration/capital report and any actual registration notice. Until the registration date, ex-date and event-window originals are adequately evidenced, the Module 3 price basis remains blocked.
+
+## Evidence-gap priority handoff — 18 December 2026
+
+The prioritized per-event evidence matrix is maintained in `docs/MODULE-16-FOLAD-EVIDENCE-GAP-PRIORITY-2026-12-18.md`.
+
+- Fourteen 2020–2026 event PDFs are byte/size-verified against the TSETMC mirror manifest and all 36/36 pages have OCR coverage. Separately, the owner-supplied ZIP contains six local CODAL-domain PDFs for the three 2022 tracking numbers; this does not establish official CODAL coverage for all fourteen event windows.
+- P0: 2022 capital/AGM cluster: 921899 (extraordinary meeting, 293→530 billion rial capital), 921904 (annual meeting, DPS 1,700 rial) and 922050 (second annual-meeting record). Six local PDFs are captured and identity-mapped. New secondary chronology candidates: 944069 (delay-in-registration notice, 1401/07/16) and 948692 (registration notice, 1401/07/30; PDF/HTML reported available in the prior mirror artifact). The 948692 PDF must be captured from official CODAL through the prepared Iran relay before the legal date can be read; exact registration date and legal precedence of 922050 remain unresolved.
+- P1: largest screening residuals 599752, 1003037, 662313, 1388394. Screening residuals include market movement and event-to-next-trade gaps; they are not pure adjustment-factor errors.
+- P2: remaining 2020–2026 events still require official original and effective-date evidence even where numeric screening is close.
+- Duplicate 921904/922050 minutes are now also verified byte-identical in the local capture; their main reports differ. The 749046/751160 duplicate remains mirror-only. Official correction/precedence metadata is still required.
+- The existing Iran relay pilot is the only already-documented alternate official CODAL egress path; owner provisioning and secrets are prerequisites. Do not repeat the same GitHub/Cloudflare timeout probes.
+- `officialCodalOriginVerified=false` for the complete fourteen-window dataset; `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. No main/production deployment has been performed.
+
+## 2026-12-18 — تطبیق جهش‌های خام TSEDB با دو رویداد مجزای ۱۴۰۵
+
+دو مقدار پایانی ثبت‌شده در ممیزی قبلی TSEDB، 3359→2604 و 2604→2549، با دو ردیف TSETMC در سال 1405 تطبیق عددی دارند:
+- 3359→2604: رویداد تغییر تعداد سهام 2026-03-30 / 1405/01/10، رهگیری آینه‌ای 1502445، از 1.5 تریلیون به 1.935 تریلیون سهم؛ نسبت 0.7751937984496124. قیمت محاسباتی 2603.87597 ریال است که به 2604 گرد می‌شود.
+- 2604→2549: رویداد تعدیل قیمت 2026-08-03 / 1405/05/12، رهگیری آینه‌ای اصلاحیه 1582657، DPS=55 ریال؛ نسبت 0.9788786482334869 و خروجی دقیق 2549 ریال.
+
+حاصل‌ضرب دو نسبت فقط کنترل زنجیره‌ای است؛ رویدادها تاریخ‌های مستقل دارند و نباید به یک ضریب واحد تبدیل شوند. این دو رویداد 1405 را نباید با زوج مجمع 921899/921904 در 1401 مخلوط کرد.
+
+این محاسبه از مقادیر TSEDB و SHA قبلاً ممیزی‌شده استفاده می‌کند؛ فایل Excel در این بازبینی دوباره خوانده نشده است. اسناد 1502445 و 1582657 از آینه TSETMC هستند و official CODAL origin احراز نشده؛ تاریخ ثبت حقوقی افزایش سرمایه و ex-date سود نقدی نیز مستقل تأیید نشده‌اند. قیمت خام، totalReturnCandidate=null، priceAdjustmentAllowed=false و attestationIssued=false بدون تغییر می‌مانند.
+
+جزئیات و آزمون بازتولیدپذیر: docs/MODULE-3-FOLAD-TSEDB-PRICE-JUMP-RECONCILIATION-2026-12-18.md و tests/fixtures/module-3-folad-mirror-evidence-reconciliation-v1.json.
+
+## PR304 fixed-candidate mirror retrieval — 18 December 2026
+
+A subsequent read-only PR304 run attempted 32 fixed Folad tracing numbers against the TSETMC Codal mirror. The prepared-data request and all 32 attachment-metadata requests returned `NETWORK_ERROR`; no prepared rows, event-window candidates or PDFs were captured. The run itself and artifact upload succeeded, which must not be confused with successful evidence retrieval.
+
+The selected 2022 capital-increase chronology candidates 944069 and 948692 therefore remain unresolved, as do the other fixed candidates. The artifact did not retain network error categories; the result is not proof of filing absence. Artifact `17258696526` (run `50366785796`) is integrity-recorded in the Module 16 registration-date resolution note. Do not repeat the same GitHub-runner-to-TSETMC-CDN route without a changed egress path.
+
+## 2026-12-18 — تاریخ درج‌شده آگهی ثبت افزایش سرمایه ۱۴۰۵
+
+در artifact آینه TSETMC از run 49591322117 / artifact 16905471832، PDF رهگیری 1502666 بازیابی و OCR شد. سند یک‌صفحه‌ای از اداره ثبت شرکت‌ها و موسسات غیرتجاری اصفهان، تاریخ وصول مدارک و صدور را 1404/12/24 ثبت می‌کند؛ ساعت صدور 12:35 است. سرمایه از 1,500,000 به 1,935,000 میلیارد ریال از محل سود انباشته افزایش یافته است. SHA-256 فایل: 6ac9c398b83cbb1a6ba66c913a7f3949849ea4bf97ce3f73239d367645cd1eed. این تاریخ، تاریخ درج‌شده در سند ثبت است؛ چون نسخه از آینه TSETMC آمده و اعتبارسنجی My.SSAA انجام نشده، اصالت مبدأ مستقل هنوز تأیید نشده است. تاریخ تغییر تعداد سهام TSETMC برابر 1405/01/10 و 17 روز بعد است.
+
+## 2026-12-18 — نامزد دیرهنگام آگهی ثبت افزایش سرمایه ۱۴۰۱
+
+در داده discovery آینه TSETMC، رهگیری 944069 با عنوان اطلاعیه علت تأخیر در ثبت افزایش سرمایه در 1401/07/16 و رهگیری 948692 با عنوان آگهی ثبت افزایش سرمایه در 1401/07/30 دیده شد. این توالی با ثبت دیرهنگام افزایش سرمایه 921899 (293 به 530 میلیارد سهم) سازگار است، اما PDF رهگیری 948692 دریافت نشده و تاریخ داخل سند معلوم نیست. probe مجدد 32 نامزد در 2026-12-18 به‌علت NETWORK_ERROR در هر 32 درخواست شکست خورد و هیچ PDF جدیدی تولید نکرد. تاریخ 1401/07/30 فعلاً فقط تاریخ انتشار candidate است، نه تاریخ ثبت قطعی.
+
+حکم: 2026 capital registration document-stated date=1404/12/24 (origin authentication pending); 2022 legal registration date=UNRESOLVED; 2022 candidate=948692 (1401/07/30, PDF missing).

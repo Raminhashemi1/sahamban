@@ -133,7 +133,8 @@ test('Market date rejects invalid, old and future dates',()=>{
  assert.equal(context.marketDateCheck(date).ok,false);
 });
 test('Market alarms require independently validated quotes',()=>{
- assert.ok(app.includes('if(freshness.ok&&verification.ok&&(price<=stop||price>=target))'));
+ assert.ok(app.includes('if(alertFreshnessOk&&verification.ok&&(price<=stop||price>=target))'));
+  assert.ok(app.includes("classifyTehranQuoteFreshness({marketDate:quoteDate,lastTradeTime:info.lastHEven,now:new Date(),maxAgeMinutes:15})"));
  assert.ok(app.includes('if(!verification.ok){unverifiedItems.push('));
  assert.ok(app.includes("else if(price<=x.stop||price>=x.target){triggered++;row.classList.add('alarm');"));
 });

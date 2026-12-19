@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('market-connectivity-test.html','utf8');
 const start=html.indexOf('function verifyPublicClosingHistory(');
-const end=html.indexOf('\nfunction tehranMarketNow()',start);
+const end=html.indexOf('\nfunction quoteFreshness(',start);
 assert.ok(start>=0&&end>start,'public history validator must be available');
 const context={fa:value=>String(value),String,Number,Array,Set,Error};
 vm.createContext(context);

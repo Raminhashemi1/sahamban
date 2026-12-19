@@ -1,0 +1,737 @@
+{
+  "schema": "sahamban.folad.evidence-index.v1",
+  "asOf": "2026-12-19",
+  "sourceHead": "c055d560149d600a960adc8e73440a5d13dace01",
+  "publicRepository": true,
+  "archives": [
+    {
+      "file": "sahamban-codal-iran-original-documents-v1.zip",
+      "bytes": 3060964,
+      "sha256": "672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420",
+      "workflowRun": 50460005779,
+      "job": 155697213527,
+      "artifact": 17298458376,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50460005779",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Original PDFs contain third-party personal identifiers; do not persist original ZIP in public Git.",
+      "members": [
+        {
+          "file": "codal-registration-notice-v1/capture.json",
+          "bytes": 7702,
+          "sha256": "a0540ed8a8892b95510693a45209397ecc9bfec339553b76717402bf485b6c4f"
+        },
+        {
+          "file": "codal-registration-notice-v1/codal-948692-registration-notice.pdf",
+          "bytes": 36292,
+          "sha256": "833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d"
+        },
+        {
+          "file": "codal-original-candidate-relay-capture-v1.json",
+          "bytes": 5561,
+          "sha256": "63b2bcf5f6bf336b874115a54c9aa90223c840a953e01b102f4fd8f805b77fb8"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921899-assembly-minutes.pdf",
+          "bytes": 977483,
+          "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921899-main-report.pdf",
+          "bytes": 45543,
+          "sha256": "ace74dd6680c72c945fa7b24dc7a38780948cd9cae9d77e180ecbd61bffc984b"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921904-assembly-minutes.pdf",
+          "bytes": 1202066,
+          "sha256": "bc51a4b8c9dc2a0cd7ca5a9b43658bce0e0e00e61485de2e107dbfc91e0598f0"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-921904-main-report.pdf",
+          "bytes": 52183,
+          "sha256": "5633e76189dbb9a94f4358cefd9d8da83928a9c312929726216f8485a272e65d"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-922050-assembly-minutes.pdf",
+          "bytes": 977483,
+          "sha256": "dd93068fb070f5808a3ba07ba9c7e36cea6f56b638b0e17a71414a21d993b803"
+        },
+        {
+          "file": "codal-original-candidates-relay-v1/codal-922050-main-report.pdf",
+          "bytes": 45602,
+          "sha256": "a6d6c0c4a5c43a8dd678b1579d1159149b1a5a687d7e835ad2a7040a50bde710"
+        }
+      ]
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-evidence-v1.zip",
+      "bytes": 199825,
+      "sha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+      "workflowRun": 50466347321,
+      "job": 155717264160,
+      "artifact": 17301335706,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50466347321",
+      "expiresAt": "2027-01-18T08:40:18Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "GIT_BLOB_VERIFIED",
+      "members": [
+        {
+          "file": "search.json",
+          "bytes": 16153,
+          "sha256": "1aace695ad15c53590b05e1c455ea56080ecb11b8aa149373554146489e6ea14",
+          "rows": 41,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/%D9%81%D9%88%D9%84%D8%A7%D8%AF"
+        },
+        {
+          "file": "quote.json",
+          "bytes": 628,
+          "sha256": "34881febf4448c8440742ba0adc078b72cfbbd36f2f8d41c3299386379169794",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/46348559193224090"
+        },
+        {
+          "file": "history.json",
+          "bytes": 1512032,
+          "sha256": "59b0692e917049ed4789d06978f62a8a9b8d64c89b603e0c80f909ddc8e80550",
+          "rows": 4704,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/46348559193224090/0"
+        },
+        {
+          "file": "adjustments.json",
+          "bytes": 3173,
+          "sha256": "29d25461c61306fc716e44dedb0e98200cf1159de4f17eeb18667741df6263ae",
+          "rows": 23,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetPriceAdjustList/46348559193224090"
+        },
+        {
+          "file": "shares.json",
+          "bytes": 1895,
+          "sha256": "1b389841c646f4c7f03dc9a953280b476453dd0918d273f0c13d13fa716de063",
+          "rows": 12,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentShareChange/46348559193224090"
+        }
+      ],
+      "captureManifest": "capture.json",
+      "gitPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-evidence-v1.zip",
+      "gitBlobSha": "7997f291dffdc4f5063161ac8bcf830663feb86b",
+      "archiveVerificationRun": 50467373193,
+      "archiveVerificationJob": 155720450040
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-recheck-v1.zip",
+      "bytes": 2272,
+      "sha256": "d0c8ccbe605d2f91f76138db199d9253538bd8b012b3c0be0670367e3f50db84",
+      "workflowRun": 50469109878,
+      "job": 155725849387,
+      "artifact": 17302196442,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50469109878",
+      "expiresAt": "2027-01-18T09:11:43Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "GIT_BLOB_VERIFIED",
+      "gitPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-recheck-v1.zip",
+      "gitBlobSha": "8de4a8a9069b85d1a44d6a67bbc13d6882f660b1",
+      "members": [
+        {
+          "file": "instrument.json",
+          "bytes": 987,
+          "sha256": "f3a1469715773f40f9d3f32bc46986e7fcb5c6f80284c16794968961354fdad7",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/Instrument/GetInstrumentInfo/46348559193224090"
+        },
+        {
+          "file": "daily-20261219.json",
+          "bytes": 351,
+          "sha256": "083d0360338e563b828ccb1167797ea92135370890aee41d42fda3209cd95c90",
+          "rows": 1,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261219"
+        },
+        {
+          "file": "intraday-20261219.json",
+          "bytes": 26,
+          "sha256": "95a9838bd5a5f5b5a43eecca45d74bb24b63b70815efe42a4dff30fdc031f5ec",
+          "rows": 0,
+          "httpStatus": 200,
+          "source": "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceHistory/46348559193224090/20261219"
+        }
+      ],
+      "captureManifest": "capture.json",
+      "captureManifestBytes": 2414,
+      "captureManifestSha256": "310af724ce2f8764ee29ee1e1b1543dd5f1bec014736d97d96b5cf283454b595"
+    },
+    {
+      "file": "sahamban-codal-folad-2026-followup-v1.zip",
+      "bytes": 76636,
+      "sha256": "54a972abff43e7a02bb0d75d6e5a60146d521340e581f95ff9012183664d64f3",
+      "workflowRun": 50470655526,
+      "job": 155730750925,
+      "artifact": 17302534042,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50470655526",
+      "expiresAt": "2027-01-18T09:27:44Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Annual meeting PDF contains personal national identifiers. Preserve original bytes privately; do not commit whole ZIP to public Git.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 10318,
+          "sha256": "07231247182a7ff3564f1bb10b7f27328aca07e206f3d41942fe7a05bc24397d"
+        },
+        {
+          "file": "search-1502445.json",
+          "bytes": 1135,
+          "sha256": "3aec479e2a1c2f15b9080fa1bbb20937ef279a4c1089d229d3ded73fd6616644"
+        },
+        {
+          "file": "codal-1502445.pdf",
+          "bytes": 1965,
+          "sha256": "65d572d15dee63337befc3a7e9398a0d6d7fb1a007c5a3f0a827594f900992a1",
+          "pages": 1,
+          "contentReview": "BLANK_PAGE_NO_TEXT_NO_SUBSTANTIVE_EVIDENCE"
+        },
+        {
+          "file": "search-1502666.json",
+          "bytes": 1099,
+          "sha256": "aa7a8e7e105dfcfaae683d7b278c3716e231627d33e3b6ef9feb3385b5725410"
+        },
+        {
+          "file": "codal-1502666.pdf",
+          "bytes": 25916,
+          "sha256": "3e41106f85ce5310a1e0508b4fa375c7e2bbe780115bc7a382c2b91ac676353f",
+          "pages": 1,
+          "contentReview": "ISSUER_REGISTRATION_NOTICE_READ_AND_VISUALLY_VERIFIED"
+        },
+        {
+          "file": "search-1582657.json",
+          "bytes": 1155,
+          "sha256": "0e568302ae288f6111dda52feb0d0ac33dd59d198ff17203aff9ad87552b5838"
+        },
+        {
+          "file": "codal-1582657.pdf",
+          "bytes": 57569,
+          "sha256": "a263cf16abce6c1fbc23f441cb8ef5013559fe9a53e7249e63f4d2174f168a07",
+          "pages": 3,
+          "contentReview": "DIVIDEND_AND_CAPITAL_PAGE_2_READ_AND_VISUALLY_VERIFIED_PERSONAL_IDENTIFIERS_PRESENT"
+        }
+      ]
+    },
+    {
+      "file": "sahamban-codal-1502445-attachment-v1.zip",
+      "bytes": 14407,
+      "sha256": "de5c2240958c6ad98a845406f90ddaeeb724b622da99d58b4bfde75e856c94f4",
+      "workflowRun": 50471770549,
+      "job": 155734261722,
+      "artifact": 17303531148,
+      "expiresAt": "2027-01-18T09:39:46Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Decision HTML contains personal national identifiers; do not commit raw archive publicly.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 985,
+          "sha256": "be9b08e6ab6c5b0b242715e0710610f882bc948f1ef6720d19fb1d6e4aa1b214"
+        },
+        {
+          "file": "decision.html",
+          "bytes": 117038,
+          "sha256": "1c671588e6571b4e63f11d9cbab30ab92ee0e263d6404f4f5777535b9a9befcf"
+        }
+      ]
+    },
+    {
+      "file": "sahamban-codal-folad-historical-followup-v1.zip",
+      "bytes": 492611,
+      "sha256": "39dc13a67bbbc8445297da89dfd11b234c1bd8da001020c4f0125e9b3855d51f",
+      "workflowRun": 50473543558,
+      "job": 155739818887,
+      "artifact": 17303464227,
+      "runUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50473543558",
+      "expiresAt": "2027-01-18T10:00:34Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Corporate meeting documents may contain personal national identifiers; preserve original archive privately, no public Git binary publication.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 37010,
+          "sha256": "8eceef702e40e1efb4af214d85c625ccf294560462a933f3412626b75f9c90bb"
+        },
+        {
+          "file": "search-599752.json",
+          "bytes": 1147,
+          "sha256": "014a6a6676b851fce431004c55f03205ce6b080153c805632d233c45ba4717bb"
+        },
+        {
+          "file": "codal-599752.pdf",
+          "bytes": 52539,
+          "sha256": "df1933acce13fcbeeff36b32404b10ebdbcbda91440802a5dfb51bdaf8aaa755",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-662313.json",
+          "bytes": 1165,
+          "sha256": "de0e615586233b184a15f426625c64ed634faeca1b66617b8a1c65f46fef40e7"
+        },
+        {
+          "file": "codal-662313.pdf",
+          "bytes": 45787,
+          "sha256": "96b1e7c7b680c1e6501374c3e355c94752745473bf511ae529cc4e274aab2941",
+          "pages": 4,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-749046.json",
+          "bytes": 1112,
+          "sha256": "3e6eb305c450e16d0dab9485bf4f96c28f5dc71d32e3b40db422a2417becac4e"
+        },
+        {
+          "file": "codal-749046.pdf",
+          "bytes": 41848,
+          "sha256": "fd4fdcb26cedb49fa63357924bc4be61924516370e98b31a41a3b57ed7903361",
+          "pages": 1,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-751160.json",
+          "bytes": 1110,
+          "sha256": "5362c892e980b51daa1fdc375e0707691a32b7321158e59355edf0371b45fd2f"
+        },
+        {
+          "file": "codal-751160.pdf",
+          "bytes": 41847,
+          "sha256": "6cd1ec15e30c65927cbd155f311c26c73f9c7dd7e0de6c4aa33956cb5f27064d",
+          "pages": 1,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-779976.json",
+          "bytes": 1151,
+          "sha256": "4ef7d1177f1585654aad1c8a2567df644c0c5e3f5e6907895a77cb8cef198100"
+        },
+        {
+          "file": "codal-779976.pdf",
+          "bytes": 46733,
+          "sha256": "e010eab92708a36ca6caf0bbd5e32ff2ac9e0f53f540737778a1f27c0369690d",
+          "pages": 4,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1003037.json",
+          "bytes": 1149,
+          "sha256": "fa793acfe5dd8358ebe47ff7b296339b93c25c529268be850c6ee05267f77483"
+        },
+        {
+          "file": "codal-1003037.pdf",
+          "bytes": 52694,
+          "sha256": "e9939270853ec142d8a4f3c831b7fbbc5a89980518ad4be49dc76561bcf58e9e",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1059109.json",
+          "bytes": 1153,
+          "sha256": "178aba6aef9e9fb5719338f01bdc2680082ce4b658007acf2a26782dfb975844"
+        },
+        {
+          "file": "codal-1059109.pdf",
+          "bytes": 54914,
+          "sha256": "64162c0ca790577b514f6e969333aa3fdf130c1e0275d9d465aef2cd396b729a",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1154650.json",
+          "bytes": 1135,
+          "sha256": "8f1cf5f81e7e80878ab6ea0adcd464d7af716a16767f32fcf6debf9472ad7694"
+        },
+        {
+          "file": "codal-1154650.pdf",
+          "bytes": 53692,
+          "sha256": "a0d934e6680c8e92af351db39e40bfbe0678295baf70417cf9f5ed2d07ab6076",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1215186.json",
+          "bytes": 1139,
+          "sha256": "7e5c2e5febda949b79aa77879b72c3f391093339dd2b6d7ac339bd76eef7d811"
+        },
+        {
+          "file": "codal-1215186.pdf",
+          "bytes": 55175,
+          "sha256": "4b39f68cf31ce3a9296fd757ac7df3fdae2a6ac569898a486fbd85e9979fa545",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1314193.json",
+          "bytes": 1153,
+          "sha256": "992ef67f85a56197b46587e5973f76bea2805ed2ca68105a33282e969397192a"
+        },
+        {
+          "file": "codal-1314193.pdf",
+          "bytes": 53815,
+          "sha256": "1419860ae5c5f8b83aa3cd79188d815f2dacd75af50e1012877ef76c36e759fc",
+          "pages": 2,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        },
+        {
+          "file": "search-1388394.json",
+          "bytes": 1157,
+          "sha256": "19659c586ef7349a0bd326ad58f47b67aae91619ad765d564b37300d088f1ae4"
+        },
+        {
+          "file": "codal-1388394.pdf",
+          "bytes": 59680,
+          "sha256": "5b196e528d21fe876525c136d6f733dd1ff6bdd29b011b05ebe1a42f9c689447",
+          "pages": 3,
+          "contentReview": "NONEMPTY_EXTRACTED_TEXT_PRELIMINARY_FIELD_REVIEW"
+        }
+      ]
+    }
+  ],
+  "market": {
+    "symbol": "فولاد",
+    "insCode": "46348559193224090",
+    "transportStatus": "ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED",
+    "quoteAcceptance": "UNVERIFIED",
+    "quoteError": "QUOTE_IDENTITY_MISMATCH",
+    "quoteResponseInsCode": "0",
+    "quoteDate": 20261219,
+    "lastHEven": 121003,
+    "closingRial": 6180,
+    "lastTradeRial": 6160,
+    "priorClosingRial": 6000,
+    "priceMin": 6080,
+    "priceMax": 6180,
+    "tradeCount": 26885,
+    "volume": 2609832043,
+    "history": {
+      "rows": 4704,
+      "firstDate": 20070311,
+      "lastDate": 20261216,
+      "duplicateDates": 0,
+      "nonPositiveCloses": 0,
+      "noTradeRows": 414,
+      "allInsCodesMatch": true,
+      "previousWorkbookBaselineDate": 20261215,
+      "officialBaselineClosingRial": 5950,
+      "workbookReread": false
+    },
+    "corporate": {
+      "adjustments": 23,
+      "shareChanges": 12,
+      "allAdjustmentTypeCodesNull": true
+    },
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "liara": {
+    "lastVerifiedScale": 0,
+    "sourceHashMatch": true
+  },
+  "ci": {
+    "head": "c055d560149d600a960adc8e73440a5d13dace01",
+    "success": 19,
+    "failure": 0,
+    "event": "pull_request"
+  },
+  "recheck": {
+    "sourceHead": "7fa413b2ec0f1f6c39cfc54e0eb07e6426ca6941",
+    "ciSuccess": 19,
+    "workflowRun": 50469109878,
+    "checkedAt": "2026-12-19T09:11:43.675Z",
+    "transportStatus": "ALL_THREE_RECHECK_PAYLOADS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "instrumentMetadataVerified": true,
+    "insCode": "46348559193224090",
+    "instrumentID": "IRO1FOLD0001",
+    "cIsin": "IRO1FOLD0009",
+    "shares": 1935000000000,
+    "datedRecordVerified": true,
+    "datedCloseRial": 6180,
+    "datedLastRial": 6180,
+    "datedRecordHEven": 122959,
+    "datedRecordYClose": true,
+    "datedRecordPriceYesterday": 6000,
+    "datedRecordTrades": 29996,
+    "datedRecordVolume": 2802043351,
+    "archivedSnapshotClosingPriceMatched": true,
+    "intradayRows": 0,
+    "archivedSnapshotFieldsAndIdentityMatched": false,
+    "snapshotCorroboration": "UNVERIFIED",
+    "quoteAcceptance": "UNVERIFIED",
+    "liveAcceptance": false,
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "corporateWindowAudit": {
+    "observedWindows": 27,
+    "adjustmentOnly": 15,
+    "shareChangeOnly": 5,
+    "mixed": 7,
+    "classification": "OBSERVED_BETWEEN_TRADED_SESSIONS_NOT_LEGAL_EX_DATE",
+    "priceAdjustmentAllowed": false
+  },
+  "codal2026": {
+    "sourceHead": "5ff25e9818d7c6dc8e907ec57f5628b5a294f0a3",
+    "ciSuccess": 19,
+    "workflowRun": 50470655526,
+    "transportStatus": "ALL_THREE_OFFICIAL_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "reviewStatus": "TWO_SUBSTANTIVE_DOCUMENTS_ONE_BLANK_PDF",
+    "filings": [
+      {
+        "tracingNo": "1502445",
+        "symbol": "فولاد",
+        "publishJalali": "1404/12/24 10:15:14",
+        "title": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۴۰۴/۱۲/۲۹",
+        "hasAttachment": true,
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&ft=1005&let=22",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": false,
+        "attachmentCaptured": false
+      },
+      {
+        "tracingNo": "1502666",
+        "symbol": "فولاد",
+        "publishJalali": "1404/12/25 08:17:44",
+        "title": "آگهی ثبت افزایش سرمایه",
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=ZbXvfP9O8V3OOObOOOIsCRmgOOObOOO6bg%3d%3d&ft=1005&let=28",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": true,
+        "registrationDateJalali": "1404/12/24",
+        "registrationEvidence": "OFFICIAL_ISSUER_DECLARED_DATE",
+        "registryOriginIndependentlyVerified": false,
+        "permit": "DPM-IOP-04A-267",
+        "permitDateJalali": "1404/12/19",
+        "meetingDateJalali": "1404/12/23",
+        "oldCapitalRial": 1500000000000000,
+        "newCapitalRial": 1935000000000000,
+        "increaseRial": 435000000000000,
+        "source": "RETAINED_EARNINGS",
+        "increasePercent": 29
+      },
+      {
+        "tracingNo": "1582657",
+        "symbol": "فولاد",
+        "publishJalali": "1405/05/25 14:55:26",
+        "title": "تصمیمات مجمع عمومی عادی سالیانه (اصلاحیه)",
+        "advertisedPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=JRmOKTOETROMnQORVbHuUw%3d%3d&ft=1005&let=20",
+        "officialMetadataVerified": true,
+        "substantivePdfVerified": true,
+        "meetingJalali": "1405/05/11 09:00",
+        "fiscalEndJalali": "1404/12/29",
+        "capitalRial": 1935000000000000,
+        "dpsRial": 55,
+        "epsRial": 518,
+        "approvedDistributionRial": 106425000000000,
+        "correctionPrecedenceVerified": false
+      }
+    ],
+    "effectiveExDateVerified": false,
+    "independentAttestationIssued": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codal1502445Followup": {
+    "sourceHead": "7c65d40bbba671ae2dd18d79fd21b78cffca1818",
+    "ciSuccess": 19,
+    "workflowRun": 50471770549,
+    "workflowConclusion": "failure",
+    "transportStatus": "INCOMPLETE",
+    "decisionHttpStatus": 200,
+    "attachmentIndexHttpStatus": 404,
+    "attachmentCaptured": false,
+    "attachmentFailureCauseEstablished": false,
+    "lastVerifiedScale": 0,
+    "reviewStatus": "SUBSTANTIVE_OFFICIAL_DECISION_HTML_REVIEWED",
+    "tracingNo": "1502445",
+    "symbol": "فولاد",
+    "meetingDateJalali": "1404/12/23",
+    "meetingTime": "09:30",
+    "invitationDatePrintedJalali": "1404/12/24",
+    "invitationChronologyInconsistent": true,
+    "permit": "DPM-IOP-04A-267",
+    "permitDateJalali": "1404/12/19",
+    "oldShares": 1500000000000,
+    "nominalRialPerShare": 1000,
+    "oldCapitalRial": 1500000000000000,
+    "approvedIncreaseRial": 435000000000000,
+    "newCapitalRialCalculated": 1935000000000000,
+    "increasePercent": 29,
+    "source": "RETAINED_EARNINGS",
+    "approvalLabel": "قطعی",
+    "registrationNoticeCrossCheck": "1502666",
+    "legalChronologyIndependentlyVerified": false,
+    "effectiveExDateVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalHistorical": {
+    "sourceHead": "3175bded32d94e25b7e347cd4b205865080d3b56",
+    "ciSuccess": 19,
+    "workflowRun": 50473543558,
+    "workflowConclusion": "success",
+    "transportStatus": "ALL_ELEVEN_OFFICIAL_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "filingCount": 11,
+    "pdfPages": 28,
+    "allPdfHaveExtractableText": true,
+    "reviewStatus": "FINANCIAL_TABLES_TEXT_AND_VISUAL_CHECK_COMPLETE_OTHER_PAGES_NOT_FULLY_REVIEWED",
+    "filings": [
+      {
+        "tracingNo": "599752",
+        "publishJalali": "1398/10/21 10:40:18",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "662313",
+        "publishJalali": "1399/05/15 16:52:55",
+        "pages": 4,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "749046",
+        "publishJalali": "1400/03/01 13:57:53",
+        "pages": 1,
+        "financialFieldPage": 1,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "751160",
+        "publishJalali": "1400/03/05 09:15:20",
+        "pages": 1,
+        "financialFieldPage": 1,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "779976",
+        "publishJalali": "1400/05/11 22:03:28",
+        "pages": 4,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1003037",
+        "publishJalali": "1401/12/24 10:46:31",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1059109",
+        "publishJalali": "1402/04/29 20:16:13",
+        "pages": 3,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1154650",
+        "publishJalali": "1402/12/02 18:07:50",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1215186",
+        "publishJalali": "1403/05/02 13:08:20",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1314193",
+        "publishJalali": "1403/12/19 13:15:53",
+        "pages": 2,
+        "financialFieldPage": 2,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      },
+      {
+        "tracingNo": "1388394",
+        "publishJalali": "1404/05/13 21:22:15",
+        "pages": 3,
+        "financialFieldPage": 3,
+        "officialMetadataVerified": true,
+        "officialPdfBytesVerified": true,
+        "fullFinancialReviewComplete": false,
+        "financialTableReviewed": true
+      }
+    ],
+    "boardCorrection": {
+      "original": "749046",
+      "correction": "751160",
+      "officialMetadataCorrectionLabel": true,
+      "officialPdfBytesIdentical": false,
+      "extractedTextDiffOnlyTracingNumber": true,
+      "renderIdentical": false,
+      "capitalBeforeShares": 209000000000,
+      "capitalAfterShares": 293000000000,
+      "retainedEarningsIncreaseRial": 83553738000000,
+      "reserveIncreaseRial": 446262000000,
+      "governingVersionIndependentlyVerified": false,
+      "countAsSeparateEvents": false
+    },
+    "pre2020CoverageComplete": false,
+    "effectiveExDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false,
+    "independentAttestationIssued": false,
+    "financialReconciliationPath": "docs/evidence/2026-12-19/folad-historical-financial-reconciliation.json",
+    "distinctFinancialEvents": 10,
+    "capitalShareCountMatches": 5,
+    "dividendAmountMatches": 5
+  }
+}

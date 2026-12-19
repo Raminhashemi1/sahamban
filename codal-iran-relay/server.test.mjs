@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createHandler, buildSearchUrl, officialDocumentUrl } from './server.mjs';
 import { verifyIranDockerApp, verifyLiaraAppStopped } from './liara-preflight.mjs';
 
@@ -20,7 +21,8 @@ test('health endpoint is public but reports no secrets', async () => {
     const response = await fetch(base + '/healthz');
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
-      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1
+      status: 'ok', service: 'sahamban-codal-iran-relay', version: 1,
+      sourceSha256: createHash('sha256').update(readFileSync(new URL('./server.mjs', import.meta.url))).digest('hex')
     });
   });
 });
@@ -50,6 +52,16 @@ test('builds only fixed official CODAL search URLs and validates date windows', 
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', extra: '1' })), null);
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', fromDate: '1405/09/20' })), null);
   assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', fromDate: '1405/10/01', toDate: '1405/09/01' })), null);
+  const exact = buildSearchUrl(new URLSearchParams({
+    symbol: 'فولاد', tracingNo: '948692', fromDate: '1401/07/01', toDate: '1401/07/30'
+  }));
+  assert.ok(exact);
+  assert.equal(exact.searchParams.get('TracingNo'), '948692');
+  assert.equal(exact.searchParams.get('FromDate'), '1401/07/01');
+  assert.equal(exact.searchParams.get('ToDate'), '1401/07/30');
+  assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', tracingNo: '94869' })), null);
+  assert.equal(buildSearchUrl(new URLSearchParams({ symbol: 'فولاد', tracingNo: '94A692' })), null);
+  assert.equal(buildSearchUrl(new URLSearchParams([['symbol', 'فولاد'], ['tracingNo', '948692'], ['tracingNo', '944069']])), null);
 });
 
 test('authenticated search returns validated original CODAL payload with relay provenance', async () => {
@@ -227,4 +239,130 @@ test('Liara cleanup verification requires the dedicated app scale to be zero', (
   });
   assert.throws(() => verifyLiaraAppStopped([{ Name: 'sahamban-codal-relay', Scale: 1 }], 'sahamban-codal-relay'), /LIARA_APP_STOP_NOT_CONFIRMED/);
   assert.throws(() => verifyLiaraAppStopped([], 'sahamban-codal-relay'), /LIARA_APP_NOT_FOUND/);
+});
+
+test('Liara preflight allows exactly one running dedicated instance solely for a controlled stop', () => {
+  const name = 'sahamban-codal-relay';
+  const app = { Name: name, Platform: 'docker', Plan: 'g2-small', Scale: 1 };
+  const plans = [{ Plan: 'g2-small' }];
+  const option = { allowSingleRunningInstanceForStop: true };
+  assert.equal(verifyIranDockerApp([app], plans, name, option).scale, 1);
+  assert.throws(() => verifyIranDockerApp([app], plans, name), /MUST_BE_STOPPED/);
+  for (const Scale of [2, undefined, null, '', ' ', false, true]) {
+    assert.throws(() => verifyIranDockerApp([{ ...app, Scale }], plans, name, option), /MUST_BE_STOPPED/);
+    assert.throws(() => verifyLiaraAppStopped([{ Name: name, Scale }], name), /STOP_NOT_CONFIRMED/);
+  }
+  assert.throws(() => verifyIranDockerApp([{ ...app, Platform: 'node' }], plans, name, option), /NOT_DOCKER/);
+  assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'other' }], plans, name, option), /NOT_VERIFIED_AS_IRAN/);
+  assert.equal(verifyLiaraAppStopped([{ Name: name, Scale: '0' }], name).scale, 0);
+});
+
+test('fixed Folad TSETMC requests require auth, reject arbitrary targets, and preserve raw bytes', async () => {
+  const raw = '{"closingPriceInfo":{"pClosing":5950,"insCode":"46348559193224090"}}';
+  let calls = 0;
+  await withServer(async (url, options) => {
+    calls++;
+    assert.equal(String(url), 'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/46348559193224090');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.redirect, 'error');
+    return new Response(raw, { status: 200, headers: { 'content-type': 'application/json' } });
+  }, async base => {
+    const route = base + '/v1/tsetmc/folad/';
+    const headers = { Authorization: 'Bearer ' + TOKEN };
+    assert.equal((await fetch(route + 'quote')).status, 401);
+    assert.equal((await fetch(route + 'quote', { headers: {...headers, Origin: 'https://example.com'} })).status, 403);
+    for (const target of ['quote?url=https://example.com', 'unknown', 'constructor', 'history?code=1']) {
+      assert.equal((await fetch(route + target, { headers })).status, 400);
+    }
+    assert.equal(calls, 0);
+    const response = await fetch(route + 'quote', { headers });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-sahamban-relay-source'), 'TSETMC_DIRECT');
+    assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'), createHash('sha256').update(raw).digest('hex'));
+    assert.equal(await response.text(), raw);
+    assert.equal(calls, 1);
+  });
+});
+
+test('fixed TSETMC diagnostic never follows redirects or accepts non-JSON, oversized or denied payloads', async () => {
+  for (const fixture of [
+    { status: 403, body: '', expected: 403 },
+    { status: 429, body: '', expected: 429 },
+    { status: 302, body: '', expected: 502 },
+    { status: 200, body: '<html>challenge</html>', type: 'text/html', expected: 502 },
+    { status: 200, body: 'bad json', expected: 502 },
+    { status: 200, body: '{}', length: String(2 * 1024 * 1024 + 1), expected: 502 }
+  ]) {
+    let calls = 0;
+    await withServer(async () => {
+      calls++;
+      return new Response(fixture.body, { status: fixture.status, headers: {
+        'content-type': fixture.type || 'application/json', ...(fixture.length ? {'content-length': fixture.length} : {})
+      }});
+    }, async base => {
+      const response = await fetch(base + '/v1/tsetmc/folad/search', { headers: {Authorization:'Bearer '+TOKEN} });
+      assert.equal(response.status, fixture.expected);
+      assert.equal(calls, 1);
+    });
+  }
+});
+
+test('Folad follow-up routes are limited to instrument details and the exact archived market date', async () => {
+  const calls = [];
+  await withServer(async (url, options) => {
+    calls.push(String(url));
+    assert.equal(options.redirect, 'error');
+    return new Response('{}', {status:200, headers:{'content-type':'application/json'}});
+  }, async base => {
+    const route = base+'/v1/tsetmc/folad/';
+    const headers = {Authorization:'Bearer '+TOKEN};
+    for (const role of ['instrument','daily-20261219','intraday-20261219']) {
+      assert.equal((await fetch(route+role)).status,401);
+      assert.equal((await fetch(route+role,{headers})).status,200);
+    }
+    for (const role of ['daily-20261220','intraday-20261218','daily-20261219?date=20261220','instrument?code=1']) {
+      assert.equal((await fetch(route+role,{headers})).status,400);
+    }
+    assert.deepEqual(calls,[
+      'https://cdn.tsetmc.com/api/Instrument/GetInstrumentInfo/46348559193224090',
+      'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261219',
+      'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceHistory/46348559193224090/20261219'
+    ]);
+  });
+});
+
+test('blank filing follow-up exposes only the two exact advertised pages as inert hashed bytes', async () => {
+  const calls=[];
+  const raw='<html><body>fixture</body></html>';
+  await withServer(async (url,options)=>{
+    calls.push(String(url));
+    assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+    return new Response(raw,{headers:{'content-type':'text/html; charset=utf-8'}});
+  },async base=>{
+    const route=base+'/v1/codal/1502445/';
+    const headers={Authorization:'Bearer '+TOKEN};
+    assert.equal((await fetch(route+'decision')).status,401);
+    assert.equal((await fetch(route+'decision',{headers:{...headers,Origin:'https://example.com'}})).status,403);
+    for(const bad of ['constructor','other','decision?url=https://example.com']){
+      assert.equal((await fetch(route+bad,{headers})).status,400);
+    }
+    for(const role of ['decision','attachments']){
+      const response=await fetch(route+role,{headers});
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('content-type'),'application/octet-stream');
+      assert.equal(response.headers.get('x-sahamban-relay-original-content-type'),'text/html');
+      assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(raw).digest('hex'));
+      assert.equal(await response.text(),raw);
+    }
+    assert.deepEqual(calls,['https://codal.ir/Reports/Decision.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d&rt=0&let=22&ct=0&ft=-1','https://codal.ir/Reports/Attachment.aspx?LetterSerial=tF9P6ksoYoJWPgsT7jNMEg%3d%3d']);
+  });
+});
+
+test('fixed HTML evidence rejects redirects, denial and unexpected content',async()=>{
+  for(const [status,type,expected] of [[302,'text/html',502],[403,'text/html',403],[429,'text/html',429],[200,'application/json',502]]){
+    await withServer(async()=>new Response('fixture',{status,headers:{'content-type':type}}),async base=>{
+      const response=await fetch(base+'/v1/codal/1502445/decision',{headers:{Authorization:'Bearer '+TOKEN}});
+      assert.equal(response.status,expected);
+    });
+  }
 });

@@ -1,5 +1,7 @@
 # حافظه پروژه سهام‌بان
 
+> **نقطه انتقال جدید و مقدم بر یادداشت‌های قدیمی: 2026-12-19.** [سند انتقال ماژول‌های ۱۱ و ۱۶](docs/MODULE-11-16-HANDOFF-2026-12-19.md) و [شناسنامه شواهد و هش دو ZIP](docs/evidence/2026-12-19/folad-evidence-manifest.json). اجرای رسمی CODAL #6 و TSETMC #10 موفق؛ آخرین HEAD کد 465، CI 19/19؛ پذیرش واقعی هر دو ماژول هنوز باز؛ Liara scale=0 در آخرین اجرا. پیش از هر اقدام این سند و HEAD/CI جاری خوانده شوند.
+
 آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۱۷  
 مخزن: https://github.com/Raminhashemi1/sahamban  
 شاخه اصلی: main  
@@ -668,8 +670,237 @@ https://bourseeye.com/stocks/501/%D8%BA%D8%B4%D9%87%D8%AF%D8%A7%D8%A8-%DA%A9%D8%
 - فعالیت دستی TSEDB برای نماد فولاد انجام شد: انتخاب پنج متغیر قیمت (پایانی، آخرین، اولین، بالاترین، پایین‌ترین) و سه متغیر آمار معاملات (ارزش، حجم، تعداد) در تناوب روزانه؛ بازه کامل پیش‌فرض موجود اعمال و فایل اکسل دریافت شد.
 - گزارش جزئیات، fingerprint فایل، کنترل کیفیت، آخرین رکورد و محدودیت‌های شواهد در [TSEDB-FOLAD-HISTORICAL-EXPORT-2026-12-17.md](TSEDB-FOLAD-HISTORICAL-EXPORT-2026-12-17.md) ثبت شده است.
 - متن انتقال ادامه گفتگو در [CHAT-HANDOFF-2026-12-17-FOLAD-FA.md](CHAT-HANDOFF-2026-12-17-FOLAD-FA.md) ثبت شده است.
-- فایل اکسل دارای ۴۰۴۰ رکورد از ۱۳۸۷/۰۹/۱۶ تا ۱۴۰۵/۰۹/۲۴، ۴۰۴۰ تاریخ یکتا و بدون مقدار خالی/تاریخ تکراری است. ادعای قبلی ۳۹۳۶ رکورد اصلاح شد.
+- فایل اکسل دارای ۴۰۴۰ رکورد از ۱۳۸۷/۰۹/۱۶ تا ۱۴۰۵/۰۹/۲۴، ۴۰۴۰ تاریخ یکتا و بدون مقدار خالی/تاریخ تکراری است. تفکیک صحیح: ۴۰۴۰ ردیف کل؛ ۳۹۳۶ ردیف دارای معامله و ۱۰۴ ردیف بدون معامله. عدد ۳۹۳۶ تعداد جلسات معاملاتی است، نه تعداد کل رکوردها.
 - آخرین رکورد ۱۴۰۵/۰۹/۲۴: قیمت پایانی ۵۹۵۰ ریال، آخرین معامله ۵۹۹۰، اولین معامله ۵۷۹۰، بالاترین ۵۹۹۰، پایین‌ترین ۵۷۶۰، ارزش ۹٬۸۶۷٬۸۵۰٬۵۷۲٬۸۸۰ ریال، حجم ۱٬۶۵۷٬۲۸۵٬۰۹۶ سهم و ۲۳٬۴۶۸ معامله.
 - مبنای تعدیل قیمت در فایل صراحتاً مشخص نیست و داده تفکیکی حقیقی/حقوقی در آن وجود ندارد؛ بنابراین این خروجی برای اثبات ورود پول هوشمند یا صدور سیگنال کافی نیست. تطبیق با سه حالت تاریخچه TSETMC و اسناد اصلی CODAL همچنان لازم است.
 - فایل باینری اکسل به مخزن commit نشده؛ فقط SHA-256 و خلاصه کنترل کیفیت ثبت شده‌اند. برای گفتگوی جدید، فایل باید دوباره پیوست شود.
 - این ثبت مستنداتی است؛ هیچ کد محصولی تغییر نکرده و هیچ دروازه انتشار/تصمیم‌یار تغییر وضعیت نداده است.
+
+
+## ادامه پروژه فولاد — ممیزی فایل و اتصال زنده، ۱۸ دسامبر ۲۰۲۶
+
+- فایل `TSDBtablereport.xlsx` در گفتگوی جاری با hash ثبت‌شده در مخزن برابر است؛ ۴۰۴۰ تاریخ یکتا و مرتب، بدون مقدار خالی. ۳۹۳۶ ردیف دارای معامله و ۱۰۴ ردیف بدون معامله‌اند.
+- در ۱۰۴ ردیف بدون معامله، ۱۰۲ قیمت پایانی carry-forward و دو reset مرجع شرکتی وجود دارد: ۱۴۰۵/۰۱/۰۹ از ۳۳۵۹ به ۲۶۰۴ (قرینه افزایش سرمایه ۲۹٪، با اختلاف یک‌روزه نسبت به TSETMC share-change ۲۰۲۶/۰۳/۳۰) و ۱۴۰۵/۰۵/۱۲ از ۲۶۰۴ به ۲۵۴۹ (کاهش دقیق ۵۵ ریال، مطابق DPS و رویداد قیمت موجود Module 3).
+- سری TSEDB fully back-adjusted نیست؛ قبل از رویدادها قیمت‌ها به عقب تعدیل نشده‌اند. برای تاریخچه بلندمدت فقط سه حالت سیاست Module 3 پس از CODAL provenance و attestation مستقل مجاز است؛ فعلاً `priceAdjustmentAllowed=false` و `totalReturnCandidate=null` باقی می‌ماند.
+- آخرین ۵۰ مشاهده معاملاتی‌اند و اندیکاتورهای کوتاه‌مدت بازتولید شده‌اند: SMA20 ۵۶۷۸، SMA50 ۴۹۳۱، RSI14 ۶۳٫۴۰۶۴، MACD ۳۲۰٫۵۸ و signal ۳۶۸٫۴۶. این‌ها سیگنال نیستند.
+- Cloudflare Worker در آزمون واقعی Android درخواست را دریافت کرد اما HTTP 502 / `UPSTREAM_NETWORK_ERROR` داد؛ CORS و مسیر مرورگر تا Worker کار می‌کنند. علت دقیق خطای upstream در invocation log موجود نیست. آزمون مستقل قبلی نیز networkCategory نداشت. آزمون یکسان را تکرار نکنید.
+- Module 11 live market access: BLOCKED/UNVERIFIED. Module 16 offline workbook structure: PASS؛ historical price-basis attestation: BLOCKED/UNVERIFIED.
+- گزارش‌های تفصیلی: `TSEDB-FOLAD-HISTORICAL-EXPORT-2026-12-17.md` و `docs/MODULE-11-16-DATA-QUALITY-AUDIT-2026-12-17.md`. این فعالیت فقط مستندسازی است؛ هیچ کد، Worker deployment یا main تغییر نکرده است.
+
+
+## ممیزی تکمیلی آفلاین فولاد — ۱۸ دسامبر ۲۰۲۶
+
+- گزارش تفصیلی: `docs/MODULE-16-FOLAD-OFFLINE-AUDIT-2026-12-18.md`.
+- ۴۰۴۰ ردیف workbook؛ ۳۹۳۶ روز معاملاتی و ۱۰۴ روز بدون معامله. ۲۱ تغییر close بیش از ۱۰٪ ثبت شده، اما فقط ۲۰ مورد در روزهای دارای معامله است؛ ۱۴۰۵/۰۱/۰۹ reset قیمت مرجع با حجم صفر است.
+- تطبیق غربال ۷ رویداد سرمایه و ۷ سود نقدی موجود Module 3 با TSEDB انجام شد؛ بعضی نزدیک/دقیق و بعضی دارای اختلاف معنی‌دارند. ۵ سرنخ افزایش سرمایه قبل از ۲۰۲۰ نیز غربال شد؛ ۱۳۹۲/۰۵/۰۵ نزدیک‌ترین تطبیق را دارد و ۱۳۹۴/۰۶/۱۸ فقط قرینه‌ای با فاصله ۳۹ روز پیش از سرنخ ۱۳۹۴/۰۷/۲۶ است. هیچ‌یک تأیید حقوقی نیستند.
+- روند تا ۱۴۰۵/۰۹/۲۴: بازده ۵/۱۰/۲۰/۵۰ جلسه +۲٫۲۳/−۰٫۳۴/+۱۵٫۵۳/+۵۳٫۳۵ درصد؛ SMA20=۵۶۷۸، SMA50=۴۹۳۱، RSI14=۶۳٫۴۱، MACD=۳۲۰٫۵۸ و histogram=−۴۷٫۸۸. تفسیر: روند میان‌مدت صعودی، کوتاه‌مدت خنثی تا اصلاحی/تثبیتی.
+- میانگین حجم ۲۰ جلسه +۸٫۲۹٪ و ارزش +۳۵٫۷۷٪ نسبت به ۲۰ جلسه قبل؛ میانگین حجم روزهای منفی ۴۴٫۹٪ بالاتر از روزهای مثبت است. این داده‌ها اثبات‌کننده جریان پول حقیقی/حقوقی یا بازیگر نیستند.
+- ماژول ۱۶ offline workbook و بازتولید اندیکاتور: PASS؛ official CODAL provenance، مبنای تعدیل پیوسته و attestation: BLOCKED/UNVERIFIED؛ سیگنال خاموش.
+- فقط مستندات به‌روزرسانی شد؛ هیچ کد، Worker deployment، Production، merge یا main تغییر نکرد.
+
+
+### یادداشت تکمیلی درباره فاصله مشاهدات — ۱۸ دسامبر ۲۰۲۶
+
+در crosswalk رویدادهای پیش از ۲۰۲۰، درصد تغییر close بین دو ردیف متوالی فایل محاسبه شده است، نه الزاماً بین دو جلسه معاملاتی پشت‌سرهم. فاصله تقویمی در این رویدادها ۸ تا ۱۳ روز و در مورد 1394/06/18 برابر ۵۶ روز (از 1394/04/24) است. بنابراین این درصدها را نباید بدون بررسی توقف/روزهای مفقود به‌عنوان بازده یک‌روزه یا ضریب خالص اقدام شرکتی تفسیر کرد. برای 1394، فاصله 1394/06/18 تا سرنخ 1394/07/26 برابر ۳۹ روز است.
+
+
+## وضعیت شواهد اقدامات شرکتی فولاد — ۱۸ دسامبر ۲۰۲۶
+
+- ماتریس اولویت شواهد: `docs/MODULE-16-FOLAD-EVIDENCE-GAP-PRIORITY-2026-12-18.md`.
+- ۱۴ سند آینه‌ای ۲۰۲۰–۲۰۲۶: ۱۴/۱۴ فایل byte/hash verified نسبت به Manifest آینه؛ ۳۶/۳۶ صفحه OCR. این اصالت CODAL را ثابت نمی‌کند؛ اصل رسمی CODAL هنوز صفر.
+- P0: زوج هم‌پوشان 921904/921899 در ۱۴۰۱/۰۵، پنج سرنخ سرمایه پیش از ۲۰۲۰ و نبود inventory کامل DPS/ex-date پیش از ۲۰۲۰.
+- P1: اختلاف‌های screening بزرگ برای 599752، 1003037، 662313، 1388394. این residualها شامل market movement و gap تا جلسه بعدی هستند، نه خطای قطعی ضریب.
+- P2: سایر رویدادهای ۲۰۲۰–۲۰۲۶ با تطبیق عددی نزدیک‌تر، ولی بدون CODAL original/effective date.
+- جفت فایل‌های mirror 749046/751160 و 921904/922050 hash یکسان دارند؛ تعیین original/correction نیازمند CODAL رسمی است.
+- مسیر Iran relay از قبل تعریف شده، ولی فقط با اپ اختصاصی ایران و secrets که مالک فراهم می‌کند اجرا می‌شود. در این مرحله هیچ سرویس/secret/deploy ساخته نشده.
+- Module 11 live TSETMC BLOCKED/UNVERIFIED؛ Module 16 workbook integrity و mirror OCR PASS؛ CODAL provenance، pre-2020 dividends/capital events، adjustment methodology و independent attestation BLOCKED.
+- وضعیت‌های حفاظتی بدون تغییر: `officialCodalOriginVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`. هیچ کد یا main تغییر نکرده است.
+
+## وضعیت Worker بازار TSETMC — ممیزی ۱۸ دسامبر ۲۰۲۶
+
+- گزارش: `docs/MODULE-11-TSETMC-WORKER-502-READONLY-AUDIT-2026-12-18.md`.
+- آخرین Worker probe (run 50282398935 / artifact 17221160106، 2026-12-18 11:08Z): stage `instrument-search`, HTTP 502, `UPSTREAM_NETWORK_ERROR`; quote و daily-history هنوز اجرا نشده‌اند.
+- deploy قبلی (run 49490050969، 2026-12-15) deploy و health check موفق داشت، ولی اولین TSETMC read با 502 شکست خورد.
+- 502 از مسیر proxy بعد از Origin و Rate Limiter است؛ CORS/limiter/D1 علت اثبات‌شده نیستند. خطای fetch بالادستی واقعی است، اما cause دقیق (DNS/TLS/connect/redirect) از Worker مستقر موجود نیست.
+- دو host ثابت `cdn.tsetmc.com` و `cdn10.tsetmc.com` با timeout هفت‌ثانیه‌ای و retry محدود استفاده می‌شوند. redirect با `redirect:error` رد می‌شود؛ redirect واقعی هنوز مشاهده نشده و نباید فرض شود.
+- شاخه فعلی catch را با `codalNetworkDiagnostics` غنی کرده، اما Worker مستقر آن را ندارد؛ تغییر observability است، نه fix. برای فعال‌کردن آن merge + تأیید صریح deploy دستی لازم است.
+- تصمیم: هیچ config، timeout، redirect یا fallback تغییر نکند. Module 11 BLOCKED/UNVERIFIED؛ فقط پس از مجوز deploy یک read-only instrument-search diagnostic محدود اجرا شود. هیچ Worker/Production تغییر نکرده است.
+
+## Folad pre-2020 dividend crosswalk — 2026-12-18
+
+- New evidence document: `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`.
+- All 11 pre-2020 price-adjustment dates not overlapping the five capital-increase leads now have secondary-source DPS matches. For each, the rounded Toman price difference × 10 equals the reported DPS in rial (11/11 arithmetic matches).
+- This closes secondary-source DPS discovery only. It does not establish legal ex-dates, official CODAL provenance, original filing bytes, correction chains, exact adjustment factors, or independent attestation. Price adjustment remains unauthorized; total-return remains not approved; trading signals remain disabled.
+- The five pre-2020 capital-increase leads remain separate and UNVERIFIED. Closely timed dividend/capital actions must not be collapsed.
+- PR304 head at the crosswalk commit: `cb4a668f0d01c11ba78fefda9bd34f2fc54af4d2`; its 19/19 PR workflows completed successfully. The targeted market-data quality test batch passed 67/67, including 403/429 classification and malformed CSV row-count regressions.
+- PR301 and PR304 remain OPEN / DRAFT. Four overlapping paths: `app.js`, `index.html`, `sw.js`, and `tests/watchlist-portfolio-sync-v152.test.cjs`. Do not merge either independently; cache-busting, script/precache inventory and shared test assertions require a coordinated integration pass.
+- No main, Production, Worker, or live price data was changed.
+
+
+## Folad pre-2020 secondary-source chronology audit — 2026-12-18
+
+- Added chronology/provenance qualification to `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`.
+- The arithmetic result remains 11/11 rounded-price-difference × 10 = reported DPS; it must not be described as 11/11 verified event/date matches.
+- SENA-reported evidence shows the 1392/04/29 annual AGM (DPS 650 rial) and extraordinary capital-increase meeting were held on the same day at 16:00 and 17:30. Keep dividend and capital actions separate; the later 1392/05/05 secondary share-change date is not automatically the legal effective date.
+- The 1394 newsletter/PDF metadata is mixed: header says issue 9 dated 1394/06/10, another page says issue 961 dated 1394/11/10, while a summary box says presentation date 1394/07/28 and DPS 450 rial. Correct the earlier misdescription; the amount is secondary evidence only and its link to the 1394/05/03 price-adjustment row is unverified.
+- The 1388/04/02 row's 600-rial arithmetic match is amount-level only; exact AGM and ex-date were not visible in the accessible reprint.
+- No CODAL original bytes, tracing numbers, official ex-dates, adjustment formula, or independent attestation were obtained. `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, `attestationIssued=false`; trading signals remain disabled.
+- No price data, application code, main, Worker, Production, or deployment was changed.
+
+
+## Folad pre-2020 AGM-to-adjustment chronology — 2026-12-18
+
+- Added section 7 to `docs/MODULE-3-FOLAD-PRE2020-DIVIDEND-CROSSWALK-2026-12-18.md`, comparing each of the 11 secondary price-adjustment dates with the secondary AGM date for the corresponding fiscal-year DPS.
+- Eight of 11 rows have an AGM-to-secondary-adjustment gap of 1–3 calendar days; one is 10 days; two AGM dates remain unverified/unknown. These are temporal screening observations, not legal ex-dates.
+- Confirmed the 1392/04/29 dual-meeting window from a SENA-referenced announcement: annual AGM at 16:00 (FY1391 DPS 650 rial) and extraordinary capital-increase meeting at 17:30. A later SENA/Fars-attributed interview corroborates 650 rial DPS and capital increase from 25,800 to 36,000 billion rial. The 1392/04/31 secondary price-adjustment row is two days after the dual meetings; retain COMPOUND_ACTION_WINDOW and do not assign a standalone dividend factor.
+- Secondary AGM dates used where available: 1389/04/14 for FY1388; 1390/04/28 for FY1389; 1391/04/28 for FY1390; 1392/04/29 for FY1391; 1393/04/29 for FY1392; 1395/04/29 for FY1394; 1396/04/28 for FY1395; 1397/04/30 for FY1396; 1398/04/30 for FY1397. FY1387 and FY1393 AGM dates remain unknown in the evidence collected.
+- The repo tree was checked: `data/market/folad/` contains only `README.md`; `TSDBtablereport.xlsx` is not present in the repository. The README's expected file size (258,759 bytes) and SHA-256 are metadata only; the original workbook remains outside the repo.
+- All evidence remains secondary pending official CODAL originals, tracing metadata, correction chains, legal effective dates, and independent attestation. No adjusted-price factor, total-return series, or trading signal is authorized. No source data, application code, main, Worker, Production, or deployment changed.
+
+
+## Folad pre-2020 machine-readable evidence ledger — 2026-12-18
+
+- Created `data/market/folad/pre2020-secondary-event-ledger.csv` with 16 rows: five capital-increase leads and eleven DPS amount leads. It keeps secondary adjustment dates, AGM dates, date gaps, share counts/ratios, DPS amounts, compound-action flags, and official-evidence gates in separate columns.
+- CSV is explicitly an evidence-lead register, not an adjustment input. All 16 rows have `official_codal_original_captured=false`, blank legal effective/ex-dates, `adjustment_factor_authorized=false`, and `total_return_approved=false`.
+- Updated `data/market/folad/README.md` and the Module 3 crosswalk to document the schema and point to the CSV.
+- One browser retrieval attempt for the archived FY1397 CODAL download URL returned inaccessible/internal error. This does not establish that the CODAL record is absent; the official original bytes and SHA-256 remain uncaptured. Do not repeat the same URL probe absent a genuinely new authorized retrieval route.
+- The latest PR304 head is undergoing a new 19-workflow validation cycle after documentation/data-ledger commits. Previous 19/19 success applies to commit `5e4dc98feace216eb7f31d16d63a01107e8eac80`, not automatically to the newer head.
+- PR304 remains OPEN / DRAFT; no merge, main change, application-code change, Worker change, Production change, or deployment was performed.
+
+- Also linked the five capital-action leads to the same normalized CSV from `docs/MODULE-3-FOLAD-PRE2020-CORPORATE-ACTION-LEADS-2026-12-18.md`; capital ratios and dividend DPS remain separate event classes.
+
+
+## Latest-head CI and live evidence verification — 2026-12-18
+
+- Verified commit `de2c0b3282c59567ee83e106b3eba45f652f40d2`: 19/19 PR-triggered GitHub Actions runs completed successfully.
+- Added `docs/MODULE-11-16-CI-LIVE-VERIFICATION-2026-12-18.md` with run-level evidence and explicit distinction between CI PASS and live acceptance.
+- CODAL/Worker regression suites: 45 + 28 + 5 tests passed. Local PDF/OCR suite: 24 passed; Persian Tesseract smoke sample confidence 89, but no Folad original was uploaded or attested.
+- Browser intake checks passed but explicitly used TSETMC mirror metadata; selected sample PDF was 37 bytes and unverified. Do not treat it as an official CODAL document.
+- Live three-mode artifact: TSETMC fetch failed; CODAL search unavailable; no event results in the 1401/05 window.
+- Alternative market endpoints: TSE Gateway and Agah Research all timed out (`UND_ERR_CONNECT_TIMEOUT`); no quote/history rows. Live TSETMC quote diagnostic also timed out.
+- Module 11 and 16 live acceptance remain UNVERIFIED. CODAL originals, legal effective dates/ex-dates, and independent attestation remain missing. Adjustment, total-return, and trading gates remain closed.
+- No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed.
+
+
+## Folad 1401 CODAL archive chronology and unit-label audit — 2026-12-18
+
+- Added `docs/MODULE-16-FOLAD-2022-CODAL-METADATA-CROSSCHECK-2026-12-18.md` and refined the 1401/05/11–12 archive comparison.
+- Primary archive evidence on Telegram/Codal360 shows 921899 (extraordinary AGM, 09:00 on 1401/05/11; 81% increase from retained earnings), 921904 (annual AGM, 10:00 on 1401/05/11; DPS 1,700 rial), and 922050 (same displayed annual AGM summary, published 1401/05/12 16:14:46).
+- 921904 was published 1401/05/11 23:39:48; 922050 was published 1401/05/12 16:14:46, a 16h34m58s gap. Matching displayed values do not prove correction, republication, duplicate bytes, or legal precedence.
+- New quality issue: 921899 archive summary labels the capital-increase amount as 237,000,000 rial (without “million”), while current capital and retained-earnings source are expressed as 293,000,000 and 237,000,000 million rial. The 81% arithmetic aligns if both are in million rial, but the amount label is inconsistent; preserve ambiguity until official decision/registered-capital notice is obtained.
+- Direct official CODAL Decision/PDF/minutes URLs for all three tracking IDs are recorded in the document. Web retrieval returned internal/access errors for all nine endpoints; this does not establish that records are absent. No official bytes or hashes captured.
+- New PR304 head is undergoing a 19-workflow CI cycle. At the latest check, 17 completed successfully, one WebKit workflow and the browser job inside smoke tests were still in progress. Do not claim full success until the current head's runs complete.
+- Latest module-3 live artifact (artifact ID `17238351771`, 676-byte JSON) reports `INSUFFICIENT_EVIDENCE`: TSETMC fetch failed, CODAL search unavailable because both TSETMC CDN hosts failed, and no TSETMC events were available in target window 1401/05.
+- No code, market price data, source workbook, main, Worker, Production, deployment, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
+
+
+## Folad 1401 machine-readable CODAL archive ledger — 2026-12-18
+
+- Created `data/market/folad/2022-08-codal-tracking-ledger.csv` with 3 rows / 35 columns for tracking IDs 921899, 921904, and 922050. It separates meeting timestamps, archive publication timestamps, displayed EPS/DPS/capital values, LetterSerial, official URL targets, original-byte/hash status, and approval gates.
+- Updated `data/market/folad/README.md` and the Module 16 2022 CODAL metadata cross-check to reference the CSV.
+- 921899's increase-amount line says 237,000,000 rial while its funding-source line says 237,000,000 million rial; this unit-label ambiguity is explicitly preserved.
+- 921904 and 922050 have matching displayed AGM summary fields; the archive publication timestamps differ by 16h34m58s. Relationship/correction status remains unresolved; never count them as two dividend events.
+- All three rows retain `official_original_captured=false`, blank official SHA-256, blank legal effective/ex-dates, and closed adjustment/total-return gates.
+- The 19/19 success result belongs to commit `e2e40fddcf623786455cdfb19fdfa518df50c3f9`. A later docs-only head `5904ed7fe729382118e2702970d87d10d4a7cde3` triggered a new 19-run cycle; at last check 15 were queued and 4 in progress. Do not attribute either result to newer commits unless queried for their exact SHA.
+
+
+## Alternate broker cross-check — 2026-12-18
+
+- Latest inspected PR304 head before this documentation commit: `be721f6010ef074774243ff99bcc1af49f7b9526`. Smoke run `50323544585` produced artifact `17239665976` (`live-broker-market-connectivity.json`; ZIP SHA-256 `62444f191d4e2d776d9a6bda6cc14ed6f8b9a5b408feb6f3baccd1fc063f07fa`; JSON SHA-256 `52f223e837373f3474668b244f853f70069747cd7f82c0d83bd3ee082f9b477c`).
+- Agah Research read-only endpoints returned HTTP 200 for `فولاد` / ISIN `IRO1FOLD0001`: base info and 30-row daily history from 2026-11-07 through 2026-12-16; zero invalid dates and duplicate dates. Latest row: last price 5,880 rial, close 6,000 rial, 1,645,145,764 quantity, 27,583 trades. Quote and latest history date/close reconcile.
+- Last-trade time is reported as `00:00:00`; exact trade time/freshness is not verified. TSE web gateway MarketWatch and MarketDate both timed out after ~10.5 seconds (`UND_ERR_CONNECT_TIMEOUT`).
+- The 1405/09/24 (2026-12-15) close of 5,950 rial equals the script's expected value, but `expectedCloseRial=5950` is hard-coded in the diagnostic. This is only a comparison against the previously recorded TSEDB baseline value, not a fresh workbook read. The workbook binary remains absent from repo and current conversation file search.
+- The same smoke run's TSETMC three-mode artifact `17238017930` says `INSUFFICIENT_EVIDENCE`; both TSETMC CDN hosts failed and no TSETMC events were available in target window 1401/05.
+- PR CODAL regression job `50323545273` passed 45 + 28 + 5 offline regression tests. Actual live CODAL probes in `.github/workflows/codal-worker-live-v149.yml` are gated behind explicit `workflow_dispatch` choices and were not run in PR CI. The Iran Liara relay workflow requires separate explicit approval/secrets and was not run.
+- Module 11 disposition: PARTIAL (Agah quote/history internally reconciles, trade time unverified; primary TSE/TSETMC unavailable). Module 16: UNVERIFIED (numeric equality against a hard-coded TSEDB baseline only; no original workbook reread or source attestation).
+- Added `docs/MODULE-11-16-ALTERNATE-BROKER-CROSSCHECK-2026-12-18.md`. No app code, market price data, original workbook, main, Worker, Production, deployment, account, or paid cloud resource changed. Adjustment, total-return, and trading gates remain closed.
+
+
+## Four-screenshot handoff baseline reviewed — 2026-12-18
+
+The four screenshots attached at the start of this continuation were opened and reviewed. Their baseline is:
+- Prior CI snapshot: 19/19 completed; CODAL/Worker security, PDF/OCR and browser tests reported successful, while live TSETMC access still showed 502/timeout behavior.
+- Prior module status table: Module 11 code/validation successful but live TSETMC connection blocked; Module 16 file/history and technical analysis successful; official-document attestation blocked; adjustment gates not approved.
+- Prior handoff explicitly retained two blockers: stable TSETMC live access through the Worker and official CODAL originals for corporate-action confirmation; PR304 was OPEN/DRAFT and no main/Production changes or new paid cloud cost were allowed.
+- This screenshot baseline is historical and is superseded where newer SHA-specific GitHub artifacts exist. The current continuation adds a secondary Agah read-only quote/history path, but does not close either original blocker or authorize adjustment/total-return/trading.
+
+
+## CI completion reconciliation — 2026-12-18
+
+- Code/data head `be721f6010ef074774243ff99bcc1af49f7b9526` completed all 19 PR-triggered workflow runs successfully (19/19, 0 failures).
+- Current branch head `9d5dd28b7a6bd193d8603e95e9e1f2abd4fec481` is four commits ahead of that tested code/data head. GitHub compare confirms exactly three changed paths and all are documentation-only: `PROJECT-MEMORY.md`, `docs/MODULE-11-16-ALTERNATE-BROKER-CROSSCHECK-2026-12-18.md`, and `docs/MODULE-11-16-CI-LIVE-VERIFICATION-2026-12-18.md`.
+- The memory-only head triggered no new workflows because path filters did not match. The 19/19 result applies to the unchanged code/data tree at `be721...`, not a fresh CI execution on `9d5...`.
+- Current PR304 head: 284 commits ahead of main, 0 behind; OPEN/DRAFT; 52 changed files. PR301 remains OPEN/DRAFT; four overlapping paths remain.
+
+
+## Two-peak mission — 2026-12-18
+
+- Commit `c05c8bae076b0b1b69267fca91da4580980c2138` adds a same-origin, bounded discovery probe for the officially announced TSETMC REST documentation URL `https://api.tsetmc.com/docs/`. Push workflow `50327849465`, artifact `17238979187`: five deterministic tests pass; live docs request timed out after ~10.5 seconds (`UND_ERR_CONNECT_TIMEOUT`), so no OpenAPI spec or endpoint was discovered and no guessed route was called.
+- The same commit fixes a material CODAL candidate mapping bug: old probe incorrectly mapped 921899 URLs to 921904 and 922050 URLs to 921899, and omitted an independent 921904 candidate. It now contains 921899, 921904 and 922050 with correct LetterSerial, letter type, main PDF and assembly-minutes URL; 9 bounded GETs are defined but remain behind explicit manual workflow approval. 921904/922050 relationship remains unresolved and must not be double-counted as two dividends.
+- CODAL candidate unit tests pass 10/10. CODAL offline regression/security workflow `50327858765` passed (Worker/API 45, document/proxy 28, network-probe 5). No live CODAL URLs were fetched in that PR run.
+- Smoke run `50327858983` (artifact IDs `17240292205`, `17240247275`, `17239388464`, `17240238852`) confirms: Agah Research returned HTTP 200 twice for `فولاد / IRO1FOLD0001`, with 30 unique dated history rows, latest 2026-12-16, last price 5,880 rial and close 6,000 rial; quote and history date/close reconcile. Last-trade time remains `00:00:00`, so freshness/time unverified. TSE gateway timed out, TSETMC CDN timed out, Worker returned 502 / `UPSTREAM_NETWORK_ERROR`, and three-mode remains `INSUFFICIENT_EVIDENCE`.
+- The 5,950-rial comparison against 1405/09/24 remains a comparison against hard-coded baseline `expectedCloseRial=5950`; original workbook binary is not in repo and was not reread. Do not describe this as independent workbook validation.
+- Added bounded first/last candle sampling to the Agah diagnostic; the next artifact must be inspected before any claim about candle timestamps.
+- Official CODAL originals, correction chain, effective dates/ex-dates remain unavailable. Existing `.github/workflows/codal-iran-relay-pilot.yml` requires a pre-created dedicated Iran-region app, GitHub secrets/variable and explicit approval phrase `RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST`; it performs a temporary deployment and stops the app. No Liara app, secrets, payment or deployment was created/used in this mission.
+- PR CI on code/data head `c05c8bae076b0b1b69267fca91da4580980c2138` completed 19/19 success. PR304 remains OPEN/DRAFT. main, deployed Worker, Production, raw market history and trading gates unchanged.
+- Disposition: Module 11 PARTIAL; Module 16 UNVERIFIED. Adjustment, total-return and trading signals remain disabled.
+
+
+## Iran relay original-document capture prepared — 2026-12-18
+
+- Existing codal-iran-relay/server.mjs already contains a bounded authenticated GET /v1/codal/document route that accepts only fixed official CODAL report/download URLs, rejects redirects and 401/403/429 bypass, caps documents at 15 MiB, checks PDF/XLS/XLSX magic, and returns SHA-256 plus explicit Iran/CODAL provenance headers.
+- Added tests/codal-iran-relay-document-capture-v1.cjs and offline tests to capture six fixed PDFs through the relay: main report + assembly minutes for 921899, 921904, 922050. The runner verifies relay transport/source/upstream URL/status, MIME, PDF signature and header SHA-256 against bytes; no retries, arbitrary hosts, cookies or persistence. It writes a temporary artifact manifest and files only.
+- Updated the manual-only .github/workflows/codal-iran-relay-pilot.yml to attempt the six-file capture after its official CODAL search and upload the manifest/PDF bytes before stopping the app. It still requires a pre-created dedicated Iran-region Docker app, LIARA_API_TOKEN, CODAL_RELAY_TOKEN, LIARA_APP_NAME, and exact approval phrase RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST. It stops the app and verifies scale=0 even after failure. No app, secret, payment, deploy or workflow dispatch was performed.
+- Agah candle parser now recognizes the observed HH:mm|price representation; latest known Agah sample has 211 candles, first 09:00|6030, last 12:30|5880. Last candle price matches lastPrice 5,880, but this is secondary-source candle evidence and not proof of exact last trade timestamp. lastTradeTimeVerified remains false.
+- The 5,950-rial 1405/09/24 cross-check is explicitly labeled as a hard-coded previously recorded TSEDB baseline; original workbook was not reread.
+
+
+## Agah intraday candle detail — 2026-12-18
+
+- Smoke artifact from run `50328704124` reports 211 Agah intraday candle entries for the latest daily row. First candle: `09:00|6030`; last candle: `12:30|5880`. Last candle price matches lastPrice 5,880 rial.
+- This is secondary-source last-candle evidence, not an exact last-trade timestamp and not primary TSETMC acceptance. The diagnostic keeps `lastTradeTimeVerified=false`.
+- Module 16 comparison now explicitly labels 5,950 rial as a hard-coded previously recorded TSEDB baseline with `baselineIsHardCoded=true` and `originalWorkbookReRead=false`.
+
+
+## Agah source stability correction — 2026-12-18
+
+- A third read-only smoke sample at `2026-12-18T15:47:37.348Z` timed out on both Agah Research endpoints (`UND_ERR_CONNECT_TIMEOUT`, ~10.5s each) and both TSE web gateway endpoints. The prior two Agah HTTP 200 samples therefore do not establish a stable secondary route.
+- The third artifact `17242371373` records Module 11 acceptance as `UNVERIFIED`; no current quote/history rows were received. Keep Agah classified as intermittent secondary evidence, not a production fallback.
+- On the prior successful sample, the 211-candle array had first candle `09:00|6030` and last `12:30|5880`; this remains a historical secondary-source observation, not current live data.
+
+
+## Final two-peak mission snapshot — 2026-12-18
+
+- Code/data CI head c2a76bc8bfad6bae4199ed363d673942b0193cb5: all 19 PR-triggered Actions succeeded. Push workflow 50330342162 also succeeded and executed the offline CODAL relay capture tests; no Liara app was created, started, deployed or used.
+- Current branch head after documentation-only updates: 5357aa17ace1c6272b6e3ac76376f663f8600a15. Changes after tested code/data head are docs/memory only.
+- Third Agah sample (50330353847, artifact 17242371373, checked 2026-12-18T15:47:37Z) timed out on both Agah endpoints and both TSE gateway endpoints. The two previous Agah HTTP 200 samples do not establish stability. Latest Module 11 status is UNVERIFIED.
+- TSETMC official REST docs URL, legacy CDN, TSE gateway and deployed Worker did not yield an accepted live quote/history in this run. Worker returned 502 / UPSTREAM_NETWORK_ERROR; CDN and gateway timed out.
+- CODAL candidate mapping for 921899/921904/922050 is corrected and tests pass. The new offline Iran-relay capture runner is tested and wired into the manual-only Liara workflow to fetch six official PDFs (three main reports + three assembly minutes), verify CODAL provenance headers, PDF signature and SHA-256, upload artifacts, then stop and verify the app. It has not been executed.
+- Two intermediate diagnostic commits had a syntax/test-fixture failure; both were fixed in subsequent commits. The final tested code/data head c2a76... is 19/19 successful.
+- PR304 remains OPEN/DRAFT; 292 commits ahead of main, 0 behind. No merge, production deployment, paid app, secret, or trading authorization.
+- Module 11: PARTIAL/UNVERIFIED. Module 16: UNVERIFIED. Adjustment, total-return and trading signals remain disabled.
+
+
+## CODAL capture runner hardening — 2026-12-18
+
+- PDF capture now reads response bodies incrementally with a hard 15 MiB streaming cap; invalid, oversized, or content-length-mismatched responses are rejected and streams cancelled.
+- Capture input is pinned to the exact three reviewed candidate records and six official CODAL PDF URLs; callers cannot substitute arbitrary same-host URLs.
+- The runner exits non-zero unless all six documents pass Iran/CODAL provenance, exact upstream URL/status, MIME, PDF signature, and SHA-256 checks.
+- Manual pilot no longer masks capture failure with `continue-on-error`. Artifact upload and app stop/scale-zero verification still run with `if: always()`.
+- Offline tests were expanded for fixed-candidate enforcement, streaming size caps, and declared/actual byte-length mismatch. No live workflow dispatch, Liara app, secret, payment, deployment, Worker or Production change was performed.
+
+
+## Liara cleanup edge-case hardening — 2026-12-18
+
+- Temporary CODAL pilot stop and scale-zero verification now run when the app-start step outcome is either success or failure, not only when the step wrote its `started=true` output. This covers a CLI failure after a possible partial start.
+- Cleanup remains skipped if the start step itself never ran (e.g. preflight failure). No Liara workflow dispatch or deployment was performed.
+
+
+## Final 2026-12-18 verification on operational head 47ad3df
+
+- CI on code/workflow head `47ad3dfc80af8bb9a70a47e3053c638ac80fd5d1`: 20/20 success (19 pull_request + 1 push), zero failures. Includes the pinned CODAL six-PDF capture runner tests, streaming 15 MiB cap, candidate-set pinning, and Liara CLI preflight.
+- Latest read-only artifacts: TSETMC CDN `UND_ERR_CONNECT_TIMEOUT` (17244030889); existing Worker HTTP 502 `UPSTREAM_NETWORK_ERROR` at instrument-search (17243546149); TSE Gateway and Agah Research all timed out (17244125328); browser diagnostic `UNVERIFIED_BROWSER_TIMEOUT` with no console CORS evidence (17242972528); official TSE DB landing page `UNVERIFIED_NETWORK_TIMEOUT` (17243201962).
+- Module 11 remains PARTIAL/UNVERIFIED. No current-session quote, verified last-trade timestamp or same-day quote/history reconciliation.
+- Module 16 remains UNVERIFIED. No original official CODAL PDF has been captured; the relationship/correction chain between 921904 and 922050 remains unresolved.
+- PR304 OPEN/DRAFT, 63 changed files, 296 commits ahead of main and 0 behind at the tested head. PR301 OPEN/DRAFT; four overlapping paths: `app.js`, `index.html`, `sw.js`, `tests/watchlist-portfolio-sync-v152.test.cjs`. Do not merge either independently.
+- The latest addendum is documentation-only; 20/20 CI applies to code/workflow head 47ad3df. No main, Worker, Production, Liara app/secret/deploy/dispatch, payment, adjustment, total-return or trading state changed.

@@ -7,6 +7,11 @@ on:
       - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-original-candidate-probe-v1.cjs'
       - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/fixtures/codal-original-candidate-capture-audit-v1.json'
+      - 'tests/codal-iran-relay-document-capture-v1.cjs'
+      - 'tests/codal-iran-relay-document-capture-v1.test.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
@@ -37,6 +42,10 @@ on:
       - 'schemas/price-basis-attestation-v1.schema.json'
       - 'config/price-basis-trust-anchors.v1.json'
       - 'tests/codal-original-intake-v138.test.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.cjs'
+      - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
+      - 'tests/codal-original-candidate-probe-v1.test.cjs'
+      - 'tests/fixtures/codal-original-candidate-capture-audit-v1.json'
       - 'server/worker-api.mjs'
       - 'tests/worker-api.test.cjs'
       - 'index.html'
@@ -47,9 +56,11 @@ on:
       - 'tests/live-evidence-gate-v150.cjs'
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
+      - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
-    branches: [main]
+    branches: [main, 'feat/modules-11-16-market-data-validation-v1']
     paths:
       - 'tests/codal-worker-live-v149.cjs'
       - 'tests/codal-event-worker-live-v166.cjs'
@@ -78,6 +89,8 @@ on:
       - 'tests/live-evidence-gate-v150.cjs'
       - 'tests/live-evidence-gate-v150.test.cjs'
       - 'tests/module-3-folad-ocr-coverage-v1.test.cjs'
+      - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
+      - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   workflow_dispatch:
     inputs:
@@ -90,7 +103,7 @@ on:
           - RUN_CODAL_DIAGNOSTIC_PREVIEW
           - RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES
           - CLEANUP_CODAL_DIAGNOSTIC_PREVIEW
-        description: Choose RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES for two fixed read-only CODAL filing URLs; RUN_CODAL_DIAGNOSTIC_PREVIEW for the isolated Worker probe; or CLEANUP_CODAL_DIAGNOSTIC_PREVIEW for cleanup only.
+        description: Choose RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES for three fixed CODAL filing records (nine bounded read-only GET requests); RUN_CODAL_DIAGNOSTIC_PREVIEW for the isolated Worker probe; or CLEANUP_CODAL_DIAGNOSTIC_PREVIEW for cleanup only.
 permissions:
   contents: read
 jobs:
@@ -110,6 +123,10 @@ jobs:
         run: node --test tests/module-3-folad-ocr-coverage-v1.test.cjs
       - name: Test isolated Iran CODAL relay (offline security and schema tests)
         run: npm --prefix codal-iran-relay test
+      - name: Test bounded official CODAL PDF capture through the Iran relay
+        run: node --check tests/codal-iran-relay-document-capture-v1.cjs && node --test tests/codal-iran-relay-document-capture-v1.test.cjs
+      - name: Test exact official CODAL registration-notice capture through the Iran relay
+        run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
       - name: Verify pinned Liara CLI commands without credentials
         shell: bash
         run: |
@@ -142,9 +159,11 @@ jobs:
         run: node --test tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs
       - name: Verify Folad mirror evidence reconciliation and fail-closed provenance
         run: node --test tests/module-3-folad-mirror-evidence-reconciliation-v1.test.cjs
+      - name: Verify pre-2020 Folad secondary event ledger and fail-closed controls
+        run: node --test tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs
       - name: Verify independent Folad mirror PDF byte audit and supplied-page correspondence
         run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
-      - name: Probe TSETMC Codal mirror for 30 selected Folad filings across fourteen event windows (read-only)
+      - name: Probe TSETMC Codal mirror for 32 selected Folad filings across fourteen event windows (read-only)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
         run: node tests/codal-tsetmc-mirror-candidate-probe-v1.cjs
@@ -160,7 +179,7 @@ jobs:
           retention-days: 30
       - name: Test direct historical CODAL original-document candidate probe
         run: node --test tests/codal-original-candidate-probe-v1.test.cjs
-      - name: Probe only the two identified historical CODAL filing URLs (read-only, no retries)
+      - name: Probe three identified historical CODAL filing records (nine bounded read-only GETs)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES'
         continue-on-error: true
         run: node tests/codal-original-candidate-probe-v1.cjs
