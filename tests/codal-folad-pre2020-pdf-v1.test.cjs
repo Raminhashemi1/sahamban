@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {TARGETS,GAP_TARGETS,PAYMENT_TARGETS,run}=require('./codal-folad-pre2020-pdf-v1.cjs');
+const {TARGETS,GAP_TARGETS,PAYMENT_TARGETS,FINANCIAL_TARGETS,run}=require('./codal-folad-pre2020-pdf-v1.cjs');
 const {buildOfficialPdfUrl}=require('./codal-iran-relay-registration-notice-capture-v1.cjs');
 test('fixed source inventory covers five capital windows, correction chains, three annual meetings and registration',()=>{
  assert.deepEqual(TARGETS.map(x=>x.tracingNo),['34346','128179','128112','175504','175929','176116','176171','175444','175511','230402','221500','515298','519147']);
@@ -13,7 +13,7 @@ test('fixed source inventory covers five capital windows, correction chains, thr
  for(const t of TARGETS){assert.equal(t.hasPdf,true);assert.match(buildOfficialPdfUrl(t),/^https:\/\/codal\.ir\/DownloadFile\.aspx\?/);}
 });
 async function scenario(denyAt,mode='capital'){
- const targets=mode==='payments'?PAYMENT_TARGETS:mode==='gaps'?GAP_TARGETS:TARGETS;
+ const targets=mode==='financial'?FINANCIAL_TARGETS:mode==='payments'?PAYMENT_TARGETS:mode==='gaps'?GAP_TARGETS:TARGETS;
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pre2020-pdf-'));
  const calls=[];const bytes=Buffer.from('%PDF-1.7 synthetic');
  try{
@@ -47,4 +47,12 @@ test('two literal payment attachment links from captured HTML; no repeat of 404 
  const a=await scenario(undefined,'payments');assert.equal(a.report.status,'BOTH_PAYMENT_PDFS_CAPTURED');assert.equal(a.calls.length,2);assert.equal(a.files.length,3);
  for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
  const b=await scenario(1,'payments');assert.equal(b.calls.length,1);assert.equal(b.report.status,'INCOMPLETE');
+});
+
+test('five financial disclosures are exact new candidates, not approved meeting decisions',async()=>{
+ assert.deepEqual(FINANCIAL_TARGETS.map(x=>x.tracingNo),['13637','13638','13633','13666','13659']);
+ assert.ok(FINANCIAL_TARGETS.every(x=>[...TARGETS,...GAP_TARGETS,...PAYMENT_TARGETS].every(y=>x.tracingNo!==y.tracingNo)));
+ const a=await scenario(undefined,'financial');assert.equal(a.report.status,'ALL_FIVE_FINANCIAL_PDFS_CAPTURED');assert.equal(a.calls.length,5);assert.equal(a.files.length,6);
+ for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
+ const b=await scenario(2,'financial');assert.equal(b.calls.length,2);assert.equal(b.report.status,'INCOMPLETE');
 });

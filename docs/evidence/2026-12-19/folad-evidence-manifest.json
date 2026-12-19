@@ -766,6 +766,40 @@
           "sha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-old-payment-pdf-v1.zip",
+      "bytes": 138110,
+      "sha256": "b05662c2597d9e3d954311396d60e690965a9ff3084d1caa71e12c95090de1d5",
+      "workflowRun": 50524317416,
+      "job": 155896388918,
+      "artifact": 17324213202,
+      "expiresAt": "2027-01-18T18:35:28Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Retain original company notices privately with other CODAL evidence.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 2270,
+          "sha256": "e5b5ae055c1146639a13045cfe66e1ff625db1c340b687eff7b9f44007dc7979"
+        },
+        {
+          "file": "codal-19587.pdf",
+          "bytes": 64367,
+          "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+          "pages": 1,
+          "reviewScope": "FULL_SINGLE_PAGE_TEXT_AND_VISUAL"
+        },
+        {
+          "file": "codal-13632.pdf",
+          "bytes": 89416,
+          "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+          "pages": 1,
+          "reviewScope": "FULL_SINGLE_PAGE_TEXT_AND_VISUAL"
+        }
+      ]
     }
   ],
   "market": {
@@ -1237,6 +1271,49 @@
     "pdfDownloads": 0,
     "exactLinkPath": "docs/evidence/2026-12-19/folad-old-payment-attachment-links.json",
     "directDecisionVerified": false,
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalOldPaymentPdfCapture": {
+    "sourceHead": "3f2a02a4958653ac270bb0a6ecba32d5b5a4d3e8",
+    "ciSuccess": 19,
+    "workflowRun": 50524317416,
+    "workflowConclusion": "success",
+    "transportStatus": "BOTH_PAYMENT_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "filings": [
+      {
+        "tracingNo": "19587",
+        "file": "codal-19587.pdf",
+        "bytes": 64367,
+        "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+        "pages": 1,
+        "fiscalEndJalali": "1388/12/29",
+        "meetingDateJalali": "1389/04/14",
+        "individualPaymentStartJalali": "1389/08/14",
+        "dpsStated": false,
+        "role": "PAYMENT_NOTICE_AFTER_MEETING"
+      },
+      {
+        "tracingNo": "13632",
+        "file": "codal-13632.pdf",
+        "bytes": 89416,
+        "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+        "pages": 1,
+        "fiscalEndJalali": "1387/12/30",
+        "individualPaymentStartJalali": "1388/04/20",
+        "individualPaymentEndJalali": "1388/06/31",
+        "dpsStated": false,
+        "role": "PAYMENT_SCHEDULE_BEFORE_MEETING"
+      }
+    ],
+    "dpsAmountsVerifiedFromThesePdfs": 0,
+    "missingDirectDecisionDates": [
+      20090623,
+      20100707
+    ],
     "legalEffectiveDatesVerified": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
