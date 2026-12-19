@@ -12,6 +12,8 @@ const WINDOWS=Object.freeze([
   Object.freeze({marketDate:20151018,fromDate:'1394/05/01',toDate:'1394/08/30',oldShares:50000000000,newShares:75000000000}),
   Object.freeze({marketDate:20190219,fromDate:'1397/10/01',toDate:'1398/01/31',oldShares:75000000000,newShares:130000000000})
 ]);
+const COVERAGE=require("../docs/evidence/2026-12-19/folad-event-coverage-v1.json");
+const GAP_WINDOWS=Object.freeze(COVERAGE.adjustments.filter(x=>x.classification==="UNATTRIBUTED_PRICE_ADJUSTMENT").map(x=>Object.freeze({marketDate:x.date,...x.discoveryWindow,observedPriceDifferenceRial:x.before-x.after})));
 const PAGE_CAP=3;
 function targets(root,window,page){
   const u=new URL('/v1/codal/search',root);
@@ -27,13 +29,15 @@ function classify(title){
   if(t.includes('مجمع عمومی عادی سالیانه'))return 'DIVIDEND_CANDIDATE';
   return 'OTHER';
 }
-async function run({appName=process.env.LIARA_APP_NAME,token=process.env.CODAL_RELAY_TOKEN,fetchImpl=globalThis.fetch,outputDir=path.join('test-artifacts','codal-folad-pre2020-discovery-v1')}={}){
+async function run({appName=process.env.LIARA_APP_NAME,token=process.env.CODAL_RELAY_TOKEN,fetchImpl=globalThis.fetch,mode='capital',outputDir=path.join('test-artifacts',mode==='gaps'?'codal-folad-old-adjustment-gaps-v1':'codal-folad-pre2020-discovery-v1')}={}){
+  if(!['capital','gaps'].includes(mode))throw Error('DISCOVERY_MODE_INVALID');
+  const windows=mode==='gaps'?GAP_WINDOWS:WINDOWS;
   const root=buildRelayRoot(appName);
   if(typeof token!=='string'||token.length<32)throw Error('CODAL_RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
-  const report={schema:'sahamban.codal.folad-pre2020-discovery.v1',symbol:'فولاد',checkedAt:new Date().toISOString(),windows:[],status:'INCOMPLETE',allHistoryCovered:false,legalEffectiveDatesVerified:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
+  const report={schema:mode==='gaps'?'sahamban.codal.folad-old-adjustment-gaps.v1':'sahamban.codal.folad-pre2020-discovery.v1',symbol:'فولاد',checkedAt:new Date().toISOString(),windows:[],status:'INCOMPLETE',allHistoryCovered:false,legalEffectiveDatesVerified:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
   let denied=false;
-  for(const window of WINDOWS){
+  for(const window of windows){
     if(denied)break;
     const result={...window,pages:[],candidates:[],status:'INCOMPLETE'};
     report.windows.push(result);
@@ -72,10 +76,10 @@ async function run({appName=process.env.LIARA_APP_NAME,token=process.env.CODAL_R
     result.uniqueRows=seen.size;result.reportedTotal=total;
     if(result.status==='INCOMPLETE'&&result.pages.length===PAGE_CAP&&result.pages.every(x=>x.status==='OFFICIAL_SEARCH_BYTES_CAPTURED'))result.status='PAGE_CAP_OR_UNSTABLE_PAGINATION';
   }
-  report.status=report.windows.length===WINDOWS.length&&report.windows.every(x=>x.status==='WINDOW_SEARCH_COMPLETE')?'FIVE_BOUNDED_WINDOWS_COMPLETE':'PARTIAL_DISCOVERY';
+  report.status=report.windows.length===windows.length&&report.windows.every(x=>x.status==='WINDOW_SEARCH_COMPLETE')?(mode==='gaps'?'EIGHT_BOUNDED_GAP_WINDOWS_COMPLETE':'FIVE_BOUNDED_WINDOWS_COMPLETE'):'PARTIAL_DISCOVERY';
   fs.writeFileSync(path.join(outputDir,'capture.json'),JSON.stringify(report,null,2)+'\n');
-  console.log('CODAL_FOLAD_PRE2020: '+JSON.stringify(report));
+  console.log((mode==='gaps'?'CODAL_FOLAD_OLD_ADJUSTMENT_GAPS: ':'CODAL_FOLAD_PRE2020: ')+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run().then(r=>{if(r.status!=='FIVE_BOUNDED_WINDOWS_COMPLETE')process.exitCode=1;}).catch(e=>{console.error(String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={WINDOWS,PAGE_CAP,targets,classify,run};
+if(require.main===module)run({mode:process.argv[2]||'capital'}).then(r=>{if(!['FIVE_BOUNDED_WINDOWS_COMPLETE','EIGHT_BOUNDED_GAP_WINDOWS_COMPLETE'].includes(r.status))process.exitCode=1;}).catch(e=>{console.error(String(e?.message||e).slice(0,160));process.exitCode=1;});
+module.exports={WINDOWS,GAP_WINDOWS,PAGE_CAP,targets,classify,run};

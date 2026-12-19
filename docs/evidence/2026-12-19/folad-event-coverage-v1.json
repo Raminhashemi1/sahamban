@@ -1,0 +1,339 @@
+{
+  "schema": "sahamban.folad.event-coverage.v1",
+  "sourceHead": "006f3cda3660c8490b4b98f07da16d9f53c4cc45",
+  "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+  "insCode": "46348559193224090",
+  "classificationScope": "Corroboration of reviewed financial amounts, not independent legal effective dates or provider methodology. Raw record count is not distinct economic-event count.",
+  "adjustments": [
+    {
+      "date": 20090623,
+      "before": 2122,
+      "after": 1522,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1388/03/01",
+        "toDate": "1388/06/31"
+      }
+    },
+    {
+      "date": 20100707,
+      "before": 2416,
+      "after": 1916,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1389/03/01",
+        "toDate": "1389/06/31"
+      }
+    },
+    {
+      "date": 20110214,
+      "before": 3241,
+      "after": 2291,
+      "classification": "CAPITAL_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "34346"
+      ]
+    },
+    {
+      "date": 20110720,
+      "before": 3028,
+      "after": 2728,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1390/03/01",
+        "toDate": "1390/06/31"
+      }
+    },
+    {
+      "date": 20120729,
+      "before": 2424,
+      "after": 2124,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1391/03/01",
+        "toDate": "1391/06/31"
+      }
+    },
+    {
+      "date": 20130722,
+      "before": 4999,
+      "after": 4349,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "128112"
+      ]
+    },
+    {
+      "date": 20130727,
+      "before": 4349,
+      "after": 3233,
+      "classification": "CAPITAL_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "128179"
+      ]
+    },
+    {
+      "date": 20140721,
+      "before": 3970,
+      "after": 3310,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "175511"
+      ]
+    },
+    {
+      "date": 20140806,
+      "before": 3362,
+      "after": 2670,
+      "classification": "CAPITAL_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "176171"
+      ]
+    },
+    {
+      "date": 20150725,
+      "before": 1845,
+      "after": 1395,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "221500"
+      ]
+    },
+    {
+      "date": 20151018,
+      "before": 1162,
+      "after": 1041,
+      "classification": "CAPITAL_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "230402"
+      ]
+    },
+    {
+      "date": 20160723,
+      "before": 1262,
+      "after": 1212,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1395/03/01",
+        "toDate": "1395/06/31"
+      }
+    },
+    {
+      "date": 20170723,
+      "before": 1583,
+      "after": 1483,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1396/03/01",
+        "toDate": "1396/06/31"
+      }
+    },
+    {
+      "date": 20180723,
+      "before": 3790,
+      "after": 3540,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1397/03/01",
+        "toDate": "1397/06/31"
+      }
+    },
+    {
+      "date": 20190219,
+      "before": 4888,
+      "after": 2820,
+      "classification": "CAPITAL_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "515298"
+      ]
+    },
+    {
+      "date": 20190722,
+      "before": 4297,
+      "after": 3997,
+      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
+      "sourceTracingNumbers": [],
+      "discoveryWindow": {
+        "fromDate": "1398/03/01",
+        "toDate": "1398/06/31"
+      }
+    },
+    {
+      "date": 20200805,
+      "before": 20945,
+      "after": 20720,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "662313"
+      ]
+    },
+    {
+      "date": 20210803,
+      "before": 10950,
+      "after": 10550,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "779976"
+      ]
+    },
+    {
+      "date": 20220803,
+      "before": 11170,
+      "after": 9470,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "921904",
+        "922050"
+      ]
+    },
+    {
+      "date": 20230722,
+      "before": 5460,
+      "after": 4960,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "1059109"
+      ]
+    },
+    {
+      "date": 20240721,
+      "before": 5200,
+      "after": 4800,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "1215186"
+      ]
+    },
+    {
+      "date": 20250804,
+      "before": 2860,
+      "after": 2580,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "1388394"
+      ]
+    },
+    {
+      "date": 20260803,
+      "before": 2604,
+      "after": 2549,
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED",
+      "sourceTracingNumbers": [
+        "1582657"
+      ]
+    }
+  ],
+  "shareChanges": [
+    {
+      "date": 20110214,
+      "oldShares": 15800000000,
+      "newShares": 25800000000,
+      "sourceTracingNumbers": [
+        "34346"
+      ]
+    },
+    {
+      "date": 20130727,
+      "oldShares": 25800000000,
+      "newShares": 36000000000,
+      "sourceTracingNumbers": [
+        "128179"
+      ]
+    },
+    {
+      "date": 20140806,
+      "oldShares": 36000000000,
+      "newShares": 50000000000,
+      "sourceTracingNumbers": [
+        "176171"
+      ]
+    },
+    {
+      "date": 20151018,
+      "oldShares": 50000000000,
+      "newShares": 75000000000,
+      "sourceTracingNumbers": [
+        "230402"
+      ]
+    },
+    {
+      "date": 20190219,
+      "oldShares": 75000000000,
+      "newShares": 130000000000,
+      "sourceTracingNumbers": [
+        "515298",
+        "519147"
+      ]
+    },
+    {
+      "date": 20200112,
+      "oldShares": 130000000000,
+      "newShares": 209000000000,
+      "sourceTracingNumbers": [
+        "599752"
+      ]
+    },
+    {
+      "date": 20210524,
+      "oldShares": 209000000000,
+      "newShares": 293000000000,
+      "sourceTracingNumbers": [
+        "749046",
+        "751160"
+      ]
+    },
+    {
+      "date": 20220809,
+      "oldShares": 293000000000,
+      "newShares": 530000000000,
+      "sourceTracingNumbers": [
+        "921899",
+        "948692"
+      ]
+    },
+    {
+      "date": 20230319,
+      "oldShares": 530000000000,
+      "newShares": 800000000000,
+      "sourceTracingNumbers": [
+        "1003037"
+      ]
+    },
+    {
+      "date": 20240227,
+      "oldShares": 800000000000,
+      "newShares": 1080000000000,
+      "sourceTracingNumbers": [
+        "1154650"
+      ]
+    },
+    {
+      "date": 20250312,
+      "oldShares": 1080000000000,
+      "newShares": 1500000000000,
+      "sourceTracingNumbers": [
+        "1314193"
+      ]
+    },
+    {
+      "date": 20260330,
+      "oldShares": 1500000000000,
+      "newShares": 1935000000000,
+      "sourceTracingNumbers": [
+        "1502445",
+        "1502666"
+      ]
+    }
+  ],
+  "legalEffectiveDatesVerified": false,
+  "methodologyVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

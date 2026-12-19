@@ -255,6 +255,48 @@ def audit_pre2020_financial_tables(folder=FOLDER):
         check(reviewed[k] is False, "PRE2020_GATE_CHANGED")
     return {"capitalShareCountMatches":5,"dividendMatches":3,"mixedFunding":4,"referenceResidualBelowOneRial":5,"methodologyVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_event_coverage(folder=FOLDER):
+    # Every official raw observation must appear once. No classification of
+    # null corporateTypeCode from the price difference alone.
+    coverage = parse((folder / "folad-event-coverage-v1.json").read_bytes())
+    pre = parse((folder / "folad-pre2020-financial-reconciliation.json").read_bytes())
+    hist = parse((folder / "folad-historical-financial-reconciliation.json").read_bytes())
+    check(coverage["marketArchiveSha256"] == ARCHIVE_HASH and coverage["insCode"] == CODE, "COVERAGE_MARKET_REF")
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
+        a = {r["dEven"]:r for r in parse(z.read("adjustments.json"))["priceAdjust"]}
+        s = {r["dEven"]:r for r in parse(z.read("shares.json"))["instrumentShareChange"]}
+    ar, sr = coverage["adjustments"], coverage["shareChanges"]
+    check(len(ar) == 23 and {r["date"] for r in ar} == set(a), "COVERAGE_ADJUSTMENT_INVENTORY")
+    check(len(sr) == 12 and {r["date"] for r in sr} == set(s), "COVERAGE_SHARE_INVENTORY")
+    capital = {r["marketEventDate"]:[r["source"]["tracingNo"]] for r in pre["capitalEvents"]}
+    dividends = {r["marketEventDate"]:[r["source"]["tracingNo"]] for r in pre["dividendEvents"]}
+    dividends.update({r["marketEventDate"]:[x["tracingNo"] for x in r["sources"]] for r in hist["dividendEvents"]})
+    dividends.update({20220803:["921904","922050"],20260803:["1582657"]})
+    expected_share_sources = dict(capital)
+    expected_share_sources[20190219] = ["515298","519147"]
+    expected_share_sources.update({r["marketEventDate"]:[x["tracingNo"] for x in r["sources"]] for r in hist["capitalEvents"]})
+    expected_share_sources.update({20220809:["921899","948692"],20260330:["1502445","1502666"]})
+    missing = []
+    for r in ar:
+        date = r["date"]
+        raw = a[date]
+        check((r["before"],r["after"]) == (raw["pClosingNotAdjusted"],raw["pClosing"]), "COVERAGE_PRICE_FIELDS")
+        if date in capital:
+            check(r["classification"] == "CAPITAL_AMOUNT_CORROBORATED" and r["sourceTracingNumbers"] == capital[date], "COVERAGE_CAPITAL_SOURCE")
+        elif date in dividends:
+            check(r["classification"] == "DIVIDEND_AMOUNT_CORROBORATED" and r["sourceTracingNumbers"] == dividends[date], "COVERAGE_DIVIDEND_SOURCE")
+        else:
+            check(r["classification"] == "UNATTRIBUTED_PRICE_ADJUSTMENT" and r["sourceTracingNumbers"] == [], "COVERAGE_UNSUPPORTED_ATTRIBUTION")
+            missing.append(date)
+    for r in sr:
+        raw = s[r["date"]]
+        check((r["oldShares"],r["newShares"]) == (raw["numberOfShareOld"],raw["numberOfShareNew"]), "COVERAGE_SHARE_FIELDS")
+        check(r["sourceTracingNumbers"] == expected_share_sources[r["date"]], "COVERAGE_SHARE_SOURCE")
+    check(missing == [20090623,20100707,20110720,20120729,20160723,20170723,20180723,20190722], "COVERAGE_GAP_INVENTORY")
+    for k in ("legalEffectiveDatesVerified","methodologyVerified","priceAdjustmentAllowed","totalReturnApproved"):
+        check(coverage[k] is False, "COVERAGE_GATE_CHANGED")
+    return {"adjustmentRecords":23,"capitalAmountCorroborated":5,"dividendAmountCorroborated":10,"unattributed":8,"shareChangeRecordsWithRelatedDocuments":12,"missingDates":missing,"methodologyVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -268,4 +310,5 @@ if __name__ == "__main__":
     result["recheck"] = audit_recheck()
     result["historicalFinancialTables"] = audit_historical_financial_tables()
     result["pre2020FinancialTables"] = audit_pre2020_financial_tables()
+    result["eventCoverage"] = audit_event_coverage()
     print(json.dumps(result, ensure_ascii=False, indent=2))
