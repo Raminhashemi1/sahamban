@@ -383,3 +383,16 @@ test('old attachment indexes are exactly the three advertised URLs; no arbitrary
   assert.deepEqual(calls,['13663','19587','13632'].map(id=>expected[id]));
  });
 });
+
+
+test('historical trade evidence is one fixed symbol/date/summary selector, not arbitrary history access',async()=>{
+ const calls=[];
+ const raw='{"tradeHistory":[{"insCode":46348559193224090,"dEven":20261219,"hEven":121003,"pTran":6160}]}';
+ await withServer(async(url,options)=>{calls.push(String(url));assert.equal(options.redirect,'error');return new Response(raw,{headers:{'content-type':'application/json'}});},async base=>{
+  const route=base+'/v1/tsetmc/folad/';const headers={Authorization:'Bearer '+TOKEN};
+  assert.equal((await fetch(route+'trades-20261219')).status,401);
+  for(const id of ['trades-20261220','trades-20261219?date=20261220','trades-20261219?summary=false','trades-20261219/false'])assert.equal((await fetch(route+id,{headers})).status,400);
+  const response=await fetch(route+'trades-20261219',{headers});assert.equal(response.status,200);assert.equal(await response.text(),raw);assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(raw).digest('hex'));
+  assert.deepEqual(calls,['https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261219/true']);
+ });
+});

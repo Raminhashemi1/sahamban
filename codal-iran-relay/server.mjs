@@ -31,7 +31,8 @@ const TSETMC_TARGETS = Object.freeze({
   shares: '/api/Instrument/GetInstrumentShareChange/' + FOLAD_INSCODE,
   instrument: '/api/Instrument/GetInstrumentInfo/' + FOLAD_INSCODE,
   'daily-20261219': '/api/ClosingPrice/GetClosingPriceDaily/' + FOLAD_INSCODE + '/20261219',
-  'intraday-20261219': '/api/ClosingPrice/GetClosingPriceHistory/' + FOLAD_INSCODE + '/20261219'
+  'intraday-20261219': '/api/ClosingPrice/GetClosingPriceHistory/' + FOLAD_INSCODE + '/20261219',
+  'trades-20261219': '/api/Trade/GetTradeHistory/' + FOLAD_INSCODE + '/20261219/true'
 });
 
 function json(res, status, value, extra = {}) {

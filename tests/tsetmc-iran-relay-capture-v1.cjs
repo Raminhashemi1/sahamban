@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { buildRelayRoot, boundedResponseBytes } = require('./codal-iran-relay-document-capture-v1.cjs');
 const quality = require('../market-data-quality-v1.js');
 const { classifyTehranQuoteFreshness } = require('./market-freshness-v111.cjs');
+const {parseExactIdentityJson,exactCode}=require('../tsetmc-exact-identity-v1.js');
 const code = '46348559193224090';
 const origin = 'https://cdn.tsetmc.com';
 const initialTargets = {
@@ -21,6 +22,28 @@ const recheckTargets = Object.freeze({
   'daily-20261219': ['/api/ClosingPrice/GetClosingPriceDaily/' + code + '/20261219', 'closingPriceDaily'],
   'intraday-20261219': ['/api/ClosingPrice/GetClosingPriceHistory/' + code + '/20261219', 'closingPriceHistory']
 });
+const tradeTargets = Object.freeze({
+  'trades-20261219': ['/api/Trade/GetTradeHistory/' + code + '/20261219/true', 'tradeHistory']
+});
+function assessTrades(rows) {
+  // A dated trade-time/price diagnostic only. Summary semantics, cancellation
+  // completeness and the quote snapshot are not established by this endpoint.
+  const day=20261219, sampleTime=121003, samplePrice=6160;
+  const list=Array.isArray(rows)?rows:[];
+  const validTime=t=>Number.isSafeInteger(t)&&t>0&&t<240000&&Math.floor(t/100)%100<60&&t%100<60;
+  const positive=v=>Number.isSafeInteger(v)&&v>0;
+  const valid=r=>r&&exactCode(r.insCode)===code&&r.dEven===day&&validTime(r.hEven)&&positive(r.pTran)&&positive(r.qTitTran)&&r.canceled===false;
+  const verified=list.filter(valid);
+  const candidates=list.filter(r=>r?.hEven===sampleTime&&r?.pTran===samplePrice);
+  const exact=verified.filter(r=>r.hEven===sampleTime&&r.pTran===samplePrice);
+  const latest=verified.length?Math.max(...verified.map(r=>r.hEven)):null;
+  return {marketDate:day,summaryRequested:true,rowCount:list.length,explicitIdentityDateAndNonCancellationRows:verified.length,
+    sampleTime,samplePriceRial:samplePrice,timePriceCandidateRows:candidates.length,explicitlyIdentifiedSampleRows:exact.length,
+    candidatePairStatus:exact.length?'IDENTIFIED_NONCANCELED_TIME_PRICE_PAIR_PRESENT':candidates.length?'TIME_PRICE_PAIR_WITHOUT_COMPLETE_IDENTITY_DATE_OR_CANCELLATION':'PAIR_NOT_FOUND',
+    latestExplicitlyIdentifiedTradeTime:latest,
+    completeTradeSequenceVerified:false,quoteSnapshotVerified:false,quoteAcceptance:'UNVERIFIED',
+    liveAcceptance:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
+}
 function assessRecheck(payloads) {
   // A diagnostic only: endpoint agreement is not an independent provider or contract.
   // Never coerce unsafe numeric identifiers to strings.
@@ -49,9 +72,9 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', outputDir = path.join('test-artifacts',mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
-  if(!['initial','recheck'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
-  const targets=mode==='recheck'?recheckTargets:initialTargets;
+  fetchImpl = globalThis.fetch, mode = 'initial', outputDir = path.join('test-artifacts',mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  if(!['initial','recheck','trades'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
+  const targets=mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
   if (typeof token !== 'string' || token.length < 32) throw Error('RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
@@ -90,7 +113,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if(response.headers.get('x-sahamban-relay-payload-sha256')!==hash) throw Error('HASH_MISMATCH');
       record.file=role+'.json';record.sha256=hash;record.byteCount=bytes.length;
       fs.writeFileSync(path.join(outputDir,record.file),bytes);
-      const data=JSON.parse(bytes.toString('utf8'))?.[key];
+      const data=(mode==='trades'?parseExactIdentityJson(bytes.toString('utf8')):JSON.parse(bytes.toString('utf8')))?.[key];
       const object=!!data&&typeof data==='object'&&!Array.isArray(data);
       if(role==='quote'||role==='instrument') {
         if(!object) throw Error('SCHEMA_UNVERIFIED');
@@ -106,8 +129,9 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
     }
   }
   report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
-    ? (mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
-  if(mode==='recheck') report.recheck=assessRecheck(payloads);
+    ? (mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+  if(mode==='trades') report.tradeDiagnostic=assessTrades(payloads['trades-20261219']);
+  else if(mode==='recheck') report.recheck=assessRecheck(payloads);
   else try {
     if(!Array.isArray(payloads.search)||!payloads.quote||!Array.isArray(payloads.history)) throw Error('REQUIRED_MARKET_PAYLOADS_MISSING');
     const exact=payloads.search.filter(x=>quality.normalizeSymbol(x.lVal18AFC)==='فولاد');
@@ -134,6 +158,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck};
+module.exports={run,assessRecheck,assessTrades};
