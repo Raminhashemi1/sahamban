@@ -254,3 +254,53 @@ test('Liara preflight allows exactly one running dedicated instance solely for a
   assert.throws(() => verifyIranDockerApp([{ ...app, Plan: 'other' }], plans, name, option), /NOT_VERIFIED_AS_IRAN/);
   assert.equal(verifyLiaraAppStopped([{ Name: name, Scale: '0' }], name).scale, 0);
 });
+
+test('fixed Folad TSETMC requests require auth, reject arbitrary targets, and preserve raw bytes', async () => {
+  const raw = '{"closingPriceInfo":{"pClosing":5950,"insCode":"46348559193224090"}}';
+  let calls = 0;
+  await withServer(async (url, options) => {
+    calls++;
+    assert.equal(String(url), 'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/46348559193224090');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.redirect, 'error');
+    return new Response(raw, { status: 200, headers: { 'content-type': 'application/json' } });
+  }, async base => {
+    const route = base + '/v1/tsetmc/folad/';
+    const headers = { Authorization: 'Bearer ' + TOKEN };
+    assert.equal((await fetch(route + 'quote')).status, 401);
+    assert.equal((await fetch(route + 'quote', { headers: {...headers, Origin: 'https://example.com'} })).status, 403);
+    for (const target of ['quote?url=https://example.com', 'unknown', 'constructor', 'history?code=1']) {
+      assert.equal((await fetch(route + target, { headers })).status, 400);
+    }
+    assert.equal(calls, 0);
+    const response = await fetch(route + 'quote', { headers });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-sahamban-relay-source'), 'TSETMC_DIRECT');
+    assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'), createHash('sha256').update(raw).digest('hex'));
+    assert.equal(await response.text(), raw);
+    assert.equal(calls, 1);
+  });
+});
+
+test('fixed TSETMC diagnostic never follows redirects or accepts non-JSON, oversized or denied payloads', async () => {
+  for (const fixture of [
+    { status: 403, body: '', expected: 403 },
+    { status: 429, body: '', expected: 429 },
+    { status: 302, body: '', expected: 502 },
+    { status: 200, body: '<html>challenge</html>', type: 'text/html', expected: 502 },
+    { status: 200, body: 'bad json', expected: 502 },
+    { status: 200, body: '{}', length: String(2 * 1024 * 1024 + 1), expected: 502 }
+  ]) {
+    let calls = 0;
+    await withServer(async () => {
+      calls++;
+      return new Response(fixture.body, { status: fixture.status, headers: {
+        'content-type': fixture.type || 'application/json', ...(fixture.length ? {'content-length': fixture.length} : {})
+      }});
+    }, async base => {
+      const response = await fetch(base + '/v1/tsetmc/folad/search', { headers: {Authorization:'Bearer '+TOKEN} });
+      assert.equal(response.status, fixture.expected);
+      assert.equal(calls, 1);
+    });
+  }
+});

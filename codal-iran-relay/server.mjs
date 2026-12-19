@@ -6,6 +6,15 @@ const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const SEARCH_HOST = 'search.codal.ir';
 const TOKEN_MIN_LENGTH = 32;
+const TSETMC_ORIGIN = 'https://cdn.tsetmc.com';
+const FOLAD_INSCODE = '46348559193224090';
+const TSETMC_TARGETS = Object.freeze({
+  search: '/api/Instrument/GetInstrumentSearch/' + encodeURIComponent('فولاد'),
+  quote: '/api/ClosingPrice/GetClosingPriceInfo/' + FOLAD_INSCODE,
+  history: '/api/ClosingPrice/GetClosingPriceDailyList/' + FOLAD_INSCODE + '/0',
+  adjustments: '/api/ClosingPrice/GetPriceAdjustList/' + FOLAD_INSCODE,
+  shares: '/api/Instrument/GetInstrumentShareChange/' + FOLAD_INSCODE
+});
 
 function json(res, status, value, extra = {}) {
   const body = Buffer.from(JSON.stringify(value));
@@ -163,6 +172,48 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
     if (nowMs - windowStarted >= 60_000) { windowStarted = nowMs; windowCount = 0; }
     windowCount += 1;
     if (windowCount > 60) return json(res, 429, { error: 'RELAY_RATE_LIMITED' }, common);
+
+    // Fixed public-data diagnostic only: no caller-supplied host, symbol, code or query.
+    if (path.startsWith('/v1/tsetmc/folad/')) {
+      const role = path.slice('/v1/tsetmc/folad/'.length);
+      if (!Object.hasOwn(TSETMC_TARGETS, role) || requestUrl.search) {
+        return json(res, 400, { error: 'INVALID_TSETMC_FIXED_TARGET' }, common);
+      }
+      const sourceUrl = TSETMC_ORIGIN + TSETMC_TARGETS[role];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      try {
+        const upstream = await fetchImpl(sourceUrl, {
+          method: 'GET', cache: 'no-store', redirect: 'error', signal: controller.signal,
+          headers: { Accept: 'application/json' }
+        });
+        if (upstream.status === 401 || upstream.status === 403 || upstream.status === 429) {
+          return json(res, upstream.status, { error: 'TSETMC_ACCESS_DENIED_OR_RATE_LIMITED', upstreamStatus: upstream.status }, common);
+        }
+        if (upstream.status !== 200 || upstream.redirected === true ||
+            (upstream.url && upstream.url !== sourceUrl)) {
+          return json(res, 502, { error: 'TSETMC_UPSTREAM_UNVERIFIED', upstreamStatus: upstream.status }, common);
+        }
+        const contentType = upstream.headers.get('content-type') || '';
+        if (!/json/i.test(contentType)) return json(res, 502, { error: 'TSETMC_NON_JSON_RESPONSE' }, common);
+        const bytes = await boundedBytes(upstream, MAX_SEARCH_BYTES);
+        if (!bytes) return json(res, 502, { error: 'TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY' }, common);
+        try { JSON.parse(bytes.toString('utf8')); }
+        catch { return json(res, 502, { error: 'TSETMC_INVALID_JSON' }, common); }
+        res.writeHead(200, relayHeaders(sourceUrl, 200, 'application/json', {
+          'x-sahamban-relay-source': 'TSETMC_DIRECT',
+          'x-sahamban-relay-payload-sha256': createHash('sha256').update(bytes).digest('hex'),
+          'content-length': String(bytes.length)
+        }));
+        res.end(bytes);
+      } catch (error) {
+        const timedOut = error?.name === 'AbortError' || error?.name === 'TimeoutError';
+        return json(res, timedOut ? 504 : 502, {
+          error: timedOut ? 'TSETMC_UPSTREAM_TIMEOUT' : 'TSETMC_UPSTREAM_NETWORK_ERROR'
+        }, common);
+      } finally { clearTimeout(timer); }
+      return;
+    }
 
     if (path === '/v1/codal/search') {
       const upstreamUrl = buildSearchUrl(requestUrl.searchParams);

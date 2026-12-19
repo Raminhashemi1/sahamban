@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short Iran-region deployment, one general search, two exact tracing-number searches and up to seven official PDF GETs
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs; both stop the dedicated app afterward
         required: true
         type: string
 permissions:
@@ -30,10 +30,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST" || {
-            echo "Approval phrase did not match; no deployment attempted."
-            exit 1
-          }
+          case "$APPROVAL" in
+            RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST) echo "mode=codal" >> "$GITHUB_OUTPUT" ;;
+            RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST) echo "mode=tsetmc" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Approval phrase did not match; no deployment attempted."; exit 1 ;;
+          esac
           test -n "$LIARA_API_TOKEN" || { echo "Missing LIARA_API_TOKEN secret"; exit 1; }
           test -n "$CODAL_RELAY_TOKEN" || { echo "Missing CODAL_RELAY_TOKEN secret"; exit 1; }
           test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
@@ -105,6 +106,7 @@ jobs:
           npx --yes @liara/cli@9.7.0 deploy --platform docker --port 8080 --build-location iran \
             --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
       - name: Verify the service and one official CODAL search
+        if: steps.approval.outputs.mode == 'codal'
         shell: bash
         run: |
           set -euo pipefail
@@ -161,6 +163,7 @@ jobs:
           });
           NODE
       - name: Capture the 948692 capital-increase registration notice and 944069 delay metadata through the Iran relay
+        if: steps.approval.outputs.mode == 'codal'
         id: registration
         continue-on-error: true
         env:
@@ -168,6 +171,7 @@ jobs:
           CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
         run: node tests/codal-iran-relay-registration-notice-capture-v1.cjs
       - name: Capture the three original CODAL filing PDFs and three assembly minutes through the Iran relay
+        if: steps.approval.outputs.mode == 'codal'
         id: original
         continue-on-error: true
         env:
@@ -175,7 +179,7 @@ jobs:
           CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
         run: node tests/codal-iran-relay-document-capture-v1.cjs
       - name: Preserve official CODAL PDF bytes and SHA-256 manifests
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && steps.approval.outputs.mode == 'codal' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-iran-original-documents-v1
@@ -187,7 +191,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Require the registration notice and all six known original PDFs
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && steps.approval.outputs.mode == 'codal' && steps.start-app.outputs.started == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -220,6 +224,35 @@ jobs:
             echo "The six previously identified original CODAL PDFs did not all pass capture."
             exit 1
           fi
+      - name: Verify health and capture five fixed official Folad TSETMC responses
+        if: steps.approval.outputs.mode == 'tsetmc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/tsetmc-iran-relay-capture-v1.cjs
+          node <<'NODE'
+          (async () => {
+            const root = 'https://' + process.env.LIARA_APP_NAME + '.liara.run';
+            const deadline = Date.now()+90000;
+            while(Date.now()<deadline) {
+              try {
+                const r=await fetch(root+'/healthz',{signal:AbortSignal.timeout(8000)});
+                if(r.ok && (await r.json()).service==='sahamban-codal-iran-relay') return;
+              } catch {}
+              await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            throw Error('IRAN_RELAY_HEALTH_UNVERIFIED');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
+          node tests/tsetmc-iran-relay-capture-v1.cjs
+      - name: Preserve official TSETMC raw responses and manifest
+        if: always() && steps.approval.outputs.mode == 'tsetmc' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-evidence-v1
+          path: test-artifacts/tsetmc-iran-relay-v1/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
         if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure' || steps.start-app.outcome == 'cancelled')
         continue-on-error: true
