@@ -1,0 +1,90 @@
+{
+  "schema": "sahamban.folad.2009-2010-distribution-reconciliation.v1",
+  "sourceRun": 50525275805,
+  "sourceArchiveSha256": "cf817ca1831623dbf9b82b0c572e444a1920cb4448de6900e7882894c2267f2c",
+  "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+  "insCode": "46348559193224090",
+  "scope": "Reported actual distributions in issuer financial disclosures after meetings, not forecast dividend proposal. Source 13666 header capital 25.8bn shares is not the meeting-date capital: use historical meeting columns 15.8bn shares. Two direct minutes remain missing.",
+  "events": [
+    {
+      "marketEventDate": 20090623,
+      "meetingDateJalali": "1388/03/27",
+      "fiscalEndJalali": "1387/12/30",
+      "meetingCapitalMillionRial": 15800000,
+      "nominalRialPerShare": 1000,
+      "shares": 15800000000,
+      "reportedDistributionMillionRial": 9480000,
+      "impliedDpsRial": 600,
+      "priceAdjustBeforeRial": 2122,
+      "priceAdjustAfterRial": 1522,
+      "sources": [
+        {
+          "tracingNo": "13637",
+          "page": 9,
+          "pdfSha256": "d78c138bf48eee6a0c550c2039a144e8e4531a9f826bc3b2d5536f5ba34a9f78",
+          "role": "LATEST_MEETING_ACTUAL_DISTRIBUTION_TABLE"
+        },
+        {
+          "tracingNo": "13638",
+          "page": 2,
+          "pdfSha256": "679f8b04f7e1553f4b776ab64e391fe1a1f5d2ad479dc30626f3395e8f84f400",
+          "role": "APPROVED_DIVIDEND_ROW_CURRENT_INTERIM_PERIOD"
+        },
+        {
+          "tracingNo": "13666",
+          "page": 10,
+          "pdfSha256": "4336f16901d995635bb94838f6c3a566ff3812510e526fba5d3ed60cad658ce2",
+          "role": "PREVIOUS_MEETING_ACTUAL_DISTRIBUTION_TABLE"
+        }
+      ],
+      "directDecisionVerified": false,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "marketEventDate": 20100707,
+      "meetingDateJalali": "1389/04/14",
+      "fiscalEndJalali": "1388/12/29",
+      "meetingCapitalMillionRial": 15800000,
+      "nominalRialPerShare": 1000,
+      "shares": 15800000000,
+      "reportedDistributionMillionRial": 7900000,
+      "impliedDpsRial": 500,
+      "priceAdjustBeforeRial": 2416,
+      "priceAdjustAfterRial": 1916,
+      "sources": [
+        {
+          "tracingNo": "13666",
+          "page": 10,
+          "pdfSha256": "4336f16901d995635bb94838f6c3a566ff3812510e526fba5d3ed60cad658ce2",
+          "role": "LATEST_MEETING_ACTUAL_DISTRIBUTION_TABLE"
+        }
+      ],
+      "directDecisionVerified": false,
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "nominalBasisSource": "2011 capital decision 34346 and registration 47709; 1000 rial nominal and prior 15.8bn shares.",
+  "preMeetingExclusions": [
+    {
+      "tracingNo": "13633",
+      "page": 2,
+      "pdfSha256": "3eabf298ac3c09d055f3c8abeffee3e770b2dc008d7504871e3240a1713cb15a",
+      "role": "PRE_2009_MEETING_PRIOR_DISTRIBUTION_NOT_NEW_APPROVAL"
+    },
+    {
+      "tracingNo": "13659",
+      "page": 3,
+      "pdfSha256": "f4c2aaf6b99c1c26bf23642595e141f02c82c68432ca79ad86a8845b583071a7",
+      "role": "PRE_2010_MEETING_PRIOR_DISTRIBUTION_NOT_NEW_APPROVAL"
+    }
+  ],
+  "missingDirectDecisionDates": [
+    20090623,
+    20100707
+  ],
+  "directDecisionVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "methodologyVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

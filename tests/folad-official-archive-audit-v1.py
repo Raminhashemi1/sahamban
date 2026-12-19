@@ -292,6 +292,34 @@ def audit_old_dividend_tables(folder=FOLDER):
         check(reviewed[k] is False, "OLD_DIVIDEND_GATE_CHANGED")
     return {"dividendAmountMatches":6,"distinctAnnualFilings":7,"issuerDeclared2011RegistrationDate":reg["issuerDeclaredRegistryDateJalali"],"missingDirectDecisionDates":reviewed["missingDirectDecisionDates"],"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_early_distribution_tables(folder=FOLDER):
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    reviewed = parse((folder / "folad-2009-2010-distribution-reconciliation.json").read_bytes())
+    archive = next(x for x in index["archives"] if x.get("workflowRun") == 50525275805)
+    check(reviewed["sourceArchiveSha256"] == archive["sha256"] == "cf817ca1831623dbf9b82b0c572e444a1920cb4448de6900e7882894c2267f2c", "EARLY_DISTRIBUTION_ARCHIVE")
+    check(reviewed["marketArchiveSha256"] == ARCHIVE_HASH and reviewed["insCode"] == CODE, "EARLY_DISTRIBUTION_MARKET")
+    members = {x["file"]:x for x in archive["members"]}
+    with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
+        a = {r["dEven"]:r for r in parse(z.read("adjustments.json"))["priceAdjust"]}
+        s = {r["dEven"]:r for r in parse(z.read("shares.json"))["instrumentShareChange"]}
+    events = reviewed["events"]
+    check([r["marketEventDate"] for r in events] == [20090623,20100707], "EARLY_DISTRIBUTION_DATES")
+    check([r["meetingDateJalali"] for r in events] == ["1388/03/27","1389/04/14"], "EARLY_MEETING_DATES")
+    for row in events:
+        raw = a[row["marketEventDate"]]
+        check(exact_code(raw["insCode"]) and (raw["pClosingNotAdjusted"],raw["pClosing"]) == (row["priceAdjustBeforeRial"],row["priceAdjustAfterRial"]), "EARLY_DISTRIBUTION_PRICE")
+        check(row["meetingCapitalMillionRial"]*1000000 == row["shares"]*row["nominalRialPerShare"] and row["nominalRialPerShare"] == 1000 and row["shares"] == s[20110214]["numberOfShareOld"], "EARLY_MEETING_CAPITAL")
+        check(row["reportedDistributionMillionRial"]*1000000 == row["shares"]*row["impliedDpsRial"] and raw["pClosingNotAdjusted"]-raw["pClosing"] == row["impliedDpsRial"], "EARLY_DISTRIBUTION_AMOUNT")
+        check(row["directDecisionVerified"] is False and row["legalEffectiveDateVerified"] is False, "EARLY_DISTRIBUTION_SCOPE")
+        for src in row["sources"]:
+            member = members["codal-"+src["tracingNo"]+".pdf"]
+            check(src["pdfSha256"] == member["sha256"] and 1 <= src["page"] <= member["pages"], "EARLY_DISTRIBUTION_PAGE")
+    check([[x["tracingNo"] for x in r["sources"]] for r in events] == [["13637","13638","13666"],["13666"]], "EARLY_SOURCE_INVENTORY")
+    check(reviewed["missingDirectDecisionDates"] == [20090623,20100707], "EARLY_DIRECT_GAPS")
+    for k in ("directDecisionVerified","legalEffectiveDatesVerified","methodologyVerified","priceAdjustmentAllowed","totalReturnApproved"):
+        check(reviewed[k] is False, "EARLY_DISTRIBUTION_GATE")
+    return {"reportedDistributionAmountMatches":2,"directDecisionVerified":False,"missingDirectDecisionDates":reviewed["missingDirectDecisionDates"],"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 def audit_event_coverage(folder=FOLDER):
     # Every official raw observation must appear once. No classification of
     # null corporateTypeCode from the price difference alone.
@@ -311,6 +339,8 @@ def audit_event_coverage(folder=FOLDER):
     old = parse((folder / "folad-old-dividend-reconciliation.json").read_bytes())
     dividends.update({r["marketEventDate"]:[x["tracingNo"] for x in r["sources"]] for r in old["dividendEvents"]})
     dividends.update({20220803:["921904","922050"],20260803:["1582657"]})
+    early = parse((folder / "folad-2009-2010-distribution-reconciliation.json").read_bytes())
+    reported = {r["marketEventDate"]:[x["tracingNo"] for x in r["sources"]] for r in early["events"]}
     expected_share_sources = dict(capital)
     expected_share_sources[20110214] = ["34346","47709"]
     expected_share_sources[20190219] = ["515298","519147"]
@@ -325,6 +355,8 @@ def audit_event_coverage(folder=FOLDER):
             check(r["classification"] == "CAPITAL_AMOUNT_CORROBORATED" and r["sourceTracingNumbers"] == capital[date], "COVERAGE_CAPITAL_SOURCE")
         elif date in dividends:
             check(r["classification"] == "DIVIDEND_AMOUNT_CORROBORATED" and r["sourceTracingNumbers"] == dividends[date], "COVERAGE_DIVIDEND_SOURCE")
+        elif date in reported:
+            check(r["classification"] == "DIVIDEND_AMOUNT_CORROBORATED_BY_REPORTED_DISTRIBUTION" and r["sourceTracingNumbers"] == reported[date] and r["directDecisionVerified"] is False, "COVERAGE_REPORTED_DISTRIBUTION_SOURCE")
         else:
             check(r["classification"] == "UNATTRIBUTED_PRICE_ADJUSTMENT" and r["sourceTracingNumbers"] == [], "COVERAGE_UNSUPPORTED_ATTRIBUTION")
             missing.append(date)
@@ -332,10 +364,10 @@ def audit_event_coverage(folder=FOLDER):
         raw = s[r["date"]]
         check((r["oldShares"],r["newShares"]) == (raw["numberOfShareOld"],raw["numberOfShareNew"]), "COVERAGE_SHARE_FIELDS")
         check(r["sourceTracingNumbers"] == expected_share_sources[r["date"]], "COVERAGE_SHARE_SOURCE")
-    check(missing == [20090623,20100707], "COVERAGE_GAP_INVENTORY")
+    check(missing == [] and len(capital) == 5 and len(dividends) == 16 and len(reported) == 2, "COVERAGE_GAP_INVENTORY")
     for k in ("legalEffectiveDatesVerified","methodologyVerified","priceAdjustmentAllowed","totalReturnApproved"):
         check(coverage[k] is False, "COVERAGE_GATE_CHANGED")
-    return {"adjustmentRecords":23,"capitalAmountCorroborated":5,"dividendAmountCorroborated":16,"unattributed":2,"shareChangeRecordsWithRelatedDocuments":12,"missingDates":missing,"methodologyVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+    return {"adjustmentRecords":23,"capitalAmountCorroborated":5,"dividendAmountCorroborated":18,"directDividendAmountCorroborated":16,"reportedDistributionAmountCorroborated":2,"missingDirectDecisionDates":early["missingDirectDecisionDates"],"unattributed":0,"shareChangeRecordsWithRelatedDocuments":12,"missingDates":missing,"methodologyVerified":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
 if __name__ == "__main__":
     result = audit()
@@ -351,5 +383,6 @@ if __name__ == "__main__":
     result["historicalFinancialTables"] = audit_historical_financial_tables()
     result["pre2020FinancialTables"] = audit_pre2020_financial_tables()
     result["oldDividendTables"] = audit_old_dividend_tables()
+    result["earlyDistributionTables"] = audit_early_distribution_tables()
     result["eventCoverage"] = audit_event_coverage()
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -800,6 +800,61 @@
           "reviewScope": "FULL_SINGLE_PAGE_TEXT_AND_VISUAL"
         }
       ]
+    },
+    {
+      "file": "sahamban-codal-folad-old-financial-pdf-v1.zip",
+      "bytes": 342783,
+      "sha256": "cf817ca1831623dbf9b82b0c572e444a1920cb4448de6900e7882894c2267f2c",
+      "workflowRun": 50525275805,
+      "job": 155899419865,
+      "artifact": 17324721569,
+      "expiresAt": "2027-01-18T18:44:43Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "reason": "Original disclosures retained privately; public metadata and financial amounts only.",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 4515,
+          "sha256": "d0006796f2c0ea2acc279af586f6d835544cffb88ae324b81cc0f549a4e65533"
+        },
+        {
+          "file": "codal-13637.pdf",
+          "bytes": 90908,
+          "sha256": "d78c138bf48eee6a0c550c2039a144e8e4531a9f826bc3b2d5536f5ba34a9f78",
+          "pages": 11,
+          "reviewScope": "TEXT_AND_VISUAL_P9"
+        },
+        {
+          "file": "codal-13638.pdf",
+          "bytes": 47212,
+          "sha256": "679f8b04f7e1553f4b776ab64e391fe1a1f5d2ad479dc30626f3395e8f84f400",
+          "pages": 2,
+          "reviewScope": "TEXT_AND_VISUAL_P2"
+        },
+        {
+          "file": "codal-13633.pdf",
+          "bytes": 66567,
+          "sha256": "3eabf298ac3c09d055f3c8abeffee3e770b2dc008d7504871e3240a1713cb15a",
+          "pages": 3,
+          "reviewScope": "TEXT_P2_PRE_MEETING_NOT_2009_APPROVAL"
+        },
+        {
+          "file": "codal-13666.pdf",
+          "bytes": 95476,
+          "sha256": "4336f16901d995635bb94838f6c3a566ff3812510e526fba5d3ed60cad658ce2",
+          "pages": 13,
+          "reviewScope": "TEXT_AND_VISUAL_P10"
+        },
+        {
+          "file": "codal-13659.pdf",
+          "bytes": 94499,
+          "sha256": "f4c2aaf6b99c1c26bf23642595e141f02c82c68432ca79ad86a8845b583071a7",
+          "pages": 4,
+          "reviewScope": "TEXT_P3_PRE_2010_MEETING_NOT_2010_APPROVAL"
+        }
+      ]
     }
   ],
   "market": {
@@ -1310,6 +1365,28 @@
       }
     ],
     "dpsAmountsVerifiedFromThesePdfs": 0,
+    "missingDirectDecisionDates": [
+      20090623,
+      20100707
+    ],
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "codalOldFinancialPdfCapture": {
+    "sourceHead": "ec0680672be1d9853bb35cbd6a90978d42f3baff",
+    "ciSuccess": 19,
+    "workflowRun": 50525275805,
+    "workflowConclusion": "success",
+    "transportStatus": "ALL_FIVE_FINANCIAL_PDFS_CAPTURED",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "pdfCount": 5,
+    "pdfPages": 33,
+    "financialReconciliationPath": "docs/evidence/2026-12-19/folad-2009-2010-distribution-reconciliation.json",
+    "reportedDistributionAmountMatches": 2,
+    "adjustmentAmountCorroboratedRecords": 23,
+    "directAmountCorroboratedRecords": 21,
     "missingDirectDecisionDates": [
       20090623,
       20100707

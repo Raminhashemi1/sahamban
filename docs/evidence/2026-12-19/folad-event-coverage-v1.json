@@ -1,27 +1,34 @@
 {
   "schema": "sahamban.folad.event-coverage.v1",
-  "sourceHead": "2180b864a865449d833bf15491163b3ad9bdf002",
+  "sourceHead": "ec0680672be1d9853bb35cbd6a90978d42f3baff",
   "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
   "insCode": "46348559193224090",
-  "classificationScope": "Corroboration of reviewed financial amounts, not independent legal effective dates or provider methodology. Raw record count is not distinct economic-event count.",
+  "classificationScope": "Corroboration of reviewed financial amounts, including two reported actual distributions in issuer financial disclosures rather than direct minutes; not independent legal effective dates or provider methodology. Raw record count is not distinct economic-event count.",
   "adjustments": [
     {
       "date": 20090623,
       "before": 2122,
       "after": 1522,
-      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
-      "sourceTracingNumbers": [],
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED_BY_REPORTED_DISTRIBUTION",
+      "sourceTracingNumbers": [
+        "13637",
+        "13638",
+        "13666"
+      ],
       "discoveryWindow": {
         "fromDate": "1388/03/01",
         "toDate": "1388/06/31"
-      }
+      },
+      "directDecisionVerified": false
     },
     {
       "date": 20100707,
       "before": 2416,
       "after": 1916,
-      "classification": "UNATTRIBUTED_PRICE_ADJUSTMENT",
-      "sourceTracingNumbers": [],
+      "classification": "DIVIDEND_AMOUNT_CORROBORATED_BY_REPORTED_DISTRIBUTION",
+      "sourceTracingNumbers": [
+        "13666"
+      ],
       "discoveryWindow": {
         "fromDate": "1389/03/01",
         "toDate": "1389/06/31"
@@ -31,7 +38,8 @@
         "page": 4,
         "impliedDpsRial": 500,
         "directDecisionVerified": false
-      }
+      },
+      "directDecisionVerified": false
     },
     {
       "date": 20110214,
