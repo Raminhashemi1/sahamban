@@ -73,15 +73,15 @@ function normalizeLetter(letter) {
     rawLetter: letter
   };
 }
-function buildSearchRelayUrl(root, tracingNo) {
+function buildSearchRelayUrl(root, tracingNo, window = SEARCH_WINDOW) {
   const url = new URL('/v1/codal/search', root);
   url.searchParams.set('symbol', 'فولاد');
   url.searchParams.set('tracingNo', tracingNo);
-  url.searchParams.set('fromDate', SEARCH_WINDOW.fromDate);
-  url.searchParams.set('toDate', SEARCH_WINDOW.toDate);
+  url.searchParams.set('fromDate', window.fromDate);
+  url.searchParams.set('toDate', window.toDate);
   return url;
 }
-function buildExpectedUpstreamSearchUrl(tracingNo) {
+function buildExpectedUpstreamSearchUrl(tracingNo, window = SEARCH_WINDOW) {
   const url = new URL('https://search.codal.ir/api/search/v2/q');
   url.search = new URLSearchParams({
     Symbol: 'فولاد',
@@ -90,8 +90,8 @@ function buildExpectedUpstreamSearchUrl(tracingNo) {
     Category: '-1',
     TracingNo: tracingNo,
     search: 'true',
-    FromDate: SEARCH_WINDOW.fromDate,
-    ToDate: SEARCH_WINDOW.toDate
+    FromDate: window.fromDate,
+    ToDate: window.toDate
   }).toString();
   return url;
 }
@@ -113,9 +113,9 @@ function assertSearchProvenance(response, upstreamUrl, tracingNo) {
     throw new Error('CODAL_SEARCH_UPSTREAM_URL_MISMATCH');
   }
 }
-async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, timeoutMs }) {
-  const relayUrl = buildSearchRelayUrl(root, tracingNo);
-  const expectedUpstreamUrl = buildExpectedUpstreamSearchUrl(tracingNo);
+async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, timeoutMs, window = SEARCH_WINDOW, preserveRaw }) {
+  const relayUrl = buildSearchRelayUrl(root, tracingNo, window);
+  const expectedUpstreamUrl = buildExpectedUpstreamSearchUrl(tracingNo, window);
   const response = await fetchImpl(relayUrl.href, {
     method: 'GET',
     redirect: 'error',
@@ -129,8 +129,11 @@ async function searchByTracingNo({ root, token, tracingNo, target, fetchImpl, ti
   assertSearchProvenance(response, expectedUpstreamUrl, tracingNo);
   const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   if (!contentType.includes('application/json')) throw new Error('CODAL_SEARCH_CONTENT_TYPE_UNVERIFIED');
-  const raw = await response.text();
-  if (Buffer.byteLength(raw, 'utf8') > 2 * 1024 * 1024) throw new Error('CODAL_SEARCH_BODY_TOO_LARGE');
+  const rawBytes = await boundedResponseBytes(response);
+  if (!rawBytes || rawBytes.length > 2 * 1024 * 1024) throw new Error('CODAL_SEARCH_BODY_TOO_LARGE');
+  const raw = rawBytes.toString('utf8');
+  if (Buffer.from(raw, 'utf8').compare(rawBytes) !== 0) throw new Error('CODAL_SEARCH_ENCODING_INVALID');
+  if (preserveRaw) preserveRaw(rawBytes);
   let data;
   try { data = JSON.parse(raw); } catch { throw new Error('CODAL_SEARCH_JSON_INVALID'); }
   if (!Array.isArray(data.Letters) || !Number.isFinite(Number(data.Total))) {
