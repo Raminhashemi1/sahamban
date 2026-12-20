@@ -386,6 +386,15 @@ test('verification binds attestation to exact symbol, insCode and three price-se
   const changedHistory = quoteFixture();
   changedHistory.priceBasisSeries.raw[0].close = 1001;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: changedHistory, now: NOW }).reason, 'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+  // The signed schema requires exact decimal strings; a rounded Number cannot establish identity.
+  const numericIdentity = quoteFixture();
+  numericIdentity.priceBasisEvidence.instrument.insCode = Number(INSCODE);
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: numericIdentity, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+  assert.throws(() => attestor.buildCodalReviewPacket(numericIdentity), { code: 'TSETMC_REVIEW_PACKET_INSTRUMENT_INVALID' });
+  await assert.rejects(() => buildEnvelope({ quote: numericIdentity, privateKey: keys.privateKey }), { code: 'TSETMC_INSTRUMENT_IDENTITY_INVALID' });
+  const numericPayload = structuredClone(envelope.payload);
+  numericPayload.instrument.insCode = Number(INSCODE);
+  assert.throws(() => attestor.signAttestation(numericPayload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_INSTRUMENT_INVALID' });
   const wrongIssuer = quoteFixture();
   wrongIssuer.priceBasisEvidence.instrument.name = 'Different issuer';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: wrongIssuer, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
