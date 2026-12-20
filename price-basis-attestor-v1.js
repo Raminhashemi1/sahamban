@@ -454,6 +454,7 @@ function validateSeries(quote) {
       if (!isPlainObject(item) || !validDate(item.date) || !Number.isFinite(item.ratio) || item.ratio <= 0 || item.ratio > 1000) {
         throw error('TSETMC_EVENT_STREAM_ROW_INVALID');
       }
+      if (item.date < dates[0] || item.date > dates.at(-1)) throw error('TSETMC_EVENT_OUTSIDE_HISTORY_RANGE');
       if (seen.has(item.date)) throw error('TSETMC_EVENT_STREAM_DUPLICATE_DATE');
       seen.add(item.date);
       if (item.source && item.source !== stream) throw error('TSETMC_EVENT_STREAM_SOURCE_MISMATCH');
@@ -698,6 +699,7 @@ function validatePayloadShape(payload) {
         event.pageReferences.some(ref => typeof ref !== 'string' || !ref.trim() || ref.length > 80)) {
       throw error('ATTESTATION_EVENT_INVALID');
     }
+    if (event.effectiveDate < range.from || event.effectiveDate > range.to) throw error('ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE');
     const doc = docsByTracing.get(String(event.codalTracingNo));
     if (!doc || doc.sha256 !== event.documentSha256) throw error('ATTESTATION_EVENT_DOCUMENT_BINDING_INVALID');
     referencedDocuments.add(String(event.codalTracingNo));
