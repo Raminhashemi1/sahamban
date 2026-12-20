@@ -558,6 +558,77 @@ def audit_current_trade_archive(folder=FOLDER):
             "rowIdentityDateVerified":False,"completeTradeSequenceVerified":False,"quoteAcceptance":"UNVERIFIED",
             "liveAcceptance":False,"physicalDeviceAccepted":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+def audit_capital_funding_entitlements(folder=FOLDER):
+    # Approved capital allocations, not actual shareholder transactions.
+    # Per-1000-old-share quantities are exact theoretical proportional allocations,
+    # before fractional-share rules, eligibility, fees, rights sales or set-off.
+    # Receivables and cash are a combined source: do not infer fresh cash paid.
+    def load(name):
+        return parse((folder / name).read_bytes())
+    pre = load("folad-pre2020-financial-reconciliation.json")
+    hist = load("folad-historical-financial-reconciliation.json")
+    index = load("folad-evidence-manifest.json")
+    coverage = load("folad-event-coverage-v1.json")
+    records = {}
+    def add(day, old, new, nominal, internal_million, combined_million, tracing):
+        check(day not in records, "FUNDING_DUPLICATE_EVENT")
+        check(all(type(x) is int for x in (old,new,nominal,internal_million,combined_million)), "FUNDING_EXACT_INTEGER_REQUIRED")
+        check(0 < old < new and nominal == 1000 and internal_million >= 0 and combined_million >= 0, "FUNDING_INVALID_AMOUNTS")
+        internal = internal_million * 1000000
+        combined = combined_million * 1000000
+        check(internal + combined == (new-old)*nominal, "FUNDING_CAPITAL_BALANCE")
+        check(internal % nominal == combined % nominal == 0, "FUNDING_WHOLE_ISSUE_SHARES")
+        records[day] = (old,new,nominal,internal,combined,tracing)
+    for r in pre["capitalEvents"]:
+        add(r["marketEventDate"],r["oldShares"],r["newShares"],r["nominalRialPerShare"],
+            r["retainedEarningsMillionRial"],r["receivablesAndCashMillionRial"],[r["source"]["tracingNo"]])
+    for r in hist["capitalEvents"]:
+        add(r["marketEventDate"],r["oldShares"],r["newShares"],r["nominalRialPerShare"],
+            r["retainedEarningsMillionRial"]+r["reservesMillionRial"],0,[x["tracingNo"] for x in r["sources"]])
+    # 948692 p1, reviewed official issuer-declared registration; values recorded
+    # in docs/MODULE-16-FOLAD-REGISTRATION-DATE-RESOLUTION-2026-12-18.md,
+    # not fresh authentication of the restricted PDF bytes in this audit.
+    first = next(x for x in index["archives"] if x["workflowRun"]==50460005779)
+    check(any(x["sha256"]=="833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d" for x in first["members"]), "FUNDING_2022_SOURCE")
+    add(20220809,293000000000,530000000000,1000,237000000,0,["948692"])
+    filing = next(x for x in index["codal2026"]["filings"] if x["tracingNo"]=="1502666")
+    check(filing["source"]=="RETAINED_EARNINGS" and filing["increaseRial"] % 1000000==0, "FUNDING_2026_SOURCE")
+    add(20260330,filing["oldCapitalRial"]//1000,filing["newCapitalRial"]//1000,1000,filing["increaseRial"]//1000000,0,["1502666"])
+    market = {r["date"]:r for r in coverage["shareChanges"]}
+    check(len(records)==len(market)==len(coverage["shareChanges"])==12 and set(records)==set(market), "FUNDING_MARKET_INVENTORY")
+    def rational(x):
+        return {"numerator":x.numerator,"denominator":x.denominator}
+    rows=[]
+    previous=None
+    for day,(old,new,nominal,internal,combined,tracing) in sorted(records.items()):
+        r=market[day]
+        check((old,new)==(r["oldShares"],r["newShares"]) and set(tracing)<=set(r["sourceTracingNumbers"]), "FUNDING_EVIDENCE_BINDING")
+        check(previous is None or old==previous, "FUNDING_SHARE_CHAIN")
+        previous=new
+        internal_units=Fraction(internal*1000,nominal*old)
+        combined_units=Fraction(combined*1000,nominal*old)
+        check(internal_units+combined_units==Fraction((new-old)*1000,old), "FUNDING_ALLOCATION_BALANCE")
+        rows.append({"marketObservationDate":day,"sourceTracingNumbers":tracing,
+                     "oldShares":old,"newShares":new,
+                     "internalAllocationRial":internal,"receivablesAndCashAllocationRial":combined,
+                     "theoreticalInternalSharesPer1000OldShares":rational(internal_units),
+                     "theoreticalCombinedSourceSharesPer1000OldShares":rational(combined_units),
+                     "conditionalNominalCostIfFullyPaidInNewCashPer1000OldSharesRial":rational(combined_units*nominal)})
+    mixed=[r for r in rows if r["receivablesAndCashAllocationRial"]>0]
+    check([r["marketObservationDate"] for r in mixed]==[20110214,20130727,20140806,20151018], "FUNDING_MIXED_INVENTORY")
+    check([r["theoreticalCombinedSourceSharesPer1000OldShares"] for r in mixed]==[rational(Fraction(500)),rational(Fraction(7000,43)),rational(Fraction(3125,9)),rational(Fraction(400))], "FUNDING_MIXED_ENTITLEMENTS")
+    internal_total=sum(r["internalAllocationRial"] for r in rows)
+    combined_total=sum(r["receivablesAndCashAllocationRial"] for r in rows)
+    check(internal_total==1874600000000000 and combined_total==44600000000000, "FUNDING_AGGREGATE")
+    check(internal_total+combined_total==(rows[-1]["newShares"]-rows[0]["oldShares"])*1000, "FUNDING_CHAIN_TOTAL")
+    return {"scope":"APPROVED_FUNDING_ALLOCATION_ONLY_NOT_REALIZED_SHAREHOLDER_RETURN",
+            "capitalRecords":len(rows),"mixedFundingRecords":len(mixed),"internalOnlyRecords":len(rows)-len(mixed),
+            "internalAllocationTotalRial":internal_total,"receivablesAndCashAllocationTotalRial":combined_total,
+            "records":rows,"actualCashPaymentsVerified":False,"rightsExerciseVerified":False,
+            "fractionalShareTreatmentVerified":False,"legalEffectiveDatesVerified":False,
+            "independentAttestationIssued":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -575,6 +646,7 @@ if __name__ == "__main__":
     result["earlyDistributionTables"] = audit_early_distribution_tables()
     result["eventCoverage"] = audit_event_coverage()
     result["referenceDiagnostics"] = audit_reference_diagnostics()
+    result["capitalFundingEntitlements"] = audit_capital_funding_entitlements()
     result["tradeArchive"] = audit_trade_archive()
     result["currentTradeArchive"] = audit_current_trade_archive()
     print(json.dumps(result, ensure_ascii=False, indent=2))
