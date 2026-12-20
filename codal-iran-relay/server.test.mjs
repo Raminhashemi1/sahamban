@@ -452,3 +452,22 @@ test('fixed MarketWatch distinguishes bounded payload failures without raising t
     assert.equal((await response.arrayBuffer()).byteLength,cap);
   });
 });
+
+
+test('fixed recent-history, detailed trade and old CODAL metadata targets prohibit arbitrary selectors',async()=>{
+ const calls=[];
+ await withServer(async(url,options)=>{calls.push(String(url));assert.equal(options.redirect,'error');return new Response('{}',{headers:{'content-type':'application/json'}});},async base=>{
+  const route=base+'/v1/tsetmc/folad/',headers={Authorization:'Bearer '+TOKEN};
+  const roles=['recent-history-12','trades-20261220-detail','codal-13663-attachment-metadata'];
+  for(const role of roles){
+   assert.equal((await fetch(route+role)).status,401);
+   assert.equal((await fetch(route+role+'?x=1',{headers})).status,400);
+   assert.equal((await fetch(route+role,{headers})).status,200);
+  }
+  for(const role of ['recent-history-13','trades-20261221-detail','codal-13664-attachment-metadata'])assert.equal((await fetch(route+role,{headers})).status,400);
+  assert.deepEqual(calls,[
+   'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/46348559193224090/12',
+   'https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261220/false',
+   'https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663']);
+ });
+});

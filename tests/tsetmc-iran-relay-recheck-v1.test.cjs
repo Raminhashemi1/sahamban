@@ -106,3 +106,36 @@ test('diagnostic corroboration rejects an anonymous duplicate pair and missing c
  assert.equal(assessWatch(watch,now).matchingIdentifiedTrade,false);
  assert.equal(assessWatch(watch,now).liveAcceptance,false);
 });
+
+
+test('followup captures exact recent history and detailed trades but only counts old CODAL metadata',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'folad-followup-'));
+ const routes={
+  'recent-history-12':['/api/ClosingPrice/GetClosingPriceDailyList/'+code+'/12', '{"closingPriceDaily":[{"insCode":'+code+',"dEven":20261220,"pClosing":6200,"pDrCotVal":6190,"hEven":122959}]}'],
+  'trades-20261220-detail':['/api/Trade/GetTradeHistory/'+code+'/20261220/false','{"tradeHistory":[{"insCode":'+code+',"dEven":20261220,"hEven":122958,"pTran":6190,"qTitTran":100,"nTran":10,"canceled":0}]}'],
+  'codal-13663-attachment-metadata':['/api/Codal/GetFileAttachmentByTracingNo/13663','{"fileAttachment":[{"privateField":"DO_NOT_PERSIST_ME","url":"https://untrusted.invalid/"}]}']
+ };
+ const calls=[];
+ try{
+  const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',mode:'followup20',outputDir:dir,fetchImpl:async url=>{
+   const role=new URL(url).pathname.split('/').at(-1);calls.push(role);
+   const [suffix,body]=routes[role];
+   return new Response(body,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com'+suffix,'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(body).digest('hex')}});
+  }});
+  assert.deepEqual(calls,Object.keys(routes));
+  assert.equal(result.transportStatus,'FOLLOWUP_TRANSPORT_COMPLETE');
+  assert.equal(result.followupDiagnostic.identifiedDatedClose,true);
+  assert.equal(result.followupDiagnostic.numericLastPriceCorroborated,true);
+  assert.equal(result.followupDiagnostic.attachmentMetadataRows,1);
+  assert.equal(result.followupDiagnostic.directDecisionVerified,false);
+  assert.equal(result.followupDiagnostic.liveAcceptance,false);
+  assert.deepEqual(fs.readdirSync(dir).sort(),['capture.json','recent-history-12.json','trades-20261220-detail.json']);
+  assert.ok(!fs.readFileSync(path.join(dir,'capture.json'),'utf8').includes('DO_NOT_PERSIST_ME'));
+  assert.ok(!fs.readFileSync(path.join(dir,'capture.json'),'utf8').includes('untrusted.invalid'));
+  const {assessFollowup}=require('./tsetmc-iran-relay-capture-v1.cjs');
+  for(const identity of [null,'0',Number(code),'46348559193224089']){
+   assert.equal(assessFollowup({'recent-history-12':[{insCode:identity,dEven:20261220,pClosing:6200,pDrCotVal:6190}]}).identifiedDatedClose,false);
+  }
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

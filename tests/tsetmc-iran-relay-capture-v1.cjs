@@ -35,6 +35,27 @@ const watchTargets=Object.freeze({
   'marketwatch-session':['/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0','marketwatch'],
   'trades-current':['/api/Trade/GetTrade/'+code,'trade']
 });
+const followupTargets=Object.freeze({
+  'recent-history-12':['/api/ClosingPrice/GetClosingPriceDailyList/'+code+'/12','closingPriceDaily'],
+  'trades-20261220-detail':['/api/Trade/GetTradeHistory/'+code+'/20261220/false','tradeHistory'],
+  'codal-13663-attachment-metadata':['/api/Codal/GetFileAttachmentByTracingNo/13663','fileAttachment']
+});
+function assessFollowup(payloads){
+  const history=Array.isArray(payloads['recent-history-12'])?payloads['recent-history-12']:[];
+  const trades=Array.isArray(payloads['trades-20261220-detail'])?payloads['trades-20261220-detail']:[];
+  const positive=v=>Number.isSafeInteger(v)&&v>0;
+  const validTime=t=>positive(t)&&t<240000&&Math.floor(t/100)%100<60&&t%100<60;
+  const dayRows=history.filter(r=>r?.dEven===sessionDay);
+  const day=dayRows.length===1&&exactCode(dayRows[0].insCode)===code&&positive(dayRows[0].pClosing)&&positive(dayRows[0].pDrCotVal)?dayRows[0]:null;
+  const identified=trades.filter(r=>exactCode(r?.insCode)===code&&r.dEven===sessionDay&&validTime(r.hEven)&&positive(r.pTran)&&positive(r.qTitTran)&&positive(r.nTran)&&(r.canceled===false||r.canceled===0));
+  const latest=identified.reduce((a,b)=>!a||b.hEven>a.hEven||b.hEven===a.hEven&&b.nTran>a.nTran?b:a,null);
+  return {marketDate:sessionDay,historyRows:history.length,exactDateRows:dayRows.length,identifiedDatedClose:day!==null,
+    closingPriceRial:day?.pClosing??null,lastPriceRial:day?.pDrCotVal??null,recordTime:day&&validTime(day.hEven)?day.hEven:null,
+    tradeRows:trades.length,identifiedNonCanceledTradeRows:identified.length,latestIdentifiedTradeTime:latest?.hEven??null,
+    numericLastPriceCorroborated:!!day&&!!latest&&day.pDrCotVal===latest.pTran,
+    attachmentMetadataRows:payloads['codal-13663-attachment-metadata']?.rowCount??null,
+    directDecisionVerified:false,quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
+}
 function assessWatch(payloads,now){
   const rows=Array.isArray(payloads['marketwatch-session'])?payloads['marketwatch-session']:[];
   const trades=Array.isArray(payloads['trades-current'])?payloads['trades-current']:[];
@@ -135,10 +156,10 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
-  if(!['initial','recheck','trades','session20','watch20'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
+  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  if(!['initial','recheck','trades','session20','watch20','followup20'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
   if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
-  const targets=mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
+  const targets=mode==='followup20'?followupTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
   if (typeof token !== 'string' || token.length < 32) throw Error('RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
@@ -176,6 +197,17 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if(!bytes||bytes.length>2*1024*1024) throw Error('PAYLOAD_SIZE_INVALID');
       const hash=crypto.createHash('sha256').update(bytes).digest('hex');
       if(response.headers.get('x-sahamban-relay-payload-sha256')!==hash) throw Error('HASH_MISMATCH');
+      // CODAL attachment metadata may contain personal fields or untrusted URLs.
+      // Keep only a fixed-size digest and count; do not log or persist the raw metadata.
+      if(role==='codal-13663-attachment-metadata'){
+        record.sha256=hash;record.byteCount=bytes.length;record.rawPersisted=false;
+        let metadata;
+        try{metadata=parseExactIdentityJson(bytes.toString('utf8'))?.[key];}catch{throw Error('ATTACHMENT_METADATA_SCHEMA_UNVERIFIED');}
+        if(!Array.isArray(metadata))throw Error('ATTACHMENT_METADATA_SCHEMA_UNVERIFIED');
+        record.status='ATTACHMENT_METADATA_COUNT_CAPTURED';record.rowCount=metadata.length;
+        payloads[role]={rowCount:metadata.length};
+        continue;
+      }
       record.file=role+'.json';record.sha256=hash;record.byteCount=bytes.length;
       fs.writeFileSync(path.join(outputDir,record.file),bytes);
       const data=parseExactIdentityJson(bytes.toString('utf8'))?.[key];
@@ -193,9 +225,10 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if([401,403,404,429].includes(record.httpStatus)) break;
     }
   }
-  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
-    ? (mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
-  if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
+  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&x.status==='ATTACHMENT_METADATA_COUNT_CAPTURED')
+    ? (mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+  if(mode==='followup20') report.followupDiagnostic=assessFollowup(payloads);
+  else if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
   else if(mode==='session20') report.sessionDiagnostic=assessSession(payloads,clock());
   else if(mode==='trades') report.tradeDiagnostic=assessTrades(payloads['trades-20261219']);
   else if(mode==='recheck') report.recheck=assessRecheck(payloads);
@@ -226,6 +259,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch};
+module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch,assessFollowup};
