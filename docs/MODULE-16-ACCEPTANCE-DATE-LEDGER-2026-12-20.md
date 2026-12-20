@@ -76,3 +76,10 @@ Both decision and PDF links were inaccessible in the public web retrieval enviro
 - 20130727 mixed funding: contemporary republication dated 1392/08/21 attributes to issuer shareholder affairs chief the use of dividend receivables for subscribing eligible shareholders (approximately 163 rial per old share), and pending sale of unused rights. Source https://tsetmc.blogfa.com/1392/08/3 . This corroborates the theoretical 7000/43 rights per 1000 old shares, equal to 7000/43 rial nominal subscription per old share. It does not establish individual payments, exact registry date or universal participation. The report's subscription start date precedes the stated meeting; chronology requires original notices. Do not treat republication as official original.
 
 Coverage: four original issuer-stated registration dates and four secondary date leads (one lower-confidence aggregator), four remaining without date leads. All acceptance gates remain closed.
+
+### Two further registration leads from public sources
+
+- 20151018 market share-change: 1395/02/04 issuer-stated registration date in a secondary republication by Tammadon brokerage. Old/new capital 50,000,000/75,000,000 million rial, combined receivables/cash 20,000,000 and retained earnings 5,000,000 million rial, matching reviewed financial tables. Source: https://telegram.me/s/edbibroker?q=%23%D8%B3%DA%A9%D8%A7%D8%B1%D9%88%D9%86 . Original tracing number and bytes not established.
+- 20240227 market share-change: 1402/12/23 registration-date lead; meeting 1402/12/02 and capital 800,000,000 to 1,080,000,000 million rial from retained earnings. Sources: https://t.me/s/afzayeshbors1/40674?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF and https://t.me/s/bourse24ir/339549 . Candidate 1168889 remains to be authenticated. No original bytes obtained.
+
+Coverage is now four official issuer-stated dates and six secondary date leads; two remaining (20130727 and 20140806). Secondary sources are not independent registry authentication, and all acceptance gates remain closed.
