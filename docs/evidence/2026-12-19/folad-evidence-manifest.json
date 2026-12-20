@@ -928,8 +928,7 @@
       "expiresAt": "2027-01-19T05:53:13Z",
       "zipCRC": "PASS",
       "memberHashes": "PASS",
-      "storage": "GITHUB_ARTIFACT_PENDING_PUBLIC_BLOB_ARCHIVE",
-      "expectedGitBlobSha": "18615a18ec315d05beb09696a7557a67d7f22216",
+      "storage": "PUBLIC_GIT_IMMUTABLE_ARCHIVE",
       "members": [
         {
           "file": "capture.json",
@@ -945,7 +944,10 @@
         }
       ],
       "localZipAndMemberHashesRechecked": true,
-      "archiveWorkflowPath": ".github/workflows/archive-folad-watch-20261220-once.yml"
+      "gitBlobSha": "18615a18ec315d05beb09696a7557a67d7f22216",
+      "repositoryPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-watch-20261220-v1.zip",
+      "archiveWorkflowRun": 50600716428,
+      "archiveWorkflowJob": 156134774668
     }
   ],
   "market": {
