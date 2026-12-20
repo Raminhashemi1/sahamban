@@ -475,6 +475,13 @@ function validateSeries(quote) {
       if (item.source && item.source !== stream) throw error('TSETMC_EVENT_STREAM_SOURCE_MISMATCH');
     }
   }
+  // Do not trust a caller-cleared overlap flag. Same-day / seven-day
+  // proximity is independently detectable even without trade-count metadata.
+  const day = value => Date.UTC(+String(value).slice(0, 4), +String(value).slice(4, 6) - 1, +String(value).slice(6, 8));
+  if (events.shareChangesInRange.some(share => events.priceAdjustmentsInRange.some(price =>
+      Math.abs(day(share.date) - day(price.date)) <= 7 * 86400000))) {
+    throw error('UNRESOLVED_TSETMC_OVERLAP');
+  }
   return { raw, total, capital, dates, events };
 }
 
