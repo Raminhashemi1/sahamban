@@ -64,8 +64,8 @@
   const seen=new Set(),events=[];
   for(const item of payload){
    if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
-   const date=dateKey(item?.dEven),oldShares=Number(item?.numberOfShareOld),newShares=Number(item?.numberOfShareNew);
-   if(!date||!Number.isFinite(oldShares)||!Number.isFinite(newShares)||oldShares<1000||newShares<1000)
+   const date=dateKey(item?.dEven),oldShares=item?.numberOfShareOld,newShares=item?.numberOfShareNew;
+   if(!date||!Number.isSafeInteger(oldShares)||!Number.isSafeInteger(newShares)||oldShares<1000||newShares<1000)
     throw Error('INVALID_OR_PLACEHOLDER_SHARE_CHANGE');
    if(oldShares===newShares)continue;
    const key=[date,oldShares,newShares].join('|');
