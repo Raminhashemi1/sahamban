@@ -238,6 +238,15 @@ function calculateDocumentedRatio(calculation) {
   return ratio;
 }
 
+// Match the provider adapter's old/new ratio; do not coerce rounded or
+// string share counts into apparently valid financial evidence.
+function validShareChange(item) {
+  return Number.isSafeInteger(item.oldShares) && item.oldShares >= 1000 &&
+    Number.isSafeInteger(item.newShares) && item.newShares >= 1000 &&
+    item.oldShares !== item.newShares &&
+    Math.abs(item.oldShares / item.newShares - item.ratio) <= RATIO_TOLERANCE;
+}
+
 function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() } = {}) {
   if (!isPlainObject(quote) || quote.priceBasisStatus !== 'THREE_MODE_FETCHED_FOR_REVIEW' ||
       !isPlainObject(quote.priceBasisEvidence) || !isPlainObject(quote.priceBasisEvidence.instrument) ||
@@ -304,10 +313,9 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
         throw error('TSETMC_REVIEW_PACKET_EVENT_INVALID');
       }
       seen.add(item.date);
-      const oldShares = item.oldShares == null ? null : Number(item.oldShares);
-      const newShares = item.newShares == null ? null : Number(item.newShares);
-      if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' &&
-          (!Number.isFinite(oldShares) || oldShares <= 0 || !Number.isFinite(newShares) || newShares <= 0)) {
+      const oldShares = item.oldShares ?? null;
+      const newShares = item.newShares ?? null;
+      if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && !validShareChange(item)) {
         throw error('TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID');
       }
       return {
@@ -473,6 +481,9 @@ function validateSeries(quote) {
       if (seen.has(item.date)) throw error('TSETMC_EVENT_STREAM_DUPLICATE_DATE');
       seen.add(item.date);
       if (item.source && item.source !== stream) throw error('TSETMC_EVENT_STREAM_SOURCE_MISMATCH');
+      if (stream === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && !validShareChange(item)) {
+        throw error('TSETMC_EVENT_SHARE_COUNTS_INVALID');
+      }
     }
   }
   // Do not trust a caller-cleared overlap flag. Same-day / seven-day
