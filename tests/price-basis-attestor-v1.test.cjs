@@ -258,7 +258,19 @@ test('payload creation fails when one TSETMC event is missing or not reconciled'
   assert.throws(() => attestor.buildAttestationPayload({
     quote, events: [eventFixture()], documents: [doc], review: reviewFixture(),
     issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
-  }), { code: 'TSETMC_EVENT_COVERAGE_INCOMPLETE' });
+  }), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+});
+
+test('attestation rejects hidden same-day overlaps even with cleared metadata', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const quote = quoteFixture();
+  quote.priceBasisEvidence.events.shareChangesInRange = [{
+    date: '20200104', ratio: 0.5, oldShares: 1000, newShares: 2000, source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  assert.equal(quote.priceBasisEvidence.events.overlapCount, 0);
+  assert.throws(() => attestor.validateSeries(quote), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
 test('review, signing and verification reject corporate events outside the fingerprinted history', async () => {
