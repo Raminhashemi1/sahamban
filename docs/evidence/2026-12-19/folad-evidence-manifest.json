@@ -943,7 +943,9 @@
           "rows": 5467,
           "source": "https://cdn.tsetmc.com/api/Trade/GetTrade/46348559193224090"
         }
-      ]
+      ],
+      "localZipAndMemberHashesRechecked": true,
+      "archiveWorkflowPath": ".github/workflows/archive-folad-watch-20261220-once.yml"
     }
   ],
   "market": {
