@@ -424,3 +424,31 @@ test('market watch and current trades use fixed upstream query and exact Folad r
   assert.deepEqual(calls,['https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0','https://cdn.tsetmc.com/api/Trade/GetTrade/46348559193224090']);
  });
 });
+
+
+test('fixed MarketWatch distinguishes bounded payload failures without raising the cap or exposing upstream data', async () => {
+  const cap=2*1024*1024;
+  const fixtures=[
+    {body:'{}',length:'invalid',error:'TSETMC_INVALID_CONTENT_LENGTH'},
+    {body:'{}',length:String(cap+1),error:'TSETMC_ADVERTISED_SIZE_LIMIT'},
+    {body:'',error:'TSETMC_EMPTY_BODY'},
+    {body:' '.repeat(cap+1),error:'TSETMC_BODY_SIZE_LIMIT'}
+  ];
+  for (const f of fixtures) {
+    await withServer(async () => new Response(f.body,{headers:{
+      'content-type':'application/json',...(f.length===undefined?{}:{'content-length':f.length})
+    }}),async base=>{
+      const response=await fetch(base+'/v1/tsetmc/folad/marketwatch-session',{headers:{Authorization:'Bearer '+TOKEN}});
+      assert.equal(response.status,502);
+      assert.deepEqual(await response.json(),{error:f.error});
+      assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),null);
+    });
+  }
+  const exact='{}'+' '.repeat(cap-2);
+  await withServer(async () => new Response(exact,{headers:{'content-type':'application/json','content-length':String(cap)}}),async base=>{
+    const response=await fetch(base+'/v1/tsetmc/folad/marketwatch-session',{headers:{Authorization:'Bearer '+TOKEN}});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(exact).digest('hex'));
+    assert.equal((await response.arrayBuffer()).byteLength,cap);
+  });
+});

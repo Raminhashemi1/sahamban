@@ -91,13 +91,17 @@ function officialDocumentUrl(raw) {
   return url.href;
 }
 
-async function boundedBytes(response, limit) {
+async function boundedBytes(response, limit, onReject = () => {}) {
+  const reject = reason => { onReject(reason); return null; };
   const length = response.headers.get('content-length');
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) return null;
+  if (length !== null && !/^\d+$/.test(length)) return reject('INVALID_CONTENT_LENGTH');
+  if (length !== null && Number(length) > limit) return reject('ADVERTISED_SIZE_LIMIT');
   const reader = response.body?.getReader?.();
   if (!reader) {
     const bytes = Buffer.from(await response.arrayBuffer());
-    return bytes.length > 0 && bytes.length <= limit ? bytes : null;
+    if (!bytes.length) return reject('EMPTY_BODY');
+    if (bytes.length > limit) return reject('BODY_SIZE_LIMIT');
+    return bytes;
   }
   const chunks = [];
   let total = 0;
@@ -108,14 +112,14 @@ async function boundedBytes(response, limit) {
       total += part.value?.byteLength || 0;
       if (total > limit) {
         await reader.cancel().catch(() => {});
-        return null;
+        return reject('BODY_SIZE_LIMIT');
       }
       chunks.push(Buffer.from(part.value));
     }
   } finally {
     try { reader.releaseLock(); } catch {}
   }
-  if (!total) return null;
+  if (!total) return reject('EMPTY_BODY');
   return Buffer.concat(chunks, total);
 }
 
@@ -220,8 +224,9 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         }
         const contentType = upstream.headers.get('content-type') || '';
         if (!/json/i.test(contentType)) return json(res, 502, { error: 'TSETMC_NON_JSON_RESPONSE' }, common);
-        const bytes = await boundedBytes(upstream, MAX_SEARCH_BYTES);
-        if (!bytes) return json(res, 502, { error: 'TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY' }, common);
+        let sizeError = 'TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY';
+        const bytes = await boundedBytes(upstream, MAX_SEARCH_BYTES, reason => { sizeError = 'TSETMC_' + reason; });
+        if (!bytes) return json(res, 502, { error: sizeError }, common);
         try { JSON.parse(bytes.toString('utf8')); }
         catch { return json(res, 502, { error: 'TSETMC_INVALID_JSON' }, common); }
         res.writeHead(200, relayHeaders(sourceUrl, 200, 'application/json', {
