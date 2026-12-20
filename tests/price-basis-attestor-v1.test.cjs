@@ -506,3 +506,48 @@ test('review packet rejects malformed TSETMC event rows and inconsistent overlap
     code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
   });
 });
+
+
+test('attestor rejects impossible calendar timestamps and midnight rollover', async () => {
+  const invalid = ['2026-02-29T10:00:00Z', '2026-04-31T10:00:00Z',
+    '2026-01-01T24:00:00Z', '2026-01-01T10:60:00Z'];
+  for (const time of invalid) {
+    assert.throws(() => attestor.buildCodalReviewPacket(quoteFixture(), { generatedAt: time }),
+      { code: 'TSETMC_REVIEW_PACKET_TIME_INVALID' });
+    await assert.rejects(() => documentFixture({ retrievedAt: time }),
+      { code: 'INVALID_DOCUMENT_RETRIEVAL_TIME' });
+  }
+  assert.equal(attestor.buildCodalReviewPacket(quoteFixture(),
+    { generatedAt: '2024-02-29T13:30:00.000000001+03:30' }).status, 'REVIEW_REQUIRED');
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry,
+    quote: quoteFixture(), now: invalid[0] }).reason, 'VERIFICATION_TIME_INVALID');
+  const badRegistry = structuredClone(keys.registry);
+  badRegistry.keys[0].validFrom = '2026-02-29T10:00:00Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: badRegistry,
+    quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+});
+
+test('signed temporal comparisons retain sub-millisecond precision and timezone equivalence', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.issuedAt = '2026-12-14T10:00:00.000000001Z';
+  const signed = attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey });
+  const verify = (env, now, trustRegistry = keys.registry) =>
+    attestor.verifyAttestation(env, { trustRegistry, quote: quoteFixture(), now });
+  assert.equal(verify(signed, NOW).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  assert.equal(verify(signed, '2026-12-14T13:30:00.000000001+03:30').verified, true);
+  const registry = structuredClone(keys.registry);
+  registry.keys[0].validFrom = '2026-12-14T10:00:00.000000001Z';
+  assert.equal(verify(envelope, '2026-12-14T10:00:00.000000001Z', registry).reason,
+    'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  for (const field of ['review', 'document']) {
+    const later = structuredClone(envelope.payload);
+    if (field === 'review') later.review.reviewedAt = payload.issuedAt;
+    else later.sourceDocuments[0].retrievedAt = payload.issuedAt;
+    const lateSigned = attestor.signAttestation(later, { keyId: envelope.keyId, privateKey: keys.privateKey });
+    assert.equal(verify(lateSigned, NOW).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
+});
