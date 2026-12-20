@@ -69,3 +69,10 @@ The first two republications supply exact official links:
 - 1319725: https://codal.ir/DownloadFile.aspx?ft=1005&hs=Q82aQ4hemfQCFgPDmZPLHQ%3D%3D&let=28
 
 Both decision and PDF links were inaccessible in the public web retrieval environment. No original bytes or hashes obtained. The third lead is a lower-confidence aggregator value; the same page contains malformed dates elsewhere, so it must not be used as registry proof. Four previously reviewed issuer-stated dates remain unchanged. No legal/ex-date, methodology, price adjustment, total return or attestation gate opened. No new Liara execution.
+
+### Additional corroboration, not independent authentication
+
+- 20230319 share-change: secondary copies of the issuer notice state registration 1401/12/25, meeting 1401/12/24, permit DPM-IOP-01A-228, capital 530000000 to 800000000 million rial, retained earnings 270000000 million rial. Matches existing financial evidence. Candidate tracing 1004878 remains to be authenticated. Sources: https://t.me/s/afzayeshs/8105?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF and https://telegram.me/s/sahm_golchin_bourse/149099?q=%23%DA%A9%D8%A8%D8%A7%D8%AF%D9%87 . No original bytes obtained.
+- 20130727 mixed funding: contemporary republication dated 1392/08/21 attributes to issuer shareholder affairs chief the use of dividend receivables for subscribing eligible shareholders (approximately 163 rial per old share), and pending sale of unused rights. Source https://tsetmc.blogfa.com/1392/08/3 . This corroborates the theoretical 7000/43 rights per 1000 old shares, equal to 7000/43 rial nominal subscription per old share. It does not establish individual payments, exact registry date or universal participation. The report's subscription start date precedes the stated meeting; chronology requires original notices. Do not treat republication as official original.
+
+Coverage: four original issuer-stated registration dates and four secondary date leads (one lower-confidence aggregator), four remaining without date leads. All acceptance gates remain closed.
