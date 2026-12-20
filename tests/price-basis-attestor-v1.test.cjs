@@ -273,6 +273,30 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
+test('share-count events cannot be attested as cash dividends', async () => {
+  const keys = keyFixture();
+  const quote = quoteFixture();
+  const streams = quote.priceBasisEvidence.events;
+  streams.priceAdjustmentsInRange = [];
+  streams.shareChangesInRange = [{
+    date: '20200104', ratio: 0.9, oldShares: 9000, newShares: 10000,
+    source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  const event = eventFixture();
+  event.calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  await assert.rejects(() => buildEnvelope({ quote, event, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.events[0].calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  event.type = 'CAPITAL_INCREASE';
+  assert.doesNotThrow(() => attestor.reconcileEvents(quote, [event]));
+});
+
 test('review and attestation reject unsafe or inconsistent share-count evidence', () => {
   for (const invalid of [
     { oldShares: '1000' }, { oldShares: 1000.5 },
