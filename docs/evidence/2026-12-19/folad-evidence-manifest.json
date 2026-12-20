@@ -1577,5 +1577,30 @@
       "conclusion": "failure",
       "cause": "ASSERTED_FILE_ORDER_INSTEAD_OF_CONTIGUOUS_SORTED_NUMBERS"
     }
+  },
+  "followup20261220Capture": {
+    "sourceHead": "d0a6a11c7b5e8858c75a431b54db59ee8346d889",
+    "ciSuccess": 19,
+    "workflowRun": 50611167226,
+    "job": 156167635194,
+    "workflowConclusion": "failure",
+    "failedStep": 17,
+    "liaraPreflight": "PASS",
+    "relayTokenConfigApplied": true,
+    "appStartSucceeded": true,
+    "deploymentArchiveCreated": true,
+    "deploymentArchiveReportedSize": "17.82KB",
+    "deploymentFailure": "UPLOAD_FAILED",
+    "deploymentExactCause": "UNESTABLISHED",
+    "sourceHashMatch": null,
+    "upstreamRequestsAttempted": 0,
+    "artifactCount": 0,
+    "lastVerifiedScale": 0,
+    "quoteAcceptance": "UNVERIFIED",
+    "liveAcceptance": false,
+    "physicalDeviceAccepted": false,
+    "directDecisionVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
   }
 }
