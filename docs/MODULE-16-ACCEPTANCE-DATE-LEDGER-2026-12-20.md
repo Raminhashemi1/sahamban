@@ -52,3 +52,20 @@ Baseline 520 (0aed9afda92a488cf955a036673dbc24878387a9), 19/19 PR workflows succ
 23/23 amounts corroborated, 21/23 direct, 12/12 share changes with related documents. Four issuer-declared registration dates recorded, no independently verified comprehensive effective-date series. No new originals, external reviewer or official methodology obtained here. All acceptance gates remain false. No Liara, main, deployment, or trading changes. This is a closure checklist, not final acceptance.
 
 Sources: [coverage](evidence/2026-12-19/folad-event-coverage-v1.json), [pre2020](evidence/2026-12-19/folad-pre2020-financial-reconciliation.json), [historical](evidence/2026-12-19/folad-historical-financial-reconciliation.json), [early](evidence/2026-12-19/folad-2009-2010-distribution-reconciliation.json), [manifest](evidence/2026-12-19/folad-evidence-manifest.json), [registration resolution](MODULE-16-FOLAD-REGISTRATION-DATE-RESOLUTION-2026-12-18.md), [retention](MODULE-16-RESTRICTED-EVIDENCE-RETENTION-2026-12-20.md).
+
+
+## Additional public registration leads — 20 December 2026
+
+Secondary republication of issuer notices, not newly authenticated official documents. Amounts match the previously captured financial reconciliation.
+
+| Market share-change date | Registration date lead (Jalali) | CODAL tracing | Capital change (million rial) | Secondary source |
+|---|---|---|---|---|
+| 20210524 | 1400/04/09 | 765506 | 209000000 → 293000000 | https://t.me/s/Codal360_ir/125187 |
+| 20250312 | 1403/12/20 | 1319725 | 1080000000 → 1500000000 | https://t.me/s/Codal360_ir/283572 |
+| 20200112 | 1399/02/08 | Unknown | 130000000 → 209000000 | https://www.shakhesban.com/markets/stock/فولاد/capital |
+
+The first two republications supply exact official links:
+- 765506: https://codal.ir/DownloadFile.aspx?ft=1005&hs=YMUHsCQ7I1rsWZlKEc1kBg%3D%3D&let=28
+- 1319725: https://codal.ir/DownloadFile.aspx?ft=1005&hs=Q82aQ4hemfQCFgPDmZPLHQ%3D%3D&let=28
+
+Both decision and PDF links were inaccessible in the public web retrieval environment. No original bytes or hashes obtained. The third lead is a lower-confidence aggregator value; the same page contains malformed dates elsewhere, so it must not be used as registry proof. Four previously reviewed issuer-stated dates remain unchanged. No legal/ex-date, methodology, price adjustment, total return or attestation gate opened. No new Liara execution.
