@@ -261,6 +261,23 @@ test('payload creation fails when one TSETMC event is missing or not reconciled'
   }), { code: 'TSETMC_EVENT_COVERAGE_INCOMPLETE' });
 });
 
+test('review, signing and verification reject corporate events outside the fingerprinted history', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  for (const date of ['20200101', '20200105']) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.priceAdjustmentsInRange[0].date = date;
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_EVENT_INVALID' });
+    await assert.rejects(() => buildEnvelope({ quote, privateKey: keys.privateKey }), { code: 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE' });
+    assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE');
+    const payload = structuredClone(envelope.payload);
+    payload.events[0].effectiveDate = date;
+    payload.events[0].calculation.inputs.codalEffectiveDate = date;
+    assert.throws(() => attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE' });
+  }
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).verified, true);
+});
+
 test('payload creation fails on ratio mismatch, missing original document and unapproved human review', async () => {
   const doc = await documentFixture();
   const mismatch = eventFixture({ calculation: { ...eventFixture().calculation, inputs: { ...eventFixture().calculation.inputs, numerator: 8 }, outputRatio: 0.8 } });
