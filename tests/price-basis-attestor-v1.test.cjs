@@ -276,7 +276,23 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
 test('published schema exposes bounded evidence contract and mandatory ratio inputs', () => {
   const p = attestationSchema.$defs.payload.properties;
   const e = p.events.items.properties;
-  assert.equal(p.instrument.properties.insCode.pattern, '^[0-9]{8,25}
+  assert.equal(p.instrument.properties.insCode.pattern, '^[0-9]{8,25}$');
+  assert.equal(p.historyRange.properties.rowCount.maximum, 10000);
+  assert.equal(p.events.minItems, 1);
+  assert.equal(p.events.maxItems, 500);
+  assert.equal(p.events.uniqueItems, true);
+  assert.equal(p.sourceDocuments.maxItems, 100);
+  assert.equal(p.sourceDocuments.uniqueItems, true);
+  assert.equal(e.codalTracingNo.maxLength, 20);
+  assert.equal(p.sourceDocuments.items.properties.tracingNo.maxLength, 20);
+  assert.equal(e.calculation.properties.outputRatio.maximum, 1000);
+  assert.equal(e.calculation.properties.inputs.required.length, 9);
+  assert.deepEqual(e.calculation.properties.inputs.properties.tsetmcSource.enum,
+    ['TSETMC_PRICE_ADJUST_LIST', 'TSETMC_INSTRUMENT_SHARE_CHANGE']);
+  assert.equal(p.events.items.allOf[0].then.properties.type.const, 'CAPITAL_INCREASE');
+});
+
+test('signed payload enforces date strings, evidence identity, limits and unique event IDs', async () => {
   const keys = keyFixture();
   const envelope = await buildEnvelope({ privateKey: keys.privateKey });
   const cases = [
