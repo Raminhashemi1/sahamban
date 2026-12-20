@@ -537,6 +537,9 @@ function reconcileEvents(quote, reviewedEvents) {
       throw error('CODAL_EVENT_IDENTITY_MISMATCH');
     }
     const source = inputs.tsetmcSource;
+    if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && event.type !== 'CAPITAL_INCREASE') {
+      throw error('CODAL_EVENT_TYPE_SOURCE_MISMATCH');
+    }
     const matches = available.map((item, index) => ({ item, index })).filter(({ item, index }) =>
       !used.has(index) && item.stream === source && item.date === event.effectiveDate);
     if (matches.length !== 1) throw error(matches.length ? 'TSETMC_EVENT_MATCH_AMBIGUOUS' : 'TSETMC_EVENT_NOT_MATCHED');
@@ -750,6 +753,9 @@ function validatePayloadShape(payload) {
     if (!doc || doc.sha256 !== event.documentSha256) throw error('ATTESTATION_EVENT_DOCUMENT_BINDING_INVALID');
     referencedDocuments.add(String(event.codalTracingNo));
     calculateDocumentedRatio(event.calculation);
+    if (event.calculation.inputs.tsetmcSource === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && event.type !== 'CAPITAL_INCREASE') {
+      throw error('CODAL_EVENT_TYPE_SOURCE_MISMATCH');
+    }
   }
   if (referencedDocuments.size !== docs.length) throw error('UNREFERENCED_CODAL_DOCUMENT');
   const reconciliation = payload.reconciliation;
