@@ -233,7 +233,7 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
 
   const instrument = quote.priceBasisEvidence.instrument;
   const symbol = String(instrument.symbol ?? quote.symbol ?? '').trim();
-  const insCode = String(instrument.insCode ?? '').trim();
+  const insCode = typeof instrument.insCode === 'string' ? instrument.insCode : '';
   const issuerIdentity = String(instrument.name ?? instrument.issuerIdentity ?? '').trim();
   if (!normalizeSymbol(symbol) || normalizeSymbol(symbol) !== normalizeSymbol(quote.symbol) ||
       !/^\d{8,25}$/.test(insCode) || !issuerIdentity) {
@@ -574,7 +574,7 @@ function buildAttestationPayload({
   }
   const instrument = quote.priceBasisEvidence.instrument;
   const symbol = String(instrument.symbol ?? quote.symbol ?? '').trim();
-  const insCode = String(instrument.insCode ?? '').trim();
+  const insCode = typeof instrument.insCode === 'string' ? instrument.insCode : '';
   if (!normalizeSymbol(symbol) || !/^\d{8,25}$/.test(insCode) || normalizeSymbol(symbol) !== normalizeSymbol(quote.symbol)) {
     throw error('TSETMC_INSTRUMENT_IDENTITY_INVALID');
   }
@@ -664,7 +664,7 @@ function validatePayloadShape(payload) {
   }
   const instrument = payload.instrument;
   assertExactKeys(instrument, ['insCode', 'symbol', 'issuerIdentity'], 'ATTESTATION_INSTRUMENT_INVALID');
-  if (!isPlainObject(instrument) || !/^\d{8,25}$/.test(String(instrument.insCode ?? '')) ||
+  if (!isPlainObject(instrument) || typeof instrument.insCode !== 'string' || !/^\d{8,25}$/.test(instrument.insCode) ||
       typeof instrument.symbol !== 'string' || !normalizeSymbol(instrument.symbol) || instrument.symbol.length > 64 ||
       typeof instrument.issuerIdentity !== 'string' || !instrument.issuerIdentity.trim() || instrument.issuerIdentity.length > 160) {
     throw error('ATTESTATION_INSTRUMENT_INVALID');
@@ -771,7 +771,7 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     if (!quote) throw error('CURRENT_TSETMC_QUOTE_REQUIRED');
     const { raw, total, capital, dates } = validateSeries(quote);
     const instrument = quote.priceBasisEvidence.instrument;
-    if (String(instrument.insCode) !== envelope.payload.instrument.insCode ||
+    if (typeof instrument.insCode !== 'string' || instrument.insCode !== envelope.payload.instrument.insCode ||
         normalizeSymbol(instrument.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
         normalizeSymbol(quote.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
         normalizeIdentity(instrument.name ?? instrument.issuerIdentity) !== normalizeIdentity(envelope.payload.instrument.issuerIdentity)) {
