@@ -758,6 +758,16 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     }
     const valid = crypto.verify(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signature);
     if (!valid) throw error('ATTESTATION_SIGNATURE_INVALID');
+    // These are signed claims about issuance, not an independent timestamp authority.
+    const issuedTime = Date.parse(envelope.payload.issuedAt);
+    if (issuedTime > Date.parse(now)) throw error('ATTESTATION_ISSUED_IN_FUTURE');
+    if (issuedTime < Date.parse(trusted.validFrom) || issuedTime > Date.parse(trusted.validUntil)) {
+      throw error('ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+    }
+    if (Date.parse(envelope.payload.review.reviewedAt) > issuedTime ||
+        envelope.payload.sourceDocuments.some(doc => Date.parse(doc.retrievedAt) > issuedTime)) {
+      throw error('ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+    }
     if (!quote) throw error('CURRENT_TSETMC_QUOTE_REQUIRED');
     const { raw, total, capital, dates } = validateSeries(quote);
     const instrument = quote.priceBasisEvidence.instrument;
