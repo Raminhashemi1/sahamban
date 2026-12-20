@@ -93,9 +93,24 @@ function validDate(value) {
 }
 
 function validDateTime(value) {
-  return typeof value === 'string' && value.length <= 64 &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+  if (typeof value !== 'string' || value.length > 64) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day, hour, minute, second] = match;
+  // Reject calendar rollover and 24:00 before Date.parse normalizes them.
+  const y = Number(year), m = Number(month), d = Number(day);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= days[m - 1] &&
+    Number(hour) < 24 && Number(minute) < 60 && Number(second) < 60 &&
     Number.isFinite(Date.parse(value));
+}
+
+function timestampNs(value) {
+  // All callers validate first. Date.parse truncates fractions to milliseconds;
+  // retain the remaining six digits when ordering signed temporal claims.
+  const fraction = (/\.(\d{1,9})(?:Z|[+-]\d{2}:\d{2})$/.exec(value)?.[1] ?? '').padEnd(9, '0');
+  return BigInt(Date.parse(value)) * 1000000n + BigInt(fraction.slice(3));
 }
 
 function normalizeSymbol(value) {
@@ -743,7 +758,7 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     const trusted = matches[0];
     if (trusted.algorithm !== 'Ed25519' || trusted.status !== 'ACTIVE' || trusted.revokedAt) throw error('TRUST_KEY_NOT_ACTIVE');
     if (!validDateTime(trusted.validFrom) || !validDateTime(trusted.validUntil) ||
-        Date.parse(now) < Date.parse(trusted.validFrom) || Date.parse(now) > Date.parse(trusted.validUntil)) {
+        timestampNs(now) < timestampNs(trusted.validFrom) || timestampNs(now) > timestampNs(trusted.validUntil)) {
       throw error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
     }
     if (!isPlainObject(trusted.scope) || !Array.isArray(trusted.scope.symbols) || !Array.isArray(trusted.scope.insCodes) ||
@@ -761,13 +776,13 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     const valid = crypto.verify(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signature);
     if (!valid) throw error('ATTESTATION_SIGNATURE_INVALID');
     // These are signed claims about issuance, not an independent timestamp authority.
-    const issuedTime = Date.parse(envelope.payload.issuedAt);
-    if (issuedTime > Date.parse(now)) throw error('ATTESTATION_ISSUED_IN_FUTURE');
-    if (issuedTime < Date.parse(trusted.validFrom) || issuedTime > Date.parse(trusted.validUntil)) {
+    const issuedTime = timestampNs(envelope.payload.issuedAt);
+    if (issuedTime > timestampNs(now)) throw error('ATTESTATION_ISSUED_IN_FUTURE');
+    if (issuedTime < timestampNs(trusted.validFrom) || issuedTime > timestampNs(trusted.validUntil)) {
       throw error('ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
     }
-    if (Date.parse(envelope.payload.review.reviewedAt) > issuedTime ||
-        envelope.payload.sourceDocuments.some(doc => Date.parse(doc.retrievedAt) > issuedTime)) {
+    if (timestampNs(envelope.payload.review.reviewedAt) > issuedTime ||
+        envelope.payload.sourceDocuments.some(doc => timestampNs(doc.retrievedAt) > issuedTime)) {
       throw error('ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
     }
     if (!quote) throw error('CURRENT_TSETMC_QUOTE_REQUIRED');
