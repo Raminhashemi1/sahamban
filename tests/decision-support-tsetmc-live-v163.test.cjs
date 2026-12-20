@@ -368,3 +368,40 @@ test('raw TSETMC numeric ID token is matched losslessly in browser bridge',async
   }
  }
 });
+
+
+test('a long observed suspension gap with zero-trade rows withholds the total-return candidate',async()=>{
+ const rawRows=[
+  {insCode,dEven:20260310,pClosing:1000,zTotTran:10},
+  {insCode,dEven:20260312,pClosing:1000,zTotTran:0},
+  {insCode,dEven:20260320,pClosing:1000,zTotTran:0},
+  {insCode,dEven:20260330,pClosing:800,zTotTran:12},
+  {insCode,dEven:20260331,pClosing:810,zTotTran:15}
+ ];
+ const makeFetch=rows=>async url=>{
+  let body;
+  if(url.includes('/Instrument/GetInstrumentSearch/'))body={instrumentSearch:[{insCode,lVal18AFC:symbol}]};
+  else if(url.includes('/GetClosingPriceDailyList/'))body={closingPriceDaily:rows};
+  else if(url.includes('/GetPriceAdjustList/'))body={priceAdjust:[{insCode,dEven:20260312,pClosing:800,pClosingNotAdjusted:1000}]};
+  else if(url.includes('/GetInstrumentShareChange/'))body={instrumentShareChange:[{insCode,dEven:20260330,numberOfShareOld:1000,numberOfShareNew:1250}]};
+  else throw Error('unexpected URL '+url);
+  return {ok:true,status:200,headers:{get:()=> 'application/json'},async json(){return body;}};
+ };
+ const q=await live.fetchSymbol({symbol,fetchImpl:makeFetch(rawRows)});
+ assert.equal(q.priceBasisEvidence.events.overlapCount,1);
+ assert.equal(q.priceBasisEvidence.events.observedGapOverlapCount,1);
+ assert.deepEqual(q.priceBasisEvidence.events.overlaps[0].observedWindow,{priorDate:'20260310',nextDate:'20260330',matchingPriceAdjustments:['20260312'],status:'OBSERVED_GAP_ONLY_NOT_LEGAL_IDENTITY'});
+ assert.equal(q.priceBasisSeries.totalReturnCandidate,null);
+ assert.deepEqual(q.history,q.priceBasisSeries.raw);
+ assert.equal(q.priceBasisEvidence.attestation.capitalAdjustmentAllowed,false);
+ assert.equal(q.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
+ // An unknown count must not be interpreted as zero trading activity.
+ const unknown=rawRows.map(row=>row.dEven===20260320?{...row,zTotTran:undefined}:row);
+ const u=await live.fetchSymbol({symbol,fetchImpl:makeFetch(unknown)});
+ assert.equal(u.priceBasisEvidence.events.observedGapOverlapCount,0);
+ assert.equal(u.priceBasisEvidence.attestation.priceBasisAttested,false);
+ const traded=rawRows.map(row=>row.dEven===20260320?{...row,zTotTran:1}:row);
+ const v=await live.fetchSymbol({symbol,fetchImpl:makeFetch(traded)});
+ assert.equal(v.priceBasisEvidence.events.observedGapOverlapCount,0);
+ assert.equal(v.priceBasisEvidence.attestation.tradingSignalsEnabled,false);
+});
