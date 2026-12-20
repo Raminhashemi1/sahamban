@@ -30,7 +30,9 @@ jobs:
               assert hashlib.sha256(z.read('trades-current.json')).hexdigest()=='7168355d99094be8cedaa1e0ab6853aebf1224d471b71ffa24f76acbd81027fc'
               rows=json.loads(z.read('trades-current.json'))['trade']
               assert len(rows)==5467 and all(r['insCode'] is None and r['dEven']==0 and type(r['canceled']) is int and r['canceled']==0 for r in rows)
-              assert [r['nTran'] for r in rows]==list(range(1,5468))
+              assert sorted(r['nTran'] for r in rows)==list(range(1,5468))
+              assert [r['nTran'] for r in rows]!=list(range(1,5468))
+              assert sum(r['qTitTran'] for r in rows if r['nTran']<=4212)==193481578
               assert sum(r['qTitTran'] for r in rows)==244248831
               c=json.loads(z.read('capture.json'))
               assert c['quoteAcceptance']=='UNVERIFIED' and c['physicalDeviceAccepted'] is False and c['priceAdjustmentAllowed'] is False and c['totalReturnApproved'] is False

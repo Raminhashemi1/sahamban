@@ -1563,6 +1563,17 @@
     "completeTradeSequenceVerified": false,
     "physicalDeviceAccepted": false,
     "priceAdjustmentAllowed": false,
-    "totalReturnApproved": false
+    "totalReturnApproved": false,
+    "tradeNumberFileOrderAscending": false,
+    "firstFileOrderMismatch": {
+      "oneBasedRow": 371,
+      "actualTradeNumber": 373
+    },
+    "archiveFirstAttempt": {
+      "workflowRun": 50600578101,
+      "job": 156134349622,
+      "conclusion": "failure",
+      "cause": "ASSERTED_FILE_ORDER_INSTEAD_OF_CONTIGUOUS_SORTED_NUMBERS"
+    }
   }
 }
