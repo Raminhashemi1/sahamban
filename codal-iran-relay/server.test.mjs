@@ -320,7 +320,7 @@ test('Folad follow-up routes are limited to instrument details and the exact arc
       assert.equal((await fetch(route+role)).status,401);
       assert.equal((await fetch(route+role,{headers})).status,200);
     }
-    for (const role of ['daily-20261220','intraday-20261218','daily-20261219?date=20261220','instrument?code=1']) {
+    for (const role of ['daily-20261221','daily-20261218','intraday-20261218','intraday-20261220','daily-20261219?date=20261220','instrument?code=1']) {
       assert.equal((await fetch(route+role,{headers})).status,400);
     }
     assert.deepEqual(calls,[
@@ -403,7 +403,10 @@ test('current session targets are fixed to Folad and 20261220, with no arbitrary
  await withServer(async(url,options)=>{calls.push(String(url));assert.equal(options.redirect,'error');return new Response('{}',{headers:{'content-type':'application/json'}});},async base=>{
   const route=base+'/v1/tsetmc/folad/',headers={Authorization:'Bearer '+TOKEN};
   for(const id of ['daily-20261221','trades-20261221','daily-20261220?date=20261221','trades-20261220?summary=false'])assert.equal((await fetch(route+id,{headers})).status,400);
-  for(const id of ['daily-20261220','trades-20261220'])assert.equal((await fetch(route+id,{headers})).status,200);
+  for(const id of ['daily-20261220','trades-20261220']){
+   assert.equal((await fetch(route+id)).status,401);
+   assert.equal((await fetch(route+id,{headers})).status,200);
+  }
   assert.deepEqual(calls,['https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261220','https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261220/true']);
  });
 });
