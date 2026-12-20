@@ -885,6 +885,38 @@
       "repositoryPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-trades-v1.zip",
       "archiveWorkflowRun": 50532556092,
       "archiveWorkflowJob": 155922130647
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-session-20261220-v1.zip",
+      "bytes": 1739,
+      "sha256": "40ca5e3aa125ad102bd60cb9e04e53ffd30215bb9797e88bbd70f745838c9692",
+      "workflowRun": 50587023557,
+      "job": 156092447269,
+      "artifact": 17350465628,
+      "expiresAt": "2027-01-19T05:40:32Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "PUBLIC_GIT_IMMUTABLE_ARCHIVE",
+      "gitBlobSha": "2c893164632a32f9305ec938ce905d23144058fd",
+      "repositoryPath": "docs/evidence/2026-12-19/sahamban-tsetmc-iran-folad-session-20261220-v1.zip",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 2651,
+          "sha256": "25461888dcf0ad1af266e1d077db427168e2f009a3c3aad1dfa459ce844a4205"
+        },
+        {
+          "file": "quote.json",
+          "bytes": 622,
+          "sha256": "bc1bbca5d98b0ef07e3f98f04a46bd8f69ed2909b2c3f2b7c56bb0f112da494a"
+        },
+        {
+          "file": "trades-20261220.json",
+          "bytes": 19,
+          "sha256": "9536982cc8a613c237e92fcdfde4614d3ed1833e7dcd4cb6f6d2d576cbd6926f",
+          "rows": 0
+        }
+      ]
     }
   ],
   "market": {
@@ -1434,6 +1466,30 @@
     "sourceHashMatch": true,
     "lastVerifiedScale": 0,
     "reconciliationPath": "docs/evidence/2026-12-19/folad-trade-reconciliation-v1.json",
+    "quoteAcceptance": "UNVERIFIED",
+    "liveAcceptance": false,
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "session20261220Capture": {
+    "sourceHead": "59384dd0b324915e4c523ab7ab511280547d6009",
+    "ciSuccess": 19,
+    "workflowRun": 50587023557,
+    "workflowConclusion": "failure",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "transportStatus": "INCOMPLETE",
+    "quoteHttpStatus": 200,
+    "dailyHttpStatus": 400,
+    "dailyErrorOrigin": "UNESTABLISHED",
+    "tradeHttpStatus": 200,
+    "tradeRows": 0,
+    "quoteInsCode": "0",
+    "marketDate": 20261220,
+    "quoteLastTime": 91018,
+    "closingPriceRial": 6050,
+    "lastPriceRial": 6010,
     "quoteAcceptance": "UNVERIFIED",
     "liveAcceptance": false,
     "physicalDeviceAccepted": false,
