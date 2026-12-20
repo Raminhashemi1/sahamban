@@ -92,3 +92,17 @@ test('watch20 outside fixed session refuses all network calls',async()=>{
  await assert.rejects(run({mode:'watch20',clock:()=>new Date('2026-12-20T09:00:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_FIXED_TEHRAN_SESSION/);
  assert.equal(calls,0);
 });
+
+test('diagnostic corroboration rejects an anonymous duplicate pair and missing closing price',()=>{
+ const {assessSession,assessWatch}=require('./tsetmc-iran-relay-capture-v1.cjs');
+ const now=new Date('2026-12-20T07:00:00Z');
+ const trade={insCode:code,dEven:20261220,hEven:102959,pTran:6190,qTitTran:50,nTran:25,canceled:0};
+ const q={insCode:code,dEven:20261220,lastHEven:102959,pClosing:6200,pDrCotVal:6190};
+ const session={quote:q,'daily-20261220':{insCode:code,dEven:20261220,pClosing:6200},'trades-20261220':[trade,{...trade,insCode:null}]};
+ assert.equal(assessSession(session,now).strictDatedEvidenceMatched,false);
+ const watch={'marketwatch-session':[{...q,lva:'فولاد'}],'trades-current':[trade]};
+ assert.equal(assessWatch(watch,now).matchingIdentifiedTrade,true);
+ delete watch['marketwatch-session'][0].pClosing;
+ assert.equal(assessWatch(watch,now).matchingIdentifiedTrade,false);
+ assert.equal(assessWatch(watch,now).liveAcceptance,false);
+});

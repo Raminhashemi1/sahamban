@@ -57,7 +57,7 @@ function assessWatch(payloads,now){
   return {marketDate:sessionDay,sessionOpen:sessionOpen(now),marketwatchRows:rows.length,exactSymbolRows:symbols.length,exactCodeRows:ids.length,
     symbolAndCodeMatched:!!row,explicitMarketDateMatched:date===sessionDay,recordTime,lastTradeTime:tradeTime,
     closingPriceRial:close,lastPriceRial:last,freshness,tradeRows:trades.length,timePriceCandidateRows:candidates.length,explicitIdentityDateCandidateRows:identified.length,
-    matchingIdentifiedTrade:!!row&&date===sessionDay&&freshness.status==='FRESH'&&identified.length===1&&candidates.length===1,
+    matchingIdentifiedTrade:!!row&&date===sessionDay&&close!==null&&last!==null&&sessionOpen(now)&&freshness.status==='FRESH'&&identified.length===1&&candidates.length===1,
     // Market-watch record time is not automatically last trade time, and the experimental schema has no approved contract.
     quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
@@ -85,7 +85,7 @@ function assessSession(payloads,now){
     quoteLastTime:q?.lastHEven??null,quoteClosingPriceRial:q?.pClosing??null,dailyRecordTime:day?.hEven??null,
     quoteLastPriceRial:q?.pDrCotVal??null,
     numericTradeNumberMatchesQuoteCount:pairs.length===1&&pairs[0].nTran===q?.zTotTran,
-    strictDatedEvidenceMatched:sessionOpen(now)&&quoteIdentity&&dailyIdentity&&closeMatches&&fresh.status==='FRESH'&&identified.length===1,
+    strictDatedEvidenceMatched:sessionOpen(now)&&quoteIdentity&&dailyIdentity&&closeMatches&&fresh.status==='FRESH'&&identified.length===1&&pairs.length===1,
     quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
 function assessTrades(rows) {
@@ -178,7 +178,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if(response.headers.get('x-sahamban-relay-payload-sha256')!==hash) throw Error('HASH_MISMATCH');
       record.file=role+'.json';record.sha256=hash;record.byteCount=bytes.length;
       fs.writeFileSync(path.join(outputDir,record.file),bytes);
-      const data=((mode==='trades'||mode==='session20'||mode==='watch20')?parseExactIdentityJson(bytes.toString('utf8')):JSON.parse(bytes.toString('utf8')))?.[key];
+      const data=parseExactIdentityJson(bytes.toString('utf8'))?.[key];
       const object=!!data&&typeof data==='object'&&!Array.isArray(data);
       if(role==='quote'||role==='instrument') {
         if(!object) throw Error('SCHEMA_UNVERIFIED');
@@ -202,12 +202,13 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   else try {
     if(!Array.isArray(payloads.search)||!payloads.quote||!Array.isArray(payloads.history)) throw Error('REQUIRED_MARKET_PAYLOADS_MISSING');
     const exact=payloads.search.filter(x=>quality.normalizeSymbol(x.lVal18AFC)==='فولاد');
-    if(exact.length!==1||String(exact[0].insCode)!==code) throw Error('INSTRUMENT_IDENTITY_UNVERIFIED');
+    if(exact.length!==1||exactCode(exact[0].insCode)!==code) throw Error('INSTRUMENT_IDENTITY_UNVERIFIED');
     const q=payloads.quote;
-    if(q.insCode!==undefined&&String(q.insCode)!==code) throw Error('QUOTE_IDENTITY_MISMATCH');
+    if(exactCode(q.insCode)!==code) throw Error('QUOTE_IDENTITY_MISMATCH');
     const price=Number(q.pClosing??q.pc);
     if(!Number.isFinite(price)||price<=0) throw Error('QUOTE_PRICE_INVALID');
     const date=quality.normalizeDate(q.dEven??q.date??q.lastDate);
+    if(payloads.history.some(row=>exactCode(row?.insCode)!==code))throw Error('HISTORY_IDENTITY_UNVERIFIED');
     const h=quality.normalizeDailyHistory(payloads.history,{expectedInsCode:code,minRows:15});
     const same=h.rows.filter(x=>x.date===date);
     const baseline=h.rows.find(x=>x.date==='20261215');

@@ -507,6 +507,57 @@ def audit_trade_archive(folder=FOLDER):
             "quoteAcceptance":"UNVERIFIED","liveAcceptance":False,"physicalDeviceAccepted":False,
             "priceAdjustmentAllowed":False,"totalReturnApproved":False}
 
+
+def audit_current_trade_archive(folder=FOLDER):
+    # Reproduce Run 24/25 observations from immutable bytes, not a live check.
+    index = parse((folder / "folad-evidence-manifest.json").read_bytes())
+    def load(run, expected_hash, expected_blob, names):
+        entry = next(x for x in index["archives"] if x.get("workflowRun")==run)
+        raw = (folder / entry["file"]).read_bytes()
+        check(len(raw)==entry["bytes"] and sha(raw)==entry["sha256"]==expected_hash, "CURRENT_ARCHIVE_HASH")
+        check(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==entry["gitBlobSha"]==expected_blob, "CURRENT_ARCHIVE_BLOB")
+        with ZipFile(folder / entry["file"]) as z:
+            check(sorted(z.namelist())==sorted(names) and z.testzip() is None, "CURRENT_ARCHIVE_INVENTORY")
+            members={m["file"]:m for m in entry["members"]}
+            check(set(members)==set(names), "CURRENT_MANIFEST_MEMBERS")
+            for name in names:
+                body=z.read(name)
+                check(len(body)==members[name]["bytes"] and sha(body)==members[name]["sha256"], "CURRENT_MEMBER_HASH")
+            return {name:parse(z.read(name)) for name in names}
+    session=load(50587023557,"40ca5e3aa125ad102bd60cb9e04e53ffd30215bb9797e88bbd70f745838c9692","2c893164632a32f9305ec938ce905d23144058fd",["capture.json","quote.json","trades-20261220.json"])
+    watch=load(50588083046,"58797010d4d59c79ffc97a47eaafb45705691ce400197023b6a8d103b888ef99","18615a18ec315d05beb09696a7557a67d7f22216",["capture.json","trades-current.json"])
+    q=session["quote.json"]["closingPriceInfo"]
+    rows=watch["trades-current.json"]["trade"]
+    meta=index["watch20261220Capture"]
+    check(q["insCode"]=="0" and q["instrument"] is None and q["dEven"]==20261220, "CURRENT_QUOTE_SENTINEL")
+    check(session["trades-20261220.json"]["tradeHistory"]==[], "CURRENT_DATED_TRADES")
+    check(len(rows)==meta["currentTradeRows"]==5467, "CURRENT_TRADE_ROWS")
+    def valid_time(t):
+        return type(t) is int and 0<t<240000 and t//100%100<60 and t%100<60
+    check(all(r["insCode"] is None and type(r["dEven"]) is int and r["dEven"]==0 and type(r["canceled"]) is int and r["canceled"]==0 and type(r["nTran"]) is int and valid_time(r["hEven"]) and integer(r["qTitTran"])>0 and integer(r["pTran"])>0 for r in rows), "CURRENT_TRADE_FIELDS")
+    numbers=[r["nTran"] for r in rows]
+    check(sorted(numbers)==list(range(1,5468)) and numbers!=sorted(numbers), "CURRENT_TRADE_NUMBER_SCOPE")
+    check(min(r["hEven"] for r in rows)==meta["firstHEven"]==90023 and max(r["hEven"] for r in rows)==meta["lastHEven"]==91608, "CURRENT_TRADE_TIME_RANGE")
+    check(sum(r["qTitTran"] for r in rows)==meta["totalQuantity"]==244248831, "CURRENT_TRADE_VOLUME")
+    candidates=[r for r in rows if r["hEven"]==q["lastHEven"] and r["pTran"]==q["pDrCotVal"]]
+    check(len(candidates)==1 and {k:candidates[0][k] for k in ("nTran","hEven","pTran","qTitTran")}==meta["matchingTrade"], "CURRENT_TRADE_PAIR")
+    through=[r for r in rows if r["nTran"]<=candidates[0]["nTran"]]
+    check(len(through)==4212==meta["subsetRowsThroughSample"] and sum(r["qTitTran"] for r in through)==193481578==meta["subsetQuantityThroughSample"], "CURRENT_SEQUENCE_SUBSET")
+    check(q["zTotTran"]==3020==meta["priorQuoteCount"] and q["qTotTran5J"]==130907226==meta["priorQuoteVolume"], "CURRENT_QUOTE_COUNTS")
+    check(len(through)!=q["zTotTran"] and sum(r["qTitTran"] for r in through)!=q["qTotTran5J"], "CURRENT_SNAPSHOT_GAP")
+    for packet,mode in ((session,"session20"),(watch,"watch20")):
+        capture=packet["capture.json"]
+        check(capture["insCode"]==CODE and capture["mode"]==mode and capture["transportStatus"]=="INCOMPLETE" and capture["quoteAcceptance"]=="UNVERIFIED", "CURRENT_CAPTURE_SCOPE")
+        check(all(capture[k] is False for k in ("physicalDeviceAccepted","priceAdjustmentAllowed","totalReturnApproved")), "CURRENT_GATE_CHANGED")
+    req={r["role"]:r for r in watch["capture.json"]["requests"]}
+    check(req["marketwatch-session"]["httpStatus"]==502 and req["marketwatch-session"]["relayError"]=="TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY", "CURRENT_WATCH_FAILURE")
+    check(req["trades-current"]["httpStatus"]==200 and req["trades-current"]["upstreamUrl"]=="https://cdn.tsetmc.com/api/Trade/GetTrade/"+CODE and req["trades-current"]["rowCount"]==len(rows), "CURRENT_TRADE_PROVENANCE")
+    check(all(meta[k] is False for k in ("liveAcceptance","completeTradeSequenceVerified","physicalDeviceAccepted","priceAdjustmentAllowed","totalReturnApproved")), "CURRENT_MANIFEST_GATE")
+    return {"rows":len(rows),"tradeNumberSetContiguous":True,"fileOrderAscending":False,"timePricePairMatched":True,
+            "quoteCount":q["zTotTran"],"quoteVolume":q["qTotTran5J"],"subsetCount":len(through),"subsetVolume":sum(r["qTitTran"] for r in through),
+            "rowIdentityDateVerified":False,"completeTradeSequenceVerified":False,"quoteAcceptance":"UNVERIFIED",
+            "liveAcceptance":False,"physicalDeviceAccepted":False,"priceAdjustmentAllowed":False,"totalReturnApproved":False}
+
 if __name__ == "__main__":
     result = audit()
     groups = result["eventGroups"]
@@ -525,4 +576,5 @@ if __name__ == "__main__":
     result["eventCoverage"] = audit_event_coverage()
     result["referenceDiagnostics"] = audit_reference_diagnostics()
     result["tradeArchive"] = audit_trade_archive()
+    result["currentTradeArchive"] = audit_current_trade_archive()
     print(json.dumps(result, ensure_ascii=False, indent=2))
