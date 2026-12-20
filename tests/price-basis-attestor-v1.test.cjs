@@ -273,6 +273,23 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
+test('attestation blocks hidden corporate action overlap in a long observed history gap', () => {
+  const quote = quoteFixture();
+  for (const series of Object.values(quote.priceBasisSeries)) {
+    series[1].date = '20200201';
+    series[2].date = '20200202';
+  }
+  const events = quote.priceBasisEvidence.events;
+  events.priceAdjustmentsInRange[0].date = '20200104';
+  events.shareChangesInRange = [{
+    date: '20200125', ratio: 0.5, oldShares: 1000, newShares: 2000, source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  assert.throws(() => attestor.validateSeries(quote), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+  // An intervening observation means the gap heuristic alone cannot block.
+  for (const series of Object.values(quote.priceBasisSeries)) series[1].date = '20200115';
+  assert.doesNotThrow(() => attestor.validateSeries(quote));
+});
+
 test('review, signing and verification reject corporate events outside the fingerprinted history', async () => {
   const keys = keyFixture();
   const envelope = await buildEnvelope({ privateKey: keys.privateKey });
