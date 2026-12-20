@@ -410,3 +410,17 @@ test('current session targets are fixed to Folad and 20261220, with no arbitrary
   assert.deepEqual(calls,['https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/46348559193224090/20261220','https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261220/true']);
  });
 });
+
+
+test('market watch and current trades use fixed upstream query and exact Folad route',async()=>{
+ const calls=[];
+ await withServer(async(url,options)=>{calls.push(String(url));assert.equal(options.redirect,'error');return new Response('{}',{headers:{'content-type':'application/json'}});},async base=>{
+  const route=base+'/v1/tsetmc/folad/',headers={Authorization:'Bearer '+TOKEN};
+  for(const id of ['marketwatch-session?market=1','marketwatch-session?url=https://example.com','trades-current?insCode=1','trades-current/1'])assert.equal((await fetch(route+id,{headers})).status,400);
+  for(const id of ['marketwatch-session','trades-current']){
+   assert.equal((await fetch(route+id)).status,401);
+   assert.equal((await fetch(route+id,{headers})).status,200);
+  }
+  assert.deepEqual(calls,['https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0','https://cdn.tsetmc.com/api/Trade/GetTrade/46348559193224090']);
+ });
+});

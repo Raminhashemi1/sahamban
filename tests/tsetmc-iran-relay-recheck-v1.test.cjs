@@ -73,3 +73,22 @@ test('session20 refuses network calls outside its fixed day and regular session'
  await assert.rejects(run({mode:'session20',clock:()=>new Date('2026-12-20T09:00:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_FIXED_TEHRAN_SESSION/);
  assert.equal(calls,0);
 });
+
+
+test('watch diagnostic requires unique exact identity and never treats hEven as lastHEven',()=>{
+ const {assessWatch}=require('./tsetmc-iran-relay-capture-v1.cjs');
+ const now=new Date('2026-12-20T07:00:00Z');
+ const row={lva:'فولاد',insCode:code,dEven:20261220,hEven:102959,pcl:6200,pdv:6190};
+ const trade={insCode:code,dEven:20261220,hEven:102959,pTran:6190,qTitTran:50,nTran:25,canceled:0};
+ const fixture=()=>({'marketwatch-session':[{...row}],'trades-current':[{...trade}]});
+ let p=fixture(),v=assessWatch(p,now);assert.equal(v.symbolAndCodeMatched,true);assert.equal(v.recordTime,102959);assert.equal(v.lastTradeTime,null);assert.equal(v.matchingIdentifiedTrade,false);
+ p['marketwatch-session'][0].lastHEven=102959;v=assessWatch(p,now);assert.equal(v.matchingIdentifiedTrade,true);assert.equal(v.liveAcceptance,false);assert.equal(v.quoteAcceptance,'UNVERIFIED');
+ for(const change of [p=>p['marketwatch-session'].push({...row}),p=>p['marketwatch-session'][0].insCode=Number(code),p=>p['marketwatch-session'][0].insCode='46348559193224089',p=>delete p['marketwatch-session'][0].dEven,p=>p['marketwatch-session'][0].pDrCotVal=6191,p=>p['trades-current'][0].insCode=null,p=>p['trades-current'][0].dEven=0]){
+  p=fixture();p['marketwatch-session'][0].lastHEven=102959;change(p);assert.equal(assessWatch(p,now).matchingIdentifiedTrade,false);
+ }
+});
+test('watch20 outside fixed session refuses all network calls',async()=>{
+ let calls=0;
+ await assert.rejects(run({mode:'watch20',clock:()=>new Date('2026-12-20T09:00:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_FIXED_TEHRAN_SESSION/);
+ assert.equal(calls,0);
+});

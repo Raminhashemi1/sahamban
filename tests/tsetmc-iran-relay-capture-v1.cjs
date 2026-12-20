@@ -31,6 +31,36 @@ const sessionTargets=Object.freeze({
   'daily-20261220':['/api/ClosingPrice/GetClosingPriceDaily/'+code+'/20261220','closingPriceDaily'],
   'trades-20261220':['/api/Trade/GetTradeHistory/'+code+'/20261220/true','tradeHistory']
 });
+const watchTargets=Object.freeze({
+  'marketwatch-session':['/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0','marketwatch'],
+  'trades-current':['/api/Trade/GetTrade/'+code,'trade']
+});
+function assessWatch(payloads,now){
+  const rows=Array.isArray(payloads['marketwatch-session'])?payloads['marketwatch-session']:[];
+  const trades=Array.isArray(payloads['trades-current'])?payloads['trades-current']:[];
+  const symbols=rows.filter(x=>quality.normalizeSymbol(x?.lva)==='فولاد');
+  const ids=rows.filter(x=>exactCode(x?.insCode)===code);
+  const row=symbols.length===1&&ids.length===1&&symbols[0]===ids[0]?ids[0]:null;
+  const positive=v=>Number.isSafeInteger(v)&&v>0;
+  // Accept observed aliases only when all supplied values agree. Do not infer date or time.
+  const agree=(x,keys)=>{
+    const values=keys.filter(k=>Object.hasOwn(x||{},k)).map(k=>x[k]);
+    return values.length&&values.every(v=>positive(v)&&v===values[0])?values[0]:null;
+  };
+  const last=agree(row,['pDrCotVal','pdv']),close=agree(row,['pClosing','pcl']);
+  const date=agree(row,['dEven','deven']);
+  const recordTime=agree(row,['hEven','heven']);
+  const tradeTime=agree(row,['lastHEven']);
+  const freshness=classifyTehranQuoteFreshness({marketDate:date,lastTradeTime:tradeTime,now,maxAgeMinutes:15});
+  const candidates=trades.filter(x=>last!==null&&tradeTime!==null&&x?.hEven===tradeTime&&x.pTran===last&&positive(x.qTitTran)&&positive(x.nTran)&&(x.canceled===0||x.canceled===false));
+  const identified=candidates.filter(x=>exactCode(x.insCode)===code&&x.dEven===sessionDay);
+  return {marketDate:sessionDay,sessionOpen:sessionOpen(now),marketwatchRows:rows.length,exactSymbolRows:symbols.length,exactCodeRows:ids.length,
+    symbolAndCodeMatched:!!row,explicitMarketDateMatched:date===sessionDay,recordTime,lastTradeTime:tradeTime,
+    closingPriceRial:close,lastPriceRial:last,freshness,tradeRows:trades.length,timePriceCandidateRows:candidates.length,explicitIdentityDateCandidateRows:identified.length,
+    matchingIdentifiedTrade:!!row&&date===sessionDay&&freshness.status==='FRESH'&&identified.length===1&&candidates.length===1,
+    // Market-watch record time is not automatically last trade time, and the experimental schema has no approved contract.
+    quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
+}
 function sessionOpen(now=new Date()){
   const p=tehranParts(now);
   return p.date===String(sessionDay)&&classifyTehranQuoteFreshness({
@@ -105,10 +135,10 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
-  if(!['initial','recheck','trades','session20'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
-  if(mode==='session20'&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
-  const targets=mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
+  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  if(!['initial','recheck','trades','session20','watch20'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
+  if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
+  const targets=mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
   if (typeof token !== 'string' || token.length < 32) throw Error('RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
@@ -121,7 +151,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
     const record={role,upstreamUrl,checkedAt:clock().toISOString(),status:'INCOMPLETE'};
     report.requests.push(record);
     try {
-      if(mode==='session20'&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
+      if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
       const response=await fetchImpl(root+'/v1/tsetmc/folad/'+role,{
         method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),
         headers:{Authorization:'Bearer '+token,Accept:'application/json'}
@@ -133,7 +163,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
         const length=response.headers.get('content-length');
         if (/json/i.test(type) && /^\d+$/.test(length||'') && Number(length)<=4096) {
           const detail=await response.json().catch(()=>null);
-          if (typeof detail?.error==='string' && /^(?:NOT_FOUND|TSETMC_[A-Z_]{1,60}|UNAUTHORIZED|RELAY_RATE_LIMITED)$/.test(detail.error)) record.relayError=detail.error;
+          if (typeof detail?.error==='string' && /^(?:NOT_FOUND|INVALID_TSETMC_FIXED_TARGET|TSETMC_[A-Z_]{1,60}|UNAUTHORIZED|RELAY_RATE_LIMITED)$/.test(detail.error)) record.relayError=detail.error;
         }
         throw Error('RELAY_HTTP_'+response.status);
       }
@@ -148,7 +178,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if(response.headers.get('x-sahamban-relay-payload-sha256')!==hash) throw Error('HASH_MISMATCH');
       record.file=role+'.json';record.sha256=hash;record.byteCount=bytes.length;
       fs.writeFileSync(path.join(outputDir,record.file),bytes);
-      const data=((mode==='trades'||mode==='session20')?parseExactIdentityJson(bytes.toString('utf8')):JSON.parse(bytes.toString('utf8')))?.[key];
+      const data=((mode==='trades'||mode==='session20'||mode==='watch20')?parseExactIdentityJson(bytes.toString('utf8')):JSON.parse(bytes.toString('utf8')))?.[key];
       const object=!!data&&typeof data==='object'&&!Array.isArray(data);
       if(role==='quote'||role==='instrument') {
         if(!object) throw Error('SCHEMA_UNVERIFIED');
@@ -164,8 +194,9 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
     }
   }
   report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED')
-    ? (mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
-  if(mode==='session20') report.sessionDiagnostic=assessSession(payloads,clock());
+    ? (mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+  if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
+  else if(mode==='session20') report.sessionDiagnostic=assessSession(payloads,clock());
   else if(mode==='trades') report.tradeDiagnostic=assessTrades(payloads['trades-20261219']);
   else if(mode==='recheck') report.recheck=assessRecheck(payloads);
   else try {
@@ -194,6 +225,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession};
+module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch};
