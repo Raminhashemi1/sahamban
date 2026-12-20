@@ -1,0 +1,54 @@
+# Module 16 — acceptance handoff and date evidence ledger
+
+Baseline 520 (0aed9afda92a488cf955a036673dbc24878387a9), 19/19 PR workflows successful. Scope: Folad 46348559193224090. This ledger is a derivative of existing evidence, not fresh authentication or independent approval. Blank means not transcribed in this ledger, not proof of absence. Market dates are observations, not legal dates or ex-dates. The 35 rows are raw observations, not 35 distinct economic events.
+
+| Market date (Gregorian YYYYMMDD) | Stream | CODAL tracing | Meeting (Jalali, reported) | Issuer-declared registration (Jalali / tracing) | Amount status |
+|---|---|---|---|---|---|
+| 20090623 | price adjustment | 13637, 13638, 13666 | 1388/03/27 | — | Indirect amount only |
+| 20100707 | price adjustment | 13666 | 1389/04/14 | — | Indirect amount only |
+| 20110214 | price adjustment | 34346 | 1389/11/19 | — | Amount corroborated |
+| 20110214 | share change | 34346, 47709 | 1389/11/19 | 1390/04/16 / 47709 | Capital amount corroborated |
+| 20110720 | price adjustment | 49365 | — | — | Amount corroborated |
+| 20120729 | price adjustment | 83508 | — | — | Amount corroborated |
+| 20130722 | price adjustment | 128112 | 1392/04/29 | — | Amount corroborated |
+| 20130727 | price adjustment | 128179 | 1392/04/29 | — | Amount corroborated |
+| 20130727 | share change | 128179 | 1392/04/29 | — | Capital amount corroborated |
+| 20140721 | price adjustment | 175511 | 1393/04/29 | — | Amount corroborated |
+| 20140806 | price adjustment | 176171 | 1393/05/12 | — | Amount corroborated |
+| 20140806 | share change | 176171 | 1393/05/12 | — | Capital amount corroborated |
+| 20150725 | price adjustment | 221500 | 1394/04/30 | — | Amount corroborated |
+| 20151018 | price adjustment | 230402 | 1394/07/20 | — | Amount corroborated |
+| 20151018 | share change | 230402 | 1394/07/20 | — | Capital amount corroborated |
+| 20160723 | price adjustment | 286638 | — | — | Amount corroborated |
+| 20170723 | price adjustment | 363426, 366524 | — | — | Amount corroborated |
+| 20180723 | price adjustment | 457311 | — | — | Amount corroborated |
+| 20190219 | price adjustment | 515298 | 1397/11/27 | — | Amount corroborated |
+| 20190219 | share change | 515298, 519147 | 1397/11/27 | 1397/12/12 / 519147 | Capital amount corroborated |
+| 20190722 | price adjustment | 557772 | — | — | Amount corroborated |
+| 20200112 | share change | 599752 | — | — | Capital amount corroborated |
+| 20200805 | price adjustment | 662313 | — | — | Amount corroborated |
+| 20210524 | share change | 749046, 751160 | — | — | Capital amount corroborated |
+| 20210803 | price adjustment | 779976 | — | — | Amount corroborated |
+| 20220803 | price adjustment | 921904, 922050 | 1401/05/11 | — | Amount corroborated |
+| 20220809 | share change | 921899, 948692 | 1401/05/11 | 1401/07/30 / 948692 | Capital amount corroborated |
+| 20230319 | share change | 1003037 | — | — | Capital amount corroborated |
+| 20230722 | price adjustment | 1059109 | — | — | Amount corroborated |
+| 20240227 | share change | 1154650 | — | — | Capital amount corroborated |
+| 20240721 | price adjustment | 1215186 | — | — | Amount corroborated |
+| 20250312 | share change | 1314193 | — | — | Capital amount corroborated |
+| 20250804 | price adjustment | 1388394 | — | — | Amount corroborated |
+| 20260330 | share change | 1502445, 1502666 | 1404/12/23 | 1404/12/24 / 1502666 | Capital amount corroborated |
+| 20260803 | price adjustment | 1582657 | 1405/05/11 | — | Amount corroborated |
+
+## Required external acceptance evidence
+
+1. Original direct decisions for meetings 1388/03/27 and 1389/04/14: 600 and 500 rial amounts already corroborated by issuer subsequent reports; direct minutes missing. Candidate 13663 attachment index previously examined; payment schedules are not decisions. Do not retry unchanged blocked egress or promote indirect evidence to direct.
+2. Legal chronology: four issuer-declared registration dates above, remaining eight not established in this ledger; independently authenticate registry dates and exchange entitlement/ex-dates. Resolve 2014 adjournment/approval sequence and printed invitation anomaly (176171); use 175511 correction amount, not a second dividend. Review precedence 363426/366524, 749046/751160, 921904/922050, 1582657 and 2026 invitation anomaly 1502445. No blanket legal approval.
+3. Methodology: obtain authoritative exchange adjustment convention including pre-event reference, cash/receivables contribution, rounding and event ordering. Existing diagnostic 24/27 within one rial; exceptions +5, -1050/293, +249/53 rial remain. Do not fit rounding solely to these observations. Distinguish theoretical adjustment from shareholder cash flows and reinvestment, including rights subscription, sales, set-off, dividends and fractional shares. Five capital pairs must not be double-counted. Existing v1 attestor rejects unresolved overlaps; resolution must be explicit, evidence-bound, independently reviewed, not achieved by clearing overlap flags.
+4. Independent reviewer: owner selects an independent qualified reviewer, securely provides restricted originals, obtains documented review and public Ed25519 key through approved process; no self-attestation or production private key in Git. Registry remains unconfigured. Restricted artifacts expire 2027-01-18; custody confirmation remains required.
+
+## Disposition
+
+23/23 amounts corroborated, 21/23 direct, 12/12 share changes with related documents. Four issuer-declared registration dates recorded, no independently verified comprehensive effective-date series. No new originals, external reviewer or official methodology obtained here. All acceptance gates remain false. No Liara, main, deployment, or trading changes. This is a closure checklist, not final acceptance.
+
+Sources: [coverage](evidence/2026-12-19/folad-event-coverage-v1.json), [pre2020](evidence/2026-12-19/folad-pre2020-financial-reconciliation.json), [historical](evidence/2026-12-19/folad-historical-financial-reconciliation.json), [early](evidence/2026-12-19/folad-2009-2010-distribution-reconciliation.json), [manifest](evidence/2026-12-19/folad-evidence-manifest.json), [registration resolution](MODULE-16-FOLAD-REGISTRATION-DATE-RESOLUTION-2026-12-18.md), [retention](MODULE-16-RESTRICTED-EVIDENCE-RETENTION-2026-12-20.md).
