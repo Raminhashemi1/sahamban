@@ -478,8 +478,21 @@ function validateSeries(quote) {
   // Do not trust a caller-cleared overlap flag. Same-day / seven-day
   // proximity is independently detectable even without trade-count metadata.
   const day = value => Date.UTC(+String(value).slice(0, 4), +String(value).slice(4, 6) - 1, +String(value).slice(6, 8));
+  // Reconstruct gaps from the signed raw series itself. A common observed
+  // gap is sufficient to block, not to establish legal identity. Explicit
+  // no-trade rows cannot be inferred from close-only history.
+  const gap = value => {
+    let lo = 0, hi = dates.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (dates[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo > 0 && lo < dates.length ? lo : -1;
+  };
   if (events.shareChangesInRange.some(share => events.priceAdjustmentsInRange.some(price =>
-      Math.abs(day(share.date) - day(price.date)) <= 7 * 86400000))) {
+      Math.abs(day(share.date) - day(price.date)) <= 7 * 86400000 ||
+      (gap(share.date) !== -1 && gap(share.date) === gap(price.date))))) {
     throw error('UNRESOLVED_TSETMC_OVERLAP');
   }
   return { raw, total, capital, dates, events };
