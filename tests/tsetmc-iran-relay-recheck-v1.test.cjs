@@ -54,3 +54,22 @@ test('one fixed trade GET preserves raw numeric ID and never promotes historical
   assert.equal(calls,1);assert.equal(r.transportStatus,'DATED_TRADE_PAYLOAD_CAPTURED');assert.equal(r.tradeDiagnostic.explicitlyIdentifiedSampleRows,1);assert.equal(r.quoteAcceptance,'UNVERIFIED');assert.equal(fs.readFileSync(path.join(dir,'trades-20261219.json'),'utf8'),raw);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('fixed live session and dated trade corroboration cannot promote final acceptance',()=>{
+ const {sessionOpen,assessSession}=require('./tsetmc-iran-relay-capture-v1.cjs');
+ const now=new Date('2026-12-20T07:00:00Z');
+ assert.equal(sessionOpen(now),true);
+ for(const iso of ['2026-12-20T05:29:59Z','2026-12-20T09:00:00Z','2026-12-21T07:00:00Z'])assert.equal(sessionOpen(new Date(iso)),false);
+ const q={insCode:code,dEven:20261220,lastHEven:102959,pClosing:6200,pDrCotVal:6190,zTotTran:25};
+ const day={insCode:code,dEven:20261220,hEven:103000,pClosing:6200};
+ const trade={insCode:code,dEven:20261220,hEven:102959,pTran:6190,qTitTran:50,nTran:25,canceled:0};
+ const fixture=()=>({quote:{...q},'daily-20261220':{...day},'trades-20261220':[{...trade}]});
+ const good=assessSession(fixture(),now);assert.equal(good.strictDatedEvidenceMatched,true);assert.equal(good.quoteAcceptance,'UNVERIFIED');assert.equal(good.liveAcceptance,false);
+ for(const change of [p=>p.quote.insCode='0',p=>p.quote.lastHEven=100000,p=>p['daily-20261220'].insCode=null,p=>p['daily-20261220'].dEven=20261219,p=>p['daily-20261220'].pClosing=6199,p=>p['trades-20261220'][0].insCode=null,p=>p['trades-20261220'][0].dEven=0,p=>p['trades-20261220'][0].canceled=1,p=>p['trades-20261220'].push({...trade})]){const p=fixture();change(p);assert.equal(assessSession(p,now).strictDatedEvidenceMatched,false);}
+});
+test('session20 refuses network calls outside its fixed day and regular session',async()=>{
+ let calls=0;
+ await assert.rejects(run({mode:'session20',clock:()=>new Date('2026-12-20T09:00:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_FIXED_TEHRAN_SESSION/);
+ assert.equal(calls,0);
+});

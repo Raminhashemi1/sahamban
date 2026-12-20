@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs or RUN_FOLAD_RECHECK for three fixed instrument/day/intraday GETs or RUN_FOLAD_TRADE_HISTORY for one fixed dated trade-history GET or RUN_CODAL_2026 for three known 2026 CODAL filings or RUN_CODAL_ATTACHMENT for two exact pages of the blank 1502445 filing and up to two advertised attachments or RUN_CODAL_HISTORY for eleven known 2020–25 filings or RUN_CODAL_PRE2020 for five bounded historical discovery windows or RUN_CODAL_PRE2020_PDFS for thirteen exact advertised PDFs or RUN_CODAL_OLD_ADJUSTMENT_GAPS for eight bounded uncovered adjustment windows or RUN_CODAL_OLD_ADJUSTMENT_PDFS for nine advertised PDFs or RUN_CODAL_OLD_ATTACHMENTS for three fixed old attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs; all stop the dedicated app afterward
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs or RUN_FOLAD_RECHECK for three fixed instrument/day/intraday GETs or RUN_FOLAD_TRADE_HISTORY for one fixed dated trade-history GET or RUN_FOLAD_LIVE_20261220 for three current-session GETs on 20 December only or RUN_CODAL_2026 for three known 2026 CODAL filings or RUN_CODAL_ATTACHMENT for two exact pages of the blank 1502445 filing and up to two advertised attachments or RUN_CODAL_HISTORY for eleven known 2020–25 filings or RUN_CODAL_PRE2020 for five bounded historical discovery windows or RUN_CODAL_PRE2020_PDFS for thirteen exact advertised PDFs or RUN_CODAL_OLD_ADJUSTMENT_GAPS for eight bounded uncovered adjustment windows or RUN_CODAL_OLD_ADJUSTMENT_PDFS for nine advertised PDFs or RUN_CODAL_OLD_ATTACHMENTS for three fixed old attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs; all stop the dedicated app afterward
         required: true
         type: string
 permissions:
@@ -35,6 +35,7 @@ jobs:
             RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST) echo "mode=tsetmc" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_RECHECK) echo "mode=recheck" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_TRADE_HISTORY) echo "mode=foladtrades" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_LIVE_20261220) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').sessionOpen())process.exit(1)"; echo "mode=foladsession20" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_2026) echo "mode=codal2026" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_ATTACHMENT) echo "mode=codalattachment" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_HISTORY) echo "mode=codalhistory" >> "$GITHUB_OUTPUT" ;;
@@ -251,7 +252,7 @@ jobs:
             exit 1
           fi
       - name: Verify health and capture selected fixed official Folad TSETMC responses
-        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades'
+        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20'
         shell: bash
         run: |
           set -euo pipefail
@@ -302,6 +303,8 @@ jobs:
             node tests/codal-1502445-official-attachment-v1.cjs
           elif [[ "$APPROVAL" == "RUN_CODAL_2026" ]]; then
             node tests/codal-iran-relay-2026-followup-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_LIVE_20261220" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs session20
           elif [[ "$APPROVAL" == "RUN_FOLAD_TRADE_HISTORY" ]]; then
             node tests/tsetmc-iran-relay-capture-v1.cjs trades
           elif [[ "$APPROVAL" == "RUN_FOLAD_RECHECK" ]]; then
@@ -411,6 +414,14 @@ jobs:
         with:
           name: sahamban-tsetmc-iran-folad-trades-v1
           path: test-artifacts/tsetmc-iran-folad-trades-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve current-session Folad evidence
+        if: always() && steps.approval.outputs.mode == 'foladsession20' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-session-20261220-v1
+          path: test-artifacts/tsetmc-iran-folad-session-20261220-v1/
           if-no-files-found: warn
           retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
