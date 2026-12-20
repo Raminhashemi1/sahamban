@@ -273,6 +273,30 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
+test('signed payload enforces date strings, evidence identity, limits and unique event IDs', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const cases = [
+    [p => { p.historyRange.from = 20200102; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.historyRange.rowCount = 10001; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.events[0].effectiveDate = 20200104; }, 'ATTESTATION_EVENT_INVALID'],
+    [p => { p.events[0].calculation.inputs.codalEffectiveDate = '20200103'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalTracingNo = '999'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalSymbol = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalIssuerIdentity = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events.push(structuredClone(p.events[0])); }, 'DUPLICATE_ATTESTATION_EVENT_ID'],
+    [p => { p.events = Array(501).fill(p.events[0]); }, 'ATTESTATION_EVENTS_MISSING'],
+    [p => { p.sourceDocuments = Array(101).fill(p.sourceDocuments[0]); }, 'ATTESTATION_SOURCE_DOCUMENTS_MISSING'],
+    [p => { p.reconciliation.oracleVersion = 'a'.repeat(65); }, 'ATTESTATION_RECONCILIATION_INVALID'],
+    [p => { p.review.reviewerIdentity = 'a'.repeat(161); }, 'ATTESTATION_INDEPENDENT_REVIEW_INVALID']
+  ];
+  for (const [mutate, code] of cases) {
+    const payload = structuredClone(envelope.payload);
+    mutate(payload);
+    assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), { code });
+  }
+});
+
 test('share-count events cannot be attested as cash dividends', async () => {
   const keys = keyFixture();
   const quote = quoteFixture();
