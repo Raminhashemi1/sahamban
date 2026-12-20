@@ -273,6 +273,396 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
+test('published schema exposes bounded evidence contract and mandatory ratio inputs', () => {
+  const p = attestationSchema.$defs.payload.properties;
+  const e = p.events.items.properties;
+  assert.equal(p.instrument.properties.insCode.pattern, '^[0-9]{8,25}
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const cases = [
+    [p => { p.historyRange.from = 20200102; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.historyRange.rowCount = 10001; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.events[0].effectiveDate = 20200104; }, 'ATTESTATION_EVENT_INVALID'],
+    [p => { p.events[0].calculation.inputs.codalEffectiveDate = '20200103'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalTracingNo = '999'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalSymbol = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalIssuerIdentity = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events.push(structuredClone(p.events[0])); }, 'DUPLICATE_ATTESTATION_EVENT_ID'],
+    [p => { p.events = Array(501).fill(p.events[0]); }, 'ATTESTATION_EVENTS_MISSING'],
+    [p => { p.sourceDocuments = Array(101).fill(p.sourceDocuments[0]); }, 'ATTESTATION_SOURCE_DOCUMENTS_MISSING'],
+    [p => { p.reconciliation.oracleVersion = 'a'.repeat(65); }, 'ATTESTATION_RECONCILIATION_INVALID'],
+    [p => { p.review.reviewerIdentity = 'a'.repeat(161); }, 'ATTESTATION_INDEPENDENT_REVIEW_INVALID']
+  ];
+  for (const [mutate, code] of cases) {
+    const payload = structuredClone(envelope.payload);
+    mutate(payload);
+    assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), { code });
+  }
+});
+
+test('share-count events cannot be attested as cash dividends', async () => {
+  const keys = keyFixture();
+  const quote = quoteFixture();
+  const streams = quote.priceBasisEvidence.events;
+  streams.priceAdjustmentsInRange = [];
+  streams.shareChangesInRange = [{
+    date: '20200104', ratio: 0.9, oldShares: 9000, newShares: 10000,
+    source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  const event = eventFixture();
+  event.calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  await assert.rejects(() => buildEnvelope({ quote, event, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.events[0].calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  event.type = 'CAPITAL_INCREASE';
+  assert.doesNotThrow(() => attestor.reconcileEvents(quote, [event]));
+});
+
+test('review and attestation reject unsafe or inconsistent share-count evidence', () => {
+  for (const invalid of [
+    { oldShares: '1000' }, { oldShares: 1000.5 },
+    { newShares: Number.MAX_SAFE_INTEGER + 1 },
+    { newShares: 1000 }, { ratio: 0.6 }
+  ]) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.shareChangesInRange = [{
+      date: '20200103', ratio: 0.5, oldShares: 1000, newShares: 2000,
+      source: 'TSETMC_INSTRUMENT_SHARE_CHANGE', ...invalid
+    }];
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID' });
+    assert.throws(() => attestor.validateSeries(quote), { code: 'TSETMC_EVENT_SHARE_COUNTS_INVALID' });
+  }
+});
+
+test('attestation blocks hidden corporate action overlap in a long observed history gap', () => {
+  const quote = quoteFixture();
+  for (const series of Object.values(quote.priceBasisSeries)) {
+    series[1].date = '20200201';
+    series[2].date = '20200202';
+  }
+  const events = quote.priceBasisEvidence.events;
+  events.priceAdjustmentsInRange[0].date = '20200104';
+  events.shareChangesInRange = [{
+    date: '20200125', ratio: 0.5, oldShares: 1000, newShares: 2000, source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  assert.throws(() => attestor.validateSeries(quote), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+  // An intervening observation means the gap heuristic alone cannot block.
+  for (const series of Object.values(quote.priceBasisSeries)) series[1].date = '20200115';
+  assert.doesNotThrow(() => attestor.validateSeries(quote));
+});
+
+test('review, signing and verification reject corporate events outside the fingerprinted history', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  for (const date of ['20200101', '20200105']) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.priceAdjustmentsInRange[0].date = date;
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_EVENT_INVALID' });
+    await assert.rejects(() => buildEnvelope({ quote, privateKey: keys.privateKey }), { code: 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE' });
+    assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE');
+    const payload = structuredClone(envelope.payload);
+    payload.events[0].effectiveDate = date;
+    payload.events[0].calculation.inputs.codalEffectiveDate = date;
+    assert.throws(() => attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE' });
+  }
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).verified, true);
+});
+
+test('payload creation fails on ratio mismatch, missing original document and unapproved human review', async () => {
+  const doc = await documentFixture();
+  const mismatch = eventFixture({ calculation: { ...eventFixture().calculation, inputs: { ...eventFixture().calculation.inputs, numerator: 8 }, outputRatio: 0.8 } });
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [mismatch], documents: [doc], review: reviewFixture(),
+    issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'TSETMC_EVENT_RATIO_MISMATCH' });
+  const wrongIssuer = eventFixture({ calculation: { ...eventFixture().calculation, inputs: { ...eventFixture().calculation.inputs, codalSymbol: 'نماد دیگر' } } });
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [wrongIssuer], documents: [doc], review: reviewFixture(),
+    issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'CODAL_ISSUER_OR_SYMBOL_MISMATCH' });
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [eventFixture()], documents: [], review: reviewFixture(),
+    issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'CODAL_DOCUMENTS_REQUIRED' });
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [eventFixture()], documents: [doc],
+    review: reviewFixture({ approved: false }), issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'INDEPENDENT_REVIEW_APPROVAL_REQUIRED' });
+});
+
+test('payload creation rejects missing CODAL page references and source-document hash mismatch', async () => {
+  const doc = await documentFixture();
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [eventFixture({ pageReferences: [] })], documents: [doc],
+    review: reviewFixture(), issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'CODAL_EVENT_REVIEW_FIELDS_INVALID' });
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [eventFixture({ documentSha256: '0'.repeat(64) })], documents: [doc],
+    review: reviewFixture(), issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'CODAL_EVENT_DOCUMENT_HASH_MISMATCH' });
+});
+
+test('caller-supplied originVerified boolean is not accepted as fetched CODAL evidence', () => {
+  assert.throws(() => attestor.buildAttestationPayload({
+    quote: quoteFixture(), events: [eventFixture()], documents: [{
+      tracingNo: '123456789', originalUrl: CODAL_URL, retrievedAt: NOW,
+      sha256: attestor.sha256(PDF_BYTES), originVerified: true
+    }], review: reviewFixture(), issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
+  }), { code: 'CODAL_DOCUMENT_NOT_FETCHED_BY_ATTESTOR' });
+});
+
+test('Ed25519 test-only key signs and verifies a valid synthetic attestation', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const result = attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW });
+  assert.equal(result.status, 'PRICE_BASIS_ATTESTED');
+  assert.equal(result.verified, true);
+  assert.equal(result.keyId, 'synthetic-test-key-001');
+});
+
+test('production NOT_CONFIGURED registry never trusts a test signature', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const result = attestor.verifyAttestation(envelope, {
+    trustRegistry: require('../config/price-basis-trust-anchors.v1.json'), quote: quoteFixture(), now: NOW
+  });
+  assert.equal(result.status, 'NOT_CONFIGURED');
+  assert.equal(result.verified, false);
+});
+
+test('signature tampering and wrong key are rejected', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const tampered = structuredClone(envelope);
+  tampered.payload.issuer = 'Tampered issuer';
+  assert.equal(attestor.verifyAttestation(tampered, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_SIGNATURE_INVALID');
+  const other = keyFixture();
+  const otherRegistry = { ...other.registry, keys: [{ ...other.registry.keys[0], keyId: envelope.keyId }] };
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: otherRegistry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_SIGNATURE_INVALID');
+  const badFingerprint = structuredClone(keys.registry);
+  badFingerprint.keys[0].fingerprintSha256 = '0'.repeat(64);
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: badFingerprint, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_FINGERPRINT_MISMATCH');
+});
+
+test('verification rejects expired, revoked, out-of-scope and unknown trust keys', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const expired = structuredClone(keys.registry);
+  expired.keys[0].validUntil = '2026-12-13T23:59:59.000Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: expired, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+  // Reuse the existing test-only key and signed envelope; no production trust key.
+  const laterApproval = structuredClone(keys.registry);
+  laterApproval.keys[0].validFrom = '2026-12-15T00:00:00.000Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: laterApproval, quote: quoteFixture(), now: '2026-12-15T00:00:00.000Z' }).reason, 'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: '2026-12-14T09:59:59.999Z' }).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  const atActivation = structuredClone(keys.registry);
+  atActivation.keys[0].validFrom = NOW;
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: atActivation, quote: quoteFixture(), now: NOW }).verified, true);
+  for (const field of ['review', 'document']) {
+    const payload = structuredClone(envelope.payload);
+    if (field === 'review') payload.review.reviewedAt = '2026-12-14T10:00:00.001Z';
+    else payload.sourceDocuments[0].retrievedAt = '2026-12-14T10:00:00.001Z';
+    const signed = attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId });
+    assert.equal(attestor.verifyAttestation(signed, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
+  const revoked = structuredClone(keys.registry);
+  revoked.keys[0].revokedAt = NOW;
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: revoked, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_ACTIVE');
+  const outOfScope = structuredClone(keys.registry);
+  outOfScope.keys[0].scope.symbols = ['نماد دیگر'];
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: outOfScope, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_SCOPE_MISMATCH');
+  const unknown = structuredClone(keys.registry);
+  unknown.keys[0].keyId = 'different-key-001';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: unknown, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_FOUND');
+});
+
+test('schema length limits are enforced for instrument identity fields', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const oversized = structuredClone(envelope);
+  oversized.payload.instrument.symbol = 'x'.repeat(65);
+  assert.equal(attestor.verifyAttestation(oversized, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_INSTRUMENT_INVALID');
+});
+
+test('verification binds attestation to exact symbol, insCode and three price-series fingerprints', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const wrongInstrument = quoteFixture();
+  wrongInstrument.priceBasisEvidence.instrument.insCode = '99999999999999999';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: wrongInstrument, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+  const changedHistory = quoteFixture();
+  changedHistory.priceBasisSeries.raw[0].close = 1001;
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: changedHistory, now: NOW }).reason, 'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+  // The signed schema requires exact decimal strings; a rounded Number cannot establish identity.
+  const numericIdentity = quoteFixture();
+  numericIdentity.priceBasisEvidence.instrument.insCode = Number(INSCODE);
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: numericIdentity, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+  assert.throws(() => attestor.buildCodalReviewPacket(numericIdentity), { code: 'TSETMC_REVIEW_PACKET_INSTRUMENT_INVALID' });
+  await assert.rejects(() => buildEnvelope({ quote: numericIdentity, privateKey: keys.privateKey }), { code: 'TSETMC_INSTRUMENT_IDENTITY_INVALID' });
+  const numericPayload = structuredClone(envelope.payload);
+  numericPayload.instrument.insCode = Number(INSCODE);
+  assert.throws(() => attestor.signAttestation(numericPayload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_INSTRUMENT_INVALID' });
+  const wrongIssuer = quoteFixture();
+  wrongIssuer.priceBasisEvidence.instrument.name = 'Different issuer';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: wrongIssuer, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+});
+
+test('createAttestation fetches CODAL source bytes and signs without storing a production key', async () => {
+  const keys = keyFixture();
+  const result = await attestor.createAttestation({
+    quote: quoteFixture(),
+    events: [eventFixture()],
+    documentRequests: [{ tracingNo: '123456789', originalUrl: CODAL_URL }],
+    review: reviewFixture(),
+    issuer: 'Synthetic independent attestor',
+    policyVersion: 'policy-v1',
+    keyId: 'synthetic-test-key-001',
+    privateKey: keys.privateKey,
+    fetchImpl: fetchFixture(),
+    issuedAt: NOW
+  });
+  assert.equal(result.documentEvidence[0].originVerified, true);
+  assert.equal(result.envelope.payload.events[0].documentSha256, result.documentEvidence[0].sha256);
+  assert.equal(attestor.verifyAttestation(result.envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).status, 'PRICE_BASIS_ATTESTED');
+});
+
+test('quote verifier adapter is false unless the full signature and quote verification pass', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const verify = attestor.createQuoteVerifier({ trustRegistry: keys.registry, envelope, now: NOW });
+  assert.equal(verify(quoteFixture()), true);
+  assert.equal(verify(quoteFixture({ symbol: 'نماد دیگر' })), false);
+  const notConfigured = attestor.createQuoteVerifier({ trustRegistry: { schema: attestor.TRUST_SCHEMA, status: 'NOT_CONFIGURED', algorithm: 'Ed25519', keys: [] }, envelope, now: NOW });
+  assert.equal(notConfigured(quoteFixture()), false);
+});
+
+
+test('review packet preserves TSETMC streams without inventing CODAL facts or an independent ratio', () => {
+  const quote = quoteFixture();
+  quote.priceBasisEvidence.events.shareChangesInRange = [{
+    date: '20200104', ratio: 0.5, oldShares: 1000, newShares: 2000,
+    source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  quote.priceBasisEvidence.events.overlaps = [{
+    shareDate: '20200104', matchingPriceAdjustments: ['20200104'], matchCount: 1
+  }];
+  quote.priceBasisEvidence.events.overlapCount = 1;
+  quote.priceBasisEvidence.events.totalReturnAvailable = false;
+  quote.priceBasisSeries.totalReturnCandidate = null;
+
+  const packet = attestor.buildCodalReviewPacket(quote, { generatedAt: NOW });
+  assert.equal(packet.status, 'REVIEW_REQUIRED');
+  assert.equal(packet.instrument.insCode, INSCODE);
+  assert.equal(packet.eventCounts.priceAdjustments, 1);
+  assert.equal(packet.eventCounts.shareChanges, 1);
+  assert.equal(packet.eventCounts.unresolvedOverlaps, 1);
+  assert.equal(packet.events.length, 2);
+  assert.deepEqual(packet.events.map(event => event.tsetmc.source), [
+    'TSETMC_PRICE_ADJUST_LIST', 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  ]);
+  for (const event of packet.events) {
+    assert.equal(event.codal.tracingNo, null);
+    assert.equal(event.codal.eventType, null);
+    assert.equal(event.codal.effectiveDate, null);
+    assert.equal(event.codal.documentSha256, null);
+    assert.equal(event.independentCalculation.numerator, null);
+    assert.equal(event.independentCalculation.denominator, null);
+    assert.equal(event.independentCalculation.ratio, null);
+    assert.equal(event.independentCalculation.approved, false);
+    assert.equal(event.reviewStatus, 'PENDING_CODAL_REVIEW');
+    assert.equal(event.priceComparison.status, 'PENDING_INDEPENDENT_COMPARISON');
+    assert.equal(event.priceComparison.seriesFingerprints.totalReturnCandidate, null);
+    assert.equal(event.priceComparison.context.totalReturnCandidate, null);
+  }
+  assert.equal(packet.overlaps[0].resolutionStatus, 'PENDING_CODAL_DOCUMENT_REVIEW');
+  assert.equal(packet.attestation.issued, false);
+  assert.equal(packet.attestation.attestationAllowed, false);
+  assert.ok(packet.attestation.blockers.includes('UNRESOLVED_TSETMC_EVENT_OVERLAP'));
+});
+
+test('review packet rejects malformed TSETMC event rows and inconsistent overlap references', () => {
+  const malformed = quoteFixture();
+  malformed.priceBasisEvidence.events.priceAdjustmentsInRange[0].ratio = 0;
+  assert.throws(() => attestor.buildCodalReviewPacket(malformed), {
+    code: 'TSETMC_REVIEW_PACKET_EVENT_INVALID'
+  });
+
+  const inconsistent = quoteFixture();
+  inconsistent.priceBasisEvidence.events.overlaps = [{
+    shareDate: '20200104', matchingPriceAdjustments: ['20200103'], matchCount: 1
+  }];
+  inconsistent.priceBasisEvidence.events.overlapCount = 1;
+  assert.throws(() => attestor.buildCodalReviewPacket(inconsistent), {
+    code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
+  });
+});
+
+
+test('attestor rejects impossible calendar timestamps and midnight rollover', async () => {
+  const invalid = ['2026-02-29T10:00:00Z', '2026-04-31T10:00:00Z',
+    '2026-01-01T24:00:00Z', '2026-01-01T10:60:00Z'];
+  for (const time of invalid) {
+    assert.throws(() => attestor.buildCodalReviewPacket(quoteFixture(), { generatedAt: time }),
+      { code: 'TSETMC_REVIEW_PACKET_TIME_INVALID' });
+    await assert.rejects(() => documentFixture({ retrievedAt: time }),
+      { code: 'INVALID_DOCUMENT_RETRIEVAL_TIME' });
+  }
+  assert.equal(attestor.buildCodalReviewPacket(quoteFixture(),
+    { generatedAt: '2024-02-29T13:30:00.000000001+03:30' }).status, 'REVIEW_REQUIRED');
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry,
+    quote: quoteFixture(), now: invalid[0] }).reason, 'VERIFICATION_TIME_INVALID');
+  const badRegistry = structuredClone(keys.registry);
+  badRegistry.keys[0].validFrom = '2026-02-29T10:00:00Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: badRegistry,
+    quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+});
+
+test('signed temporal comparisons retain sub-millisecond precision and timezone equivalence', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.issuedAt = '2026-12-14T10:00:00.000000001Z';
+  const signed = attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey });
+  const verify = (env, now, trustRegistry = keys.registry) =>
+    attestor.verifyAttestation(env, { trustRegistry, quote: quoteFixture(), now });
+  assert.equal(verify(signed, NOW).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  assert.equal(verify(signed, '2026-12-14T13:30:00.000000001+03:30').verified, true);
+  const registry = structuredClone(keys.registry);
+  registry.keys[0].validFrom = '2026-12-14T10:00:00.000000001Z';
+  assert.equal(verify(envelope, '2026-12-14T10:00:00.000000001Z', registry).reason,
+    'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  for (const field of ['review', 'document']) {
+    const later = structuredClone(envelope.payload);
+    if (field === 'review') later.review.reviewedAt = payload.issuedAt;
+    else later.sourceDocuments[0].retrievedAt = payload.issuedAt;
+    const lateSigned = attestor.signAttestation(later, { keyId: envelope.keyId, privateKey: keys.privateKey });
+    assert.equal(verify(lateSigned, NOW).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
+});
+);
+  assert.equal(p.historyRange.properties.rowCount.maximum, 10000);
+  assert.equal(p.events.minItems, 1);
+  assert.equal(p.events.maxItems, 500);
+  assert.equal(p.events.uniqueItems, true);
+  assert.equal(p.sourceDocuments.maxItems, 100);
+  assert.equal(p.sourceDocuments.uniqueItems, true);
+  assert.equal(e.codalTracingNo.maxLength, 20);
+  assert.equal(p.sourceDocuments.items.properties.tracingNo.maxLength, 20);
+  assert.equal(e.calculation.properties.outputRatio.maximum, 1000);
+  assert.equal(e.calculation.properties.inputs.required.length, 9);
+  assert.deepEqual(e.calculation.properties.inputs.properties.tsetmcSource.enum,
+    ['TSETMC_PRICE_ADJUST_LIST', 'TSETMC_INSTRUMENT_SHARE_CHANGE']);
+  assert.equal(p.events.items.allOf[0].then.properties.type.const, 'CAPITAL_INCREASE');
+});
+
 test('signed payload enforces date strings, evidence identity, limits and unique event IDs', async () => {
   const keys = keyFixture();
   const envelope = await buildEnvelope({ privateKey: keys.privateKey });
