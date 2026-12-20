@@ -343,6 +343,21 @@ test('verification rejects expired, revoked, out-of-scope and unknown trust keys
   const expired = structuredClone(keys.registry);
   expired.keys[0].validUntil = '2026-12-13T23:59:59.000Z';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: expired, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+  // Reuse the existing test-only key and signed envelope; no production trust key.
+  const laterApproval = structuredClone(keys.registry);
+  laterApproval.keys[0].validFrom = '2026-12-15T00:00:00.000Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: laterApproval, quote: quoteFixture(), now: '2026-12-15T00:00:00.000Z' }).reason, 'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: '2026-12-14T09:59:59.999Z' }).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  const atActivation = structuredClone(keys.registry);
+  atActivation.keys[0].validFrom = NOW;
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: atActivation, quote: quoteFixture(), now: NOW }).verified, true);
+  for (const field of ['review', 'document']) {
+    const payload = structuredClone(envelope.payload);
+    if (field === 'review') payload.review.reviewedAt = '2026-12-14T10:00:00.001Z';
+    else payload.sourceDocuments[0].retrievedAt = '2026-12-14T10:00:00.001Z';
+    const signed = attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId });
+    assert.equal(attestor.verifyAttestation(signed, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
   const revoked = structuredClone(keys.registry);
   revoked.keys[0].revokedAt = NOW;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: revoked, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_ACTIVE');
