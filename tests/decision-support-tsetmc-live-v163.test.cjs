@@ -155,6 +155,17 @@ test('ambiguous multi-event overlap within seven days is retained for CODAL revi
  assert.equal(result.overlaps[0].matchCount,2);
  assert.equal(result.overlaps[0].method,'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED');
 });
+test('share changes reject coerced, fractional and unsafe counts in both fields',()=>{
+ const base={insCode,dEven:20200104,numberOfShareOld:1000,numberOfShareNew:2000};
+ for(const field of ['numberOfShareOld','numberOfShareNew']){
+  for(const value of ['2000',2000.5,Number.MAX_SAFE_INTEGER+1,null,true,Infinity,NaN,999]){
+   assert.throws(()=>live.normalizeShareChanges([{...base,[field]:value}],insCode),/INVALID_OR_PLACEHOLDER_SHARE_CHANGE/);
+  }
+ }
+ assert.equal(live.normalizeShareChanges([base],insCode)[0].ratio,0.5);
+ assert.equal(live.normalizeShareChanges([{...base,numberOfShareOld:2000}],insCode).length,0);
+});
+
 test('share-change duplicate tuples are removed and raw history validation is strict',()=>{
  const unique=live.normalizeShareChanges(shareChanges,insCode);
  assert.equal(unique.length,1);
