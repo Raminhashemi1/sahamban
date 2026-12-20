@@ -273,6 +273,22 @@ test('attestation rejects hidden same-day overlaps even with cleared metadata', 
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
 });
 
+test('review and attestation reject unsafe or inconsistent share-count evidence', () => {
+  for (const invalid of [
+    { oldShares: '1000' }, { oldShares: 1000.5 },
+    { newShares: Number.MAX_SAFE_INTEGER + 1 },
+    { newShares: 1000 }, { ratio: 0.6 }
+  ]) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.shareChangesInRange = [{
+      date: '20200103', ratio: 0.5, oldShares: 1000, newShares: 2000,
+      source: 'TSETMC_INSTRUMENT_SHARE_CHANGE', ...invalid
+    }];
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID' });
+    assert.throws(() => attestor.validateSeries(quote), { code: 'TSETMC_EVENT_SHARE_COUNTS_INVALID' });
+  }
+});
+
 test('attestation blocks hidden corporate action overlap in a long observed history gap', () => {
   const quote = quoteFixture();
   for (const series of Object.values(quote.priceBasisSeries)) {
