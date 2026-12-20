@@ -917,6 +917,33 @@
           "rows": 0
         }
       ]
+    },
+    {
+      "file": "sahamban-tsetmc-iran-folad-watch-20261220-v1.zip",
+      "bytes": 39671,
+      "sha256": "58797010d4d59c79ffc97a47eaafb45705691ce400197023b6a8d103b888ef99",
+      "workflowRun": 50588083046,
+      "job": 156095712754,
+      "artifact": 17350766763,
+      "expiresAt": "2027-01-19T05:53:13Z",
+      "zipCRC": "PASS",
+      "memberHashes": "PASS",
+      "storage": "GITHUB_ARTIFACT_PENDING_PUBLIC_BLOB_ARCHIVE",
+      "expectedGitBlobSha": "18615a18ec315d05beb09696a7557a67d7f22216",
+      "members": [
+        {
+          "file": "capture.json",
+          "bytes": 2446,
+          "sha256": "84575b4545cd804096b8003135b818bfdb84ccce3b6c3dc41a7b38e2d8c6cbd9"
+        },
+        {
+          "file": "trades-current.json",
+          "bytes": 1085103,
+          "sha256": "7168355d99094be8cedaa1e0ab6853aebf1224d471b71ffa24f76acbd81027fc",
+          "rows": 5467,
+          "source": "https://cdn.tsetmc.com/api/Trade/GetTrade/46348559193224090"
+        }
+      ]
     }
   ],
   "market": {
@@ -1492,6 +1519,46 @@
     "lastPriceRial": 6010,
     "quoteAcceptance": "UNVERIFIED",
     "liveAcceptance": false,
+    "physicalDeviceAccepted": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "watch20261220Capture": {
+    "sourceHead": "da800d47ae557b5045a279f31cf7a24dfb38434d",
+    "ciSuccess": 19,
+    "workflowRun": 50588083046,
+    "workflowConclusion": "failure",
+    "liaraPreflight": "PASS",
+    "sourceHashMatch": true,
+    "lastVerifiedScale": 0,
+    "transportStatus": "INCOMPLETE",
+    "marketwatchHttpStatus": 502,
+    "marketwatchRelayError": "TSETMC_RESPONSE_TOO_LARGE_OR_EMPTY",
+    "marketwatchExactCause": "UNESTABLISHED",
+    "currentTradeHttpStatus": 200,
+    "currentTradeRows": 5467,
+    "allInsCodeNull": true,
+    "allDEvenZero": true,
+    "allCanceledIntegerZero": true,
+    "tradeNumbersContiguous1To5467": true,
+    "firstHEven": 90023,
+    "lastHEven": 91608,
+    "totalQuantity": 244248831,
+    "priorQuoteRun": 50587023557,
+    "timePriceCandidateRows": 1,
+    "matchingTrade": {
+      "nTran": 4212,
+      "hEven": 91018,
+      "pTran": 6010,
+      "qTitTran": 40000
+    },
+    "priorQuoteCount": 3020,
+    "priorQuoteVolume": 130907226,
+    "subsetRowsThroughSample": 4212,
+    "subsetQuantityThroughSample": 193481578,
+    "quoteAcceptance": "UNVERIFIED",
+    "liveAcceptance": false,
+    "completeTradeSequenceVerified": false,
     "physicalDeviceAccepted": false,
     "priceAdjustmentAllowed": false,
     "totalReturnApproved": false
