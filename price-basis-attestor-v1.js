@@ -83,7 +83,8 @@ function sha256(value) {
 }
 
 function validDate(value) {
-  const text = String(value ?? '');
+  if (typeof value !== 'string') return false;
+  const text = value;
   if (!/^\d{8}$/.test(text)) return false;
   const year = Number(text.slice(0, 4));
   const month = Number(text.slice(4, 6));
@@ -607,6 +608,9 @@ function buildAttestationPayload({
   for (const event of reviewedEvents) {
     if (!event.eventId || event.eventId.length > 128) throw error('CODAL_EVENT_ID_INVALID');
   }
+  if (new Set(reviewedEvents.map(event => event.eventId)).size !== reviewedEvents.length) {
+    throw error('DUPLICATE_ATTESTATION_EVENT_ID');
+  }
   const referencedDocs = new Set(reviewedEvents.map(event => event.codalTracingNo));
   if (referencedDocs.size !== checkedDocs.length || checkedDocs.some(doc => !referencedDocs.has(doc.tracingNo))) {
     throw error('UNREFERENCED_CODAL_DOCUMENT');
@@ -722,21 +726,22 @@ function validatePayloadShape(payload) {
   const range = payload.historyRange;
   assertExactKeys(range, ['from', 'to', 'rowCount', 'rawSeriesSha256', 'totalReturnSeriesSha256', 'capitalOnlySeriesSha256'], 'ATTESTATION_HISTORY_RANGE_INVALID');
   if (!isPlainObject(range) || !validDate(range.from) || !validDate(range.to) || range.to < range.from ||
-      !Number.isSafeInteger(range.rowCount) || range.rowCount < 1 ||
+      !Number.isSafeInteger(range.rowCount) || range.rowCount < 1 || range.rowCount > 10000 ||
       !/^[a-f0-9]{64}$/.test(String(range.rawSeriesSha256 ?? '')) ||
       !/^[a-f0-9]{64}$/.test(String(range.totalReturnSeriesSha256 ?? '')) ||
       !/^[a-f0-9]{64}$/.test(String(range.capitalOnlySeriesSha256 ?? ''))) {
     throw error('ATTESTATION_HISTORY_RANGE_INVALID');
   }
-  if (!Array.isArray(payload.sourceDocuments) || payload.sourceDocuments.length < 1) throw error('ATTESTATION_SOURCE_DOCUMENTS_MISSING');
+  if (!Array.isArray(payload.sourceDocuments) || payload.sourceDocuments.length < 1 || payload.sourceDocuments.length > 100) throw error('ATTESTATION_SOURCE_DOCUMENTS_MISSING');
   const docs = payload.sourceDocuments.map(doc => {
     assertExactKeys(doc, ['tracingNo', 'originalUrl', 'retrievedAt', 'sha256', 'originVerified'], 'ATTESTATION_SOURCE_DOCUMENT_INVALID');
     return validateDocumentRecord(doc);
   });
   const docsByTracing = new Map(docs.map(doc => [doc.tracingNo, doc]));
   if (docsByTracing.size !== docs.length) throw error('DUPLICATE_CODAL_TRACING_NO');
-  if (!Array.isArray(payload.events) || payload.events.length < 1) throw error('ATTESTATION_EVENTS_MISSING');
+  if (!Array.isArray(payload.events) || payload.events.length < 1 || payload.events.length > 500) throw error('ATTESTATION_EVENTS_MISSING');
   const referencedDocuments = new Set();
+  const eventIds = new Set();
   for (const event of payload.events) {
     assertExactKeys(event, ['eventId', 'type', 'effectiveDate', 'codalTracingNo', 'documentSha256', 'pageReferences', 'calculation'], 'ATTESTATION_EVENT_INVALID');
     assertExactKeys(event?.calculation, ['method', 'inputs', 'outputRatio', 'independentlyRecomputed'], 'ATTESTATION_EVENT_INVALID');
@@ -748,11 +753,19 @@ function validatePayloadShape(payload) {
         event.pageReferences.some(ref => typeof ref !== 'string' || !ref.trim() || ref.length > 80)) {
       throw error('ATTESTATION_EVENT_INVALID');
     }
+    if (eventIds.has(event.eventId.trim())) throw error('DUPLICATE_ATTESTATION_EVENT_ID');
+    eventIds.add(event.eventId.trim());
     if (event.effectiveDate < range.from || event.effectiveDate > range.to) throw error('ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE');
     const doc = docsByTracing.get(String(event.codalTracingNo));
     if (!doc || doc.sha256 !== event.documentSha256) throw error('ATTESTATION_EVENT_DOCUMENT_BINDING_INVALID');
     referencedDocuments.add(String(event.codalTracingNo));
     calculateDocumentedRatio(event.calculation);
+    const inputs = event.calculation.inputs;
+    if (String(inputs.codalTracingNo) !== String(event.codalTracingNo) || inputs.codalEffectiveDate !== event.effectiveDate ||
+        normalizeSymbol(inputs.codalSymbol) !== normalizeSymbol(instrument.symbol) ||
+        normalizeIdentity(inputs.codalIssuerIdentity) !== normalizeIdentity(instrument.issuerIdentity)) {
+      throw error('ATTESTATION_EVENT_IDENTITY_MISMATCH');
+    }
     if (event.calculation.inputs.tsetmcSource === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && event.type !== 'CAPITAL_INCREASE') {
       throw error('CODAL_EVENT_TYPE_SOURCE_MISMATCH');
     }
@@ -762,13 +775,13 @@ function validatePayloadShape(payload) {
   assertExactKeys(reconciliation, ['allEventsCovered', 'unresolvedOverlaps', 'missingDocuments', 'oracleVersion', 'result'], 'ATTESTATION_RECONCILIATION_INVALID');
   if (!isPlainObject(reconciliation) || reconciliation.allEventsCovered !== true ||
       reconciliation.unresolvedOverlaps !== 0 || reconciliation.missingDocuments !== 0 ||
-      typeof reconciliation.oracleVersion !== 'string' || !reconciliation.oracleVersion.trim() ||
+      typeof reconciliation.oracleVersion !== 'string' || !reconciliation.oracleVersion.trim() || reconciliation.oracleVersion.length > 64 ||
       reconciliation.result !== 'PRICE_BASIS_RECONCILED_FOR_REVIEW') {
     throw error('ATTESTATION_RECONCILIATION_INVALID');
   }
   const review = payload.review;
   assertExactKeys(review, ['reviewerIdentity', 'independentOfDataProvider', 'reviewedAt', 'approved'], 'ATTESTATION_INDEPENDENT_REVIEW_INVALID');
-  if (!isPlainObject(review) || typeof review.reviewerIdentity !== 'string' || review.reviewerIdentity.trim().length < 3 ||
+  if (!isPlainObject(review) || typeof review.reviewerIdentity !== 'string' || review.reviewerIdentity.trim().length < 3 || review.reviewerIdentity.length > 160 ||
       review.independentOfDataProvider !== true || review.approved !== true || !validDateTime(review.reviewedAt)) {
     throw error('ATTESTATION_INDEPENDENT_REVIEW_INVALID');
   }
