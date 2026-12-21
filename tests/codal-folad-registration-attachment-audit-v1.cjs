@@ -165,6 +165,70 @@ function parseTesseractTsv(tsv) {
   };
 }
 
+function recognizePdfPage(image, {
+  runCommandImpl,
+  startedAt,
+  maxExtractionMs,
+  pageCount,
+  pageNumber,
+  minOcrConfidence
+}) {
+  // Keep the confidence gate unchanged. If the first pass is weak, retry the
+  // same in-memory 300-DPI grayscale page with alternate layout/language modes.
+  const passes = [
+    { psm: '6', language: 'fas' },
+    { psm: '4', language: 'fas+eng' },
+    { psm: '11', language: 'fas+eng' }
+  ];
+  let best = null;
+  for (let index = 0; index < passes.length; index++) {
+    const pass = passes[index];
+    const remainingMs = maxExtractionMs - (Date.now() - startedAt);
+    if (remainingMs < 1000) {
+      throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
+        pageCount, failedPage: pageNumber, ocrPassCount: index
+      });
+    }
+    const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
+      'stdin', 'stdout', '-l', pass.language, '--oem', '1',
+      '--psm', pass.psm, 'tsv'
+    ], {
+      input: image,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+      timeout: Math.min(60000, remainingMs)
+    });
+    const parsed = parseTesseractTsv(tsv);
+    const candidate = {
+      text: parsed.text,
+      confidence: parsed.confidence,
+      psm: pass.psm,
+      language: pass.language,
+      passCount: index + 1
+    };
+    if (candidate.text && (!best ||
+        (Number.isFinite(candidate.confidence) ? candidate.confidence : -1) >
+        (Number.isFinite(best.confidence) ? best.confidence : -1))) {
+      best = candidate;
+    }
+    if (candidate.text && Number.isFinite(candidate.confidence) &&
+        candidate.confidence >= minOcrConfidence) return candidate;
+  }
+  if (!best?.text) {
+    throw extractionError('PDF_OCR_NO_TEXT', {
+      pageCount, failedPage: pageNumber, ocrPassCount: passes.length
+    });
+  }
+  throw extractionError('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD', {
+    pageCount,
+    failedPage: pageNumber,
+    ocrConfidence: best.confidence,
+    ocrPsm: best.psm,
+    ocrLanguage: best.language,
+    ocrPassCount: passes.length
+  });
+}
+
 // Read the text layer in one bounded Poppler pass. OCR is invoked only for
 // pages with no selectable text, with strict page-count, OCR-page and wall-clock
 // budgets. All PDF/image/text data stays in process memory.
@@ -232,28 +296,26 @@ function extractPdfTextInMemory(bytes, {
       }
       const image = runPdfCommand(runCommandImpl, 'pdftocairo', [
         '-f', String(pageNumber), '-l', String(pageNumber),
-        '-singlefile', '-png', '-r', '180', '-', '-'
-      ], { input: bytes, encoding: null, maxBuffer: 16 * 1024 * 1024, timeout: 60000 });
+        '-singlefile', '-png', '-gray', '-r', '300', '-', '-'
+      ], { input: bytes, encoding: null, maxBuffer: 32 * 1024 * 1024, timeout: 60000 });
       const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
       if (!Buffer.isBuffer(image) || image.length < 100 ||
+          image.length > 32 * 1024 * 1024 ||
           !image.subarray(0, 8).equals(pngSignature)) {
         throw extractionError('PDF_PAGE_RENDER_FAILED', { pageCount, failedPage: pageNumber });
       }
-      const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
-        'stdin', 'stdout', '-l', 'fas', '--oem', '1', '--psm', '6', 'tsv'
-      ], { input: image, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 60000 });
-      const recognized = parseTesseractTsv(tsv);
-      if (!recognized.text) {
-        throw extractionError('PDF_OCR_NO_TEXT', { pageCount, failedPage: pageNumber });
-      }
-      if (!Number.isFinite(recognized.confidence) || recognized.confidence < minOcrConfidence) {
-        throw extractionError('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD', {
-          pageCount, failedPage: pageNumber, ocrConfidence: recognized.confidence
-        });
-      }
+      const recognized = recognizePdfPage(image, {
+        runCommandImpl, startedAt, maxExtractionMs, pageCount, pageNumber, minOcrConfidence
+      });
       pageTexts.push(recognized.text);
       pageMethods.push({
-        page: pageNumber, method: 'PERSIAN_OCR', confidence: recognized.confidence
+        page: pageNumber,
+        method: 'PERSIAN_OCR',
+        confidence: recognized.confidence,
+        psm: recognized.psm,
+        language: recognized.language,
+        passes: recognized.passCount,
+        renderDpi: 300
       });
       ocrPages.push(pageNumber);
       ocrConfidences.push(recognized.confidence);
@@ -421,6 +483,11 @@ async function run({
       row.pageCount = Number.isSafeInteger(extraction.pageCount) ? extraction.pageCount : facts.pageCount;
       row.extractionMethod = extraction.extractionMethod || 'PDF_TEXT_LAYER';
       row.ocrPages = Array.isArray(extraction.ocrPages) ? extraction.ocrPages : [];
+      row.ocrPageMethods = Array.isArray(extraction.pageMethods)
+        ? extraction.pageMethods.filter(item => item && /PERSIAN_OCR/.test(item.method || '')).map(item => ({
+          page: item.page, confidence: item.confidence, psm: item.psm,
+          language: item.language, passes: item.passes, renderDpi: item.renderDpi
+        })) : [];
       row.ocrMinimumConfidence = Number.isFinite(extraction.ocrMinimumConfidence)
         ? extraction.ocrMinimumConfidence : null;
       row.extractedTextCharacters = facts.extractedTextCharacters;
@@ -438,6 +505,9 @@ async function run({
       if (Number.isSafeInteger(error?.ocrPageLimit)) row.ocrPageLimit = error.ocrPageLimit;
       if (Number.isSafeInteger(error?.failedPage)) row.failedPage = error.failedPage;
       if (Number.isFinite(error?.ocrConfidence)) row.ocrConfidence = error.ocrConfidence;
+      if (/^(6|4|11)$/.test(String(error?.ocrPsm || ''))) row.ocrPsm = Number(error.ocrPsm);
+      if (typeof error?.ocrLanguage === 'string' && /^(fas|fas\\+eng)$/.test(error.ocrLanguage)) row.ocrLanguage = error.ocrLanguage;
+      if (Number.isSafeInteger(error?.ocrPassCount)) row.ocrPassCount = error.ocrPassCount;
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
       }
