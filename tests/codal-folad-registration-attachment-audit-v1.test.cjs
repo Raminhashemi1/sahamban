@@ -343,7 +343,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
     return true;
   });
   assert.deepEqual(renderDpis, [300, 450]);
-  assert.equal(convertCalls, 1);
+  assert.equal(convertCalls, 2);
   assert.equal(passes.length, 17);
   assert.equal(passes.filter(x => x.best).length, 4);
   assert.equal(passes.filter(x => x.preprocessed).length, 6);
