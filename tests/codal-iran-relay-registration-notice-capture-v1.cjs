@@ -215,16 +215,28 @@ function hasJpegHeader(bytes) {
 async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
   const relayUrl = new URL('/v1/codal/document', root);
   relayUrl.searchParams.set('url', sourceUrl);
-  const response = await fetchImpl(relayUrl.href, {
-    method: 'GET',
-    redirect: 'error',
-    cache: 'no-store',
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: {
-      Authorization: 'Bearer ' + token,
-      Accept: 'application/pdf, image/jpeg, image/pjpeg'
-    }
-  });
+  let response;
+  try {
+    response = await fetchImpl(relayUrl.href, {
+      method: 'GET',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/pdf, image/jpeg, image/pjpeg'
+      }
+    });
+  } catch (cause) {
+    // Network and timeout failures are safe to retry; preserve only a bounded
+    // machine code and never leak the runtime's raw exception or URL.
+    const timeout = ['AbortError', 'TimeoutError'].includes(cause?.name);
+    const network = cause?.name === 'TypeError';
+    const error = new Error(timeout ? 'CODAL_DOCUMENT_TIMEOUT' :
+      network ? 'CODAL_DOCUMENT_NETWORK_ERROR' : 'CODAL_DOCUMENT_FETCH_FAILED');
+    error.retryable = timeout || network;
+    throw error;
+  }
   const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const transport = response.headers.get('x-sahamban-relay-transport');
   const relaySource = response.headers.get('x-sahamban-relay-source');
