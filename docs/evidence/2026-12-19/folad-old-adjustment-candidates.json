@@ -63,18 +63,23 @@
     {
       "tracingNo": "47709",
       "marketDate": 20110720,
-      "role": "registration_candidate_not_event_attribution",
+      "role": "registration_notice_for_34346_capital_event",
       "pdfUrl": "DownloadFile.aspx?hs=KE7OOObOOOBlv9HCKANfQSwz1u4w%3d%3d&ft=1005&let=28",
       "sourcePage": "20110720-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "reviewed": true,
+      "issuerDeclaredRegistryDateJalali": "1390/04/16"
     },
     {
       "tracingNo": "49363",
       "marketDate": 20110720,
-      "role": "extraordinary_candidate_not_event_attribution",
+      "role": "extraordinary_meeting_noncapital",
       "pdfUrl": "DownloadFile.aspx?hs=ugha2lEeiJnpy9rYJzO19A%3d%3d&ft=1005&let=22",
       "sourcePage": "20110720-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "reviewed": true,
+      "decision": "CHANGE_OF_REGISTERED_OFFICE_ONLY",
+      "capitalIncreaseApproved": false
     }
   ],
   "attachmentOnlyPriority": [
@@ -117,5 +122,23 @@
   ],
   "legalEffectiveDatesVerified": false,
   "priceAdjustmentAllowed": false,
-  "totalReturnApproved": false
+  "totalReturnApproved": false,
+  "pdfCaptureAudit": {
+    "auditFile": "folad-pre2020-official-capture-audit-v1.json",
+    "artifactId": 17322689095,
+    "zipSha256": "5eefc3c673178e0f0c59071ff480c5e48def792dbfc5e85b587e9dcf9d95a0b8",
+    "advertisedPdfCount": 9,
+    "locallyRehashedPdfCount": 9,
+    "manifestHashesMatch": true,
+    "reviewedAt": "2026-12-21"
+  },
+  "annualDividendCorrection": {
+    "originalTracingNo": "363426",
+    "correctionTracingNo": "366524",
+    "officialCorrectionMetadataVerified": true,
+    "dpsRial": 100,
+    "dpsChanged": false,
+    "countsAsSingleEvent": true
+  },
+  "allHistoryCovered": false
 }
