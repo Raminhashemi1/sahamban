@@ -506,7 +506,7 @@ async function run({
       if (Number.isSafeInteger(error?.failedPage)) row.failedPage = error.failedPage;
       if (Number.isFinite(error?.ocrConfidence)) row.ocrConfidence = error.ocrConfidence;
       if (/^(6|4|11)$/.test(String(error?.ocrPsm || ''))) row.ocrPsm = Number(error.ocrPsm);
-      if (typeof error?.ocrLanguage === 'string' && /^(fas|fas\\+eng)$/.test(error.ocrLanguage)) row.ocrLanguage = error.ocrLanguage;
+      if (['fas', 'fas+eng'].includes(error?.ocrLanguage)) row.ocrLanguage = error.ocrLanguage;
       if (Number.isSafeInteger(error?.ocrPassCount)) row.ocrPassCount = error.ocrPassCount;
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
