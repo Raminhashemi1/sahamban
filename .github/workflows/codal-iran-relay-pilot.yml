@@ -1,12 +1,5 @@
 name: Temporary Liara Iran CODAL egress test
 on:
-  # One-shot live recheck is permitted only by an explicit marker in the
-  # workflow-file commit message; ordinary pushes never start Liara or CODAL.
-  push:
-    branches:
-      - feat/modules-11-16-market-data-validation-v1
-    paths:
-      - .github/workflows/codal-iran-relay-pilot.yml
   workflow_dispatch:
     inputs:
       approval:
@@ -26,7 +19,7 @@ jobs:
       LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
       LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
-      APPROVAL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]') && 'RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT' || inputs.approval }}
+      APPROVAL: ${{ inputs.approval }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
