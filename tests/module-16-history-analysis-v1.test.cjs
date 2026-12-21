@@ -66,6 +66,20 @@ test('invalid dates, missing close values, malformed quoting and unquoted groupi
   assert.throws(() => parsePrices(unquoted.join('\n')), /تعداد ستون‌های سطر/);
 });
 
+test('TSEDB-scale 4,040-row history is accepted and chronologically sorted', () => {
+  const rows = ['date,close'];
+  const start = Date.UTC(2010, 0, 1);
+  for (let i = 4039; i >= 0; i--) {
+    const date = new Date(start + i * 86400000).toISOString().slice(0, 10);
+    rows.push(date + ',' + (1000 + i));
+  }
+  const result = parsePrices(rows.join('\n'));
+  assert.equal(result.count, 4040);
+  assert.equal(result.values[0], 1000);
+  assert.equal(result.values.at(-1), 5039);
+  assert.equal(result.dateSorted, true);
+});
+
 test('multi-column CSV without a recognized close header is rejected', () => {
   const rows = ['date,value'];
   for (let i = 0; i < 15; i++) rows.push('2026-12-' + String(i + 1).padStart(2, '0') + ',' + (1000 + i));
