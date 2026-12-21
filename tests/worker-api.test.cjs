@@ -35,7 +35,10 @@ test('verified pilot JWT reads only account-bound entitlement via prepared D1 qu
 test('missing/forged/expired/wrong issuer/wrong algorithm/long tokens all fail closed',async()=>{
  const worker=(await api()).default;
  const good=await signedToken();
- const invalid=[null,good.slice(0,-2)+'xx',await signedToken({exp:Math.floor(Date.now()/1000)-1}),
+ const [goodHeader,goodPayload,goodSignature]=good.split('.');
+ // Change a significant signature byte; editing trailing base64url padding bits can decode to the same MAC.
+ const forged=goodHeader+'.'+goodPayload+'.'+(goodSignature[0]==='A'?'B':'A')+goodSignature.slice(1);
+ const invalid=[null,forged,await signedToken({exp:Math.floor(Date.now()/1000)-1}),
   await signedToken({aud:'someone-else'}),await signedToken({iss:'fake'}),
   await signedToken({exp:Math.floor(Date.now()/1000)+7200}),await signedToken({sub:'bad space'}),
   await signedToken({}, {alg:'none'}),await signedToken({}, {crit:'b64'}),
