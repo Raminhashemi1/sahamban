@@ -100,8 +100,12 @@ test('module 16 is wired to the offline parser and describes the real CSV workfl
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(index, /market-history-analysis-v1\.js\?v=1\.1/);
   assert.ok(index.indexOf('market-history-analysis-v1.js') < index.indexOf('./app.js'));
-  assert.match(app, /SahambanMarketHistoryAnalysisV1/);\n  assert.match(app, /function readHistoryFile\\(file\\)/);\n  assert.match(app, /new FileReader\\(\\)/);\n  assert.match(index, /id=\"historyFileStatus\"/);
+  assert.match(app, /SahambanMarketHistoryAnalysisV1/);
+  assert.match(app, /function readHistoryFile\(file\)/);
+  assert.match(app, /new FileReader\(\)/);
+  assert.match(index, /id="historyFileStatus"/);
   assert.match(hub, /فایل CSV.*از قدیم به جدید/);
   assert.doesNotMatch(hub, /تاریخچه رسمی در صورت دسترسی شبکه دریافت می‌شود/);
   assert.match(sw, /market-history-analysis-v1\.js\?v=1\.1/);
 });
+

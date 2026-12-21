@@ -61,7 +61,7 @@ async function main() {
     await page.locator('#historyFile').setInputFiles({
       name: 'duplicate-history.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from(duplicateFile.join('\\n'), 'utf8')
+      buffer: Buffer.from(duplicateFile.join('\n'), 'utf8')
     });
     await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('تاریخ تکراری در فایل تاریخی'));
     assert.match(await page.locator('#historyFileStatus').innerText(), /فایل خوانده شد، اما داده‌های آن معتبر نیستند/);
@@ -89,3 +89,4 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+
