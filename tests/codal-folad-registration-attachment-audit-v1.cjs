@@ -106,9 +106,23 @@ function extractFacts(rawText) {
     amountCandidates: unique(amountCandidates, x => x.category + '|' + x.valueDigits + '|' + x.unitHint).slice(0, 40)
   };
 }
-const MAX_PDF_PAGES = 24;
+const MAX_PDF_PAGES = 180;
+const MAX_OCR_PAGES = 80;
+const MAX_EXTRACTION_MS = 240000;
 const MAX_EXTRACTED_TEXT_CHARS = 600000;
 const MIN_PERSIAN_OCR_CONFIDENCE = 60;
+
+function hasPdfHeader(bytes) {
+  if (!Buffer.isBuffer(bytes)) return false;
+  const offset = bytes.indexOf(Buffer.from('%PDF-', 'ascii'));
+  return offset >= 0 && offset < 1024;
+}
+
+function extractionError(code, details = {}) {
+  const error = new Error(code);
+  Object.assign(error, details);
+  return error;
+}
 
 function runPdfCommand(runCommandImpl, command, args, {
   input, encoding = 'utf8', maxBuffer = 8 * 1024 * 1024, timeout = 30000
@@ -126,10 +140,10 @@ function parseTesseractTsv(tsv) {
   const lines = new Map();
   let confidenceTotal = 0;
   let confidenceCount = 0;
-  for (const row of String(tsv || '').split(/\r?\n/).slice(1)) {
-    const columns = row.split('\t');
+  for (const row of String(tsv || '').split(/\\r?\\n/).slice(1)) {
+    const columns = row.split('\\t');
     if (columns.length < 12 || columns[0] !== '5') continue;
-    const word = columns.slice(11).join('\t').trim();
+    const word = columns.slice(11).join('\\t').trim();
     const confidence = Number(columns[10]);
     if (!word || !Number.isFinite(confidence) || confidence < 0) continue;
     const key = columns.slice(1, 5).join(':');
@@ -139,37 +153,53 @@ function parseTesseractTsv(tsv) {
     confidenceCount++;
   }
   return {
-    text: [...lines.values()].map(words => words.join(' ')).join('\n').trim(),
+    text: [...lines.values()].map(words => words.join(' ')).join('\\n').trim(),
     confidence: confidenceCount
       ? Math.round((confidenceTotal / confidenceCount) * 10) / 10
       : null
   };
 }
 
-// Extract every page in memory. Image-only pages are rasterized by Poppler and
-// OCRed locally with the Persian Tesseract model; neither PDF bytes nor OCR text
-// are written to disk or emitted to logs/artifacts.
+// Read the text layer in one bounded Poppler pass. OCR is invoked only for
+// pages with no selectable text, with strict page-count, OCR-page and wall-clock
+// budgets. All PDF/image/text data stays in process memory.
 function extractPdfTextInMemory(bytes, {
   runCommandImpl = spawnSync,
   details = false,
   maxPages = MAX_PDF_PAGES,
+  maxOcrPages = MAX_OCR_PAGES,
+  maxExtractionMs = MAX_EXTRACTION_MS,
   minOcrConfidence = MIN_PERSIAN_OCR_CONFIDENCE
 } = {}) {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 8 ||
-      bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+  if (!hasPdfHeader(bytes) || bytes.length < 8) {
     throw new Error('PDF_BYTES_UNVERIFIED');
   }
   if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > MAX_PDF_PAGES ||
+      !Number.isSafeInteger(maxOcrPages) || maxOcrPages < 0 || maxOcrPages > MAX_OCR_PAGES ||
+      !Number.isSafeInteger(maxExtractionMs) || maxExtractionMs < 1000 || maxExtractionMs > MAX_EXTRACTION_MS ||
       !Number.isFinite(minOcrConfidence) || minOcrConfidence < 0 || minOcrConfidence > 100) {
     throw new Error('PDF_EXTRACTION_LIMITS_INVALID');
   }
+  const startedAt = Date.now();
   const info = runPdfCommand(runCommandImpl, 'pdfinfo', ['-'], {
     input: bytes, encoding: 'utf8', maxBuffer: 1024 * 1024, timeout: 30000
   });
-  const pageMatch = String(info).match(/^Pages:\s*(\d+)\s*$/m);
+  const pageMatch = String(info).match(/^Pages:\\s*(\\d+)\\s*$/m);
   const pageCount = pageMatch ? Number(pageMatch[1]) : NaN;
-  if (!Number.isSafeInteger(pageCount) || pageCount < 1) throw new Error('PDF_PAGE_COUNT_UNVERIFIED');
-  if (pageCount > maxPages) throw new Error('PDF_PAGE_LIMIT_EXCEEDED');
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1) {
+    throw extractionError('PDF_PAGE_COUNT_UNVERIFIED');
+  }
+  if (pageCount > maxPages) {
+    throw extractionError('PDF_PAGE_LIMIT_EXCEEDED', { pageCount, pageLimit: maxPages });
+  }
+
+  const textLayerOutput = runPdfCommand(runCommandImpl, 'pdftotext', [
+    '-layout', '-enc', 'UTF-8', '-', '-'
+  ], { input: bytes, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 60000 });
+  if (typeof textLayerOutput !== 'string') throw new Error('PDF_TEXT_LAYER_OUTPUT_INVALID');
+  const splitText = textLayerOutput.split('\\f');
+  while (splitText.length > pageCount && splitText[splitText.length - 1].trim() === '') splitText.pop();
+  while (splitText.length < pageCount) splitText.push('');
 
   const pageTexts = [];
   const pageMethods = [];
@@ -177,34 +207,44 @@ function extractPdfTextInMemory(bytes, {
   const ocrConfidences = [];
   let totalTextChars = 0;
 
-  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-    const textLayer = runPdfCommand(runCommandImpl, 'pdftotext', [
-      '-f', String(pageNumber), '-l', String(pageNumber),
-      '-layout', '-enc', 'UTF-8', '-', '-'
-    ], { input: bytes, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30000 });
-
-    if (typeof textLayer === 'string' && textLayer.trim()) {
-      const text = textLayer.trim();
-      pageTexts.push(text);
+  for (let index = 0; index < pageCount; index++) {
+    const pageNumber = index + 1;
+    const textLayer = String(splitText[index] || '').trim();
+    if (textLayer) {
+      pageTexts.push(textLayer);
       pageMethods.push({ page: pageNumber, method: 'PDF_TEXT_LAYER' });
-      totalTextChars += text.length;
+      totalTextChars += textLayer.length;
     } else {
+      if (ocrPages.length >= maxOcrPages) {
+        throw extractionError('PDF_OCR_PAGE_LIMIT_EXCEEDED', {
+          pageCount, ocrPageCount: ocrPages.length + 1, ocrPageLimit: maxOcrPages
+        });
+      }
+      if (Date.now() - startedAt >= maxExtractionMs) {
+        throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
+          pageCount, ocrPageCount: ocrPages.length
+        });
+      }
       const image = runPdfCommand(runCommandImpl, 'pdftoppm', [
         '-f', String(pageNumber), '-l', String(pageNumber),
-        '-singlefile', '-png', '-r', '300', '-', '-'
+        '-singlefile', '-png', '-r', '180', '-', '-'
       ], { input: bytes, encoding: null, maxBuffer: 16 * 1024 * 1024, timeout: 60000 });
       const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
       if (!Buffer.isBuffer(image) || image.length < 100 ||
           !image.subarray(0, 8).equals(pngSignature)) {
-        throw new Error('PDF_PAGE_RENDER_FAILED');
+        throw extractionError('PDF_PAGE_RENDER_FAILED', { pageCount, failedPage: pageNumber });
       }
       const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
         'stdin', 'stdout', '-l', 'fas', '--oem', '1', '--psm', '6', 'tsv'
       ], { input: image, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 60000 });
       const recognized = parseTesseractTsv(tsv);
-      if (!recognized.text) throw new Error('PDF_OCR_NO_TEXT');
+      if (!recognized.text) {
+        throw extractionError('PDF_OCR_NO_TEXT', { pageCount, failedPage: pageNumber });
+      }
       if (!Number.isFinite(recognized.confidence) || recognized.confidence < minOcrConfidence) {
-        throw new Error('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD');
+        throw extractionError('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD', {
+          pageCount, failedPage: pageNumber, ocrConfidence: recognized.confidence
+        });
       }
       pageTexts.push(recognized.text);
       pageMethods.push({
@@ -215,19 +255,20 @@ function extractPdfTextInMemory(bytes, {
       totalTextChars += recognized.text.length;
     }
     if (totalTextChars > MAX_EXTRACTED_TEXT_CHARS) {
-      throw new Error('PDF_TEXT_LIMIT_EXCEEDED');
+      throw extractionError('PDF_TEXT_LIMIT_EXCEEDED', { pageCount, extractedTextCharacters: totalTextChars });
     }
   }
 
   const result = {
-    text: pageTexts.join('\n\f\n'),
+    text: pageTexts.join('\\n\\f\\n'),
     pageCount,
     extractionMethod: ocrPages.length
       ? (ocrPages.length === pageCount ? 'PERSIAN_OCR' : 'PDF_TEXT_LAYER_AND_PERSIAN_OCR')
       : 'PDF_TEXT_LAYER',
     pageMethods,
     ocrPages,
-    ocrMinimumConfidence: ocrConfidences.length ? Math.min(...ocrConfidences) : null
+    ocrMinimumConfidence: ocrConfidences.length ? Math.min(...ocrConfidences) : null,
+    extractionDurationMs: Date.now() - startedAt
   };
   return details ? result : result.text;
 }
@@ -298,7 +339,7 @@ async function run({
       );
       const captured = captureResult.captured;
       row.captureAttempts = captureResult.attempts;
-      if (!captured || !Buffer.isBuffer(captured.bytes) || captured.bytes.length < 5 || captured.bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('PDF_BYTES_UNVERIFIED');
+      if (!captured || !Buffer.isBuffer(captured.bytes) || captured.bytes.length < 8 || !hasPdfHeader(captured.bytes)) throw new Error('PDF_BYTES_UNVERIFIED');
       const actualSha = sha256(captured.bytes);
       if (captured.sha256 !== actualSha || captured.reportedSha256Matches !== true) throw new Error('PDF_SHA256_UNVERIFIED');
       row.byteCount = captured.bytes.length;
@@ -325,6 +366,15 @@ async function run({
     } catch (error) {
       row.captureAttempts = Number.isSafeInteger(error?.captureAttempts) ? error.captureAttempts : 1;
       row.errorCode = String(error?.message || error).replace(/[^A-Z0-9_]/g, '').slice(0, 120) || 'CAPTURE_FAILED';
+      if (Number.isSafeInteger(error?.pageCount)) row.pageCount = error.pageCount;
+      if (Number.isSafeInteger(error?.pageLimit)) row.pageLimit = error.pageLimit;
+      if (Number.isSafeInteger(error?.ocrPageCount)) row.ocrPageCount = error.ocrPageCount;
+      if (Number.isSafeInteger(error?.ocrPageLimit)) row.ocrPageLimit = error.ocrPageLimit;
+      if (Number.isSafeInteger(error?.failedPage)) row.failedPage = error.failedPage;
+      if (Number.isFinite(error?.ocrConfidence)) row.ocrConfidence = error.ocrConfidence;
+      if (error?.diagnostic && typeof error.diagnostic === 'object') {
+        row.documentDiagnostic = error.diagnostic;
+      }
       row.status = row.sha256 ? 'PDF_CAPTURED_TEXT_EXTRACTION_FAILED' : 'PDF_CAPTURE_FAILED';
       if (/HTTP_(401|403|429)|ACCESS_DENIED|RATE_LIMITED/.test(row.errorCode)) denied = true;
     }
