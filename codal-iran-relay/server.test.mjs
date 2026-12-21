@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createHandler, buildSearchUrl, officialDocumentUrl } from './server.mjs';
+import { createHandler, buildSearchUrl, officialDocumentUrl, documentFormat, pdfHeaderOffset } from './server.mjs';
 import { verifyIranDockerApp, verifyLiaraAppStopped } from './liara-preflight.mjs';
 
 const TOKEN = 'test-relay-token-0123456789-abcdef';
@@ -100,6 +100,38 @@ test('document route only accepts exact official CODAL URLs', async () => {
   assert.equal(officialDocumentUrl('https://evil.example/Reports/Decision.aspx?LetterSerial=ABCDEFGH'), null);
   assert.equal(officialDocumentUrl('https://www.codal.ir/DownloadFile.aspx'), null);
   assert.equal(officialDocumentUrl('https://www.codal.ir@evil.example/Reports/Decision.aspx?x=1'), null);
+});
+
+test('recognizes a valid PDF header within the first 1024 bytes without accepting arbitrary prefixes', () => {
+  const valid = Buffer.concat([Buffer.from('%PDF-1.7\\n'), Buffer.from('body')]);
+  const prefixed = Buffer.concat([Buffer.alloc(512, 0x20), valid]);
+  const outsideWindow = Buffer.concat([Buffer.alloc(1024, 0x20), valid]);
+  assert.equal(documentFormat(valid), 'PDF');
+  assert.equal(documentFormat(prefixed), 'PDF');
+  assert.equal(pdfHeaderOffset(prefixed), 512);
+  assert.equal(documentFormat(outsideWindow), null);
+  assert.equal(pdfHeaderOffset(outsideWindow), -1);
+});
+
+test('unsupported official document reports only bounded non-content format diagnostics', async () => {
+  const bytes = Buffer.from('PK\\x03\\x04not-a-supported-document');
+  await withServer(async () => new Response(bytes, {
+    status: 200, headers: { 'content-type': 'application/octet-stream' }
+  }), async base => {
+    const url = 'https://www.codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
+    const response = await fetch(base + '/v1/codal/document?url=' + encodeURIComponent(url), {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.error, 'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED');
+    assert.deepEqual(body.diagnostic, {
+      upstreamContentType: 'application/octet-stream',
+      byteCount: bytes.length,
+      signatureHex: bytes.subarray(0, 16).toString('hex')
+    });
+    assert.equal(JSON.stringify(body).includes('not-a-supported-document'), false);
+  });
 });
 
 test('document route hashes actual PDF bytes and returns a bounded file', async () => {
