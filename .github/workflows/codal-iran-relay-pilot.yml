@@ -296,7 +296,6 @@ jobs:
             test "$(git hash-object "$TESSDATA_BEST_DIR/eng.traineddata")" = "176dc3220de7db34d3b3aecbfa42043a6038348b"
             tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq fas
             tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq eng
-            export SAHAMBAN_TESSDATA_BEST_DIR="$TESSDATA_BEST_DIR"
             # GITHUB_ENV is applied only to later steps; export now because the audit runs in this same step.
             export SAHAMBAN_TESSDATA_BEST_DIR="$TESSDATA_BEST_DIR"
             echo "SAHAMBAN_TESSDATA_BEST_DIR=$TESSDATA_BEST_DIR" >> "$GITHUB_ENV"
