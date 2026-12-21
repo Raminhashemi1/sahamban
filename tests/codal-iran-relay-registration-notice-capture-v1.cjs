@@ -243,6 +243,19 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
       .filter(Boolean).join('_');
     const error = new Error('CODAL_REGISTRATION_PDF_HTTP_' + String(response.status) +
       (suffix ? '_' + suffix : ''));
+    const diagnostic = failureBody?.diagnostic;
+    if (diagnostic && typeof diagnostic === 'object') {
+      const safe = {};
+      if (typeof diagnostic.upstreamContentType === 'string' &&
+          /^[a-z0-9.+-]{1,80}\\/[a-z0-9.+-]{1,80}$/i.test(diagnostic.upstreamContentType)) {
+        safe.upstreamContentType = diagnostic.upstreamContentType;
+      }
+      if (Number.isSafeInteger(diagnostic.byteCount) && diagnostic.byteCount >= 0 &&
+          diagnostic.byteCount <= MAX_DOCUMENT_BYTES) safe.byteCount = diagnostic.byteCount;
+      if (typeof diagnostic.signatureHex === 'string' &&
+          /^[a-f0-9]{2,32}$/i.test(diagnostic.signatureHex)) safe.signatureHex = diagnostic.signatureHex.toLowerCase();
+      error.diagnostic = safe;
+    }
     error.retryable = [502, 503, 504].includes(response.status) &&
       (['CODAL_DOCUMENT_NETWORK_ERROR', 'CODAL_DOCUMENT_TIMEOUT'].includes(errorCode) ||
        (upstreamStatus !== null && upstreamStatus >= 500));
