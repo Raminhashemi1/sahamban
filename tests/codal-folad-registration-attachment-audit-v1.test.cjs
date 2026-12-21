@@ -323,11 +323,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
     if (command === 'tesseract') {
       const languageIndex = args.indexOf('-l');
       const psmIndex = args.indexOf('--psm');
+      const passIndex = passes.length;
+      const preprocessedForPass =
+        (passIndex >= 9 && passIndex < 13) || (passIndex >= 15 && passIndex < 17);
       passes.push({
         language: args[languageIndex + 1],
         psm: args[psmIndex + 1],
         best: args.includes('--tessdata-dir'),
-        preprocessed
+        preprocessed: preprocessedForPass
       });
       return { status: 0, stdout: lowTsv };
     }
