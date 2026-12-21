@@ -312,6 +312,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') {
       renderDpis.push(Number(args[args.indexOf('-r') + 1]));
+      preprocessed = false;
       return { status: 0, stdout: png };
     }
     if (command === 'convert') {
