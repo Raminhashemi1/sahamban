@@ -49,6 +49,24 @@ async function main() {
     assert.match(result, /ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند/);
     assert.ok(result.includes('آخرین قیمت: ' + latest), 'latest price must be the newest dated CSV row');
     assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
+    
+    const duplicateFile = ['date,close'];
+    for (let day = 1; day <= 7; day++) {
+      duplicateFile.push('2026-12-' + String(day).padStart(2, '0') + ',' + (1000 + day));
+    }
+    duplicateFile.push('2026-12-08,1008', '2026-12-08,9999');
+    for (let day = 9; day <= 14; day++) {
+      duplicateFile.push('2026-12-' + String(day).padStart(2, '0') + ',' + (1000 + day));
+    }
+    await page.locator('#historyFile').setInputFiles({
+      name: 'duplicate-history.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(duplicateFile.join('\\n'), 'utf8')
+    });
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('تاریخ تکراری در فایل تاریخی'));
+    assert.match(await page.locator('#historyFileStatus').innerText(), /فایل خوانده شد، اما داده‌های آن معتبر نیستند/);
+    assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '');
+
 
     const duplicate = ['date,close'];
     for (let i = 0; i < 15; i++) duplicate.push('2026-12-01,' + (1000 + i));
@@ -60,7 +78,7 @@ async function main() {
     await page.locator('#historyText').fill(Array.from({ length: 15 }, (_, i) => String(2000 + i)).join('\n'));
     await page.locator('#analyze').click();
     assert.match(await page.locator('#analysisResult').innerText(), /ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد/);
-    console.log('PASS module 16 browser: dated CSV auto-sorts, invalid duplicates fail closed, manual order is disclosed');
+    console.log('PASS module 16 browser: valid CSV file upload, duplicate-date CSV file rejection, manual duplicate rejection, and manual order disclosure');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
