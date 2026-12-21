@@ -214,8 +214,8 @@ function recognizePdfPage(bytes, {
   minOcrConfidence,
   bestTessdataDir = process.env.SAHAMBAN_TESSDATA_BEST_DIR || null
 }) {
-  // Preserve the 60% confidence floor. Try layout and language alternatives at
-  // 300 DPI first; only low-confidence pages are re-rendered at 450 DPI.
+  // Preserve the 60% confidence floor. Try tessdata_fast at 300 DPI,
+  // then 450 DPI and deskewed/normalized 450 DPI before the best-model fallback.
   const profiles = [
     {
       dpi: 300,
@@ -228,19 +228,29 @@ function recognizePdfPage(bytes, {
       ]
     },
     {
-      dpi: 300,
+      dpi: 450,
       passes: [
-        { psm: '6', language: 'fas', model: 'best' },
-        { psm: '4', language: 'fas', model: 'best' },
-        { psm: '11', language: 'fas+eng', model: 'best' }
+        { psm: '6', language: 'fas' },
+        { psm: '4', language: 'fas' },
+        { psm: '11', language: 'fas+eng' },
+        { psm: '3', language: 'fas+eng' }
+      ]
+    },
+    {
+      dpi: 450,
+      preprocess: true,
+      passes: [
+        { psm: '6', language: 'fas' },
+        { psm: '4', language: 'fas' },
+        { psm: '11', language: 'fas+eng' },
+        { psm: '3', language: 'fas+eng' }
       ]
     },
     {
       dpi: 450,
       passes: [
         { psm: '6', language: 'fas', model: 'best' },
-        { psm: '4', language: 'fas', model: 'best' },
-        { psm: '11', language: 'fas+eng', model: 'best' }
+        { psm: '4', language: 'fas', model: 'best' }
       ]
     },
     {
@@ -248,9 +258,7 @@ function recognizePdfPage(bytes, {
       preprocess: true,
       passes: [
         { psm: '6', language: 'fas', model: 'best' },
-        { psm: '4', language: 'fas', model: 'best' },
-        { psm: '11', language: 'fas+eng', model: 'best' },
-        { psm: '3', language: 'fas+eng', model: 'best' }
+        { psm: '4', language: 'fas', model: 'best' }
       ]
     }
   ];
