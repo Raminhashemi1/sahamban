@@ -137,7 +137,7 @@ test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OC
   assert.ok(calls[0].args.includes('tsv'));
 });
 
-test('low-confidence pages escalate to deskewed 450-DPI OCR and accept only confidence above the strict floor', () => {
+test('low-confidence pages escalate through 450-DPI fast OCR and deskew before best-model fallback', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const tsv = confidence => [
@@ -177,12 +177,13 @@ test('low-confidence pages escalate to deskewed 450-DPI OCR and accept only conf
   assert.equal(result.ocrMinimumConfidence, 63);
   assert.equal(result.pageMethods[0].renderDpi, 450);
   assert.equal(result.pageMethods[0].psm, '6');
-  assert.equal(result.pageMethods[0].passes, 12);
-  assert.equal(result.pageMethods[0].model, 'tessdata_best');
+  assert.equal(result.pageMethods[0].passes, 10);
+  assert.equal(result.pageMethods[0].model, 'tessdata_fast');
   assert.equal(result.pageMethods[0].preprocessed, true);
   assert.deepEqual(renderDpis, [300, 450]);
-  assert.equal(passes.length, 12);
+  assert.equal(passes.length, 10);
   assert.equal(passes.filter(x => x.preprocessed).length, 1);
+  assert.equal(passes.at(-1).best, false);
 });
 
 test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited from the workflow environment', () => {
@@ -213,16 +214,17 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
     assert.equal(result.pageMethods[0].model, 'tessdata_best');
     assert.equal(result.ocrMinimumConfidence, 70);
     assert.equal(calls.filter(x => x.best).length, 1);
-    assert.equal(calls.length, 6);
+    assert.equal(calls.length, 14);
+    assert.equal(calls.at(-1).best, true);
   } finally {
     if (previous === undefined) delete process.env.SAHAMBAN_TESSDATA_BEST_DIR;
     else process.env.SAHAMBAN_TESSDATA_BEST_DIR = previous;
   }
 });
 
-test('deskewed and normalized 450-DPI pages get a final best-model OCR pass', () => {
+test('deskewed and normalized 450-DPI fast OCR is attempted before best-model fallback', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+  const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const tsv = confidence => [
     'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
     '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
@@ -254,12 +256,12 @@ test('deskewed and normalized 450-DPI pages get a final best-model OCR pass', ()
   });
   assert.equal(result.ocrMinimumConfidence, 66);
   assert.equal(result.pageMethods[0].renderDpi, 450);
-  assert.equal(result.pageMethods[0].model, 'tessdata_best');
+  assert.equal(result.pageMethods[0].model, 'tessdata_fast');
   assert.equal(result.pageMethods[0].preprocessed, true);
-  assert.equal(result.pageMethods[0].passes, 12);
-  assert.equal(calls.length, 12);
+  assert.equal(result.pageMethods[0].passes, 10);
+  assert.equal(calls.length, 10);
   assert.equal(calls.at(-1).currentDpi, 450);
-  assert.equal(calls.at(-1).best, true);
+  assert.equal(calls.at(-1).best, false);
   assert.equal(calls.at(-1).preprocessed, true);
 });
 
@@ -334,16 +336,16 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
   }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
-    assert.equal(error.ocrPassCount, 15);
+    assert.equal(error.ocrPassCount, 17);
     assert.equal(error.ocrDpi, 300);
-    assert.equal(error.ocrPassDiagnostics.length, 15);
+    assert.equal(error.ocrPassDiagnostics.length, 17);
     return true;
   });
   assert.deepEqual(renderDpis, [300, 450]);
   assert.equal(convertCalls, 1);
-  assert.equal(passes.length, 15);
-  assert.equal(passes.filter(x => x.best).length, 10);
-  assert.equal(passes.filter(x => x.preprocessed).length, 4);
+  assert.equal(passes.length, 17);
+  assert.equal(passes.filter(x => x.best).length, 4);
+  assert.equal(passes.filter(x => x.preprocessed).length, 6);
 });
 
 test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Persian layouts', () => {
