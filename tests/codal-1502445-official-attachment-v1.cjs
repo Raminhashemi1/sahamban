@@ -51,9 +51,15 @@ print(json.dumps(p.links))
     if(typeof raw!=='string'||raw.length>2048||/[\s\\\u0000-\u001f\u007f]/.test(raw))continue;
     let url;
     try{url=new URL(raw,pages.attachments);}catch{continue;}
-    if(url.origin!=='https://codal.ir'||url.username||url.password||url.hash||
-      url.pathname.toLowerCase()!=='/reports/downloadfile.aspx'||url.searchParams.size!==1||
-      url.searchParams.getAll('id').length!==1||!/^[A-Za-z0-9+/_=-]{8,256}$/.test(url.searchParams.get('id')||''))continue;
+    if(url.origin!=='https://codal.ir'||url.username||url.password||url.hash)continue;
+    const pathname=url.pathname.toLowerCase();
+    const idStyle=['/downloadfile.aspx','/reports/downloadfile.aspx'].includes(pathname)&&url.searchParams.size===1&&
+      url.searchParams.getAll('id').length===1&&/^[A-Za-z0-9+/_=-]{8,256}$/.test(url.searchParams.get('id')||'');
+    const legacyStyle=['/downloadfile.aspx','/reports/downloadfile.aspx'].includes(pathname)&&url.searchParams.size===3&&
+      ['hs','ft','let'].every(k=>url.searchParams.getAll(k).length===1)&&
+      /^[A-Za-z0-9+/_=-]{8,256}$/.test(url.searchParams.get('hs')||'')&&url.searchParams.get('ft')==='1005'&&
+      /^[1-9]\\d{0,5}$/.test(url.searchParams.get('let')||'');
+    if(!idStyle&&!legacyStyle)continue;
     out.add(url.href);
   }
   return [...out];
