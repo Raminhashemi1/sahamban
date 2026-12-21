@@ -2,7 +2,8 @@ name: Temporary Liara Iran CODAL egress test
 on:
   # One-shot recheck only when the commit message carries the already-approved
   # audit marker. Ordinary pushes do not deploy Liara or query CODAL.
-  # The OCR fallback uses the pinned tessdata_best models installed below.
+  # The OCR fallback uses pinned tessdata_best models and ImageMagick deskew.
+  # The best-model CLI path is passed before stdin/stdout to Tesseract.
   push:
     branches:
       - feat/modules-11-16-market-data-validation-v1
