@@ -20,9 +20,44 @@
       "sourceUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d"
     }
   ],
-  "extractionMethod": "Manual static inspection of exact HTML bytes: table id dgAttachmentList, GridItem tr onclick literal window.open('DownloadFile.aspx?id=...'); PDF icon, no anchors. Relative URL resolved against original /Reports/Attachment.aspx page. No JavaScript executed. HasPdf here denotes PDF icon in listing, not verified document bytes.",
+  "extractionMethod": "Static inspection of captured official CODAL Attachment.aspx HTML. PDF links are encoded in a single literal tr[onclick] window.open('DownloadFile.aspx?id=...') row with a PDF icon; the exact URL is resolved against the Attachment.aspx page and validated against codal.ir/Reports/DownloadFile.aspx with one id parameter. The hardened parser now handles both href anchors and this exact inert onclick form without executing JavaScript.",
   "directDecisionVerified": false,
   "legalEffectiveDatesVerified": false,
   "priceAdjustmentAllowed": false,
-  "totalReturnApproved": false
+  "totalReturnApproved": false,
+  "indexCapture": {
+    "artifactId": 17323966691,
+    "zipBytes": 6270,
+    "zipSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+    "captureJsonSha256": "3ca1bab8d47113fc3bdc3eb85a4de529a494b03c06f60ffbb91ccd8a7c6dc900",
+    "indexes": [
+      {
+        "tracingNo": "13632",
+        "httpStatus": 200,
+        "byteCount": 6270,
+        "sha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad",
+        "pdfGridRows": 1,
+        "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d"
+      },
+      {
+        "tracingNo": "19587",
+        "httpStatus": 200,
+        "byteCount": 6181,
+        "sha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3",
+        "pdfGridRows": 1,
+        "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d"
+      },
+      {
+        "tracingNo": "13663",
+        "httpStatus": 404,
+        "attachmentPageCaptured": false,
+        "directPdfUrl": null
+      }
+    ],
+    "directPdfLinksRecovered": 2,
+    "directPdfBytesCaptured": 0,
+    "parserGap": "The initial extractor inspected only <a href>; CODAL rendered these PDF rows as <tr onclick=\"window.open('DownloadFile.aspx?id=...')\">. The exact static onclick parser is now supported and regression-tested; no JavaScript is executed.",
+    "parserFixCommit": "605cad3716665430ee80ce1848200228ecc0199f",
+    "integrationTestCommit": "469906058592e0e5da7caf614e960f49b22873ca"
+  }
 }
