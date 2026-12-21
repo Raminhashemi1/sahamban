@@ -167,8 +167,8 @@ jobs:
         run: node --test tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs
       - name: Verify independent Folad mirror PDF byte audit and supplied-page correspondence
         run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
-      - name: Audit immutable Folad archive, pre-2020 financial tables and 23/12 event coverage
-        run: python tests/folad-official-archive-audit-v1.py
+      - name: Audit immutable Folad archive, nine pre-2020 dividend rows and 23/12 event coverage
+        run: python -m py_compile tests/folad-official-archive-audit-v1.py && python tests/folad-official-archive-audit-v1.py
       - name: Probe TSETMC Codal mirror for 32 selected Folad filings across fourteen event windows (read-only)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
