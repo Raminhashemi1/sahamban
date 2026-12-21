@@ -136,3 +136,10 @@ This batch does not close 1387/1388 DPS decisions, ex-dates, the full capital-ac
 در اجرای 29 / attempt 3 یک ردیف ۹۲ بایتی شمرده شده بود، اما payload خام عمداً حذف شد و شناسه فایل قابل بازیابی نیست. صفحه `Attachment.aspx` کدال نیز قبلاً HTTP 404 داده است. هیچ‌یک تکرار نمی‌شوند و هیچ شناسه یا URL دانلودی حدس زده نخواهد شد. پاسخ خالی اکنون در کد با وضعیت صریح `ATTACHMENT_METADATA_EMPTY` ثبت می‌شود؛ این وضعیت به معنی دریافت سند نیست.
 
 اصل تصمیم مجمع سال مالی ۱۳۸۸ همچنان مفقود است؛ DPS مستقیم و تاریخ مؤثر حقوقی تأیید نشده‌اند. برای ادامه باید منبع رسمی متفاوتی پیدا شود. همه gateهای تعدیل قیمت و بازده کل بسته می‌مانند. [اجرای 31](https://github.com/Raminhashemi1/sahamban/actions/runs/50867914078) · [Artifact](https://github.com/Raminhashemi1/sahamban/actions/runs/50867914078/artifacts/17467475786).
+
+
+## گام بعدی ماژول ۱۶ — سه پیوست مستقل ثبت سرمایه
+
+سه پیوست 32977، 176310 و 232739 در آرشیو رسمی قبلی به‌عنوان سرنخ پیوست ثبت شده‌اند، اما هنوز صفحه پیوست آن‌ها دریافت نشده است. برای جلوگیری از تکرار، یک mode جداگانه با دقیقاً سه URL ثابت CODAL اضافه شده است. این mode فقط اندازه، SHA-256، تعداد پیوست و URLهای دقیق رسمی DownloadFile را ثبت می‌کند؛ HTML خام و PDFها را ذخیره نمی‌کند و هیچ تاریخ مؤثر حقوقی را تأیید نمی‌کند.
+
+اجرای مالک: `RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES` در workflow `Temporary Liara Iran CODAL egress test`. Artifact مورد انتظار: `sahamban-codal-folad-registration-attachment-indexes-v1`. این سه درخواست با 13663 و دو PDF پرداخت قبلاً دریافت‌شده هم‌پوشانی ندارند.
