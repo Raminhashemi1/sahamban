@@ -8,7 +8,7 @@ const crypto=require('node:crypto');
 const {pages,extractAttachmentUrls,run}=require('./codal-1502445-official-attachment-v1.cjs');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const good='https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEF123%3D%3D';
-test('only literal exact official attachment anchors are discovered, with deduplication',()=>{
+test('only exact official attachment anchors and inert CODAL grid rows are discovered, with deduplication',()=>{
   const html='<a href="/Reports/DownloadFile.aspx?id=ABCDEF123%3D%3D">PDF</a>'+
     '<a href="'+good+'">same</a><script>var x=\'<a href="/Reports/DownloadFile.aspx?id=BADFAKE123">x</a>\'</script>'+
     '<!-- <a href="/Reports/DownloadFile.aspx?id=BADCOMMENT123">x</a> -->'+
