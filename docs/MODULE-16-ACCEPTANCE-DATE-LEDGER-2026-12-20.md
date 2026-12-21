@@ -110,7 +110,7 @@ The historical search artifact (17321832228) and original-document artifact (173
 - Official registration notice 47709 links to the 34346 capital increase and states that registration occurred on 1390/04/16. Together with 519147 (issuer-stated 1397/12/12), two pre-2020 registration dates are now recorded from direct CODAL notices. Neither is an independently authenticated registry certificate.
 - Official metadata marks 366524 as a correction to 363426. DPS and approved distribution are unchanged; the correction changes the board-reward unit only. Count one dividend event.
 - 49363 was reviewed and is a registered-office change only; it is not a capital increase.
-- The captured attachment indexes for 13632 and 19587 each contain one PDF row in legacy `tr[onclick]` markup. Exact official DownloadFile URLs were recovered, but PDF bytes are not yet captured. The parser now accepts this exact inert `window.open(...)` form without executing JavaScript; regression tests cover the CODAL markup. 13663 attachment index returned HTTP 404.
+- The captured attachment indexes for 13632 and 19587 each contain one PDF row in legacy `tr[onclick]` markup. The hardened parser accepts only the exact inert `window.open(...)` form without executing JavaScript. Both official PDF bytes were subsequently captured in run 29 / attempt 3 and locally SHA-256 verified; 13663 attachment index returned HTTP 404.
 
 Updated reconciliation: `evidence/2026-12-19/folad-pre2020-financial-reconciliation.json`; complete audit and hashes: `evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json`; detailed report: `MODULE-16-PRE2020-CODAL-ORIGINAL-CAPTURE-AUDIT-2026-12-21.md`.
 
