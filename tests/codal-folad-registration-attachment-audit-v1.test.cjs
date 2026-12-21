@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { TARGETS, extractFacts, run } = require('./codal-folad-registration-attachment-audit-v1.cjs');
+const { TARGETS, extractFacts, parseTesseractTsv, extractPdfTextInMemory, capturePdfWithRetry, run } = require('./codal-folad-registration-attachment-audit-v1.cjs');
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const sampleText = [
   'مجوز سازمان بورس و اوراق بهادار',
@@ -63,6 +63,97 @@ test('PII-minimized extractor keeps event dates and financial candidates but dro
   assert.ok(!serialized.includes('شخص نمونه'));
   assert.ok(!serialized.includes('1360/03/04'));
   assert.ok(!serialized.includes('تاریخ مجمع'));
+});
+
+test('Tesseract TSV parser reconstructs Persian lines and averages word confidence', () => {
+  const tsv = [
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t90\\tافزایش',
+    '5\\t1\\t1\\t1\\t1\\t2\\t11\\t0\\t10\\t10\\t80\\tسرمایه'
+  ].join('\\n');
+  assert.deepEqual(parseTesseractTsv(tsv), { text: 'افزایش سرمایه', confidence: 85 });
+});
+
+test('scanned pages are OCRed in memory while selectable pages retain their text layer', () => {
+  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    Buffer.alloc(128, 1)
+  ]);
+  const tsv = [
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t90\\tافزایش',
+    '5\\t1\\t1\\t1\\t1\\t2\\t11\\t0\\t10\\t10\\t80\\tسرمایه'
+  ].join('\\n');
+  const commands = [];
+  const runner = (command, args, options) => {
+    commands.push({ command, args, options });
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 2\\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: args[1] === '1' ? 'متن لایه PDF' : '' };
+    if (command === 'pdftoppm') return { status: 0, stdout: png };
+    if (command === 'tesseract') return { status: 0, stdout: tsv };
+    throw new Error('UNEXPECTED_COMMAND');
+  };
+  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+  assert.equal(result.pageCount, 2);
+  assert.equal(result.extractionMethod, 'PDF_TEXT_LAYER_AND_PERSIAN_OCR');
+  assert.deepEqual(result.ocrPages, [2]);
+  assert.equal(result.ocrMinimumConfidence, 85);
+  assert.ok(result.text.includes('متن لایه PDF'));
+  assert.ok(result.text.includes('افزایش سرمایه'));
+  assert.equal(commands.filter(x => x.command === 'tesseract').length, 1);
+  assert.ok(commands.every(x => Buffer.isBuffer(x.options.input)));
+  assert.ok(commands.every(x => !x.args.some(arg => typeof arg === 'string' && /\\.pdf$|\\.png$/i.test(arg))));
+});
+
+test('OCR page cap and low-confidence OCR fail closed', () => {
+  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const tooMany = (command) => ({ status: 0, stdout: command === 'pdfinfo' ? 'Pages: 25\\n' : '' });
+  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: tooMany }), /PDF_PAGE_LIMIT_EXCEEDED/);
+
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+  const lowTsv = [
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t35\\tسرمایه'
+  ].join('\\n');
+  const runner = command => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftoppm') return { status: 0, stdout: png };
+    if (command === 'tesseract') return { status: 0, stdout: lowTsv };
+    throw new Error('UNEXPECTED_COMMAND');
+  };
+  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner }), /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
+});
+
+test('transient CODAL network failures retry at bounded intervals; permanent failures do not', async () => {
+  const waits = [];
+  let calls = 0;
+  const success = await capturePdfWithRetry({ sourceUrl: TARGETS[0].sourceUrl }, {
+    maxAttempts: 3,
+    wait: async ms => waits.push(ms),
+    capturePdf: async () => {
+      calls++;
+      if (calls < 3) {
+        const error = new Error('CODAL_REGISTRATION_PDF_HTTP_502_CODAL_DOCUMENT_NETWORK_ERROR');
+        error.retryable = true;
+        throw error;
+      }
+      return { bytes: Buffer.from('%PDF-1.7') };
+    }
+  });
+  assert.equal(success.attempts, 3);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [500, 1000]);
+
+  let permanentCalls = 0;
+  const permanent = new Error('CODAL_REGISTRATION_PDF_HTTP_502_CODAL_DOCUMENT_UPSTREAM_UNVERIFIED_UPSTREAM_404');
+  permanent.retryable = false;
+  await assert.rejects(() => capturePdfWithRetry({ sourceUrl: TARGETS[5].sourceUrl }, {
+    capturePdf: async () => { permanentCalls++; throw permanent; },
+    wait: async () => assert.fail('permanent CODAL 404 must not be retried')
+  }), /UPSTREAM_404/);
+  assert.equal(permanentCalls, 1);
 });
 
 test('all six PDFs are provenance/hash checked and only sanitized manifest is persisted', async () => {
