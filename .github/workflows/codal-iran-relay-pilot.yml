@@ -300,6 +300,7 @@ jobs:
             tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq eng
             # GITHUB_ENV is applied only to later steps; export now because the audit runs in this same step.
             # The extractor also places --tessdata-dir before Tesseract's stdin/stdout operands.
+            # Its OCR cascade includes a bounded 600-DPI Sauvola fallback for difficult Persian scans.
             export SAHAMBAN_TESSDATA_BEST_DIR="$TESSDATA_BEST_DIR"
             echo "SAHAMBAN_TESSDATA_BEST_DIR=$TESSDATA_BEST_DIR" >> "$GITHUB_ENV"
             test -s "$SAHAMBAN_TESSDATA_BEST_DIR/fas.traineddata"
