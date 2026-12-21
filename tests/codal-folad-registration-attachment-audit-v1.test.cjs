@@ -138,17 +138,17 @@ test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OC
 });
 
 test('low-confidence pages escalate to deskewed 450-DPI OCR and accept only confidence above the strict floor', () => {
-  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const tsv = confidence => [
-    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
-    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t' + confidence + '\\tافزایش'
-  ].join('\\n');
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
+  ].join('\n');
   const renderDpis = [];
   const passes = [];
   let preprocessed = false;
   const runner = (command, args) => {
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') {
       renderDpis.push(Number(args[args.indexOf('-r') + 1]));
@@ -294,18 +294,18 @@ test('PDF header may occur within the first 1024 bytes and page limits report ac
 });
 
 test('OCR page cap and all low-confidence OCR layouts fail closed after bounded deskew fallback', () => {
-  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const lowTsv = [
-    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
-    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t35\\tسرمایه'
-  ].join('\\n');
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t35\tسرمایه'
+  ].join('\n');
   const passes = [];
   const renderDpis = [];
   let convertCalls = 0;
   let preprocessed = false;
   const runner = (command, args) => {
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') {
       renderDpis.push(Number(args[args.indexOf('-r') + 1]));
