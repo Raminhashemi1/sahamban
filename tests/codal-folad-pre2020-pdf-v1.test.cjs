@@ -82,6 +82,10 @@ test('official pre-2020 CODAL metadata, all 22 PDF hashes and correction/event b
  assert.equal(reconciliation.officialMetadataAudit.file,'folad-pre2020-official-capture-audit-v1.json');
  assert.equal(reconciliation.officialMetadataAudit.correctionPrecedenceIndependentlyVerified,false);
  assert.deepEqual(officialAudit.additionalFilings.map(x=>x.tracingNo),GAP_TARGETS.map(x=>x.tracingNo));
+ assert.equal(new Set([...officialAudit.filings,...officialAudit.additionalFilings].map(x=>x.tracingNo)).size,22);
+ assert.ok(officialAudit.additionalFilings.every(x=>x.pdf.bytes>0&&x.pdf.pages>0&&/^[a-f0-9]{64}$/.test(x.pdf.sha256)));
+ assert.equal(officialAudit.sourceEvidence.oldAdjustmentDiscovery.pages.length,13);
+ assert.ok(officialAudit.sourceEvidence.oldAdjustmentDiscovery.pages.every(x=>x.httpStatus===200&&/^[a-f0-9]{64}$/.test(x.sha256)));
  assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.pdfCount,9);
  assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.locallyRehashedPdfCount,9);
  assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.manifestHashMatches,9);
