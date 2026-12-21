@@ -115,3 +115,15 @@ The historical search artifact (17321832228) and original-document artifact (173
 Updated reconciliation: `evidence/2026-12-19/folad-pre2020-financial-reconciliation.json`; complete audit and hashes: `evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json`; detailed report: `MODULE-16-PRE2020-CODAL-ORIGINAL-CAPTURE-AUDIT-2026-12-21.md`.
 
 This batch does not close 1387/1388 DPS decisions, ex-dates, the full capital-action inventory, legal precedence, official adjustment methodology, or independent attestation. `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, and `attestationIssued=false` remain unchanged.
+
+
+## به‌روزرسانی ۲۱ دسامبر ۲۰۲۶ — دو پیوست پرداخت قدیمی
+
+در اجرای موفق Liara/CODAL با run `50800571086`، attempt `3`، دو PDF رسمی پیوست‌های 13632 و 19587 دریافت شدند. Artifact ID برابر `17462634594` است و ۲/۲ هش PDFها به‌صورت مستقل روی بایت‌های دانلودشده با Manifest برابر شد.
+
+- 13632، جدول پرداخت سال مالی ۱۳۸۷ است؛ مبلغ DPS و تصمیم مجمع را نشان نمی‌دهد.
+- 19587، آگهی پرداخت سال مالی ۱۳۸۸ است؛ تاریخ مجمع را ۱۳۸۹/۰۴/۱۴ و شروع پرداخت را ۱۳۸۹/۰۸/۱۴ اعلام می‌کند، اما مبلغ DPS و متن تصمیم مجمع را نشان نمی‌دهد.
+
+در نتیجه، تعداد پیوست‌های PDF مستقیم CODAL در این دامنه به ۲۴ رسیده است: ۲۲ سند تصمیم/ثبت قبلی + دو سند برنامه/آگهی پرداخت. عدد ۲۲ در شمارش اسناد تصمیم و ثبت حفظ شده و به‌اشتباه با دو جدول پرداخت افزایش داده نشده است. اصل تصمیمات DPS سال‌های مالی ۱۳۸۷ و ۱۳۸۸ همچنان دریافت نشده‌اند؛ دو ردیف نخست ledger همچنان فاقد اصل تصمیم مجمع‌اند.
+
+برنامه موقت Liara پس از دریافت متوقف و توقف آن تأیید شد. هیچ‌یک از وضعیت‌های تعدیل قیمت، بازده کل، تاریخ مؤثر حقوقی یا attestation تغییر نکرده‌اند.
