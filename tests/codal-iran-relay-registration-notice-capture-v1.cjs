@@ -223,7 +223,24 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
   const format = response.headers.get('x-sahamban-relay-document-format');
   const reportedSha = response.headers.get('x-sahamban-relay-document-sha256');
   if (response.redirected === true || response.status !== 200 || !response.ok) {
-    throw new Error('CODAL_REGISTRATION_PDF_HTTP_' + String(response.status));
+    // Preserve only the relay's bounded machine error code and upstream status.
+    // This distinguishes a transient upstream/network failure from a permanent
+    // missing/denied document without logging or retaining any response payload.
+    let failureBody = null;
+    try { failureBody = await response.json(); } catch {}
+    const errorCode = typeof failureBody?.error === 'string' &&
+      /^[A-Z0-9_]{1,80}$/.test(failureBody.error) ? failureBody.error : null;
+    const upstreamStatus = failureBody?.upstreamStatus !== undefined &&
+      Number.isSafeInteger(Number(failureBody.upstreamStatus)) &&
+      Number(failureBody.upstreamStatus) > 0 ? Number(failureBody.upstreamStatus) : null;
+    const suffix = [errorCode, upstreamStatus ? 'UPSTREAM_' + upstreamStatus : null]
+      .filter(Boolean).join('_');
+    const error = new Error('CODAL_REGISTRATION_PDF_HTTP_' + String(response.status) +
+      (suffix ? '_' + suffix : ''));
+    error.retryable = [502, 503, 504].includes(response.status) &&
+      (['CODAL_DOCUMENT_NETWORK_ERROR', 'CODAL_DOCUMENT_TIMEOUT'].includes(errorCode) ||
+       (upstreamStatus !== null && upstreamStatus >= 500));
+    throw error;
   }
   if (transport !== 'iran' || relaySource !== 'CODAL_DIRECT' ||
       upstreamStatus !== '200' || upstreamUrl !== sourceUrl) {
