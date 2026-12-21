@@ -304,7 +304,18 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
 // The chronology notice path is intentionally PDF-only. The six-attachment
 // audit uses captureOfficialDocument because CODAL also advertises JPEG scans.
 async function captureOfficialPdf(args) {
-  const captured = await captureOfficialDocument(args);
+  let captured;
+  try {
+    captured = await captureOfficialDocument(args);
+  } catch (error) {
+    const legacyPdfCode = {
+      CODAL_REGISTRATION_DOCUMENT_CONTENT_TYPE_UNVERIFIED: 'CODAL_REGISTRATION_PDF_CONTENT_TYPE_UNVERIFIED',
+      CODAL_REGISTRATION_DOCUMENT_SIZE_INVALID: 'CODAL_REGISTRATION_PDF_SIZE_INVALID',
+      CODAL_REGISTRATION_DOCUMENT_SIGNATURE_INVALID: 'CODAL_REGISTRATION_PDF_SIGNATURE_INVALID'
+    }[String(error?.message || '')];
+    if (legacyPdfCode) throw new Error(legacyPdfCode);
+    throw error;
+  }
   if (captured.format !== 'PDF') throw new Error('CODAL_REGISTRATION_PDF_FORMAT_UNVERIFIED');
   return captured;
 }
