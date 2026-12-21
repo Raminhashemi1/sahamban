@@ -126,10 +126,10 @@ function parseTesseractTsv(tsv) {
   const lines = new Map();
   let confidenceTotal = 0;
   let confidenceCount = 0;
-  for (const row of String(tsv || '').split(/\\r?\\n/).slice(1)) {
-    const columns = row.split('\\t');
+  for (const row of String(tsv || '').split(/\r?\n/).slice(1)) {
+    const columns = row.split('\t');
     if (columns.length < 12 || columns[0] !== '5') continue;
-    const word = columns.slice(11).join('\\t').trim();
+    const word = columns.slice(11).join('\t').trim();
     const confidence = Number(columns[10]);
     if (!word || !Number.isFinite(confidence) || confidence < 0) continue;
     const key = columns.slice(1, 5).join(':');
@@ -139,7 +139,7 @@ function parseTesseractTsv(tsv) {
     confidenceCount++;
   }
   return {
-    text: [...lines.values()].map(words => words.join(' ')).join('\\n').trim(),
+    text: [...lines.values()].map(words => words.join(' ')).join('\n').trim(),
     confidence: confidenceCount
       ? Math.round((confidenceTotal / confidenceCount) * 10) / 10
       : null
@@ -166,7 +166,7 @@ function extractPdfTextInMemory(bytes, {
   const info = runPdfCommand(runCommandImpl, 'pdfinfo', ['-'], {
     input: bytes, encoding: 'utf8', maxBuffer: 1024 * 1024, timeout: 30000
   });
-  const pageMatch = String(info).match(/^Pages:\\s*(\\d+)\\s*$/m);
+  const pageMatch = String(info).match(/^Pages:\s*(\d+)\s*$/m);
   const pageCount = pageMatch ? Number(pageMatch[1]) : NaN;
   if (!Number.isSafeInteger(pageCount) || pageCount < 1) throw new Error('PDF_PAGE_COUNT_UNVERIFIED');
   if (pageCount > maxPages) throw new Error('PDF_PAGE_LIMIT_EXCEEDED');
@@ -220,7 +220,7 @@ function extractPdfTextInMemory(bytes, {
   }
 
   const result = {
-    text: pageTexts.join('\\n\\f\\n'),
+    text: pageTexts.join('\n\f\n'),
     pageCount,
     extractionMethod: ocrPages.length
       ? (ocrPages.length === pageCount ? 'PERSIAN_OCR' : 'PDF_TEXT_LAYER_AND_PERSIAN_OCR')
