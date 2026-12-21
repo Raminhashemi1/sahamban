@@ -91,11 +91,11 @@ PDF رسمی رهگیری 519147 عنوان «آگهی ثبت افزایش سر�
 | 32977 | ۱۳۸۹/۱۰/۲۸ | مجوز، بیانیه ثبت و گزارش توجیهی افزایش سرمایه |
 | 176310 | ۱۳۹۳/۰۵/۱۴ | اعلام/تعهد ثبت افزایش سرمایه پیش از مجمع عادی |
 | 232739 | ۱۳۹۴/۰۸/۰۶ | تعهد ثبت افزایش سرمایه پیش از مجمع عادی |
-| 13632 | ۱۳۸۸/۰۳/۱۸ | جدول زمان‌بندی پرداخت سود سال مالی ۱۳۸۷؛ پیوست PDF bytes هنوز دریافت نشده |
-| 19587 | ۱۳۸۹/۰۵/۲۱ | جدول زمان‌بندی پرداخت سود سال مالی ۱۳۸۸؛ پیوست PDF bytes هنوز دریافت نشده |
+| 13632 | ۱۳۸۸/۰۳/۱۸ | جدول زمان‌بندی پرداخت سود سال مالی ۱۳۸۷؛ PDF مستقیم capture شده، اما DPS/مصوبه مجمع را ندارد |
+| 19587 | ۱۳۸۹/۰۵/۲۱ | آگهی پرداخت سود سال مالی ۱۳۸۸؛ PDF مستقیم capture شده، تاریخ مجمع را گزارش می‌کند اما DPS/مصوبه را ندارد |
 | 13663 | ۱۳۸۹/۰۴/۱۴ | خلاصه تصمیمات مجمع عادی سال مالی ۱۳۸۸؛ صفحه پیوست در capture محدود HTTP 404 داد |
 
-برای 13632 و 19587 صفحه index رسمی CODAL با HTTP 200 دریافت شد و هرکدام یک ردیف PDF در جدول legacy `tr[onclick]` دارند؛ URL دقیق DownloadFile.aspx از HTML ایستا استخراج شد، اما بایت PDF هنوز capture نشده است. extractor قبلی فقط `<a href>` را می‌خواند و این ردیف‌ها را از دست می‌داد؛ parser اکنون فقط یک فراخوانی literal و inert از `window.open('DownloadFile.aspx?id=...')` را پس از decode کردن HTML entity می‌پذیرد و regression test اضافه شده است. هیچ JavaScript اجرا نمی‌شود. برای 13663 صفحه index در capture محدود 404 داد.
+برای 13632 و 19587 صفحه index رسمی CODAL با HTTP 200 دریافت شد و هرکدام یک ردیف PDF در جدول legacy `tr[onclick]` داشتند. parser امن، URLهای دقیق را بدون اجرای JavaScript استخراج کرد؛ سپس در run 29 / attempt 3 هر دو PDF مستقیم دریافت و SHA-256 آن‌ها به‌طور مستقل تأیید شد. PDFهای پرداخت، DPS یا متن تصمیم مجمع را ندارند. برای 13663 صفحه index در capture محدود 404 داد.
 
 این پیوست‌ها می‌توانند به تکمیل زنجیره پرداخت/ثبت کمک کنند، اما schedule جایگزین مصوبه مجمع یا ex-date رسمی نیست. inventory تصمیم DPS برای سال‌های مالی ۱۳۸۷ و ۱۳۸۸ هنوز ناقص است.
 
@@ -128,28 +128,14 @@ PDF رسمی رهگیری 519147 عنوان «آگهی ثبت افزایش سر�
 هیچ PDF خام یا شناسه شخصی به Git عمومی اضافه نشده است؛ هیچ قیمت تاریخی، ضریب تعدیل، سری total-return، Worker، Production یا سیگنال معاملاتی تغییر نکرده است.
 
 
-## آخرین گام اجرایی (نیازمند اجرای دستی مالک)
+## گام اجرایی قبلی — تکمیل‌شده
 
-کد و تست capture دو URL پرداخت آماده است؛ تست `payments` در `tests/codal-folad-pre2020-pdf-v1.test.cjs` دقیقاً دو شناسه 19587 و 13632 را محدود می‌کند و هیچ URL دلخواهی نمی‌پذیرد. برای دریافت بایت PDFهای واقعی، تنها اجرای باقی‌مانده در GitHub Actions این است:
-
-- Workflow: `Temporary Liara Iran CODAL egress test` (`.github/workflows/codal-iran-relay-pilot.yml`)
-- Input `approval`: `RUN_CODAL_OLD_PAYMENT_PDFS`
-- Artifact مورد انتظار: `sahamban-codal-folad-old-payment-pdf-v1`
-
-این workflow عمداً فقط با `workflow_dispatch`، secrets از پیش تنظیم‌شده `LIARA_API_TOKEN` و `CODAL_RELAY_TOKEN`، و اپ اختصاصی Iran-region که مالک قبلاً ساخته است اجرا می‌شود؛ در پایان اپ موقت را متوقف می‌کند. از این محیط امکان ارسال `workflow_dispatch` وجود ندارد و اجرای آن بدون اقدام/مجوز صریح مالک انجام نمی‌شود. این دو فایل، جدول پرداخت‌اند و به‌تنهایی مصوبه مجمع یا ex-date را اثبات نمی‌کنند. سال‌های مالی ۱۳۸۷ و ۱۳۸۸ تا دریافت اصل تصمیم مجمع همچنان باز می‌مانند.
+این بخش در زمان ثبت اولیه، دریافت بایت دو پیوست پرداخت را به‌عنوان اقدام بعدی معرفی می‌کرد. اقدام در run 29 / attempt 3 با موفقیت انجام شد؛ جزئیات capture، هش‌ها و بررسی محتوایی در بخش پایانی همین گزارش ثبت شده‌اند. هیچ اجرای دستی دیگری برای دریافت همین دو PDF لازم نیست. این اسناد همچنان فقط برنامه/آگهی پرداخت‌اند و جایگزین تصمیم مجمع یا ex-date نیستند.
 
 
-## Liara egress retry status — 2026-12-21
+## سابقه تلاش ناموفق دوم — superseded by successful attempt 3
 
-Owner updated the GitHub Actions `LIARA_API_TOKEN` secret and the failed job from workflow run 29 was retried (attempt 2). Run: `50800571086`; job: `156973465262`.
-
-- Approval input remained exactly `RUN_CODAL_OLD_PAYMENT_PDFS`.
-- The secret was present/non-empty in the runner environment (masked by GitHub); its value is not readable through the repository connection.
-- Liara CLI authentication still failed during the preflight command, before app verification completed.
-- The temporary app was not started or deployed; all capture and artifact-upload steps were skipped.
-- No new artifact was created and no payment PDF bytes were captured.
-
-Disposition: `LIARA_API_TOKEN` is still rejected by Liara CLI. Recheck that the newly created API token was copied in full, is unexpired, and belongs to the Liara account that owns `sahamban-codal-relay`; replace only the `LIARA_API_TOKEN` repository secret. Do not share the token in chat. Retry the failed job only after correcting the secret. No change to Module 16 acceptance gates.
+در attempt 2 از run 29، Liara توکن را رد کرد و هیچ capture انجام نشد. مالک Secret را به‌روزرسانی کرد؛ attempt 3 در همان run با موفقیت احراز هویت، start/deploy، دریافت دو PDF و توقف برنامه را انجام داد. نتیجه فعلی، موفقیت attempt 3 است؛ خطای attempt 2 فقط به‌عنوان سابقه نگهداری شده است.
 
 
 ## تکمیل capture پیوست‌های پرداخت — ۲۱ دسامبر ۲۰۲۶
