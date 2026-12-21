@@ -60,7 +60,7 @@ test('five financial disclosures are exact new candidates, not approved meeting 
 
 const officialAudit=require('../docs/evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json');
 const reconciliation=require('../docs/evidence/2026-12-19/folad-pre2020-financial-reconciliation.json');
-test('official pre-2020 CODAL metadata, 13 PDF hashes and correction/event boundaries remain explicit',()=>{
+test('official pre-2020 CODAL metadata, all 22 PDF hashes and correction/event boundaries remain explicit',()=>{
  assert.deepEqual(officialAudit.filings.map(x=>x.tracingNo),TARGETS.map(x=>x.tracingNo));
  assert.equal(officialAudit.sourceEvidence.pdfCapture.status,'ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED');
  assert.equal(officialAudit.sourceEvidence.pdfCapture.pdfCount,13);
@@ -81,5 +81,21 @@ test('official pre-2020 CODAL metadata, 13 PDF hashes and correction/event bound
  assert.equal(officialAudit.correctionReview.extraordinaryCapitalMeeting1393.approvedCapitalEventCount,1);
  assert.equal(reconciliation.officialMetadataAudit.file,'folad-pre2020-official-capture-audit-v1.json');
  assert.equal(reconciliation.officialMetadataAudit.correctionPrecedenceIndependentlyVerified,false);
+ assert.deepEqual(officialAudit.additionalFilings.map(x=>x.tracingNo),GAP_TARGETS.map(x=>x.tracingNo));
+ assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.pdfCount,9);
+ assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.locallyRehashedPdfCount,9);
+ assert.equal(officialAudit.sourceEvidence.oldAdjustmentPdfCapture.manifestHashMatches,9);
+ assert.equal(officialAudit.disposition.pdfRecordsIncludingCorrectionsAndRegistration,22);
+ assert.equal(officialAudit.disposition.annualDividendEventsWithDirectCodalPdf,9);
+ assert.equal(officialAudit.disposition.consecutiveFiscalYearDpsCoverage.from,1389);
+ assert.equal(officialAudit.disposition.consecutiveFiscalYearDpsCoverage.to,1397);
+ assert.deepEqual(officialAudit.disposition.missingFiscalYearDpsDecisions,[1387,1388]);
+ assert.equal(officialAudit.registration2011.issuerDeclaredRegistryDateJalali,'1390/04/16');
+ assert.equal(officialAudit.correctionReview.annualDividend1395.economicEventCount,1);
+ assert.equal(officialAudit.correctionReview.annualDividend1395.dpsChanged,false);
+ assert.equal(officialAudit.additionalFilings.find(x=>x.tracingNo==='49363').review.countsAsCapitalEvent,false);
+ assert.equal(reconciliation.dividendEvents.length,9);
+ assert.equal(reconciliation.registration2011.issuerDeclaredRegistryDateJalali,'1390/04/16');
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentIndexCapture.pdfBytesCaptured,0);
  for(const key of ['completePre2020CorporateActionInventory','completePre2020DpsExDateInventory','legalEffectiveDatesVerified','correctionPrecedenceIndependentlyVerified','officialExchangeAdjustmentMethodVerified','priceAdjustmentAllowed','totalReturnApproved','attestationIssued'])assert.equal(officialAudit.disposition[key],false);
 });
