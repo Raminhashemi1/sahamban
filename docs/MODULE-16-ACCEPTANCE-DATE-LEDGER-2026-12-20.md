@@ -83,3 +83,19 @@ Coverage: four original issuer-stated registration dates and four secondary date
 - 20240227 market share-change: 1402/12/23 registration-date lead; meeting 1402/12/02 and capital 800,000,000 to 1,080,000,000 million rial from retained earnings. Sources: https://t.me/s/afzayeshbors1/40674?q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF and https://t.me/s/bourse24ir/339549 . Candidate 1168889 remains to be authenticated. No original bytes obtained.
 
 Coverage is now four official issuer-stated dates and six secondary date leads; two remaining (20130727 and 20140806). Secondary sources are not independent registry authentication, and all acceptance gates remain closed.
+
+
+## 2026-12-21 update — selected pre-2020 CODAL originals reviewed
+
+The bounded five-window CODAL search and the thirteen advertised PDFs are now captured and locally re-hashed. Workflow run 50513508063 / artifact 17320141092 contains the official search metadata; run 50514774334 / artifact 17320413199 contains the 13 PDFs. The PDF archive SHA-256 is `9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d`; all 13 member hashes and byte counts match the capture manifest. Raw PDFs remain in owner/restricted storage.
+
+- Five selected capital decisions now have direct CODAL PDFs: 34346, 128179, 176171, 230402 and 515298.
+- Three annual-dividend events now have direct decision PDFs: 128112, the corrected 175444/175511 event (one event, not two), and 221500.
+- Official CODAL search metadata explicitly marks 175929 and 176116 as corrections to the 1393 extraordinary-meeting report, and 175511 as the correction to the 1393 annual-meeting report.
+- The 1393 capital-meeting chain is now classified as an initial adjourned meeting (175504), two correction reports (175929/176116), and one resumed-meeting approval (176171). The 176116 PDF has no decision table. The 176171 PDF still has an unresolved chronology anomaly: its stated meeting date is 1393/05/12, while its text refers to a notice dated 1393/05/13.
+- CODAL 519147 states that the 75bn-to-130bn increase was registered on 1397/12/12; the filing itself was published on 1397/12/13. This is issuer-declared date evidence, not an independently authenticated registry certificate.
+- Attachment-only leads 32977, 176310 and 232739 remain uncaptured. They are not registration certificates or proof of effective dates.
+
+Detailed evidence: `MODULE-16-PRE2020-CODAL-ORIGINAL-CAPTURE-AUDIT-2026-12-21.md` and `evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json`.
+
+This update improves direct document coverage and correction metadata; it does **not** close the complete pre-2020 DPS/ex-date inventory, legal effective-date series, correction precedence review, official exchange adjustment methodology, or independent attestation. All publication gates remain false: `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, `attestationIssued=false`.
