@@ -89,7 +89,7 @@ test('scanned pages are OCRed in memory while selectable pages retain their text
   const runner = (command, args, options) => {
     commands.push({ command, args, options });
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 2\n' };
-    if (command === 'pdftotext') return { status: 0, stdout: args[1] === '1' ? 'متن لایه PDF' : '' };
+    if (command === 'pdftotext') return { status: 0, stdout: 'متن لایه PDF\f\f' };
     if (command === 'pdftoppm') return { status: 0, stdout: png };
     if (command === 'tesseract') return { status: 0, stdout: tsv };
     throw new Error('UNEXPECTED_COMMAND');
@@ -101,16 +101,44 @@ test('scanned pages are OCRed in memory while selectable pages retain their text
   assert.equal(result.ocrMinimumConfidence, 85);
   assert.ok(result.text.includes('متن لایه PDF'));
   assert.ok(result.text.includes('افزایش سرمایه'));
+  assert.equal(commands.filter(x => x.command === 'pdftotext').length, 1);
   assert.equal(commands.filter(x => x.command === 'tesseract').length, 1);
   assert.ok(commands.every(x => Buffer.isBuffer(x.options.input)));
   assert.ok(commands.every(x => !x.args.some(arg => typeof arg === 'string' && /\.pdf$|\.png$/i.test(arg))));
 });
 
+test('long text-layer PDFs pass the former 24-page boundary while preserving page count', () => {
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const pageCount = 40;
+  const text = Array.from({ length: pageCount }, (_, index) => 'صفحه ' + (index + 1)).join('\f') + '\f';
+  const runner = command => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: ' + pageCount + '\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: text };
+    throw new Error('UNEXPECTED_COMMAND');
+  };
+  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+  assert.equal(result.pageCount, 40);
+  assert.equal(result.pageMethods.length, 40);
+  assert.deepEqual(result.ocrPages, []);
+  assert.equal(result.extractionMethod, 'PDF_TEXT_LAYER');
+});
+
+test('PDF header may occur within the first 1024 bytes and page limits report actual count', () => {
+  const pdf = Buffer.concat([Buffer.alloc(128, 0x20), Buffer.from('%PDF-1.7\nsynthetic')]);
+  const runner = command => ({ status: 0, stdout: command === 'pdfinfo' ? 'Pages: 181\n' : '' });
+  let caught;
+  try {
+    extractPdfTextInMemory(pdf, { runCommandImpl: runner });
+  } catch (error) {
+    caught = error;
+  }
+  assert.match(caught?.message || '', /PDF_PAGE_LIMIT_EXCEEDED/);
+  assert.equal(caught.pageCount, 181);
+  assert.equal(caught.pageLimit, 180);
+});
+
 test('OCR page cap and low-confidence OCR fail closed', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
-  const tooMany = (command) => ({ status: 0, stdout: command === 'pdfinfo' ? 'Pages: 25\n' : '' });
-  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: tooMany }), /PDF_PAGE_LIMIT_EXCEEDED/);
-
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
   const lowTsv = [
     'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
