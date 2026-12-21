@@ -113,6 +113,26 @@ test('recognizes a valid PDF header within the first 1024 bytes without acceptin
   assert.equal(pdfHeaderOffset(outsideWindow), -1);
 });
 
+test('recognizes official JPEG scans served from CODAL DownloadFile.aspx', async () => {
+  const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00]);
+  assert.equal(documentFormat(bytes), 'JPEG');
+  await withServer(async (url, options) => {
+    assert.equal(new URL(url).hostname, 'www.codal.ir');
+    assert.match(options.headers.Accept, /image\\/jpeg/);
+    return new Response(bytes, { status: 200, headers: { 'content-type': 'image/pjpeg' } });
+  }, async base => {
+    const url = 'https://www.codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
+    const response = await fetch(base + '/v1/codal/document?url=' + encodeURIComponent(url), {
+      headers: { Authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/jpeg');
+    assert.equal(response.headers.get('x-sahamban-relay-document-format'), 'JPEG');
+    assert.equal(response.headers.get('x-sahamban-relay-document-sha256'), createHash('sha256').update(bytes).digest('hex'));
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  });
+});
+
 test('unsupported official document reports only bounded non-content format diagnostics', async () => {
   const bytes = Buffer.from('PK\\x03\\x04not-a-supported-document');
   await withServer(async () => new Response(bytes, {
