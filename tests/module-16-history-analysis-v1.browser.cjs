@@ -48,6 +48,24 @@ async function main() {
     const latest = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(1015);
     assert.match(result, /ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند/);
     assert.ok(result.includes('آخرین قیمت: ' + latest), 'latest price must be the newest dated CSV row');
+    assert.match(result, /مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود/);
+    assert.match(result, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
+
+    const adjustedCloseRows = ['date,adjclose'];
+    for (let day = 15; day >= 1; day--) {
+      adjustedCloseRows.push('2026-12-' + String(day).padStart(2, '0') + ',' + (2000 + day));
+    }
+    await page.locator('#historyFile').setInputFiles({
+      name: 'adjusted-close-history.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(adjustedCloseRows.join('\\n'), 'utf8')
+    });
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود'));
+    const adjustedResult = await page.locator('#analysisResult').innerText();
+    assert.match(adjustedResult, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
+    assert.ok(adjustedResult.includes('آخرین قیمت: ' + new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(2015)),
+      'adjclose values are analyzed as supplied and are not silently re-labelled as raw or attested prices');
+
     assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
     
     const duplicateFile = ['date,close'];
@@ -78,7 +96,7 @@ async function main() {
     await page.locator('#historyText').fill(Array.from({ length: 15 }, (_, i) => String(2000 + i)).join('\n'));
     await page.locator('#analyze').click();
     assert.match(await page.locator('#analysisResult').innerText(), /ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد/);
-    console.log('PASS module 16 browser: valid CSV file upload, duplicate-date CSV file rejection, manual duplicate rejection, and manual order disclosure');
+    console.log('PASS module 16 browser: close/adjclose CSV upload, explicit unverified price-basis and no-signal disclosure, duplicate-date file rejection, manual duplicate rejection, and manual order disclosure');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
