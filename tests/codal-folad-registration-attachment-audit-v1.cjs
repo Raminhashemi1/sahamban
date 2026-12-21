@@ -453,7 +453,7 @@ async function run({
 }
 
 if (require.main === module) run().then(report => {
-  if (report.status !== 'ALL_SIX_PDFS_CAPTURED_AND_TEXT_EXTRACTED') process.exitCode = 1;
+  if (report.status !== 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED') process.exitCode = 1;
 }).catch(error => { console.error(String(error?.message || error).replace(/[^A-Z0-9_]/g, '').slice(0, 120)); process.exitCode = 1; });
 
 module.exports = {
