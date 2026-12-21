@@ -67,6 +67,8 @@ jobs:
       - run: node --test tests/codal-audit-findings-v157.test.cjs tests/codal-pdf-ocr-v156.test.cjs
       - name: Run CODAL Iran relay security and Liara preflight tests
         run: npm --prefix codal-iran-relay test
+      - name: Test Module 16 official registration PDF capture, OCR and bounded retries
+        run: node --check tests/codal-folad-registration-attachment-audit-v1.cjs && node --test tests/codal-folad-registration-attachment-audit-v1.test.cjs
       - run: node --test tests/portfolio-price-empty-v116.test.cjs
       - run: node --test tests/market-connectivity-page.test.cjs
       - run: node --test tests/market-symbol-lines.test.cjs
