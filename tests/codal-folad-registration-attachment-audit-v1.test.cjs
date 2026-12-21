@@ -353,6 +353,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
   ].join('\n');
   const passes = [];
   const renderDpis = [];
+  const convertDpis = [];
   let convertCalls = 0;
   let preprocessed = false;
   const runner = (command, args) => {
@@ -365,6 +366,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
     }
     if (command === 'convert') {
       convertCalls++;
+      convertDpis.push(Number(args[args.indexOf('-density') + 1]));
       preprocessed = true;
       return { status: 0, stdout: png };
     }
@@ -373,7 +375,10 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
       const psmIndex = args.indexOf('--psm');
       const passIndex = passes.length;
       const preprocessedForPass =
-        (passIndex >= 9 && passIndex < 13) || (passIndex >= 18 && passIndex < 20);
+        (passIndex >= 9 && passIndex < 13) ||
+        (passIndex >= 18 && passIndex < 20) ||
+        (passIndex >= 20 && passIndex < 22) ||
+        (passIndex >= 24 && passIndex < 26);
       passes.push({
         language: args[languageIndex + 1],
         psm: args[psmIndex + 1],
@@ -389,15 +394,16 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
   }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
-    assert.equal(error.ocrPassCount, 20);
+    assert.equal(error.ocrPassCount, 26);
     assert.equal(error.ocrDpi, 300);
-    assert.equal(error.ocrPassDiagnostics.length, 20);
+    assert.equal(error.ocrPassDiagnostics.length, 26);
     return true;
   });
   assert.deepEqual(renderDpis, [300, 450, 600]);
-  assert.equal(convertCalls, 2);
-  assert.equal(passes.length, 20);
-  assert.equal(passes.filter(x => x.best).length, 4);
+  assert.deepEqual(convertDpis, [450, 450, 600, 600]);
+  assert.equal(convertCalls, 4);
+  assert.equal(passes.length, 26);
+  assert.equal(passes.filter(x => x.best).length, 8);
 });
 
 test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Persian layouts', () => {
