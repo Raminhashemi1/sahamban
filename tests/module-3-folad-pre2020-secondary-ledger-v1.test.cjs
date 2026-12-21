@@ -106,9 +106,20 @@ test('the 1392 dual-meeting window is kept compound and separate from the capita
   assert.equal(capital.shares_after, '36000000000');
 });
 
-test('all pre-2020 leads remain fail-closed pending official event dates and provenance', () => {
+test('only the two earliest DPS leads lack a direct CODAL AGM decision; evidence does not authorize dates or adjustments', () => {
+  const uncapturedIds = ['FOLAD-PRE2020-001', 'FOLAD-PRE2020-002'];
+  const uncaptured = rows.filter(row => row.official_codal_original_captured === 'false');
+  const captured = rows.filter(row => row.official_codal_original_captured === 'true');
+
+  assert.deepEqual(uncaptured.map(row => row.event_id), uncapturedIds);
+  assert.equal(captured.length, 14);
+
   for (const row of rows) {
-    assert.equal(row.official_codal_original_captured, 'false', row.event_id);
+    const expectedCaptured = !uncapturedIds.includes(row.event_id);
+    assert.equal(row.official_codal_original_captured, expectedCaptured ? 'true' : 'false', row.event_id);
+    if (expectedCaptured) {
+      assert.match(row.source_bundle, /CODAL_DIRECT/, row.event_id + ' must reference a direct CODAL capture');
+    }
     assert.equal(row.official_effective_date_jalali, '', row.event_id);
     assert.equal(row.official_ex_date_jalali, '', row.event_id);
     assert.equal(row.adjustment_factor_authorized, 'false', row.event_id);
