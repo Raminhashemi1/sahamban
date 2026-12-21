@@ -67,7 +67,21 @@ async function main() {
       'adjclose values are analyzed as supplied and are not silently re-labelled as raw or attested prices');
 
     assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
-    
+
+    const ambiguousColumns = ['date,close,adjclose'];
+    for (let day = 1; day <= 15; day++) {
+      const date = '2026-12-' + String(day).padStart(2, '0');
+      ambiguousColumns.push(date + ',' + (1000 + day) + ',' + (2000 + day));
+    }
+    await page.locator('#historyFile').setInputFiles({
+      name: 'ambiguous-close-columns.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(ambiguousColumns.join('\n'), 'utf8')
+    });
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('بیش از یک ستون قیمت پایانی'));
+    assert.match(await page.locator('#historyFileStatus').innerText(), /فایل خوانده شد، اما داده‌های آن معتبر نیستند/);
+    assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '');
+
     const duplicateFile = ['date,close'];
     for (let day = 1; day <= 7; day++) {
       duplicateFile.push('2026-12-' + String(day).padStart(2, '0') + ',' + (1000 + day));
@@ -96,7 +110,7 @@ async function main() {
     await page.locator('#historyText').fill(Array.from({ length: 15 }, (_, i) => String(2000 + i)).join('\n'));
     await page.locator('#analyze').click();
     assert.match(await page.locator('#analysisResult').innerText(), /ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد/);
-    console.log('PASS module 16 browser: close/adjclose CSV upload, explicit unverified price-basis and no-signal disclosure, duplicate-date file rejection, manual duplicate rejection, and manual order disclosure');
+    console.log('PASS module 16 browser: close/adjclose CSV upload, explicit unverified price-basis and no-signal disclosure, ambiguous price-column rejection, duplicate-date file rejection, manual duplicate rejection, and manual order disclosure');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
