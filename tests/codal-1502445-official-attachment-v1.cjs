@@ -35,7 +35,7 @@ class Links(HTMLParser):
         if tag=='tr':
             onclick=[v for k,v in attrs if k=='onclick' and v]
             if len(onclick)==1:
-                match=re.fullmatch(r"\\s*window\\.open\\(\\s*(['\\"])([^'\\"]{1,2048})\\1\\s*\\)\\s*;?\\s*",onclick[0])
+                match=re.fullmatch(r"""\s*window\.open\(\s*(['"])([^'"]{1,2048})\1\s*\)\s*;?\s*""",onclick[0])
                 if match: self.links.append(match.group(2))
     def handle_endtag(self,tag):
         if tag in ('script','style') and self.inside_script: self.inside_script-=1
