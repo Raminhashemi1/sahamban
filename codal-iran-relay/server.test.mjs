@@ -118,7 +118,7 @@ test('recognizes official JPEG scans served from CODAL DownloadFile.aspx', async
   assert.equal(documentFormat(bytes), 'JPEG');
   await withServer(async (url, options) => {
     assert.equal(new URL(url).hostname, 'www.codal.ir');
-    assert.match(options.headers.Accept, /image\\/jpeg/);
+    assert.ok(options.headers.Accept.includes('image/jpeg'));
     return new Response(bytes, { status: 200, headers: { 'content-type': 'image/pjpeg' } });
   }, async base => {
     const url = 'https://www.codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
