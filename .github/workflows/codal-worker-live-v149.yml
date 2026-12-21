@@ -59,6 +59,15 @@ on:
       - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
       - 'tests/folad-official-archive-audit-v1.py'
       - 'docs/evidence/2026-12-19/**'
+      - 'market-data-quality-v1.js'
+      - 'market-history-xlsx-v1.js'
+      - 'market-freshness-v111.js'
+      - 'tests/market-history-v113.test.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'tests/market-data-app-integration-v1.test.cjs'
+      - 'tests/market-history-xlsx-v1.test.cjs'
+      - 'tests/market-validation.cjs'
+      - 'tests/market-freshness-v111.test.cjs'
       - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   push:
@@ -94,6 +103,15 @@ on:
       - 'tests/module-3-folad-pre2020-secondary-ledger-v1.test.cjs'
       - 'tests/folad-official-archive-audit-v1.py'
       - 'docs/evidence/2026-12-19/**'
+      - 'market-data-quality-v1.js'
+      - 'market-history-xlsx-v1.js'
+      - 'market-freshness-v111.js'
+      - 'tests/market-history-v113.test.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'tests/market-data-app-integration-v1.test.cjs'
+      - 'tests/market-history-xlsx-v1.test.cjs'
+      - 'tests/market-validation.cjs'
+      - 'tests/market-freshness-v111.test.cjs'
       - 'data/market/folad/pre2020-secondary-event-ledger.csv'
       - 'release-evidence/2026-12-16-folad-mirror-ocr-coverage-v1.json'
   workflow_dispatch:
@@ -169,6 +187,13 @@ jobs:
         run: node --test tests/module-3-folad-mirror-pdf-byte-audit-v1.test.cjs
       - name: Audit immutable Folad archive, nine pre-2020 dividend rows and 23/12 event coverage
         run: python -m py_compile tests/folad-official-archive-audit-v1.py && python tests/folad-official-archive-audit-v1.py
+      - name: Test Module 16 market-data validation, CSV/XLSX import and app integration
+        run: |
+          node --check market-data-quality-v1.js
+          node --check market-history-xlsx-v1.js
+          node --test tests/market-history-v113.test.cjs tests/market-data-quality-v1.test.cjs tests/market-data-app-integration-v1.test.cjs tests/market-history-xlsx-v1.test.cjs
+          node tests/market-validation.cjs
+          node --test tests/market-freshness-v111.test.cjs
       - name: Probe TSETMC Codal mirror for 32 selected Folad filings across fourteen event windows (read-only)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW'
         continue-on-error: true
