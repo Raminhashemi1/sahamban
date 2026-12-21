@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {assessRecheck,assessTrades,run}=require('./tsetmc-iran-relay-capture-v1.cjs');
+const {assessRecheck,assessTrades,run,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl}=require('./tsetmc-iran-relay-capture-v1.cjs');
 const code='46348559193224090';
 const sample={dEven:20261219,hEven:121003,pClosing:6180,pDrCotVal:6160,priceYesterday:6000,zTotTran:26885,qTotTran5J:2609832043};
 function fixture(){
@@ -138,4 +138,44 @@ test('followup captures exact recent history and detailed trades but only counts
    assert.equal(assessFollowup({'recent-history-12':[{insCode:identity,dEven:20261220,pClosing:6200,pDrCotVal:6190}]}).identifiedDatedClose,false);
   }
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('13663 uses one fixed TSETMC attachment-metadata GET and persists only a safe allowlisted summary',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'folad-13663-attachment-'));
+ const upstream='https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663';
+ const official='https://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456%3D%3D';
+ const raw=JSON.stringify({fileAttachment:[{fileId:'R3gWQQQaQQQZ9tP0924FBrkxtaWQ==',fileName:'تصمیمات مجمع.pdf',fileSize:12345,contentType:'application/pdf',downloadUrl:official,personalName:'PRIVATE PERSON',nationalCode:'00123456789',url:'https://untrusted.invalid/private'}]});
+ let calls=0;
+ try{
+  const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',mode:'attachment13663',outputDir:dir,fetchImpl:async url=>{
+   calls++;assert.equal(new URL(url).pathname,'/v1/tsetmc/folad/codal-13663-attachment-metadata');
+   return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':upstream,'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
+  }});
+  assert.equal(calls,1);
+  assert.equal(result.transportStatus,'CODAL_13663_ATTACHMENT_METADATA_CAPTURED');
+  assert.equal(result.requests.length,1);
+  assert.equal(result.requests[0].rawPersisted,false);
+  assert.equal(result.attachmentDiagnostic.rowCount,1);
+  assert.equal(result.attachmentDiagnostic.fileKind,'PDF');
+  assert.equal(result.attachmentDiagnostic.fileSizeBytes,12345);
+  assert.deepEqual(result.attachmentDiagnostic.fileNameExtensions,['pdf']);
+  assert.deepEqual(result.attachmentDiagnostic.officialDownloadUrls,[official]);
+  assert.equal(result.attachmentDiagnostic.identifiers[0].value,'R3gWQQQaQQQZ9tP0924FBrkxtaWQ==');
+  const saved=fs.readFileSync(path.join(dir,'capture.json'),'utf8');
+  assert.ok(!saved.includes('PRIVATE PERSON'));
+  assert.ok(!saved.includes('00123456789'));
+  assert.ok(!saved.includes('untrusted.invalid'));
+  assert.ok(!saved.includes('تصمیمات مجمع'));
+  assert.deepEqual(fs.readdirSync(dir),['capture.json']);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('13663 attachment sanitizer rejects duplicate, non-CODAL and non-DownloadFile URLs and ambiguous rows',()=>{
+ assert.equal(safeOfficialCodalPdfUrl('https://evil.invalid/Reports/DownloadFile.aspx?id=AbCdEf123456'),null);
+ assert.equal(safeOfficialCodalPdfUrl('http://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456'),null);
+ assert.equal(safeOfficialCodalPdfUrl('https://codal.ir/Reports/Attachment.aspx?id=AbCdEf123456'),null);
+ assert.equal(safeOfficialCodalPdfUrl('https://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456&id=Other123456'),null);
+ assert.throws(()=>summarizeCodalAttachmentMetadata([]),/ROW_COUNT_UNEXPECTED/);
+ assert.throws(()=>summarizeCodalAttachmentMetadata([{},{}]),/ROW_COUNT_UNEXPECTED/);
 });
