@@ -321,7 +321,8 @@
           "isAgmDecision": false,
           "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
         }
-      }
+      },
+      "artifactExpiresAt": "2027-01-20T17:35:57Z"
     }
   },
   "filings": [
