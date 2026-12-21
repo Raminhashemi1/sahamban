@@ -8,6 +8,16 @@ const crypto=require('node:crypto');
 const {pages,extractAttachmentUrls,run}=require('./codal-1502445-official-attachment-v1.cjs');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const good='https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEF123%3D%3D';
+test('attachment extractor accepts exact legacy CODAL hs/ft/let links and rejects altered metadata',()=>{
+ const legacy='https://codal.ir/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&ft=1005&let=6';
+ assert.deepEqual(extractAttachmentUrls(Buffer.from('<a href="/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&amp;ft=1005&amp;let=6">PDF</a>')),[legacy]);
+ for(const bad of [
+  '<a href="/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&amp;ft=1004&amp;let=6">x</a>',
+  '<a href="/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&amp;ft=1005&amp;let=6&amp;extra=1">x</a>',
+  '<a href="https://evil.example/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&amp;ft=1005&amp;let=6">x</a>',
+  '<a href="/DownloadFile.aspx?hs=AbCdEf1234567890%3D%3D&amp;ft=1005&amp;let=0">x</a>'
+ ])assert.deepEqual(extractAttachmentUrls(Buffer.from(bad)),[]);
+});
 test('only exact official attachment anchors and inert CODAL grid rows are discovered, with deduplication',()=>{
   const html='<a href="/Reports/DownloadFile.aspx?id=ABCDEF123%3D%3D">PDF</a>'+
     '<a href="'+good+'">same</a><script>var x=\'<a href="/Reports/DownloadFile.aspx?id=BADFAKE123">x</a>\'</script>'+
