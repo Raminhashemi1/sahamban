@@ -14,6 +14,7 @@ const {
   buildSearchRelayUrl,
   buildExpectedUpstreamSearchUrl,
   buildOfficialPdfUrl,
+  captureOfficialPdf,
   captureRegistrationNotice
 } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
 
@@ -150,6 +151,61 @@ test('rejects conflicting PDF flags, off-host URLs, duplicate parameters and con
   }
   assert.throws(() => buildOfficialPdfUrl({ pdfUrl: good, letterSerial: 'other', letterType: 58 }), /METADATA_CONFLICT/);
   assert.throws(() => buildOfficialPdfUrl({ pdfUrl: good, letterSerial: 'abc', letterType: 20 }), /METADATA_CONFLICT/);
+});
+
+test('captures a PDF whose header is valid but begins within the first 1024 bytes', async () => {
+  const sourceUrl = 'https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
+  const bytes = Buffer.concat([Buffer.alloc(64, 0x20), PDF]);
+  const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+  const captured = await captureOfficialPdf({
+    root: 'https://sahamban-codal-relay.liara.run',
+    token: TOKEN,
+    sourceUrl,
+    timeoutMs: 1000,
+    fetchImpl: async requestUrl => {
+      const relayUrl = new URL(requestUrl);
+      assert.equal(relayUrl.pathname, '/v1/codal/document');
+      assert.equal(relayUrl.searchParams.get('url'), sourceUrl);
+      return new Response(bytes, { status: 200, headers: {
+        'content-type': 'application/pdf',
+        'x-sahamban-relay-transport': 'iran',
+        'x-sahamban-relay-source': 'CODAL_DIRECT',
+        'x-sahamban-relay-upstream-status': '200',
+        'x-sahamban-relay-upstream-url': sourceUrl,
+        'x-sahamban-relay-document-format': 'PDF',
+        'x-sahamban-relay-document-sha256': digest
+      }});
+    }
+  });
+  assert.equal(captured.byteCount, bytes.length);
+  assert.equal(captured.sha256, digest);
+  assert.deepEqual(captured.bytes, bytes);
+});
+
+test('captures bounded format diagnostics without retrying a permanent unknown file type', async () => {
+  const sourceUrl = 'https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
+  const errorBody = {
+    error: 'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED',
+    diagnostic: {
+      upstreamContentType: 'application/octet-stream',
+      byteCount: 19,
+      signatureHex: '255044462d6e6f742d612d706466'
+    }
+  };
+  await assert.rejects(() => captureOfficialPdf({
+    root: 'https://sahamban-codal-relay.liara.run',
+    token: TOKEN,
+    sourceUrl,
+    timeoutMs: 1000,
+    fetchImpl: async () => new Response(JSON.stringify(errorBody), {
+      status: 502, headers: { 'content-type': 'application/json' }
+    })
+  }), error => {
+    assert.match(error.message, /CODAL_DOCUMENT_FORMAT_UNRECOGNIZED/);
+    assert.deepEqual(error.diagnostic, errorBody.diagnostic);
+    assert.equal(error.retryable, false);
+    return true;
+  });
 });
 
 test('captures exact CODAL metadata and one PDF only after upstream provenance and SHA-256 checks', async () => {
