@@ -165,7 +165,21 @@ function parseTesseractTsv(tsv) {
   };
 }
 
-function recognizePdfPage(image, {
+function renderPdfPage(bytes, pageNumber, dpi, runCommandImpl, timeoutMs) {
+  const maxBuffer = dpi >= 450 ? 48 * 1024 * 1024 : 32 * 1024 * 1024;
+  const image = runPdfCommand(runCommandImpl, 'pdftocairo', [
+    '-f', String(pageNumber), '-l', String(pageNumber),
+    '-singlefile', '-png', '-gray', '-r', String(dpi), '-', '-'
+  ], { input: bytes, encoding: null, maxBuffer, timeout: Math.min(60000, timeoutMs) });
+  const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (!Buffer.isBuffer(image) || image.length < 100 ||
+      image.length > maxBuffer || !image.subarray(0, 8).equals(pngSignature)) {
+    throw extractionError('PDF_PAGE_RENDER_FAILED', { failedPage: pageNumber, renderDpi: dpi });
+  }
+  return image;
+}
+
+function recognizePdfPage(bytes, {
   runCommandImpl,
   startedAt,
   maxExtractionMs,
@@ -173,50 +187,76 @@ function recognizePdfPage(image, {
   pageNumber,
   minOcrConfidence
 }) {
-  // Keep the confidence gate unchanged. If the first pass is weak, retry the
-  // same in-memory 300-DPI grayscale page with alternate layout/language modes.
-  const passes = [
-    { psm: '6', language: 'fas' },
-    { psm: '4', language: 'fas+eng' },
-    { psm: '11', language: 'fas+eng' }
+  // Preserve the 60% confidence floor. Try layout and language alternatives at
+  // 300 DPI first; only low-confidence pages are re-rendered at 450 DPI.
+  const profiles = [
+    {
+      dpi: 300,
+      passes: [
+        { psm: '6', language: 'fas' },
+        { psm: '4', language: 'fas' },
+        { psm: '11', language: 'fas' },
+        { psm: '3', language: 'fas+eng' },
+        { psm: '11', language: 'fas+eng' }
+      ]
+    },
+    {
+      dpi: 450,
+      passes: [
+        { psm: '6', language: 'fas' },
+        { psm: '4', language: 'fas' },
+        { psm: '11', language: 'fas+eng' }
+      ]
+    }
   ];
   let best = null;
-  for (let index = 0; index < passes.length; index++) {
-    const pass = passes[index];
-    const remainingMs = maxExtractionMs - (Date.now() - startedAt);
+  let totalPasses = 0;
+  for (const profile of profiles) {
+    let remainingMs = maxExtractionMs - (Date.now() - startedAt);
     if (remainingMs < 1000) {
       throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
-        pageCount, failedPage: pageNumber, ocrPassCount: index
+        pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
       });
     }
-    const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
-      'stdin', 'stdout', '-l', pass.language, '--oem', '1',
-      '--psm', pass.psm, 'tsv'
-    ], {
-      input: image,
-      encoding: 'utf8',
-      maxBuffer: 8 * 1024 * 1024,
-      timeout: Math.min(60000, remainingMs)
-    });
-    const parsed = parseTesseractTsv(tsv);
-    const candidate = {
-      text: parsed.text,
-      confidence: parsed.confidence,
-      psm: pass.psm,
-      language: pass.language,
-      passCount: index + 1
-    };
-    if (candidate.text && (!best ||
-        (Number.isFinite(candidate.confidence) ? candidate.confidence : -1) >
-        (Number.isFinite(best.confidence) ? best.confidence : -1))) {
-      best = candidate;
+    const image = renderPdfPage(bytes, pageNumber, profile.dpi, runCommandImpl, remainingMs);
+    for (const pass of profile.passes) {
+      remainingMs = maxExtractionMs - (Date.now() - startedAt);
+      if (remainingMs < 1000) {
+        throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
+          pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
+        });
+      }
+      const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
+        'stdin', 'stdout', '-l', pass.language, '--oem', '1',
+        '--psm', pass.psm, 'tsv'
+      ], {
+        input: image,
+        encoding: 'utf8',
+        maxBuffer: 8 * 1024 * 1024,
+        timeout: Math.min(60000, remainingMs)
+      });
+      totalPasses++;
+      const parsed = parseTesseractTsv(tsv);
+      const candidate = {
+        text: parsed.text,
+        confidence: parsed.confidence,
+        psm: pass.psm,
+        language: pass.language,
+        passCount: totalPasses,
+        renderDpi: profile.dpi
+      };
+      if (candidate.text && (!best ||
+          (Number.isFinite(candidate.confidence) ? candidate.confidence : -1) >
+          (Number.isFinite(best.confidence) ? best.confidence : -1))) {
+        best = candidate;
+      }
+      if (candidate.text && Number.isFinite(candidate.confidence) &&
+          candidate.confidence >= minOcrConfidence) return candidate;
     }
-    if (candidate.text && Number.isFinite(candidate.confidence) &&
-        candidate.confidence >= minOcrConfidence) return candidate;
   }
   if (!best?.text) {
     throw extractionError('PDF_OCR_NO_TEXT', {
-      pageCount, failedPage: pageNumber, ocrPassCount: passes.length
+      pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
     });
   }
   throw extractionError('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD', {
@@ -225,7 +265,8 @@ function recognizePdfPage(image, {
     ocrConfidence: best.confidence,
     ocrPsm: best.psm,
     ocrLanguage: best.language,
-    ocrPassCount: passes.length
+    ocrPassCount: totalPasses,
+    ocrDpi: best.renderDpi
   });
 }
 
@@ -294,17 +335,7 @@ function extractPdfTextInMemory(bytes, {
           pageCount, ocrPageCount: ocrPages.length
         });
       }
-      const image = runPdfCommand(runCommandImpl, 'pdftocairo', [
-        '-f', String(pageNumber), '-l', String(pageNumber),
-        '-singlefile', '-png', '-gray', '-r', '300', '-', '-'
-      ], { input: bytes, encoding: null, maxBuffer: 32 * 1024 * 1024, timeout: 60000 });
-      const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-      if (!Buffer.isBuffer(image) || image.length < 100 ||
-          image.length > 32 * 1024 * 1024 ||
-          !image.subarray(0, 8).equals(pngSignature)) {
-        throw extractionError('PDF_PAGE_RENDER_FAILED', { pageCount, failedPage: pageNumber });
-      }
-      const recognized = recognizePdfPage(image, {
+      const recognized = recognizePdfPage(bytes, {
         runCommandImpl, startedAt, maxExtractionMs, pageCount, pageNumber, minOcrConfidence
       });
       pageTexts.push(recognized.text);
@@ -315,7 +346,7 @@ function extractPdfTextInMemory(bytes, {
         psm: recognized.psm,
         language: recognized.language,
         passes: recognized.passCount,
-        renderDpi: 300
+        renderDpi: recognized.renderDpi
       });
       ocrPages.push(pageNumber);
       ocrConfidences.push(recognized.confidence);
@@ -508,6 +539,7 @@ async function run({
       if (/^(6|4|11)$/.test(String(error?.ocrPsm || ''))) row.ocrPsm = Number(error.ocrPsm);
       if (['fas', 'fas+eng'].includes(error?.ocrLanguage)) row.ocrLanguage = error.ocrLanguage;
       if (Number.isSafeInteger(error?.ocrPassCount)) row.ocrPassCount = error.ocrPassCount;
+      if (Number.isSafeInteger(error?.ocrDpi)) row.ocrDpi = error.ocrDpi;
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
       }
