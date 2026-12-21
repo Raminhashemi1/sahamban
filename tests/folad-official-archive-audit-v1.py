@@ -225,9 +225,14 @@ def audit_pre2020_financial_tables(folder=FOLDER):
     with ZipFile(folder / "sahamban-tsetmc-iran-folad-evidence-v1.zip") as z:
         shares = {r["dEven"]:r for r in parse(z.read("shares.json"))["instrumentShareChange"]}
         adjustments = {r["dEven"]:r for r in parse(z.read("adjustments.json"))["priceAdjust"]}
-    caps,divs = reviewed["capitalEvents"],reviewed["dividendEvents"]
+    caps = reviewed["capitalEvents"]
+    all_divs = reviewed["dividendEvents"]
     check([x["marketEventDate"] for x in caps] == [20110214,20130727,20140806,20151018,20190219], "PRE2020_CAPITAL_INVENTORY")
-    check([x["marketEventDate"] for x in divs] == [20130722,20140721,20150725], "PRE2020_DIVIDEND_INVENTORY")
+    check([x["marketEventDate"] for x in all_divs] == [20110720,20120729,20130722,20140721,20150725,20160723,20170723,20180723,20190722], "PRE2020_FULL_DIVIDEND_INVENTORY")
+    # The 2011, 2012 and 2016–2019 rows are independently audited by
+    # audit_old_dividend_tables(); this 13-PDF batch contains the 2013–2015 rows.
+    divs = [row for row in all_divs if row["marketEventDate"] in {20130722,20140721,20150725}]
+    check([x["marketEventDate"] for x in divs] == [20130722,20140721,20150725], "PRE2020_DIRECT_ARCHIVE_DIVIDEND_INVENTORY")
     sources = [x["source"] for x in caps+divs+reviewed["capital2014NonApprovals"]] + [reviewed["dividend2014Original"]["source"],reviewed["registration2019"]["source"]]
     check(len(sources)==13 and len({x["tracingNo"] for x in sources})==13, "PRE2020_SOURCE_INVENTORY")
     for src in sources:
