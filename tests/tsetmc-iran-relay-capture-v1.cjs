@@ -52,7 +52,10 @@ function safeOfficialCodalPdfUrl(value){
   return url.href;
 }
 function summarizeCodalAttachmentMetadata(rows){
-  if(!Array.isArray(rows)||rows.length!==1)throw Error('ATTACHMENT_METADATA_ROW_COUNT_UNEXPECTED');
+  if(!Array.isArray(rows))throw Error('ATTACHMENT_METADATA_SCHEMA_UNVERIFIED');
+  if(rows.length===0)return {rowCount:0,rowKeys:[],fieldInventory:[],identifiers:[],fileSizeBytes:null,
+    fileKind:'NONE',fileNameExtensions:[],officialDownloadUrls:[],rawPersisted:false};
+  if(rows.length!==1)throw Error('ATTACHMENT_METADATA_ROW_COUNT_UNEXPECTED');
   const row=rows[0];
   if(!row||typeof row!=='object'||Array.isArray(row))throw Error('ATTACHMENT_METADATA_ROW_SCHEMA_UNVERIFIED');
   const rowKeys=Object.keys(row).filter(k=>/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(k)).sort();
@@ -247,8 +250,8 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
         record.rowCount=metadata.length;
         if(mode==='attachment13663'){
           const summary=summarizeCodalAttachmentMetadata(metadata);
-          record.status='ATTACHMENT_METADATA_SANITIZED';record.metadataSummary=summary;
-          payloads[role]=summary;
+          record.status=metadata.length===0?'ATTACHMENT_METADATA_EMPTY':'ATTACHMENT_METADATA_SANITIZED';
+          record.metadataSummary=summary;payloads[role]=summary;
         }else{
           record.status='ATTACHMENT_METADATA_COUNT_CAPTURED';
           payloads[role]={rowCount:metadata.length};
@@ -272,8 +275,9 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if([401,403,404,429].includes(record.httpStatus)) break;
     }
   }
-  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&(x.status==='ATTACHMENT_METADATA_COUNT_CAPTURED'||x.status==='ATTACHMENT_METADATA_SANITIZED'))
-    ? (mode==='attachment13663'?'CODAL_13663_ATTACHMENT_METADATA_CAPTURED':mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+  const attachmentMetadataRecord=report.requests.find(x=>x.role==='codal-13663-attachment-metadata');
+  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&['ATTACHMENT_METADATA_COUNT_CAPTURED','ATTACHMENT_METADATA_SANITIZED','ATTACHMENT_METADATA_EMPTY'].includes(x.status))
+    ? (mode==='attachment13663'?(attachmentMetadataRecord?.status==='ATTACHMENT_METADATA_EMPTY'?'CODAL_13663_ATTACHMENT_METADATA_EMPTY':'CODAL_13663_ATTACHMENT_METADATA_CAPTURED'):mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
   if(mode==='attachment13663') report.attachmentDiagnostic=payloads['codal-13663-attachment-metadata']||null;
   else if(mode==='followup20') report.followupDiagnostic=assessFollowup(payloads);
   else if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
@@ -307,6 +311,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED','CODAL_13663_ATTACHMENT_METADATA_EMPTY'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
 module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl};
