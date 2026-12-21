@@ -166,7 +166,7 @@ function parseTesseractTsv(tsv) {
 }
 
 function renderPdfPage(bytes, pageNumber, dpi, runCommandImpl, timeoutMs) {
-  const maxBuffer = dpi >= 450 ? 48 * 1024 * 1024 : 32 * 1024 * 1024;
+  const maxBuffer = dpi >= 600 ? 64 * 1024 * 1024 : dpi >= 450 ? 48 * 1024 * 1024 : 32 * 1024 * 1024;
   const image = runPdfCommand(runCommandImpl, 'pdftocairo', [
     '-f', String(pageNumber), '-l', String(pageNumber),
     '-singlefile', '-png', '-gray', '-r', String(dpi), '-', '-'
@@ -215,7 +215,7 @@ function recognizePdfPage(bytes, {
   bestTessdataDir = process.env.SAHAMBAN_TESSDATA_BEST_DIR || null
 }) {
   // Preserve the 60% confidence floor. Try tessdata_fast at 300 DPI,
-  // then 450 DPI and deskewed/normalized 450 DPI before the best-model fallback.
+  // 450 DPI, deskewed 450 DPI, then a bounded 600-DPI Sauvola pass.
   const profiles = [
     {
       dpi: 300,
@@ -244,6 +244,14 @@ function recognizePdfPage(bytes, {
         { psm: '4', language: 'fas' },
         { psm: '11', language: 'fas+eng' },
         { psm: '3', language: 'fas+eng' }
+      ]
+    },
+    {
+      dpi: 600,
+      passes: [
+        { psm: '6', language: 'fas', thresholdingMethod: 2 },
+        { psm: '4', language: 'fas', thresholdingMethod: 2 },
+        { psm: '11', language: 'fas+eng', thresholdingMethod: 2 }
       ]
     },
     {
@@ -299,7 +307,11 @@ function recognizePdfPage(bytes, {
       const tesseractArgs = [];
       // Tesseract expects --tessdata-dir before the input/output operands.
       if (useBestModel) tesseractArgs.push('--tessdata-dir', bestTessdataDir);
-      tesseractArgs.push('stdin', 'stdout', '-l', pass.language, '--oem', '1', '--psm', pass.psm, 'tsv');
+      tesseractArgs.push('stdin', 'stdout', '-l', pass.language, '--oem', '1', '--psm', pass.psm);
+      if (pass.thresholdingMethod !== undefined) {
+        tesseractArgs.push('-c', 'thresholding_method=' + String(pass.thresholdingMethod));
+      }
+      tesseractArgs.push('tsv');
       const tsv = runPdfCommand(runCommandImpl, 'tesseract', tesseractArgs, {
         input: image,
         encoding: 'utf8',
