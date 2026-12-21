@@ -323,6 +323,31 @@
         }
       },
       "artifactExpiresAt": "2027-01-20T17:35:57Z"
+    },
+    "codal13663MetadataProbe": {
+      "priorCapture": {
+        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "httpStatus": 200,
+        "byteCount": 92,
+        "sha256": "1a64b8c8f2fa7eaa388d954569205af5216b83e68a50db17768d44154ab7999c",
+        "rowCount": 1,
+        "status": "ATTACHMENT_METADATA_COUNT_CAPTURED",
+        "rawPersisted": false
+      },
+      "codalAttachmentIndexStatus": 404,
+      "codalAttachmentIndexUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d",
+      "nextCapture": {
+        "mode": "attachment13663",
+        "workflowApproval": "RUN_FOLAD_CODAL_13663_ATTACHMENT",
+        "upstreamRequests": 1,
+        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
+        "outputArtifact": "sahamban-tsetmc-folad-13663-attachment-v1",
+        "outputPolicy": "Persist only row keys/types, safe file identifier, bounded size/type, and validated codal.ir DownloadFile URL; never persist raw metadata or personal fields.",
+        "status": "PENDING_OWNER_DISPATCH"
+      }
     }
   },
   "filings": [
@@ -718,7 +743,20 @@
       "hasPdf": false,
       "hasAttachment": true,
       "attachmentUrl": null,
-      "purpose": "AGM decision summary; attachment index returned HTTP 404 in the bounded capture"
+      "purpose": "AGM decision summary; attachment index returned HTTP 404 in the bounded capture",
+      "tsetmcMetadataProbe": {
+        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "httpStatus": 200,
+        "byteCount": 92,
+        "sha256": "1a64b8c8f2fa7eaa388d954569205af5216b83e68a50db17768d44154ab7999c",
+        "rowCount": 1,
+        "status": "ATTACHMENT_METADATA_COUNT_CAPTURED",
+        "rawPersisted": false
+      },
+      "nextAction": "Run the one-endpoint sanitized metadata probe; do not repeat CODAL Attachment.aspx 404 or previously captured payment PDFs."
     }
   ],
   "disposition": {
