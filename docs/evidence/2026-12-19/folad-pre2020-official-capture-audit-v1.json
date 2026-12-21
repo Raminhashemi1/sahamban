@@ -340,14 +340,27 @@
       "codalAttachmentIndexStatus": 404,
       "codalAttachmentIndexUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d",
       "nextCapture": {
-        "mode": "attachment13663",
-        "workflowApproval": "RUN_FOLAD_CODAL_13663_ATTACHMENT",
-        "upstreamRequests": 1,
-        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
-        "outputArtifact": "sahamban-tsetmc-folad-13663-attachment-v1",
-        "outputPolicy": "Persist only row keys/types, safe file identifier, bounded size/type, and validated codal.ir DownloadFile URL; never persist raw metadata or personal fields.",
-        "status": "PENDING_OWNER_DISPATCH"
-      }
+        "status": "NO_REPEAT_SAME_ENDPOINT",
+        "reason": "Run 31 returned an empty official fileAttachment array. Run 29 previously counted one row but deliberately discarded raw metadata, so its file ID cannot be reconstructed. CODAL Attachment.aspx had already returned 404.",
+        "nextAction": "Keep the FY1388 direct AGM decision unresolved. Seek a different independently identified official source; never guess a file ID or DownloadFile URL."
+      },
+      "latestCapture": {
+        "workflowRunId": 50867914078,
+        "runNumber": 31,
+        "runAttempt": 1,
+        "httpStatus": 200,
+        "byteCount": 21,
+        "sha256": "7423af3553397c535db3a12b4ff36fcf82564fa7ffc4ef207d46585e3d5ecee6",
+        "rowCount": 0,
+        "status": "ATTACHMENT_METADATA_EMPTY",
+        "rawPersisted": false,
+        "responseFingerprint": "{\"fileAttachment\":[]}",
+        "fingerprintBasis": "21-byte length and SHA-256 match the empty fileAttachment JSON; raw body was not persisted."
+      },
+      "workflowConclusion": "failure",
+      "artifactId": 17467475786,
+      "artifactName": "sahamban-tsetmc-folad-13663-attachment-v1",
+      "artifactUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50867914078/artifacts/17467475786"
     }
   },
   "filings": [
@@ -754,9 +767,22 @@
         "sha256": "1a64b8c8f2fa7eaa388d954569205af5216b83e68a50db17768d44154ab7999c",
         "rowCount": 1,
         "status": "ATTACHMENT_METADATA_COUNT_CAPTURED",
-        "rawPersisted": false
+        "rawPersisted": false,
+        "latestCapture": {
+          "workflowRunId": 50867914078,
+          "runNumber": 31,
+          "runAttempt": 1,
+          "httpStatus": 200,
+          "byteCount": 21,
+          "sha256": "7423af3553397c535db3a12b4ff36fcf82564fa7ffc4ef207d46585e3d5ecee6",
+          "rowCount": 0,
+          "status": "ATTACHMENT_METADATA_EMPTY",
+          "rawPersisted": false,
+          "responseFingerprint": "{\"fileAttachment\":[]}",
+          "fingerprintBasis": "21-byte length and SHA-256 match the empty fileAttachment JSON; raw body was not persisted."
+        }
       },
-      "nextAction": "Run the one-endpoint sanitized metadata probe; do not repeat CODAL Attachment.aspx 404 or previously captured payment PDFs."
+      "nextAction": "Do not repeat the same TSETMC endpoint or the CODAL Attachment.aspx 404. The latest one-request capture returned an empty fileAttachment array; keep the direct AGM decision unresolved and seek a different official source."
     }
   ],
   "disposition": {
