@@ -186,6 +186,46 @@ test('low-confidence pages escalate through 450-DPI fast OCR and deskew before b
   assert.equal(passes.at(-1).best, false);
 });
 
+test('600-DPI Sauvola fallback rescues a borderline Persian scan without lowering the confidence floor', () => {
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
+  const tsv = confidence => [
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
+  ].join('\n');
+  const renderDpis = [];
+  const passes = [];
+  const runner = (command, args) => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftocairo') {
+      renderDpis.push(Number(args[args.indexOf('-r') + 1]));
+      return { status: 0, stdout: png };
+    }
+    if (command === 'convert') return { status: 0, stdout: png };
+    if (command === 'tesseract') {
+      const psm = args[args.indexOf('--psm') + 1];
+      const dpi = renderDpis.at(-1);
+      const sauvola = args.includes('thresholding_method=2');
+      passes.push({ psm, dpi, sauvola, best: args.includes('--tessdata-dir') });
+      return { status: 0, stdout: tsv(dpi === 600 ? 64 : dpi === 450 ? 55 : 40) };
+    }
+    throw new Error('UNEXPECTED_COMMAND_' + command);
+  };
+  const result = extractPdfTextInMemory(pdf, {
+    runCommandImpl: runner, details: true, bestTessdataDir: '/tmp/tessdata-best'
+  });
+  assert.equal(result.ocrMinimumConfidence, 64);
+  assert.equal(result.pageMethods[0].renderDpi, 600);
+  assert.equal(result.pageMethods[0].model, 'tessdata_fast');
+  assert.equal(result.pageMethods[0].psm, '6');
+  assert.equal(result.pageMethods[0].passes, 14);
+  assert.deepEqual(renderDpis, [300, 450, 600]);
+  assert.equal(passes.length, 14);
+  assert.equal(passes.at(-1).sauvola, true);
+  assert.equal(passes.at(-1).best, false);
+});
+
 test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited from the workflow environment', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
@@ -218,7 +258,7 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
     assert.equal(result.pageMethods[0].model, 'tessdata_best');
     assert.equal(result.ocrMinimumConfidence, 70);
     assert.equal(calls.filter(x => x.best).length, 1);
-    assert.equal(calls.length, 14);
+    assert.equal(calls.length, 17);
     assert.equal(calls.at(-1).best, true);
   } finally {
     if (previous === undefined) delete process.env.SAHAMBAN_TESSDATA_BEST_DIR;
@@ -328,7 +368,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
       const psmIndex = args.indexOf('--psm');
       const passIndex = passes.length;
       const preprocessedForPass =
-        (passIndex >= 9 && passIndex < 13) || (passIndex >= 15 && passIndex < 17);
+        (passIndex >= 9 && passIndex < 13) || (passIndex >= 18 && passIndex < 20);
       passes.push({
         language: args[languageIndex + 1],
         psm: args[psmIndex + 1],
@@ -344,14 +384,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
   }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
-    assert.equal(error.ocrPassCount, 17);
+    assert.equal(error.ocrPassCount, 20);
     assert.equal(error.ocrDpi, 300);
-    assert.equal(error.ocrPassDiagnostics.length, 17);
+    assert.equal(error.ocrPassDiagnostics.length, 20);
     return true;
   });
-  assert.deepEqual(renderDpis, [300, 450]);
+  assert.deepEqual(renderDpis, [300, 450, 600]);
   assert.equal(convertCalls, 2);
-  assert.equal(passes.length, 17);
+  assert.equal(passes.length, 20);
   assert.equal(passes.filter(x => x.best).length, 4);
 });
 
