@@ -608,7 +608,7 @@
     "selectedCapitalDecisionsWithDirectCodalPdf": 5,
     "annualDividendEventsWithDirectCodalPdf": 9,
     "pdfRecordsIncludingCorrectionsAndRegistration": 22,
-    "selectedOfficialSearchMetadataWindowsComplete": 5,
+    "selectedOfficialSearchMetadataWindowsComplete": 13,
     "completePre2020CorporateActionInventory": false,
     "completePre2020DpsExDateInventory": false,
     "legalEffectiveDatesVerified": false,
@@ -689,7 +689,7 @@
         "file": "codal-286638.pdf",
         "bytes": 51391,
         "pages": 3,
-        "sha256": "7ee11b7fcff9b8cd179a6c89dbd0a7626361e4e93cdabe0e624a31007a5a05a5e6"
+        "sha256": "7ee11b7fcff9b8cd179a6c89d0a7626361e4e93cdabe0e624a31007a5a05a5e6"
       },
       "review": {
         "fiscalYearEndJalali": "1394/12/29",
