@@ -179,7 +179,7 @@
       "zipBytes": 6270,
       "zipSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
       "captureJsonSha256": "3ca1bab8d47113fc3bdc3eb85a4de529a494b03c06f60ffbb91ccd8a7c6dc900",
-      "status": "INDEX_HTML_CAPTURED_PDF_BYTES_NOT_CAPTURED",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
       "indexes": [
         {
           "tracingNo": "13632",
@@ -205,7 +205,123 @@
         }
       ],
       "parserFix": "extractAttachmentUrls now accepts one exact inert tr[onclick] window.open('DownloadFile.aspx?id=...') form after HTML entity decoding, without executing scripts. Regression tests cover the CODAL grid markup.",
-      "pdfBytesCaptured": 0
+      "pdfBytesCaptured": 2,
+      "pdfCapture": {
+        "workflow": "codal-iran-relay-pilot.yml",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "jobId": 156976685716,
+        "artifactId": 17462634594,
+        "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+        "artifactBytes": 138110,
+        "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+        "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+        "checkedAt": "2026-12-21T17:35:54.609Z",
+        "pdfCount": 2,
+        "totalPdfPages": 2,
+        "zipIntegrity": "PASS",
+        "localPdfSha256Recheck": "PASS",
+        "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+        "files": {
+          "13632": {
+            "file": "codal-13632.pdf",
+            "byteCount": 89416,
+            "pageCount": 1,
+            "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+            "reportedSha256Matches": true,
+            "localSha256RecheckMatches": true,
+            "contentType": "application/pdf",
+            "upstreamStatus": 200,
+            "upstreamUrlMatches": true,
+            "transport": "iran",
+            "relaySource": "CODAL_DIRECT",
+            "fiscalYearEndJalali": "1387/12/30",
+            "issuerReportedAgmDateJalali": null,
+            "issuerReportedPaymentStartJalali": null,
+            "dpsRial": null,
+            "isAgmDecision": false,
+            "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+          },
+          "19587": {
+            "file": "codal-19587.pdf",
+            "byteCount": 64367,
+            "pageCount": 1,
+            "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+            "reportedSha256Matches": true,
+            "localSha256RecheckMatches": true,
+            "contentType": "application/pdf",
+            "upstreamStatus": 200,
+            "upstreamUrlMatches": true,
+            "transport": "iran",
+            "relaySource": "CODAL_DIRECT",
+            "fiscalYearEndJalali": "1388/12/29",
+            "issuerReportedAgmDateJalali": "1389/04/14",
+            "issuerReportedPaymentStartJalali": "1389/08/14",
+            "dpsRial": null,
+            "isAgmDecision": false,
+            "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+          }
+        }
+      }
+    },
+    "paymentAttachmentPdfCapture": {
+      "workflow": "codal-iran-relay-pilot.yml",
+      "workflowRunId": 50800571086,
+      "runNumber": 29,
+      "runAttempt": 3,
+      "jobId": 156976685716,
+      "artifactId": 17462634594,
+      "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+      "artifactBytes": 138110,
+      "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+      "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+      "checkedAt": "2026-12-21T17:35:54.609Z",
+      "pdfCount": 2,
+      "totalPdfPages": 2,
+      "zipIntegrity": "PASS",
+      "localPdfSha256Recheck": "PASS",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+      "files": {
+        "13632": {
+          "file": "codal-13632.pdf",
+          "byteCount": 89416,
+          "pageCount": 1,
+          "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1387/12/30",
+          "issuerReportedAgmDateJalali": null,
+          "issuerReportedPaymentStartJalali": null,
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+        },
+        "19587": {
+          "file": "codal-19587.pdf",
+          "byteCount": 64367,
+          "pageCount": 1,
+          "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1388/12/29",
+          "issuerReportedAgmDateJalali": "1389/04/14",
+          "issuerReportedPaymentStartJalali": "1389/08/14",
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+        }
+      }
     }
   },
   "filings": [
@@ -629,7 +745,9 @@
     "missingFiscalYearDpsDecisions": [
       1387,
       1388
-    ]
+    ],
+    "paymentScheduleAttachmentPdfsCaptured": 2,
+    "selectedDirectCodalPdfAttachmentsTotal": 24
   },
   "additionalFilings": [
     {
