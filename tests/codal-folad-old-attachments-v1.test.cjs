@@ -19,7 +19,7 @@ async function scenario(mode){
     const target=TARGETS.find(t=>u.pathname.endsWith('/'+t.tracingNo));assert.ok(target);assert.equal(u.search,'');
     if(mode==='deny-index')return new Response('',{status:429});
     if(mode==='missing')return new Response('{"upstreamStatus":404}',{status:502,headers:{'content-length':'22'}});
-    const bytes=Buffer.from(mode==='empty'?'<html>none</html>':mode==='many'?[1,2,3].map(i=>'<a href="/Reports/DownloadFile.aspx?id=ABCDEF123'+i+'">x</a>').join(''):'<a href="'+good+'">PDF</a>');
+    const bytes=Buffer.from(mode==='empty'?'<html>none</html>':mode==='many'?[1,2,3].map(i=>'<a href="/Reports/DownloadFile.aspx?id=ABCDEF123'+i+'">x</a>').join(''):'<table id="dgAttachmentList"><tr class="GridItem" onclick="window.open(&#39;DownloadFile.aspx?id=ABCDEF123%3D%3D&#39;);"><td>PDF</td></tr></table>');
     return new Response(bytes,{headers:{...h,'content-type':'application/octet-stream','x-sahamban-relay-original-content-type':'text/html','x-sahamban-relay-upstream-url':target.sourceUrl,'x-sahamban-relay-payload-sha256':sha(bytes)}});
    }
    assert.equal(u.pathname,'/v1/codal/document');assert.equal(u.searchParams.get('url'),good);
