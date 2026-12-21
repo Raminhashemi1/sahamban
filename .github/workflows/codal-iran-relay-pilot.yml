@@ -80,7 +80,7 @@ jobs:
         run: node --test tests/codal-folad-old-attachments-v1.test.cjs
       - name: Test bounded Module 16 registration attachment index capture
         run: node --check tests/codal-folad-registration-attachments-v1.cjs && node --test tests/codal-folad-registration-attachments-v1.test.cjs
-      - name: Test PII-minimized six-PDF Module 16 registration attachment audit
+      - name: Test PII-minimized six-document Module 16 registration attachment audit
         run: node --check tests/codal-folad-registration-attachment-audit-v1.cjs && node --test tests/codal-folad-registration-attachment-audit-v1.test.cjs
       - name: Verify the pre-created app uses an available Iran-region Docker plan
         shell: bash
@@ -270,7 +270,7 @@ jobs:
             sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fas
             command -v pdfinfo >/dev/null
             command -v pdftotext >/dev/null
-            command -v pdftoppm >/dev/null
+            command -v pdftocairo >/dev/null
             command -v tesseract >/dev/null
             tesseract --list-langs 2>/dev/null | grep -Fxq fas
             node --check tests/codal-folad-registration-attachment-audit-v1.cjs
@@ -473,7 +473,7 @@ jobs:
             test-artifacts/tsetmc-iran-folad-followup-20261220-v1/trades-20261220-detail.json
           if-no-files-found: warn
           retention-days: 30
-      - name: Require six verified Module 16 registration PDFs and PII-minimized extraction
+      - name: Require six verified official Module 16 documents and PII-minimized extraction
         if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
         shell: bash
         run: |
@@ -484,15 +484,17 @@ jobs:
           const report = JSON.parse(fs.readFileSync(file, 'utf8'));
           const expected = ['32977:1','32977:2','32977:3','32977:4','176310:1','232739:1'];
           const actual = (report.requests || []).map(x => x.tracingNo + ':' + x.attachmentOrdinal);
-          if (report.status !== 'ALL_SIX_PDFS_CAPTURED_AND_TEXT_EXTRACTED' ||
+          if (report.status !== 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED' ||
               JSON.stringify(actual) !== JSON.stringify(expected) ||
-              report.rawPdfPersisted !== false || report.rawTextPersisted !== false ||
-              report.onlySanitizedMetadataPersisted !== true ||
+              report.rawPdfPersisted !== false || report.rawDocumentPersisted !== false ||
+              report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
               report.legalEffectiveDatesVerified !== false ||
               report.correctionPrecedenceVerified !== false ||
               report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false ||
-              report.requests.some(x => x.status !== 'OFFICIAL_PDF_CAPTURED_TEXT_EXTRACTED' ||
-                x.pdfBytesPersisted !== false || x.rawTextPersisted !== false ||
+              report.requests.some(x => x.status !== 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED' ||
+                !['PDF', 'JPEG'].includes(x.documentFormat) ||
+                x.documentBytesPersisted !== false || x.pdfBytesPersisted !== false ||
+                x.rawTextPersisted !== false ||
                 x.transportProvenanceVerified !== true || !/^[a-f0-9]{64}$/.test(x.sha256 || ''))) {
             throw new Error('MODULE_16_REGISTRATION_PDF_AUDIT_INCOMPLETE_OR_UNSAFE');
           }
@@ -505,7 +507,7 @@ jobs:
             }
           };
           walk(report);
-          console.log('PASS: six official PDF hashes and PII-minimized fact extraction verified; legal approval gates remain closed.');
+          console.log('PASS: six official PDF/JPEG document hashes and PII-minimized fact extraction verified; legal approval gates remain closed.');
           NODE
       - name: Preserve sanitized Module 16 registration PDF audit manifest only
         if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
