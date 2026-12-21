@@ -137,3 +137,16 @@ PDF رسمی رهگیری 519147 عنوان «آگهی ثبت افزایش سر�
 - Artifact مورد انتظار: `sahamban-codal-folad-old-payment-pdf-v1`
 
 این workflow عمداً فقط با `workflow_dispatch`، secrets از پیش تنظیم‌شده `LIARA_API_TOKEN` و `CODAL_RELAY_TOKEN`، و اپ اختصاصی Iran-region که مالک قبلاً ساخته است اجرا می‌شود؛ در پایان اپ موقت را متوقف می‌کند. از این محیط امکان ارسال `workflow_dispatch` وجود ندارد و اجرای آن بدون اقدام/مجوز صریح مالک انجام نمی‌شود. این دو فایل، جدول پرداخت‌اند و به‌تنهایی مصوبه مجمع یا ex-date را اثبات نمی‌کنند. سال‌های مالی ۱۳۸۷ و ۱۳۸۸ تا دریافت اصل تصمیم مجمع همچنان باز می‌مانند.
+
+
+## Liara egress retry status — 2026-12-21
+
+Owner updated the GitHub Actions `LIARA_API_TOKEN` secret and the failed job from workflow run 29 was retried (attempt 2). Run: `50800571086`; job: `156973465262`.
+
+- Approval input remained exactly `RUN_CODAL_OLD_PAYMENT_PDFS`.
+- The secret was present/non-empty in the runner environment (masked by GitHub); its value is not readable through the repository connection.
+- Liara CLI authentication still failed during the preflight command, before app verification completed.
+- The temporary app was not started or deployed; all capture and artifact-upload steps were skipped.
+- No new artifact was created and no payment PDF bytes were captured.
+
+Disposition: `LIARA_API_TOKEN` is still rejected by Liara CLI. Recheck that the newly created API token was copied in full, is unexpired, and belongs to the Liara account that owns `sahamban-codal-relay`; replace only the `LIARA_API_TOKEN` repository secret. Do not share the token in chat. Retry the failed job only after correcting the secret. No change to Module 16 acceptance gates.
