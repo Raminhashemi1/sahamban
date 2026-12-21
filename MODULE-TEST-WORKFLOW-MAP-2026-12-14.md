@@ -224,7 +224,8 @@
 - node --test portfolio-price-empty-v116.test.cjs
 - node --test market-connectivity-page.test.cjs
 - node --test market-symbol-lines.test.cjs
-- node --test tests/module-16-history-analysis-v1.test.cjs (parser آفلاین ماژول ۱۶)\n- node --test tests/market-history-v113.test.cjs (فقط diagnostic تطبیق quote/history)
+- node --test tests/module-16-history-analysis-v1.test.cjs (parser آفلاین ماژول ۱۶)
+- node --test tests/market-history-v113.test.cjs (فقط diagnostic تطبیق quote/history)
 - node market-validation.cjs
 - node market-freshness-v111.test.cjs
 - node --test market-date-tehran-v127.test.cjs
