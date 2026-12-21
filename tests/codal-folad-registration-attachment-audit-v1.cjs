@@ -11,7 +11,7 @@ function buildRelayRoot(appName) {
   return 'https://' + appName + '.liara.run';
 }
 function defaultCapturePdf(args) {
-  return require('./codal-iran-relay-registration-notice-capture-v1.cjs').captureOfficialPdf(args);
+  return require('./codal-iran-relay-registration-notice-capture-v1.cjs').captureOfficialDocument(args);
 }
 
 const TARGETS = Object.freeze([
@@ -106,6 +106,7 @@ function extractFacts(rawText) {
     amountCandidates: unique(amountCandidates, x => x.category + '|' + x.valueDigits + '|' + x.unitHint).slice(0, 40)
   };
 }
+const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const MAX_PDF_PAGES = 180;
 const MAX_OCR_PAGES = 80;
 const MAX_EXTRACTION_MS = 240000;
@@ -116,6 +117,10 @@ function hasPdfHeader(bytes) {
   if (!Buffer.isBuffer(bytes)) return false;
   const offset = bytes.indexOf(Buffer.from('%PDF-', 'ascii'));
   return offset >= 0 && offset < 1024;
+}
+function hasJpegHeader(bytes) {
+  return Buffer.isBuffer(bytes) && bytes.length >= 4 &&
+    bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 }
 
 function extractionError(code, details = {}) {
@@ -225,7 +230,7 @@ function extractPdfTextInMemory(bytes, {
           pageCount, ocrPageCount: ocrPages.length
         });
       }
-      const image = runPdfCommand(runCommandImpl, 'pdftoppm', [
+      const image = runPdfCommand(runCommandImpl, 'pdftocairo', [
         '-f', String(pageNumber), '-l', String(pageNumber),
         '-singlefile', '-png', '-r', '180', '-', '-'
       ], { input: bytes, encoding: null, maxBuffer: 16 * 1024 * 1024, timeout: 60000 });
@@ -273,6 +278,58 @@ function extractPdfTextInMemory(bytes, {
   return details ? result : result.text;
 }
 
+function extractJpegTextInMemory(bytes, {
+  runCommandImpl = spawnSync,
+  details = false,
+  maxExtractionMs = MAX_EXTRACTION_MS,
+  minOcrConfidence = MIN_PERSIAN_OCR_CONFIDENCE
+} = {}) {
+  if (!hasJpegHeader(bytes) || bytes.length < 8 || bytes.length > MAX_DOCUMENT_BYTES) {
+    throw new Error('JPEG_BYTES_UNVERIFIED');
+  }
+  if (!Number.isSafeInteger(maxExtractionMs) || maxExtractionMs < 1000 ||
+      maxExtractionMs > MAX_EXTRACTION_MS ||
+      !Number.isFinite(minOcrConfidence) || minOcrConfidence < 0 || minOcrConfidence > 100) {
+    throw new Error('IMAGE_OCR_LIMITS_INVALID');
+  }
+  const startedAt = Date.now();
+  const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
+    'stdin', 'stdout', '-l', 'fas', '--oem', '1', '--psm', '6', 'tsv'
+  ], { input: bytes, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: Math.min(60000, maxExtractionMs) });
+  const recognized = parseTesseractTsv(tsv);
+  if (!recognized.text) throw new Error('IMAGE_OCR_NO_TEXT');
+  if (!Number.isFinite(recognized.confidence) || recognized.confidence < minOcrConfidence) {
+    throw extractionError('IMAGE_OCR_CONFIDENCE_BELOW_THRESHOLD', {
+      ocrConfidence: recognized.confidence
+    });
+  }
+  if (recognized.text.length > MAX_EXTRACTED_TEXT_CHARS) {
+    throw extractionError('IMAGE_TEXT_LIMIT_EXCEEDED', {
+      extractedTextCharacters: recognized.text.length
+    });
+  }
+  if (Date.now() - startedAt > maxExtractionMs) {
+    throw new Error('IMAGE_OCR_TIME_LIMIT_EXCEEDED');
+  }
+  const result = {
+    text: recognized.text,
+    pageCount: 1,
+    extractionMethod: 'PERSIAN_OCR_IMAGE',
+    pageMethods: [{ page: 1, method: 'PERSIAN_OCR_IMAGE', confidence: recognized.confidence }],
+    ocrPages: [1],
+    ocrMinimumConfidence: recognized.confidence,
+    extractionDurationMs: Date.now() - startedAt
+  };
+  return details ? result : result.text;
+}
+
+function extractDocumentTextInMemory(bytes, { format, ...options } = {}) {
+  const resolvedFormat = format || (hasPdfHeader(bytes) ? 'PDF' : hasJpegHeader(bytes) ? 'JPEG' : null);
+  if (resolvedFormat === 'PDF') return extractPdfTextInMemory(bytes, options);
+  if (resolvedFormat === 'JPEG') return extractJpegTextInMemory(bytes, options);
+  throw new Error('DOCUMENT_BYTES_UNVERIFIED');
+}
+
 function waitForRetry(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -302,7 +359,7 @@ async function run({
   token = process.env.CODAL_RELAY_TOKEN,
   fetchImpl = globalThis.fetch,
   capturePdf = defaultCapturePdf,
-  extractText = extractPdfTextInMemory,
+  extractText = extractDocumentTextInMemory,
   maxCaptureAttempts = 3,
   wait = waitForRetry,
   outputDir = path.join('test-artifacts', 'codal-folad-registration-attachment-audit-v1')
@@ -316,10 +373,11 @@ async function run({
     checkedAt: new Date().toISOString(),
     sourceIndexCaptureRun: 33,
     sourceIndexArtifactId: 17467189373,
-    scope: 'Six exact official CODAL DownloadFile URLs advertised by three captured attachment index pages. PDF bytes and extracted text are processed in memory only; output contains PII-minimized facts and hashes only.',
+    scope: 'Six exact official CODAL DownloadFile URLs advertised by three captured attachment index pages. PDF and JPEG bytes are processed in memory; extracted text is never persisted and only PII-minimized facts and hashes are retained.',
     requests: [],
     status: 'INCOMPLETE',
     rawPdfPersisted: false,
+    rawDocumentPersisted: false,
     rawTextPersisted: false,
     onlySanitizedMetadataPersisted: true,
     legalEffectiveDatesVerified: false,
@@ -339,14 +397,22 @@ async function run({
       );
       const captured = captureResult.captured;
       row.captureAttempts = captureResult.attempts;
-      if (!captured || !Buffer.isBuffer(captured.bytes) || captured.bytes.length < 8 || !hasPdfHeader(captured.bytes)) throw new Error('PDF_BYTES_UNVERIFIED');
+      if (!captured || !Buffer.isBuffer(captured.bytes) || captured.bytes.length < 8 ||
+          captured.bytes.length > MAX_DOCUMENT_BYTES) throw new Error('DOCUMENT_BYTES_UNVERIFIED');
+      const documentFormat = captured.format ||
+        (hasPdfHeader(captured.bytes) ? 'PDF' : hasJpegHeader(captured.bytes) ? 'JPEG' : null);
+      if ((documentFormat === 'PDF' && !hasPdfHeader(captured.bytes)) ||
+          (documentFormat === 'JPEG' && !hasJpegHeader(captured.bytes)) ||
+          !['PDF', 'JPEG'].includes(documentFormat)) throw new Error('DOCUMENT_FORMAT_UNVERIFIED');
       const actualSha = sha256(captured.bytes);
       if (captured.sha256 !== actualSha || captured.reportedSha256Matches !== true) throw new Error('PDF_SHA256_UNVERIFIED');
       row.byteCount = captured.bytes.length;
       row.sha256 = actualSha;
+      row.documentFormat = documentFormat;
+      row.documentBytesPersisted = false;
       row.transportProvenanceVerified = captured.transport === 'iran' && captured.relaySource === 'CODAL_DIRECT' && captured.upstreamStatus === '200' && captured.upstreamUrlMatches === true;
       if (!row.transportProvenanceVerified) throw new Error('PDF_TRANSPORT_PROVENANCE_UNVERIFIED');
-      const extracted = extractText(captured.bytes, { details: true });
+      const extracted = extractText(captured.bytes, { details: true, format: documentFormat });
       const extraction = typeof extracted === 'string' ? { text: extracted } : extracted;
       if (!extraction || typeof extraction.text !== 'string' || !extraction.text.trim()) {
         throw new Error('PDF_TEXT_INVALID');
@@ -361,7 +427,7 @@ async function run({
       row.documentHints = facts.flags;
       row.dateCandidates = facts.dateCandidates;
       row.amountCandidates = facts.amountCandidates;
-      row.status = 'OFFICIAL_PDF_CAPTURED_TEXT_EXTRACTED';
+      row.status = 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED';
       // Do not retain the PDF bytes or extracted text beyond this iteration.
     } catch (error) {
       row.captureAttempts = Number.isSafeInteger(error?.captureAttempts) ? error.captureAttempts : 1;
@@ -375,12 +441,12 @@ async function run({
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
       }
-      row.status = row.sha256 ? 'PDF_CAPTURED_TEXT_EXTRACTION_FAILED' : 'PDF_CAPTURE_FAILED';
+      row.status = row.sha256 ? 'DOCUMENT_CAPTURED_TEXT_EXTRACTION_FAILED' : 'DOCUMENT_CAPTURE_FAILED';
       if (/HTTP_(401|403|429)|ACCESS_DENIED|RATE_LIMITED/.test(row.errorCode)) denied = true;
     }
   }
-  report.status = report.requests.length === TARGETS.length && report.requests.every(x => x.status === 'OFFICIAL_PDF_CAPTURED_TEXT_EXTRACTED')
-    ? 'ALL_SIX_PDFS_CAPTURED_AND_TEXT_EXTRACTED' : 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT';
+  report.status = report.requests.length === TARGETS.length && report.requests.every(x => x.status === 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED')
+    ? 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED' : 'PARTIAL_OR_UNVERIFIED_DOCUMENT_AUDIT';
   fs.writeFileSync(path.join(outputDir, 'capture.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'w' });
   console.log('CODAL_FOLAD_REGISTRATION_ATTACHMENT_AUDIT: ' + JSON.stringify(report));
   return report;
@@ -392,5 +458,6 @@ if (require.main === module) run().then(report => {
 
 module.exports = {
   TARGETS, extractFacts, parseTesseractTsv, extractPdfTextInMemory,
+  extractJpegTextInMemory, extractDocumentTextInMemory,
   capturePdfWithRetry, run
 };
