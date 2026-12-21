@@ -185,7 +185,8 @@ function recognizePdfPage(bytes, {
   maxExtractionMs,
   pageCount,
   pageNumber,
-  minOcrConfidence
+  minOcrConfidence,
+  bestTessdataDir = process.env.SAHAMBAN_TESSDATA_BEST_DIR || null
 }) {
   // Preserve the 60% confidence floor. Try layout and language alternatives at
   // 300 DPI first; only low-confidence pages are re-rendered at 450 DPI.
@@ -203,9 +204,9 @@ function recognizePdfPage(bytes, {
     {
       dpi: 450,
       passes: [
-        { psm: '6', language: 'fas' },
-        { psm: '4', language: 'fas' },
-        { psm: '11', language: 'fas+eng' }
+        { psm: '6', language: 'fas', model: 'best' },
+        { psm: '4', language: 'fas', model: 'best' },
+        { psm: '11', language: 'fas+eng', model: 'best' }
       ]
     }
   ];
@@ -226,10 +227,16 @@ function recognizePdfPage(bytes, {
           pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
         });
       }
-      const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
-        'stdin', 'stdout', '-l', pass.language, '--oem', '1',
-        '--psm', pass.psm, 'tsv'
-      ], {
+      const useBestModel = pass.model === 'best';
+      if (useBestModel && !bestTessdataDir) {
+        throw extractionError('PDF_OCR_BEST_MODEL_UNAVAILABLE', {
+          pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
+        });
+      }
+      const tesseractArgs = ['stdin', 'stdout'];
+      if (useBestModel) tesseractArgs.push('--tessdata-dir', bestTessdataDir);
+      tesseractArgs.push('-l', pass.language, '--oem', '1', '--psm', pass.psm, 'tsv');
+      const tsv = runPdfCommand(runCommandImpl, 'tesseract', tesseractArgs, {
         input: image,
         encoding: 'utf8',
         maxBuffer: 8 * 1024 * 1024,
@@ -243,7 +250,8 @@ function recognizePdfPage(bytes, {
         psm: pass.psm,
         language: pass.language,
         passCount: totalPasses,
-        renderDpi: profile.dpi
+        renderDpi: profile.dpi,
+        model: useBestModel ? 'tessdata_best' : 'tessdata_fast'
       };
       if (candidate.text && (!best ||
           (Number.isFinite(candidate.confidence) ? candidate.confidence : -1) >
@@ -266,7 +274,8 @@ function recognizePdfPage(bytes, {
     ocrPsm: best.psm,
     ocrLanguage: best.language,
     ocrPassCount: totalPasses,
-    ocrDpi: best.renderDpi
+    ocrDpi: best.renderDpi,
+    ocrModel: best.model
   });
 }
 
@@ -279,7 +288,8 @@ function extractPdfTextInMemory(bytes, {
   maxPages = MAX_PDF_PAGES,
   maxOcrPages = MAX_OCR_PAGES,
   maxExtractionMs = MAX_EXTRACTION_MS,
-  minOcrConfidence = MIN_PERSIAN_OCR_CONFIDENCE
+  minOcrConfidence = MIN_PERSIAN_OCR_CONFIDENCE,
+  bestTessdataDir = process.env.SAHAMBAN_TESSDATA_BEST_DIR || null
 } = {}) {
   if (!hasPdfHeader(bytes) || bytes.length < 8) {
     throw new Error('PDF_BYTES_UNVERIFIED');
@@ -336,7 +346,8 @@ function extractPdfTextInMemory(bytes, {
         });
       }
       const recognized = recognizePdfPage(bytes, {
-        runCommandImpl, startedAt, maxExtractionMs, pageCount, pageNumber, minOcrConfidence
+        runCommandImpl, startedAt, maxExtractionMs, pageCount, pageNumber, minOcrConfidence,
+        bestTessdataDir
       });
       pageTexts.push(recognized.text);
       pageMethods.push({
@@ -346,7 +357,8 @@ function extractPdfTextInMemory(bytes, {
         psm: recognized.psm,
         language: recognized.language,
         passes: recognized.passCount,
-        renderDpi: recognized.renderDpi
+        renderDpi: recognized.renderDpi,
+        model: recognized.model
       });
       ocrPages.push(pageNumber);
       ocrConfidences.push(recognized.confidence);
@@ -517,7 +529,7 @@ async function run({
       row.ocrPageMethods = Array.isArray(extraction.pageMethods)
         ? extraction.pageMethods.filter(item => item && /PERSIAN_OCR/.test(item.method || '')).map(item => ({
           page: item.page, confidence: item.confidence, psm: item.psm,
-          language: item.language, passes: item.passes, renderDpi: item.renderDpi
+          language: item.language, passes: item.passes, renderDpi: item.renderDpi, model: item.model
         })) : [];
       row.ocrMinimumConfidence = Number.isFinite(extraction.ocrMinimumConfidence)
         ? extraction.ocrMinimumConfidence : null;
@@ -540,6 +552,7 @@ async function run({
       if (['fas', 'fas+eng'].includes(error?.ocrLanguage)) row.ocrLanguage = error.ocrLanguage;
       if (Number.isSafeInteger(error?.ocrPassCount)) row.ocrPassCount = error.ocrPassCount;
       if (Number.isSafeInteger(error?.ocrDpi)) row.ocrDpi = error.ocrDpi;
+      if (['tessdata_fast', 'tessdata_best'].includes(error?.ocrModel)) row.ocrModel = error.ocrModel;
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
       }
