@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { TARGETS, extractFacts, parseTesseractTsv, extractPdfTextInMemory, capturePdfWithRetry, run } = require('./codal-folad-registration-attachment-audit-v1.cjs');
+const { TARGETS, extractFacts, parseTesseractTsv, extractPdfTextInMemory, extractJpegTextInMemory, extractDocumentTextInMemory, capturePdfWithRetry, run } = require('./codal-folad-registration-attachment-audit-v1.cjs');
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const sampleText = [
   'مجوز سازمان بورس و اوراق بهادار',
@@ -19,7 +19,7 @@ const sampleText = [
   'کد ملی: 0012345678 نام و نام خانوادگی: شخص نمونه',
   'تاریخ تولد: 1360/03/04'
 ].join('\n');
-async function scenario({ failAt = -1, noTextAt = -1 } = {}) {
+async function scenario({ failAt = -1, noTextAt = -1, jpegAt = [] } = {}) {
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'folad-registration-audit-'));
   const calls = [];
   try {
@@ -32,8 +32,11 @@ async function scenario({ failAt = -1, noTextAt = -1 } = {}) {
         assert.ok(target);
         calls.push(sourceUrl);
         if (calls.length - 1 === failAt) throw new Error('CODAL_DOCUMENT_HTTP_403');
-        const bytes = Buffer.from('%PDF-1.7 synthetic ' + calls.length);
-        return { bytes, sha256: sha(bytes), reportedSha256Matches: true, transport: 'iran', relaySource: 'CODAL_DIRECT', upstreamStatus: '200', upstreamUrlMatches: true };
+        const isJpeg = jpegAt.includes(calls.length - 1);
+        const bytes = isJpeg
+          ? Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, calls.length, 0x00])
+          : Buffer.from('%PDF-1.7 synthetic ' + calls.length);
+        return { bytes, format: isJpeg ? 'JPEG' : 'PDF', sha256: sha(bytes), reportedSha256Matches: true, transport: 'iran', relaySource: 'CODAL_DIRECT', upstreamStatus: '200', upstreamUrlMatches: true };
       },
       extractText: () => {
         if (calls.length - 1 === noTextAt) throw new Error('PDF_HAS_NO_SELECTABLE_TEXT');
@@ -90,7 +93,7 @@ test('scanned pages are OCRed in memory while selectable pages retain their text
     commands.push({ command, args, options });
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 2\n' };
     if (command === 'pdftotext') return { status: 0, stdout: 'متن لایه PDF\f\f' };
-    if (command === 'pdftoppm') return { status: 0, stdout: png };
+    if (command === 'pdftocairo') return { status: 0, stdout: png };
     if (command === 'tesseract') return { status: 0, stdout: tsv };
     throw new Error('UNEXPECTED_COMMAND');
   };
@@ -105,6 +108,33 @@ test('scanned pages are OCRed in memory while selectable pages retain their text
   assert.equal(commands.filter(x => x.command === 'tesseract').length, 1);
   assert.ok(commands.every(x => Buffer.isBuffer(x.options.input)));
   assert.ok(commands.every(x => !x.args.some(arg => typeof arg === 'string' && /\.pdf$|\.png$/i.test(arg))));
+});
+
+test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OCR reads JPEG bytes directly', () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00]);
+  const tsv = [
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t92\tآگهی',
+    '5\t1\t1\t1\t1\t2\t11\t0\t10\t10\t88\tثبت'
+  ].join('\n');
+  const calls = [];
+  const runner = (command, args, options) => {
+    calls.push({ command, args, options });
+    if (command === 'tesseract') return { status: 0, stdout: tsv };
+    throw new Error('UNEXPECTED_COMMAND_' + command);
+  };
+  const result = extractDocumentTextInMemory(jpeg, {
+    format: 'JPEG', runCommandImpl: runner, details: true
+  });
+  assert.equal(result.pageCount, 1);
+  assert.equal(result.extractionMethod, 'PERSIAN_OCR_IMAGE');
+  assert.deepEqual(result.ocrPages, [1]);
+  assert.equal(result.ocrMinimumConfidence, 90);
+  assert.equal(result.text, 'آگهی ثبت');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].command, 'tesseract');
+  assert.deepEqual(calls[0].options.input, jpeg);
+  assert.ok(calls[0].args.includes('tsv'));
 });
 
 test('long text-layer PDFs pass the former 24-page boundary while preserving page count', () => {
@@ -212,7 +242,7 @@ test('unknown CODAL document format persists only bounded signature metadata', a
       },
       extractText: () => sampleText
     });
-    assert.equal(report.status, 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT');
+    assert.equal(report.status, 'PARTIAL_OR_UNVERIFIED_DOCUMENT_AUDIT');
     assert.deepEqual(report.requests[0].documentDiagnostic, {
       upstreamContentType: 'application/octet-stream',
       byteCount: 19,
@@ -233,13 +263,14 @@ test('unknown CODAL document format persists only bounded signature metadata', a
 
 test('all six PDFs are provenance/hash checked and only sanitized manifest is persisted', async () => {
   const x = await scenario();
-  assert.equal(x.report.status, 'ALL_SIX_PDFS_CAPTURED_AND_TEXT_EXTRACTED');
+  assert.equal(x.report.status, 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED');
   assert.equal(x.calls.length, 6);
   assert.equal(x.report.requests.length, 6);
   assert.deepEqual(x.files, ['capture.json']);
-  assert.ok(x.report.requests.every(row => row.status === 'OFFICIAL_PDF_CAPTURED_TEXT_EXTRACTED'));
+  assert.ok(x.report.requests.every(row => row.status === 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED'));
   assert.ok(x.report.requests.every(row => row.pdfBytesPersisted === false && row.rawTextPersisted === false && row.transportProvenanceVerified === true));
   assert.equal(x.report.rawPdfPersisted, false);
+  assert.equal(x.report.rawDocumentPersisted, false);
   assert.equal(x.report.rawTextPersisted, false);
   assert.equal(x.report.legalEffectiveDatesVerified, false);
   assert.equal(x.report.correctionPrecedenceVerified, false);
@@ -250,6 +281,21 @@ test('all six PDFs are provenance/hash checked and only sanitized manifest is pe
   assert.ok(!serialized.includes('شخص نمونه'));
   assert.ok(!serialized.includes('تاریخ مجمع'));
   assert.ok(!serialized.includes('%PDF-'));
+});
+
+test('all six official attachments accept four PDFs and two JPEG scans without persisting raw bytes', async () => {
+  const x = await scenario({ jpegAt: [4, 5] });
+  assert.equal(x.report.status, 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED');
+  assert.deepEqual(x.report.requests.map(row => row.documentFormat), [
+    'PDF', 'PDF', 'PDF', 'PDF', 'JPEG', 'JPEG'
+  ]);
+  assert.ok(x.report.requests.every(row =>
+    row.status === 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED' &&
+    row.documentBytesPersisted === false &&
+    row.transportProvenanceVerified === true
+  ));
+  assert.equal(x.report.rawDocumentPersisted, false);
+  assert.deepEqual(x.files, ['capture.json']);
 });
 
 test('a CODAL denial stops later requests and leaves the audit fail-closed', async () => {
@@ -264,7 +310,7 @@ test('a CODAL denial stops later requests and leaves the audit fail-closed', asy
 test('scanned or unselectable PDFs are hash-captured but never treated as reviewed', async () => {
   const x = await scenario({ noTextAt: 0 });
   assert.equal(x.report.status, 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT');
-  assert.equal(x.report.requests[0].status, 'PDF_CAPTURED_TEXT_EXTRACTION_FAILED');
+  assert.equal(x.report.requests[0].status, 'DOCUMENT_CAPTURED_TEXT_EXTRACTION_FAILED');
   assert.equal(x.report.requests[0].errorCode, 'PDF_HAS_NO_SELECTABLE_TEXT');
   assert.ok(x.report.requests[0].sha256);
   assert.equal(x.report.requests[0].pdfBytesPersisted, false);
