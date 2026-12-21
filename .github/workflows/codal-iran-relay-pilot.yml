@@ -260,7 +260,7 @@ jobs:
             echo "The six previously identified original CODAL PDFs did not all pass capture."
             exit 1
           fi
-      - name: Verify health and capture selected fixed official Folad TSETMC responses
+      - name: Verify deployed relay and execute the selected read-only capture
         if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit'
         shell: bash
         run: |
@@ -323,7 +323,6 @@ jobs:
             node tests/codal-folad-registration-attachment-audit-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES" ]]; then
             node tests/codal-folad-registration-attachments-v1.cjs
-          elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
           elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
             node tests/tsetmc-iran-relay-capture-v1.cjs attachment13663
           elif [[ "$APPROVAL" == "RUN_FOLAD_WATCH_20261220" ]]; then
