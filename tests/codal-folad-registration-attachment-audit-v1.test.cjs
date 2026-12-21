@@ -210,6 +210,40 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
   }
 });
 
+test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR environment', () => {
+  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
+  const dir = '/tmp/sahamban-tessdata-best';
+  const previous = process.env.SAHAMBAN_TESSDATA_BEST_DIR;
+  process.env.SAHAMBAN_TESSDATA_BEST_DIR = dir;
+  const calls = [];
+  const tsv = confidence => [
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t' + confidence + '\\tافزایش'
+  ].join('\\n');
+  const runner = (command, args) => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftocairo') return { status: 0, stdout: png };
+    if (command === 'tesseract') {
+      const best = args.includes('--tessdata-dir');
+      if (best) assert.equal(args[args.indexOf('--tessdata-dir') + 1], dir);
+      calls.push(best);
+      return { status: 0, stdout: tsv(best ? 70 : 35) };
+    }
+    throw new Error('UNEXPECTED_COMMAND_' + command);
+  };
+  try {
+    const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+    assert.equal(result.pageMethods[0].model, 'tessdata_best');
+    assert.equal(result.ocrMinimumConfidence, 70);
+    assert.deepEqual(calls, [false,false,false,false,false,true]);
+  } finally {
+    if (previous === undefined) delete process.env.SAHAMBAN_TESSDATA_BEST_DIR;
+    else process.env.SAHAMBAN_TESSDATA_BEST_DIR = previous;
+  }
+});
+
 test('long text-layer PDFs pass the former 24-page boundary while preserving page count', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const pageCount = 40;
