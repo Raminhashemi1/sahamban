@@ -30,7 +30,7 @@ async function scenario(mode){
   return {report,calls,files:fs.readdirSync(dir)};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-test('exact three indexes and literal PDF anchors; no financial acceptance',async()=>{
+test('exact three indexes and literal PDF rows; no financial acceptance',async()=>{
  assert.deepEqual(TARGETS.map(x=>x.tracingNo),['13663','19587','13632']);
  const a=await scenario('ok');assert.equal(a.report.status,'ALL_THREE_ATTACHMENT_LISTINGS_CAPTURED');assert.equal(a.calls.length,6);assert.equal(a.files.length,7);
  for(const k of ['directDecisionVerified','legalEffectiveDatesVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
