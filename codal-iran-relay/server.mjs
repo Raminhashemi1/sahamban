@@ -21,6 +21,12 @@ const CODAL_OLD_ATTACHMENT_PAGES = Object.freeze({
   "13663": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d",
   "19587": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=6UWqUQQQaQQQCDn2KGO8AKMgAAPg%3d%3d"
 });
+// Three exact, previously identified Module 16 issuer-commitment/registration attachment pages.
+const CODAL_FOLAD_REGISTRATION_ATTACHMENT_PAGES = Object.freeze({
+  "32977": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
+  "176310": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
+  "232739": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d"
+});
 const TSETMC_ORIGIN = 'https://cdn.tsetmc.com';
 const FOLAD_INSCODE = '46348559193224090';
 const TSETMC_TARGETS = Object.freeze({
@@ -248,10 +254,11 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
     }
 
     // Fixed advertised HTML pages only; return inert bytes, never execute HTML.
-    if (path.startsWith('/v1/codal/1502445/') || path.startsWith('/v1/codal/old-attachments/')) {
+    if (path.startsWith('/v1/codal/1502445/') || path.startsWith('/v1/codal/old-attachments/') || path.startsWith('/v1/codal/registration-attachments/')) {
+      const registration = path.startsWith('/v1/codal/registration-attachments/');
       const old = path.startsWith('/v1/codal/old-attachments/');
-      const prefix = old ? '/v1/codal/old-attachments/' : '/v1/codal/1502445/';
-      const allowed = old ? CODAL_OLD_ATTACHMENT_PAGES : CODAL_1502445_PAGES;
+      const prefix = registration ? '/v1/codal/registration-attachments/' : old ? '/v1/codal/old-attachments/' : '/v1/codal/1502445/';
+      const allowed = registration ? CODAL_FOLAD_REGISTRATION_ATTACHMENT_PAGES : old ? CODAL_OLD_ATTACHMENT_PAGES : CODAL_1502445_PAGES;
       const role = path.slice(prefix.length);
       if (!Object.hasOwn(allowed, role) || requestUrl.search) {
         return json(res, 400, {error:'INVALID_CODAL_FIXED_PAGE'}, common);
@@ -279,7 +286,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         if (!bytes) return json(res,502,{error:'CODAL_FIXED_PAGE_SIZE'},common);
         res.writeHead(200,relayHeaders(sourceUrl,200,'application/octet-stream',{
           'content-length':String(bytes.length),
-          'content-disposition':'attachment; filename="codal-'+(old?'old-':'1502445-')+role+'.html"',
+          'content-disposition':'attachment; filename="codal-'+(registration?'registration-':old?'old-':'1502445-')+role+'.html"',
           'x-sahamban-relay-original-content-type':type,
           'x-sahamban-relay-payload-sha256':createHash('sha256').update(bytes).digest('hex'),
           'content-security-policy':"default-src 'none'; sandbox"
