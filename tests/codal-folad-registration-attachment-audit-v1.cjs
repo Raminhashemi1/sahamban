@@ -179,6 +179,32 @@ function renderPdfPage(bytes, pageNumber, dpi, runCommandImpl, timeoutMs) {
   return image;
 }
 
+function preprocessPdfPage(image, runCommandImpl, timeoutMs, pageNumber) {
+  const maxBuffer = 48 * 1024 * 1024;
+  const processed = runPdfCommand(runCommandImpl, 'convert', [
+    'png:-',
+    '-colorspace', 'Gray',
+    '-normalize',
+    '-deskew', '40%',
+    '-despeckle',
+    '-sharpen', '0x1',
+    '-units', 'PixelsPerInch',
+    '-density', '450',
+    'png:-'
+  ], {
+    input: image,
+    encoding: null,
+    maxBuffer,
+    timeout: Math.min(60000, timeoutMs)
+  });
+  const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (!Buffer.isBuffer(processed) || processed.length < 100 ||
+      processed.length > maxBuffer || !processed.subarray(0, 8).equals(pngSignature)) {
+    throw extractionError('PDF_PAGE_PREPROCESS_FAILED', { failedPage: pageNumber });
+  }
+  return processed;
+}
+
 function recognizePdfPage(bytes, {
   runCommandImpl,
   startedAt,
@@ -202,29 +228,58 @@ function recognizePdfPage(bytes, {
       ]
     },
     {
+      dpi: 300,
+      passes: [
+        { psm: '6', language: 'fas', model: 'best' },
+        { psm: '4', language: 'fas', model: 'best' },
+        { psm: '11', language: 'fas+eng', model: 'best' }
+      ]
+    },
+    {
       dpi: 450,
       passes: [
         { psm: '6', language: 'fas', model: 'best' },
         { psm: '4', language: 'fas', model: 'best' },
         { psm: '11', language: 'fas+eng', model: 'best' }
       ]
+    },
+    {
+      dpi: 450,
+      preprocess: true,
+      passes: [
+        { psm: '6', language: 'fas', model: 'best' },
+        { psm: '4', language: 'fas', model: 'best' },
+        { psm: '11', language: 'fas+eng', model: 'best' },
+        { psm: '3', language: 'fas+eng', model: 'best' }
+      ]
     }
   ];
   let best = null;
   let totalPasses = 0;
+  const diagnostics = [];
+  const renderedImages = new Map();
   for (const profile of profiles) {
     let remainingMs = maxExtractionMs - (Date.now() - startedAt);
     if (remainingMs < 1000) {
       throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
-        pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
+        pageCount, failedPage: pageNumber, ocrPassCount: totalPasses,
+        ocrPassDiagnostics: diagnostics
       });
     }
-    const image = renderPdfPage(bytes, pageNumber, profile.dpi, runCommandImpl, remainingMs);
+    let baseImage = renderedImages.get(profile.dpi);
+    if (!baseImage) {
+      baseImage = renderPdfPage(bytes, pageNumber, profile.dpi, runCommandImpl, remainingMs);
+      renderedImages.set(profile.dpi, baseImage);
+    }
+    const image = profile.preprocess
+      ? preprocessPdfPage(baseImage, runCommandImpl, remainingMs, pageNumber)
+      : baseImage;
     for (const pass of profile.passes) {
       remainingMs = maxExtractionMs - (Date.now() - startedAt);
       if (remainingMs < 1000) {
         throw extractionError('PDF_EXTRACTION_TIME_LIMIT_EXCEEDED', {
-          pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
+          pageCount, failedPage: pageNumber, ocrPassCount: totalPasses,
+          ocrPassDiagnostics: diagnostics
         });
       }
       const useBestModel = pass.model === 'best';
@@ -251,8 +306,14 @@ function recognizePdfPage(bytes, {
         language: pass.language,
         passCount: totalPasses,
         renderDpi: profile.dpi,
-        model: useBestModel ? 'tessdata_best' : 'tessdata_fast'
+        model: useBestModel ? 'tessdata_best' : 'tessdata_fast',
+        preprocessed: profile.preprocess === true
       };
+      diagnostics.push({
+        renderDpi: profile.dpi, psm: pass.psm, language: pass.language,
+        model: candidate.model, confidence: parsed.confidence,
+        textCharacters: parsed.text.length, preprocessed: candidate.preprocessed
+      });
       if (candidate.text && (!best ||
           (Number.isFinite(candidate.confidence) ? candidate.confidence : -1) >
           (Number.isFinite(best.confidence) ? best.confidence : -1))) {
@@ -264,7 +325,8 @@ function recognizePdfPage(bytes, {
   }
   if (!best?.text) {
     throw extractionError('PDF_OCR_NO_TEXT', {
-      pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
+      pageCount, failedPage: pageNumber, ocrPassCount: totalPasses,
+      ocrPassDiagnostics: diagnostics
     });
   }
   throw extractionError('PDF_OCR_CONFIDENCE_BELOW_THRESHOLD', {
@@ -275,7 +337,8 @@ function recognizePdfPage(bytes, {
     ocrLanguage: best.language,
     ocrPassCount: totalPasses,
     ocrDpi: best.renderDpi,
-    ocrModel: best.model
+    ocrModel: best.model,
+    ocrPassDiagnostics: diagnostics
   });
 }
 
@@ -358,7 +421,8 @@ function extractPdfTextInMemory(bytes, {
         language: recognized.language,
         passes: recognized.passCount,
         renderDpi: recognized.renderDpi,
-        model: recognized.model
+        model: recognized.model,
+        preprocessed: recognized.preprocessed
       });
       ocrPages.push(pageNumber);
       ocrConfidences.push(recognized.confidence);
@@ -529,7 +593,8 @@ async function run({
       row.ocrPageMethods = Array.isArray(extraction.pageMethods)
         ? extraction.pageMethods.filter(item => item && /PERSIAN_OCR/.test(item.method || '')).map(item => ({
           page: item.page, confidence: item.confidence, psm: item.psm,
-          language: item.language, passes: item.passes, renderDpi: item.renderDpi, model: item.model
+          language: item.language, passes: item.passes, renderDpi: item.renderDpi,
+          model: item.model, preprocessed: item.preprocessed
         })) : [];
       row.ocrMinimumConfidence = Number.isFinite(extraction.ocrMinimumConfidence)
         ? extraction.ocrMinimumConfidence : null;
@@ -553,6 +618,7 @@ async function run({
       if (Number.isSafeInteger(error?.ocrPassCount)) row.ocrPassCount = error.ocrPassCount;
       if (Number.isSafeInteger(error?.ocrDpi)) row.ocrDpi = error.ocrDpi;
       if (['tessdata_fast', 'tessdata_best'].includes(error?.ocrModel)) row.ocrModel = error.ocrModel;
+      if (Array.isArray(error?.ocrPassDiagnostics)) row.ocrPassDiagnostics = error.ocrPassDiagnostics.slice(0, 20);
       if (error?.diagnostic && typeof error.diagnostic === 'object') {
         row.documentDiagnostic = error.diagnostic;
       }
