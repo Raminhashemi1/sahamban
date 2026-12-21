@@ -296,9 +296,10 @@ function recognizePdfPage(bytes, {
           pageCount, failedPage: pageNumber, ocrPassCount: totalPasses
         });
       }
-      const tesseractArgs = ['stdin', 'stdout'];
+      const tesseractArgs = [];
+      // Tesseract expects --tessdata-dir before the input/output operands.
       if (useBestModel) tesseractArgs.push('--tessdata-dir', bestTessdataDir);
-      tesseractArgs.push('-l', pass.language, '--oem', '1', '--psm', pass.psm, 'tsv');
+      tesseractArgs.push('stdin', 'stdout', '-l', pass.language, '--oem', '1', '--psm', pass.psm, 'tsv');
       const tsv = runPdfCommand(runCommandImpl, 'tesseract', tesseractArgs, {
         input: image,
         encoding: 'utf8',
