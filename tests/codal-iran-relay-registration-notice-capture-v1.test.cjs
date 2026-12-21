@@ -14,6 +14,7 @@ const {
   buildSearchRelayUrl,
   buildExpectedUpstreamSearchUrl,
   buildOfficialPdfUrl,
+  captureOfficialDocument,
   captureOfficialPdf,
   captureRegistrationNotice
 } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
@@ -180,6 +181,52 @@ test('captures a PDF whose header is valid but begins within the first 1024 byte
   assert.equal(captured.byteCount, bytes.length);
   assert.equal(captured.sha256, digest);
   assert.deepEqual(captured.bytes, bytes);
+});
+
+test('captures official JPEG scan attachments only after relay provenance and SHA-256 checks', async () => {
+  const sourceUrl = 'https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
+  const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00]);
+  const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+  const captured = await captureOfficialDocument({
+    root: 'https://sahamban-codal-relay.liara.run',
+    token: TOKEN,
+    sourceUrl,
+    timeoutMs: 1000,
+    fetchImpl: async requestUrl => {
+      const relayUrl = new URL(requestUrl);
+      assert.equal(relayUrl.pathname, '/v1/codal/document');
+      assert.equal(relayUrl.searchParams.get('url'), sourceUrl);
+      return new Response(bytes, { status: 200, headers: {
+        'content-type': 'image/jpeg',
+        'x-sahamban-relay-transport': 'iran',
+        'x-sahamban-relay-source': 'CODAL_DIRECT',
+        'x-sahamban-relay-upstream-status': '200',
+        'x-sahamban-relay-upstream-url': sourceUrl,
+        'x-sahamban-relay-document-format': 'JPEG',
+        'x-sahamban-relay-document-sha256': digest
+      }});
+    }
+  });
+  assert.equal(captured.format, 'JPEG');
+  assert.equal(captured.contentType, 'image/jpeg');
+  assert.equal(captured.byteCount, bytes.length);
+  assert.equal(captured.sha256, digest);
+  assert.deepEqual(captured.bytes, bytes);
+  await assert.rejects(() => captureOfficialPdf({
+    root: 'https://sahamban-codal-relay.liara.run',
+    token: TOKEN,
+    sourceUrl,
+    timeoutMs: 1000,
+    fetchImpl: async () => new Response(bytes, { status: 200, headers: {
+      'content-type': 'image/jpeg',
+      'x-sahamban-relay-transport': 'iran',
+      'x-sahamban-relay-source': 'CODAL_DIRECT',
+      'x-sahamban-relay-upstream-status': '200',
+      'x-sahamban-relay-upstream-url': sourceUrl,
+      'x-sahamban-relay-document-format': 'JPEG',
+      'x-sahamban-relay-document-sha256': digest
+    }})
+  }), /CODAL_REGISTRATION_PDF_FORMAT_UNVERIFIED/);
 });
 
 test('captures bounded format diagnostics without retrying a permanent unknown file type', async () => {
