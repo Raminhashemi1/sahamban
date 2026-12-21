@@ -210,7 +210,6 @@
         records.push({ price, dateKey: date.key });
       } else records.push({ price });
     }
-    if (records.length < 15) throw new Error('برای RSI حداقل ۱۵ قیمت پایانی معتبر لازم است.');
     if (records.length > 20000) throw new Error('حداکثر ۲۰ هزار قیمت در هر تحلیل مجاز است.');
     let dateSorted = false;
     if (dateColumn >= 0) {
@@ -219,6 +218,9 @@
         if (seen.has(record.dateKey)) throw new Error('تاریخ تکراری در فایل تاریخی: ' + record.dateKey + '.');
         seen.add(record.dateKey);
       }
+    }
+    if (records.length < 15) throw new Error('برای RSI حداقل ۱۵ قیمت پایانی معتبر لازم است.');
+    if (dateColumn >= 0) {
       const sorted = [...records].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
       dateSorted = sorted.some((record, index) => record !== records[index]);
       records.splice(0, records.length, ...sorted);
