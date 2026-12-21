@@ -169,7 +169,7 @@ test('very low-confidence pages get a second 450-DPI render before the strict ga
   assert.equal(result.ocrMinimumConfidence, 63);
   assert.equal(result.pageMethods[0].renderDpi, 450);
   assert.equal(result.pageMethods[0].psm, '6');
-  assert.equal(result.pageMethods[0].passes, 6);
+  assert.equal(result.pageMethods[0].passes, 9);
   assert.equal(result.pageMethods[0].model, 'tessdata_best');
   assert.deepEqual(renderDpis, [300, 450]);
   assert.equal(passes.length, 6);
@@ -208,6 +208,49 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
     if (previous === undefined) delete process.env.SAHAMBAN_TESSDATA_BEST_DIR;
     else process.env.SAHAMBAN_TESSDATA_BEST_DIR = previous;
   }
+});
+
+test('deskewed and normalized 450-DPI pages get a final best-model OCR pass', () => {
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+  const tsv = confidence => [
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
+  ].join('\n');
+  let currentDpi = 0, preprocessed = false;
+  const calls = [];
+  const runner = (command, args) => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftocairo') {
+      currentDpi = Number(args[args.indexOf('-r') + 1]);
+      return { status: 0, stdout: png };
+    }
+    if (command === 'convert') {
+      assert.ok(args.includes('-deskew'));
+      assert.ok(args.includes('-normalize'));
+      preprocessed = true;
+      return { status: 0, stdout: png };
+    }
+    if (command === 'tesseract') {
+      const psm = args[args.indexOf('--psm') + 1];
+      calls.push({ psm, best: args.includes('--tessdata-dir'), currentDpi, preprocessed });
+      return { status: 0, stdout: tsv(preprocessed ? 66 : 40) };
+    }
+    throw new Error('UNEXPECTED_COMMAND_' + command);
+  };
+  const result = extractPdfTextInMemory(pdf, {
+    runCommandImpl: runner, details: true, bestTessdataDir: '/tmp/tessdata-best'
+  });
+  assert.equal(result.ocrMinimumConfidence, 66);
+  assert.equal(result.pageMethods[0].renderDpi, 450);
+  assert.equal(result.pageMethods[0].model, 'tessdata_best');
+  assert.equal(result.pageMethods[0].preprocessed, true);
+  assert.equal(result.pageMethods[0].passes, 12);
+  assert.equal(calls.length, 12);
+  assert.equal(calls.at(-1).currentDpi, 450);
+  assert.equal(calls.at(-1).best, true);
+  assert.equal(calls.at(-1).preprocessed, true);
 });
 
 test('long text-layer PDFs pass the former 24-page boundary while preserving page count', () => {
@@ -249,6 +292,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
   ].join('\n');
   const passes = [];
   const renderDpis = [];
+  let preprocessCount = 0;
   const runner = (command, args) => {
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
@@ -256,6 +300,7 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
       renderDpis.push(Number(args[args.indexOf('-r') + 1]));
       return { status: 0, stdout: png };
     }
+    if (command === 'convert') { preprocessCount++; return { status: 0, stdout: png }; }
     if (command === 'tesseract') {
       const languageIndex = args.indexOf('-l');
       const psmIndex = args.indexOf('--psm');
@@ -267,11 +312,13 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
   assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner, bestTessdataDir: '/tmp/tessdata-best' }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
-    assert.equal(error.ocrPassCount, 8);
+    assert.equal(error.ocrPassCount, 15);
+    assert.equal(error.ocrPassDiagnostics.length, 15);
     assert.equal(error.ocrDpi, 300);
     return true;
   });
   assert.deepEqual(renderDpis, [300, 450]);
+  assert.equal(preprocessCount, 1);
   assert.deepEqual(passes, [
     { language: 'fas', psm: '6', best: false },
     { language: 'fas', psm: '4', best: false },
@@ -280,7 +327,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
     { language: 'fas+eng', psm: '11', best: false },
     { language: 'fas', psm: '6', best: true },
     { language: 'fas', psm: '4', best: true },
-    { language: 'fas+eng', psm: '11', best: true }
+    { language: 'fas+eng', psm: '11', best: true },
+    { language: 'fas', psm: '6', best: true },
+    { language: 'fas', psm: '4', best: true },
+    { language: 'fas+eng', psm: '11', best: true },
+    { language: 'fas', psm: '6', best: true },
+    { language: 'fas', psm: '4', best: true },
+    { language: 'fas+eng', psm: '11', best: true },
+    { language: 'fas+eng', psm: '3', best: true }
   ]);
 });
 
