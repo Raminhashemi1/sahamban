@@ -140,7 +140,11 @@ function pdfHeaderOffset(bytes) {
 }
 
 function documentFormat(bytes) {
+  if (!Buffer.isBuffer(bytes)) return null;
   if (pdfHeaderOffset(bytes) >= 0) return 'PDF';
+  // CODAL sometimes serves scanned registration attachments as JPEG images
+  // from DownloadFile.aspx. Accept only the binary JPEG SOI/signature prefix.
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'JPEG';
   if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b &&
       bytes[2] === 0x03 && bytes[3] === 0x04) return 'XLSX';
   if (bytes.length >= 8 && [0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1].every((v,i) => bytes[i] === v)) return 'XLS';
@@ -369,7 +373,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
       try {
         const upstream = await fetchImpl(sourceUrl, {
           method: 'GET', cache: 'no-store', redirect: 'error', signal: controller.signal,
-          headers: { Accept: 'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream' }
+          headers: { Accept: 'application/pdf, image/jpeg, image/pjpeg, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream' }
         });
         if (upstream.status === 401 || upstream.status === 403) {
           return json(res, upstream.status, { error: 'CODAL_ACCESS_DENIED', upstreamStatus: upstream.status }, common);
@@ -396,6 +400,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         }, common);
         const sha256 = createHash('sha256').update(bytes).digest('hex');
         const mime = format === 'PDF' ? 'application/pdf' :
+          format === 'JPEG' ? 'image/jpeg' :
           format === 'XLS' ? 'application/vnd.ms-excel' :
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         res.writeHead(200, relayHeaders(sourceUrl, upstream.status, mime, {
