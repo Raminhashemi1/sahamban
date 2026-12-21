@@ -187,7 +187,9 @@
         "pdfSha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce"
       },
       "meetingDateJalali": "1393/04/29",
-      "status": "NOT_APPROVED_ADJOURNED"
+      "status": "NOT_APPROVED_ADJOURNED",
+      "officialPublishDateJalali": "1393/05/04 17:24:07",
+      "officialTitleCorrectionLabel": false
     },
     {
       "source": {
@@ -196,7 +198,9 @@
         "pdfSha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389"
       },
       "meetingDateJalali": "1393/04/29",
-      "status": "NOT_APPROVED_ADJOURNED_CORRECTION"
+      "status": "NOT_APPROVED_ADJOURNED_CORRECTION",
+      "officialPublishDateJalali": "1393/05/11 12:27:11",
+      "officialTitleCorrectionLabel": true
     },
     {
       "source": {
@@ -205,14 +209,18 @@
         "pdfSha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5"
       },
       "meetingDateJalali": "1393/04/29",
-      "status": "ADJOURNMENT_STATED_ON_PAGE_1_NO_FINANCIAL_TABLE"
+      "status": "ADJOURNMENT_STATED_ON_PAGE_1_NO_FINANCIAL_TABLE_CORRECTION",
+      "officialPublishDateJalali": "1393/05/13 11:28:02",
+      "officialTitleCorrectionLabel": true
     }
   ],
   "capital2014Approval": {
     "tracingNo": "176171",
     "meetingDateJalali": "1393/05/12",
+    "officialPublishDateJalali": "1393/05/14 09:03:58",
     "printedInvitationDateJalali": "1393/05/13",
-    "chronologyInconsistent": true
+    "chronologyInconsistent": true,
+    "chronologyAnomaly": "PDF cites an invitation/notice dated one day after the stated resumed-meeting date."
   },
   "dividend2014Original": {
     "source": {
@@ -220,9 +228,12 @@
       "page": 3,
       "pdfSha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28"
     },
+    "officialPublishDateJalali": "1393/05/04 17:20:52",
     "dpsDisplayedRial": 465.83,
     "approvedDistributionMillionRial": 16770000,
     "correctionTracingNo": "175511",
+    "correctionOfficialPublishDateJalali": "1393/05/04 18:16:50",
+    "correctionTitleLabelVerified": true,
     "correctedDpsRial": 660,
     "correctedDistributionMillionRial": 23760000,
     "countAsSeparateEvent": false
@@ -234,12 +245,23 @@
       "pdfSha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8"
     },
     "issuerDeclaredRegistryDateJalali": "1397/12/12",
-    "independentRegistryCertificateVerified": false
+    "independentRegistryCertificateVerified": false,
+    "officialPublishDateJalali": "1397/12/13 11:21:39"
   },
   "diagnosticAssumption": "(priceAdjustBefore * oldShares + approved receivables/cash amount in rial) / newShares. Assumes nominal amount reflected in reference calculation; not verified provider methodology, subscription payment, actual cash flow, total return, or rounding rule.",
   "allHistoryCovered": false,
   "correctionPrecedenceIndependentlyVerified": false,
   "legalEffectiveDatesVerified": false,
   "priceAdjustmentAllowed": false,
-  "totalReturnApproved": false
+  "totalReturnApproved": false,
+  "officialMetadataAudit": {
+    "file": "folad-pre2020-official-capture-audit-v1.json",
+    "reviewedAt": "2026-12-21",
+    "officialSearchMetadataReviewed": true,
+    "selectedPdfCount": 13,
+    "locallyRehashedPdfCount": 13,
+    "officialCorrectionMetadataVerified": true,
+    "correctionPrecedenceIndependentlyVerified": false,
+    "allHistoryCovered": false
+  }
 }
