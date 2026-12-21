@@ -67,7 +67,7 @@ Physical-device acceptance for Module 11 is also unaffected by this Module 16 re
 - توقف برنامه موقت Liara و تأیید `scale=0` پس از اجرا موفق بود.
 - Artifact خروجی این ممیزی فقط manifest/نتایج حداقلی را نگه می‌دارد؛ PDF خام به این گزارش یا Git افزوده نشده است.
 
-زنجیره OCR در evidence snapshot `418f61672284f4cb9aa206c1cca9c21b6bfaff76` به 26 گذر توسعه یافته است؛ از جمله پیش‌پردازش 600dpi و fallback با مدل `tessdata_best`. آزمون آفلاین OCR در Run `50902002827` روی همان snapshot سبز است. این زنجیره در audit/guard commit `40e84496f3f1cbdeaa42c32627f1760b32b0cab8` حفظ شده و آخرین regression run روی آن commit، یعنی `50908878768`، موفق شده است. با این حال، اجرای زنده روی دو PDF شکست‌خورده هنوز انجام نشده و موفقیت آزمون آفلاین جایگزین آن نیست.
+زنجیره OCR در evidence snapshot `418f61672284f4cb9aa206c1cca9c21b6bfaff76` به 26 گذر توسعه یافته است؛ از جمله پیش‌پردازش 600dpi و fallback با مدل `tessdata_best`. آزمون آفلاین OCR در Run `50902002827` روی همان snapshot سبز است. این زنجیره در audit/guard commit `40e84496f3f1cbdeaa42c32627f1760b32b0cab8` حفظ شده و آخرین regression run روی آن commit، یعنی `50910125268`، موفق شده است. با این حال، اجرای زنده روی دو PDF شکست‌خورده هنوز انجام نشده و موفقیت آزمون آفلاین جایگزین آن نیست.
 
 ### اقدام زنده باقیمانده
 
@@ -76,3 +76,10 @@ Physical-device acceptance for Module 11 is also unaffected by this Module 16 re
 - Approval phrase: `RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT`
 
 این workflow فعلاً هر شش سند ثابت را دوباره می‌خواند؛ ورودی مستقلی برای اجرای صرفاً دو PDF شکست‌خورده ندارد. تا ثبت موفق دو PDF، ممیزی زنده شش‌سندی کامل محسوب نمی‌شود و تاریخ‌های 176310/232739 نیز همچنان تأیید نشده‌اند.
+
+
+## 2026-12-22 — regression run نهایی پس از fail-closed کردن ورودی‌های ناشناخته
+
+Commit `bb9e22954911c0c4a87d8400e151558c53aef2c6` نگاشت ورودی workflow را سخت‌گیرانه‌تر کرد: فقط چهار حالت تعریف‌شده پذیرفته می‌شوند و هر ورودی ناشناخته به `UNCLASSIFIED` تبدیل و توسط guard رد می‌شود.
+
+Run `50910125268` (1534) روی همین commit موفق شد. کنترل حریم خصوصی 6/6، ممیزی آفلاین پیوست‌ها 19/19 و یکپارچگی ماژول 16 برابر 55/55 موفق شدند. هیچ اجرای زنده OCR انجام نشد؛ وضعیت قبلی دو PDF کم‌اعتماد و دو تصویر بدون تاریخ حقوقی باز باقی می‌ماند.
