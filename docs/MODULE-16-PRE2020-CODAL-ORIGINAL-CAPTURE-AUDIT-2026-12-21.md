@@ -162,6 +162,6 @@ PDF رسمی رهگیری 519147 عنوان «آگهی ثبت افزایش سر�
 
 بنابراین این دو PDF **سند پرداخت** هستند، نه **تصمیم مجمع**. شکاف اصل تصمیم DPS برای سال‌های مالی ۱۳۸۷ و ۱۳۸۸ همچنان باز است. ردیف‌های 001 و 002 در ledger عمداً `official_codal_original_captured=false` باقی می‌مانند؛ فقط منشأ پیوست پرداخت به آن‌ها اضافه شده است. این دریافت هیچ ex-date، تاریخ مؤثر حقوقی یا ضریب تعدیلی را تأیید نمی‌کند.
 
-پس از capture، برنامه موقت متوقف شد و گام `Verify the temporary app is stopped` موفق بود. Artifact و فایل‌های خام را مالک باید پیش از انقضای GitHub Actions در آرشیو خصوصی نگهداری کند. Manifest، هش‌ها و تفسیر محتوایی در فایل‌های JSON و تست‌های همین شاخه ثبت شده‌اند.
+پس از capture، برنامه موقت متوقف شد و گام `Verify the temporary app is stopped` موفق بود. Artifact در ۲۰۲۷-۰۱-۲۰ ساعت ۱۷:۳۵:۵۷ UTC منقضی می‌شود؛ مالک باید ZIP خام را پیش از آن در آرشیو خصوصی و امن نگهداری کند. Manifest، هش‌ها و تفسیر محتوایی در فایل‌های JSON و تست‌های همین شاخه ثبت شده‌اند.
 
 وضعیت‌های `legalEffectiveDatesVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, `attestationIssued=false` بدون تغییر باقی می‌مانند.
