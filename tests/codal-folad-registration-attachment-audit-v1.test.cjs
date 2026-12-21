@@ -184,6 +184,51 @@ test('transient CODAL network failures retry at bounded intervals; permanent fai
   assert.equal(permanentCalls, 1);
 });
 
+test('unknown CODAL document format persists only bounded signature metadata', async () => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'folad-format-diagnostic-'));
+  try {
+    let calls = 0;
+    const report = await run({
+      appName: 'sahamban-codal-relay',
+      token: 'test-token-0123456789-abcdefghijklmnop',
+      outputDir,
+      capturePdf: async ({ sourceUrl }) => {
+        calls++;
+        if (sourceUrl === TARGETS[0].sourceUrl) {
+          const error = new Error('CODAL_REGISTRATION_PDF_HTTP_502_CODAL_DOCUMENT_FORMAT_UNRECOGNIZED');
+          error.diagnostic = {
+            upstreamContentType: 'application/octet-stream',
+            byteCount: 19,
+            signatureHex: '255044462d6e6f742d612d706466'
+          };
+          throw error;
+        }
+        const bytes = Buffer.from('%PDF-1.7 synthetic ' + calls);
+        return {
+          bytes, sha256: sha(bytes), reportedSha256Matches: true,
+          transport: 'iran', relaySource: 'CODAL_DIRECT',
+          upstreamStatus: '200', upstreamUrlMatches: true
+        };
+      },
+      extractText: () => sampleText
+    });
+    assert.equal(report.status, 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT');
+    assert.deepEqual(report.requests[0].documentDiagnostic, {
+      upstreamContentType: 'application/octet-stream',
+      byteCount: 19,
+      signatureHex: '255044462d6e6f742d612d706466'
+    });
+    assert.equal(report.requests[0].pdfBytesPersisted, false);
+    assert.equal(report.rawPdfPersisted, false);
+    assert.equal(report.rawTextPersisted, false);
+    const saved = fs.readFileSync(path.join(outputDir, 'capture.json'), 'utf8');
+    assert.ok(!saved.includes('rawText'));
+    assert.ok(!saved.includes('pdfBase64'));
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
 test('all six PDFs are provenance/hash checked and only sanitized manifest is persisted', async () => {
   const x = await scenario();
   assert.equal(x.report.status, 'ALL_SIX_PDFS_CAPTURED_AND_TEXT_EXTRACTED');
