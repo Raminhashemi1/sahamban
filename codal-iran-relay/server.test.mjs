@@ -385,6 +385,36 @@ test('old attachment indexes are exactly the three advertised URLs; no arbitrary
 });
 
 
+test('Module 16 registration attachment indexes are exactly three previously identified CODAL URLs',async()=>{
+ const expected={
+  "32977":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
+  "176310":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
+  "232739":"https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d"
+ };
+ const calls=[];const raw='<html>fixed-registration-index</html>';
+ await withServer(async(url,options)=>{
+  calls.push(String(url));assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  return new Response(raw,{headers:{'content-type':'text/html'}});
+ },async base=>{
+  const route=base+'/v1/codal/registration-attachments/';const headers={Authorization:'Bearer '+TOKEN};
+  assert.equal((await fetch(route+'32977')).status,401);
+  assert.equal((await fetch(route+'32977',{headers:{...headers,Origin:'https://example.com'}})).status,403);
+  for(const id of ['other','constructor','32977?url=https://evil.example','13663'])assert.equal((await fetch(route+id,{headers})).status,400);
+  assert.equal(calls.length,0);
+  for(const id of ['32977','176310','232739']){
+   const response=await fetch(route+id,{headers});
+   assert.equal(response.status,200);
+   assert.equal(response.headers.get('x-sahamban-relay-upstream-url'),expected[id]);
+   assert.equal(response.headers.get('content-type'),'application/octet-stream');
+   assert.equal(response.headers.get('x-sahamban-relay-payload-sha256'),createHash('sha256').update(raw).digest('hex'));
+   assert.equal(response.headers.get('content-disposition'),'attachment; filename="codal-registration-'+id+'.html"');
+   assert.equal(await response.text(),raw);
+  }
+  assert.deepEqual(calls,['32977','176310','232739'].map(id=>expected[id]));
+ });
+});
+
+
 test('historical trade evidence is one fixed symbol/date/summary selector, not arbitrary history access',async()=>{
  const calls=[];
  const raw='{"tradeHistory":[{"insCode":46348559193224090,"dEven":20261219,"hEven":121003,"pTran":6160}]}';
