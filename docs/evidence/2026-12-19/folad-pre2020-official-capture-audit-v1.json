@@ -361,6 +361,35 @@
       "artifactId": 17467475786,
       "artifactName": "sahamban-tsetmc-folad-13663-attachment-v1",
       "artifactUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50867914078/artifacts/17467475786"
+    },
+    "registrationAttachmentIndexPlan": {
+      "status": "READY_FOR_OWNER_DISPATCH",
+      "workflowApproval": "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES",
+      "relayRoute": "/v1/codal/registration-attachments/{32977|176310|232739}",
+      "fixedRequests": 3,
+      "targets": [
+        {
+          "tracingNo": "32977",
+          "title": "صدور مجوز، بیانیه ثبت و گزارش توجیهی افزایش سرمایه (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
+          "purpose": "capital permit / registration statement; attachment bytes not captured"
+        },
+        {
+          "tracingNo": "176310",
+          "title": "ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی عادی سالیانه سال مالی منتهی به ۲۹/۱۲/۱۳۹۳ (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
+          "purpose": "issuer commitment / registration timing; not a registration notice"
+        },
+        {
+          "tracingNo": "232739",
+          "title": "تعهد ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی سالیانه سال مالی منتهی به ۱۳۹۴/۱۲/۲۹ (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d",
+          "purpose": "issuer commitment / registration timing; not a registration notice"
+        }
+      ],
+      "outputArtifact": "sahamban-codal-folad-registration-attachment-indexes-v1",
+      "outputPolicy": "Persist only response byte count, SHA-256, attachment count and exact validated codal.ir DownloadFile URLs; never persist raw HTML or PDF bytes.",
+      "duplicateGuard": "Does not call 13663, 13632, 19587, or any previously captured history/trade endpoints."
     }
   },
   "filings": [
@@ -711,7 +740,9 @@
       "hasPdf": false,
       "hasAttachment": true,
       "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
-      "purpose": "capital permit / registration statement; attachment bytes not captured"
+      "purpose": "capital permit / registration statement; attachment bytes not captured",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
     },
     {
       "tracingNo": "176310",
@@ -720,7 +751,9 @@
       "hasPdf": false,
       "hasAttachment": true,
       "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
-      "purpose": "issuer commitment / registration timing; not a registration notice"
+      "purpose": "issuer commitment / registration timing; not a registration notice",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
     },
     {
       "tracingNo": "232739",
@@ -729,7 +762,9 @@
       "hasPdf": false,
       "hasAttachment": true,
       "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d",
-      "purpose": "issuer commitment / registration timing; not a registration notice"
+      "purpose": "issuer commitment / registration timing; not a registration notice",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
     },
     {
       "tracingNo": "13632",
