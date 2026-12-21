@@ -96,7 +96,7 @@
 - 32977:4 — اعتماد 58.5٪
 - 176310:1 و 232739:1 — OCR تصویر موفق، اما تاریخ مؤثر استخراج نشد.
 
-در HEAD فعلی `418f61672284f4cb9aa206c1cca9c21b6bfaff76`، زنجیره OCR به 26 گذر با fallback پیش‌پردازش‌شده 600dpi و مدل best گسترش یافته و آزمون آفلاین آن در Run `50902002827` موفق است. اجرای زنده مجدد هنوز انجام نشده است. توقف برنامه موقت Liara و تأیید scale=0 پس از اجرای قبلی موفق بود.
+زنجیره OCR 26-pass در evidence snapshot `418f61672284f4cb9aa206c1cca9c21b6bfaff76` با fallback پیش‌پردازش‌شده 600dpi و مدل best گسترش یافته است؛ آزمون آفلاین آن در Run `50902002827` موفق بود. این زنجیره در audit/guard commit `40e84496f3f1cbdeaa42c32627f1760b32b0cab8` حفظ شده است. آخرین regression run روی همین commit، یعنی `50908878768`، موفق شد؛ آزمون privacy guard، آزمون‌های آفلاین ماژول‌های 11 و 16 و ممیزی 23/12 سبز شدند، اما probeهای زنده عمداً اجرا نشدند. اجرای زنده OCR همچنان انجام نشده است. توقف برنامه موقت Liara و تأیید scale=0 پس از اجرای قبلی موفق بود.
 
 ## 6. وضعیت پذیرش
 
@@ -114,7 +114,9 @@ independentAttestationIssued = false
 
 - PR: #304
 - Branch: `feat/modules-11-16-market-data-validation-v1`
-- HEAD بررسی‌شده: `418f61672284f4cb9aa206c1cca9c21b6bfaff76`
-- Run هدفمند فعلی: `50902002827` — موفق.
-- این Run جایگزین گزارش کامل 19/19 روی HEAD فعلی نیست؛ نتیجه 19/19 قبلی متعلق به HEAD قدیمی‌تر است.
+- Evidence snapshot: `418f61672284f4cb9aa206c1cca9c21b6bfaff76`
+- Audit/guard commit: `40e84496f3f1cbdeaa42c32627f1760b32b0cab8`
+- Latest current-head regression run: `50908878768` — موفق؛ probeهای زنده به‌صورت عمدی skipped ماندند.
+- OCR fallback offline run: `50902002827` — موفق روی evidence snapshot.
+- نتیجه 19/19 قدیمی متعلق به baseline قدیمی‌تر است و نباید به‌عنوان نتیجه این HEAD گزارش شود.
 - PR در مقایسه با main فعلی 11 کامیت عقب است و GitHub آن را `mergeable=false` گزارش می‌کند؛ ادغام فعلاً توصیه نمی‌شود.
