@@ -226,3 +226,20 @@ All legal-effective-date, correction-precedence, methodology, price-adjustment, 
 Run 33 (head `41cd1ee292ff903a5495264d126bb379a7e102c0`) captured all three exact CODAL attachment index pages with HTTP 200. Sanitized artifact `sahamban-codal-folad-registration-attachment-indexes-v1`, ID `17467189373`, size 1,293 bytes, SHA-256 `6fae4b7c62832fb48315e263eea55d8236d78da0aec4f72d175e4f74de0bcc6f`, expires 2027-01-20 18:45:22 UTC. The indexes advertise four official DownloadFile URLs for 32977, one for 176310 and one for 232739.
 
 The artifact contains only page sizes/hashes and literal official URLs. Raw HTML and all six PDF byte streams were not persisted; no PDF content or legal date was verified. Preserve any downloaded originals only in owner-controlled restricted storage. Do not use the existing `RUN_CODAL_OLD_ATTACHMENTS` mode for these three records: it targets a different historical index set and uploads raw PDFs to a workflow artifact. The existing Module 16 index mode is metadata-only.
+
+
+## Secure six-PDF registration attachment audit pipeline — 2026-12-21
+
+The three registration-index pages captured in Run 33 advertise six exact PDF URLs (four under tracing 32977, one under 176310, and one under 232739). A new fail-closed capture path was added; it does not reuse the older raw-PDF artifact modes.
+
+Implementation:
+- `tests/codal-folad-registration-attachment-audit-v1.cjs` fixes all six URLs and pins each to its source index-page SHA-256 from the Run 33 sanitized manifest.
+- Each PDF is fetched through the existing Iran relay document endpoint. Relay origin, HTTP status, PDF signature and relay SHA-256 are checked.
+- `pdftotext` extracts text from stdin to stdout in memory. The parser emits only bounded date candidates, financial-number candidates and Boolean document hints; identity-bearing lines are excluded. Raw PDF bytes and raw text are not written to disk, logs or artifacts.
+- The only uploaded file is `capture.json`, with 30-day retention. The workflow stops the dedicated Liara app after the run.
+- Scanned/unselectable PDFs, failed provenance, incomplete requests or access denial fail closed and cannot be treated as legal review.
+- Legal-effective-date, correction-precedence, price-adjustment and total-return approvals remain false regardless of capture success.
+
+Offline test coverage: five tests passed locally, including exact six-target pinning, PII exclusion, no raw-PDF/text persistence, access-denial stop behavior, and scanned-PDF fail-closed behavior. GitHub Actions Run 1467 passed the same test and the full existing Module 16 offline regression/audit suite at head `29e0617d8e4ea5537856834dbabf053ffb3ab6b2`.
+
+The live six-PDF capture has NOT yet been dispatched. It requires an owner-triggered workflow dispatch because this GitHub connection exposes read/write repository contents and workflow-run inspection, but no workflow-dispatch action. To execute it, open the Actions workflow `Temporary Liara Iran CODAL egress test`, select branch `feat/modules-11-16-market-data-validation-v1`, and enter the exact approval phrase `RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT`. Expected artifact name: `sahamban-codal-folad-registration-pdf-audit-v1`. No legal or market-data acceptance gate is to be opened solely from this extraction report.
