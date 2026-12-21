@@ -21,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   egress-test:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
