@@ -56,3 +56,30 @@ test('five financial disclosures are exact new candidates, not approved meeting 
  for(const k of ['legalEffectiveDatesVerified','correctionPrecedenceVerified','priceAdjustmentAllowed','totalReturnApproved'])assert.equal(a.report[k],false);
  const b=await scenario(2,'financial');assert.equal(b.calls.length,2);assert.equal(b.report.status,'INCOMPLETE');
 });
+
+
+const officialAudit=require('../docs/evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json');
+const reconciliation=require('../docs/evidence/2026-12-19/folad-pre2020-financial-reconciliation.json');
+test('official pre-2020 CODAL metadata, 13 PDF hashes and correction/event boundaries remain explicit',()=>{
+ assert.deepEqual(officialAudit.filings.map(x=>x.tracingNo),TARGETS.map(x=>x.tracingNo));
+ assert.equal(officialAudit.sourceEvidence.pdfCapture.status,'ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED');
+ assert.equal(officialAudit.sourceEvidence.pdfCapture.pdfCount,13);
+ assert.equal(officialAudit.sourceEvidence.pdfCapture.locallyRehashedPdfCount,13);
+ assert.equal(officialAudit.sourceEvidence.pdfCapture.manifestHashMatches,13);
+ assert.ok(officialAudit.filings.every(x=>x.pdf.bytes>0&&x.pdf.pages>0&&/^[a-f0-9]{64}$/.test(x.pdf.sha256)));
+ assert.equal(officialAudit.sourceEvidence.officialSearch.pages.find(x=>x.file==='20130727-page-1.json').sha256,'6adef10433323907fb5f4593ed5f1cbd21ca91c63aa916b914305393bc79bc21');
+ const byId=Object.fromEntries(officialAudit.filings.map(x=>[x.tracingNo,x]));
+ for(const id of ['175929','176116','175511'])assert.match(byId[id].title,/اصلاحیه/);
+ assert.equal(byId['175929'].review.status,'NOT_APPROVED_ADJOURNED');
+ assert.equal(byId['176116'].review.status,'ADJOURNMENT_ONLY_NO_DECISION_TABLE');
+ assert.equal(byId['176171'].review.status,'APPROVED');
+ assert.equal(byId['176171'].review.chronologyAnomaly.length>0,true);
+ assert.equal(byId['175511'].review.dpsRial,660);
+ assert.equal(byId['175511'].review.countsAsSeparateDividendEvent,false);
+ assert.equal(byId['519147'].review.issuerDeclaredRegistryDateJalali,'1397/12/12');
+ assert.equal(officialAudit.correctionReview.annualDividend1393.economicEventCount,1);
+ assert.equal(officialAudit.correctionReview.extraordinaryCapitalMeeting1393.approvedCapitalEventCount,1);
+ assert.equal(reconciliation.officialMetadataAudit.file,'folad-pre2020-official-capture-audit-v1.json');
+ assert.equal(reconciliation.officialMetadataAudit.correctionPrecedenceIndependentlyVerified,false);
+ for(const key of ['completePre2020CorporateActionInventory','completePre2020DpsExDateInventory','legalEffectiveDatesVerified','correctionPrecedenceIndependentlyVerified','officialExchangeAdjustmentMethodVerified','priceAdjustmentAllowed','totalReturnApproved','attestationIssued'])assert.equal(officialAudit.disposition[key],false);
+});
