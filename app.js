@@ -93,7 +93,58 @@ function analyze(a,meta={}){
  chart(a);
 }
 $('analyze').addEventListener('click',()=>{try{const parsed=parsePrices($('historyText').value);analyze(parsed.values,parsed);}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
-$('historyFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;if(f.size>1024*1024){$('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';$('priceChart').replaceChildren();return;}try{const raw=await f.text(),parsed=parsePrices(raw);$('historyText').value=raw;analyze(parsed.values,parsed);}catch(err){$('analysisResult').textContent=err.message;$('priceChart').replaceChildren();}});
+async function readHistoryFile(file){
+ const failures=[];
+ if(typeof FileReader!=='undefined'){
+  try{
+   const text=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:'');
+    reader.onerror=()=>reject(reader.error||new Error('خطای خواندن فایل در مرورگر.'));
+    reader.onabort=()=>reject(new Error('خواندن فایل لغو شد.'));
+    try{reader.readAsText(file,'UTF-8');}catch(error){reject(error);}
+   });
+   if(typeof text==='string'&&text.trim())return text;
+   failures.push('FileReader محتوای خالی برگرداند');
+  }catch(error){failures.push(error.message||String(error));}
+ }
+ if(file&&typeof file.text==='function'){
+  try{
+   const text=await file.text();
+   if(typeof text==='string'&&text.trim())return text;
+   failures.push('Blob.text محتوای خالی برگرداند');
+  }catch(error){failures.push(error.message||String(error));}
+ }
+ if(!Number(file&&file.size))throw new Error('فایل انتخاب‌شده خالی است یا مرورگر آن را با حجم صفر دریافت کرده است.');
+ throw new Error('مرورگر نام فایل را دریافت کرد، اما محتوای آن را نخواند. حجم فایل: '+file.size+' بایت. '+failures.join('؛ '));
+}
+$('historyFile').addEventListener('change',async e=>{
+ const f=e.target.files&&e.target.files[0];
+ if(!f)return;
+ let raw=null;
+ $('historyText').value='';
+ $('analysisResult').textContent='در حال خواندن فایل...';
+ $('priceChart').replaceChildren();
+ $('historyFileStatus').textContent='فایل انتخاب شد: '+f.name+' ('+fmt(f.size)+' بایت)؛ در حال خواندن...';
+ if(f.size>1024*1024){
+  $('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';
+  $('historyFileStatus').textContent='فایل بیش از حد مجاز است: '+f.name;
+  return;
+ }
+ try{
+  raw=await readHistoryFile(f);
+  $('historyText').value=raw;
+  const parsed=parsePrices(raw);
+  analyze(parsed.values,parsed);
+  $('historyFileStatus').textContent='خواندن فایل موفق بود: '+f.name+'؛ '+fmt(parsed.count)+' رکورد معتبر.';
+ }catch(err){
+  $('analysisResult').textContent=(raw===null?'خواندن فایل ناموفق بود: ':'فایل خوانده شد، اما اعتبارسنجی داده‌ها ناموفق بود: ')+err.message;
+  $('priceChart').replaceChildren();
+  $('historyFileStatus').textContent=raw===null
+   ?'محتوای فایل خوانده نشد: '+f.name+'؛ حجم ثبت‌شده '+fmt(f.size)+' بایت.'
+   :'فایل خوانده شد، اما داده‌های آن معتبر نیستند: '+f.name;
+ }
+});
 $('demo').addEventListener('click',()=>{let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));$('historyText').value=a.join('\n');analyze(a,{demo:true});});
 
 
