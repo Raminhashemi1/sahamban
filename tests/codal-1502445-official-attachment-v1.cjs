@@ -16,7 +16,7 @@ function extractAttachmentUrls(bytes){
   // HTMLParser reads actual anchor attributes, not script strings or comments.
   // Never run source-page scripts. Limit to the known CODAL attachment downloader.
   const parser=String.raw`
-import sys,json
+import sys,json,re
 from html.parser import HTMLParser
 class Links(HTMLParser):
     def __init__(self):
@@ -25,9 +25,18 @@ class Links(HTMLParser):
         self.inside_script=0
     def handle_starttag(self,tag,attrs):
         if tag in ('script','style'): self.inside_script+=1
-        if tag=='a' and not self.inside_script:
+        if self.inside_script: return
+        if tag=='a':
             href=[v for k,v in attrs if k=='href' and v]
             if len(href)==1: self.links.append(href[0])
+        # CODAL's legacy attachment grid uses a literal window.open() on its
+        # row rather than an <a href>. HTMLParser decodes &#39; in the attribute;
+        # accept only one exact, inert call and never execute JavaScript.
+        if tag=='tr':
+            onclick=[v for k,v in attrs if k=='onclick' and v]
+            if len(onclick)==1:
+                match=re.fullmatch(r"\\s*window\\.open\\(\\s*(['\\"])([^'\\"]{1,2048})\\1\\s*\\)\\s*;?\\s*",onclick[0])
+                if match: self.links.append(match.group(2))
     def handle_endtag(self,tag):
         if tag in ('script','style') and self.inside_script: self.inside_script-=1
 p=Links()
