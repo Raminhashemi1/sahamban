@@ -44,7 +44,7 @@ const attachment13663Targets=Object.freeze({
   'codal-13663-attachment-metadata':followupTargets['codal-13663-attachment-metadata']
 });
 function safeOfficialCodalPdfUrl(value){
-  if(typeof value!=='string'||value.length>2048||/[\\s\\\\\\u0000-\\u001f\\u007f]/.test(value))return null;
+  if(typeof value!=='string'||value.length>2048||/[\s\\\u0000-\u001f\u007f]/.test(value))return null;
   let url;try{url=new URL(value,'https://codal.ir');}catch{return null;}
   if(url.protocol!=='https:'||url.origin!=='https://codal.ir'||url.username||url.password||url.hash||
     url.pathname.toLowerCase()!=='/reports/downloadfile.aspx'||url.searchParams.size!==1||
@@ -74,7 +74,7 @@ function summarizeCodalAttachmentMetadata(rows){
     .map(k=>row[k]).filter(v=>typeof v==='string').map(v=>v.toLowerCase());
   const fileKind=kindValues.some(v=>v.includes('pdf'))?'PDF':kindValues.length?'OTHER':'UNKNOWN';
   const fileNameFields=rowKeys.filter(k=>/^(?:fileName|attachmentName|name)$/i.test(k)).map(k=>row[k]).filter(v=>typeof v==='string'&&v.length<=256);
-  const extensions=[...new Set(fileNameFields.map(v=>/\\.([A-Za-z0-9]{1,8})$/.exec(v)?.[1]?.toLowerCase()).filter(Boolean))];
+  const extensions=[...new Set(fileNameFields.map(v=>/\.([A-Za-z0-9]{1,8})$/.exec(v)?.[1]?.toLowerCase()).filter(Boolean))];
   const officialDownloadUrls=[...new Set(rowKeys.filter(k=>/^(?:url|fileUrl|downloadUrl|downloadLink|filePath)$/i.test(k))
     .map(k=>safeOfficialCodalPdfUrl(row[k])).filter(Boolean))];
   return {rowCount:1,rowKeys,fieldInventory,identifiers,fileSizeBytes:sizes.length===1?sizes[0]:null,
@@ -196,7 +196,7 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'test-artifacts/tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
   if(!['initial','recheck','trades','session20','watch20','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
   if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
   const targets=mode==='attachment13663'?attachment13663Targets:mode==='followup20'?followupTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
@@ -272,9 +272,10 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       if([401,403,404,429].includes(record.httpStatus)) break;
     }
   }
-  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&x.status==='ATTACHMENT_METADATA_COUNT_CAPTURED')
+  report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&(x.status==='ATTACHMENT_METADATA_COUNT_CAPTURED'||x.status==='ATTACHMENT_METADATA_SANITIZED'))
     ? (mode==='attachment13663'?'CODAL_13663_ATTACHMENT_METADATA_CAPTURED':mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
-  if(mode==='attachment13663') report.attachmentDiagnostic=payloads['codal-13663-attachment-metadata']||null;\n  else if(mode==='followup20') report.followupDiagnostic=assessFollowup(payloads);
+  if(mode==='attachment13663') report.attachmentDiagnostic=payloads['codal-13663-attachment-metadata']||null;
+  else if(mode==='followup20') report.followupDiagnostic=assessFollowup(payloads);
   else if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
   else if(mode==='session20') report.sessionDiagnostic=assessSession(payloads,clock());
   else if(mode==='trades') report.tradeDiagnostic=assessTrades(payloads['trades-20261219']);
@@ -306,6 +307,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch,assessFollowup};
+module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl};
