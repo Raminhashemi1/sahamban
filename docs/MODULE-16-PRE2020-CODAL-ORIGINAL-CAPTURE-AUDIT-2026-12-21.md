@@ -202,3 +202,27 @@ Approval دقیق: `RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES`
 Artifact: `sahamban-codal-folad-registration-attachment-indexes-v1`
 
 پس از دریافت artifact، فقط لینک‌های رسمی و hashها بررسی می‌شوند. تا دریافت و ارزیابی اصل اسناد، `legalEffectiveDatesVerified`، `priceAdjustmentAllowed` و `totalReturnApproved` بسته می‌مانند.
+
+
+## CI verification after the 21 December reconciliation — 2026-12-21
+
+The pre-2020 evidence audit and Module 16 market-data regression suite were run on the active PR branch after correcting two stale audit scopes.
+
+- Run 1461 passed after the 16-row secondary-ledger test was aligned with the captured evidence: 14 rows have direct CODAL originals and only FOLAD-PRE2020-001/002 remain uncaptured. All 16 rows still have blank legal-effective/ex dates and both adjustment/total-return approvals false.
+- The Python archive audit initially exposed a stale assertion: the reconciliation file contains nine annual DPS rows, while the 13-PDF source batch covers only 2013–2015. The audit now checks the full nine-row inventory, checks those three rows against the 13-PDF batch, and leaves the other six to the separate old-dividend audit.
+- Runs 1463 and 1464 passed the immutable archive audit. Run 1465 passed the same audit plus Module 16 market-data validation, CSV/XLSX import, history and app-integration tests. Current tested code head at that point: `b5fe2b24db5ec4bb5b32d0d235df5282c1753aff`.
+
+Verified offline audit results:
+- Pre-2020 batch: five capital share-count matches, three direct dividend matches, four mixed-funding capital events and five diagnostic reference residuals below one rial.
+- Separate historical batch: five capital and five dividend events; old-dividend batch: six events; early distribution batch: two reported-distribution amount matches, with direct AGM decisions still missing.
+- Event coverage: 23/23 adjustment observations; five capital amount-correlated; 18 dividend amount-correlated (16 direct CODAL decisions, two reported-distribution corroborations); zero unattributed adjustments; 12/12 share-change observations linked to source documents.
+- The two missing direct AGM decisions remain the market observations 20090623 and 20100707. No unsupported source attribution was added.
+- Reference diagnostic: 27 windows and 35 raw observations; 16 exact matches, 24 residuals below one rial, and three retained exceptions (20200810, 20210525, 20220809). This remains an offline diagnostic, not an official exchange methodology or total-return proof.
+
+All legal-effective-date, correction-precedence, methodology, price-adjustment, total-return, physical-device and independent-attestation gates remain closed.
+
+### Registration attachment-index capture — run 33
+
+Run 33 (head `41cd1ee292ff903a5495264d126bb379a7e102c0`) captured all three exact CODAL attachment index pages with HTTP 200. Sanitized artifact `sahamban-codal-folad-registration-attachment-indexes-v1`, ID `17467189373`, size 1,293 bytes, SHA-256 `6fae4b7c62832fb48315e263eea55d8236d78da0aec4f72d175e4f74de0bcc6f`, expires 2027-01-20 18:45:22 UTC. The indexes advertise four official DownloadFile URLs for 32977, one for 176310 and one for 232739.
+
+The artifact contains only page sizes/hashes and literal official URLs. Raw HTML and all six PDF byte streams were not persisted; no PDF content or legal date was verified. Preserve any downloaded originals only in owner-controlled restricted storage. Do not use the existing `RUN_CODAL_OLD_ATTACHMENTS` mode for these three records: it targets a different historical index set and uploads raw PDFs to a workflow artifact. The existing Module 16 index mode is metadata-only.
