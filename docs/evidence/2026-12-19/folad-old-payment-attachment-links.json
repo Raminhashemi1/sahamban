@@ -114,7 +114,8 @@
     "totalPdfPages": 2,
     "zipIntegrity": "PASS",
     "localPdfSha256Recheck": "PASS",
-    "status": "BOTH_PAYMENT_PDFS_CAPTURED"
+    "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+    "artifactExpiresAt": "2027-01-20T17:35:57Z"
   },
   "pdfBytesCaptured": 2,
   "status": "BOTH_PAYMENT_PDFS_CAPTURED"
