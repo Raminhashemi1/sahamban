@@ -229,6 +229,30 @@ test('captures official JPEG scan attachments only after relay provenance and SH
   }), /CODAL_REGISTRATION_PDF_FORMAT_UNVERIFIED/);
 });
 
+test('maps transient relay fetch failures to bounded retryable codes without exposing raw exceptions', async () => {
+  const args = {
+    root: 'https://sahamban-codal-relay.liara.run',
+    token: TOKEN,
+    sourceUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH',
+    timeoutMs: 1000,
+    fetchImpl: async () => { throw new TypeError('fetch failed at https://private.invalid/path'); }
+  };
+  await assert.rejects(() => captureOfficialDocument(args), error => {
+    assert.equal(error.message, 'CODAL_DOCUMENT_NETWORK_ERROR');
+    assert.equal(error.retryable, true);
+    assert.ok(!error.message.includes('private.invalid'));
+    return true;
+  });
+  await assert.rejects(() => captureOfficialDocument({
+    ...args,
+    fetchImpl: async () => { const error = new Error('timeout details'); error.name = 'TimeoutError'; throw error; }
+  }), error => {
+    assert.equal(error.message, 'CODAL_DOCUMENT_TIMEOUT');
+    assert.equal(error.retryable, true);
+    return true;
+  });
+});
+
 test('captures bounded format diagnostics without retrying a permanent unknown file type', async () => {
   const sourceUrl = 'https://codal.ir/Reports/DownloadFile.aspx?id=ABCDEFGH';
   const errorBody = {
