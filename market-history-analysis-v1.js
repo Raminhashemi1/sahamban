@@ -179,8 +179,22 @@
     const rows = parseRows(text, delimiter);
     if (!rows.length) throw new Error('داده‌ای وارد نشده است.');
     const header = rows[0].map(headerName);
-    const closeCol = header.findIndex(value => CLOSE_HEADERS.has(value));
-    const dateCol = header.findIndex(value => DATE_HEADERS.has(value));
+    const closeColumns = header.reduce((matches, value, index) => {
+      if (CLOSE_HEADERS.has(value)) matches.push(index);
+      return matches;
+    }, []);
+    if (closeColumns.length > 1) {
+      throw new Error('CSV بیش از یک ستون قیمت پایانی دارد؛ فقط یک ستون close یا adjclose باید وجود داشته باشد.');
+    }
+    const dateColumns = header.reduce((matches, value, index) => {
+      if (DATE_HEADERS.has(value)) matches.push(index);
+      return matches;
+    }, []);
+    if (dateColumns.length > 1) {
+      throw new Error('CSV بیش از یک ستون تاریخ دارد؛ فقط یک ستون date یا تاریخ باید وجود داشته باشد.');
+    }
+    const closeCol = closeColumns[0] ?? -1;
+    const dateCol = dateColumns[0] ?? -1;
     const hasHeader = closeCol >= 0;
     if (!hasHeader && rows[0].length > 1) {
       throw new Error('برای CSV چندستونی، ستون close یا قیمت پایانی لازم است.');
