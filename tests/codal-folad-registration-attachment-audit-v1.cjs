@@ -311,7 +311,9 @@ function recognizePdfPage(bytes, {
       if (pass.thresholdingMethod !== undefined) {
         tesseractArgs.push('-c', 'thresholding_method=' + String(pass.thresholdingMethod));
       }
-      tesseractArgs.push('tsv');
+      // A custom tessdata_best directory contains traineddata only, not the
+      // distro's configs/tsv file. Enable TSV directly instead of loading it.
+      tesseractArgs.push('-c', 'tessedit_create_tsv=1');
       const tsv = runPdfCommand(runCommandImpl, 'tesseract', tesseractArgs, {
         input: image,
         encoding: 'utf8',
@@ -484,7 +486,8 @@ function extractJpegTextInMemory(bytes, {
   }
   const startedAt = Date.now();
   const tsv = runPdfCommand(runCommandImpl, 'tesseract', [
-    'stdin', 'stdout', '-l', 'fas', '--oem', '1', '--psm', '6', 'tsv'
+    'stdin', 'stdout', '-l', 'fas', '--oem', '1', '--psm', '6',
+    '-c', 'tessedit_create_tsv=1'
   ], { input: bytes, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: Math.min(60000, maxExtractionMs) });
   const recognized = parseTesseractTsv(tsv);
   if (!recognized.text) throw new Error('IMAGE_OCR_NO_TEXT');
