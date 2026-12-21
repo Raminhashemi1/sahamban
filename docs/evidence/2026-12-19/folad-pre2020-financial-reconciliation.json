@@ -135,6 +135,38 @@
   "dividendEvents": [
     {
       "source": {
+        "tracingNo": "49365",
+        "page": 4,
+        "pdfSha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857"
+      },
+      "fiscalYearEndJalali": "1389/12/29",
+      "meetingDateJalali": "1390/04/28",
+      "marketEventDate": 20110720,
+      "shares": 25800000000,
+      "dpsRial": 300,
+      "approvedDistributionMillionRial": 7740000,
+      "priceAdjustBeforeRial": 3028,
+      "priceAdjustAfterRial": 2728,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "83508",
+        "page": 4,
+        "pdfSha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8"
+      },
+      "fiscalYearEndJalali": "1390/12/29",
+      "meetingDateJalali": "1391/04/28",
+      "marketEventDate": 20120729,
+      "shares": 25800000000,
+      "dpsRial": 300,
+      "approvedDistributionMillionRial": 7740000,
+      "priceAdjustBeforeRial": 2424,
+      "priceAdjustAfterRial": 2124,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
         "tracingNo": "128112",
         "page": 4,
         "pdfSha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588"
@@ -176,38 +208,6 @@
       "approvedDistributionMillionRial": 22500000,
       "priceAdjustBeforeRial": 1845,
       "priceAdjustAfterRial": 1395,
-      "legalEffectiveDateVerified": false
-    },
-    {
-      "source": {
-        "tracingNo": "49365",
-        "page": 4,
-        "pdfSha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857"
-      },
-      "fiscalYearEndJalali": "1389/12/29",
-      "meetingDateJalali": "1390/04/28",
-      "marketEventDate": 20110720,
-      "shares": 25800000000,
-      "dpsRial": 300,
-      "approvedDistributionMillionRial": 7740000,
-      "priceAdjustBeforeRial": 3028,
-      "priceAdjustAfterRial": 2728,
-      "legalEffectiveDateVerified": false
-    },
-    {
-      "source": {
-        "tracingNo": "83508",
-        "page": 4,
-        "pdfSha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8"
-      },
-      "fiscalYearEndJalali": "1390/12/29",
-      "meetingDateJalali": "1391/04/28",
-      "marketEventDate": 20120729,
-      "shares": 25800000000,
-      "dpsRial": 300,
-      "approvedDistributionMillionRial": 7740000,
-      "priceAdjustBeforeRial": 2424,
-      "priceAdjustAfterRial": 2124,
       "legalEffectiveDateVerified": false
     },
     {
