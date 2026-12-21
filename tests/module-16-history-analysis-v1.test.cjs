@@ -86,6 +86,21 @@ test('multi-column CSV without a recognized close header is rejected', () => {
   assert.throws(() => parsePrices(rows.join('\n')), /ستون close یا قیمت پایانی/);
 });
 
+test('ambiguous close/adjclose and duplicate date columns fail closed', () => {
+  const ambiguousClose = ['date,close,adjclose'];
+  for (let i = 0; i < 15; i++) {
+    ambiguousClose.push('2026-12-' + String(i + 1).padStart(2, '0') + ',' + (1000 + i) + ',' + (2000 + i));
+  }
+  assert.throws(() => parsePrices(ambiguousClose.join('\n')), /بیش از یک ستون قیمت پایانی/);
+
+  const ambiguousDate = ['date,marketdate,close'];
+  for (let i = 0; i < 15; i++) {
+    const date = '2026-12-' + String(i + 1).padStart(2, '0');
+    ambiguousDate.push(date + ',' + date + ',' + (1000 + i));
+  }
+  assert.throws(() => parsePrices(ambiguousDate.join('\n')), /بیش از یک ستون تاریخ/);
+});
+
 test('minimum and maximum history sizes are enforced', () => {
   assert.throws(() => parsePrices('1\n2\n3'), /حداقل ۱۵/);
   const tooMany = Array.from({ length: 20001 }, (_, i) => String(i + 1)).join('\n');
@@ -98,7 +113,7 @@ test('module 16 is wired to the offline parser and describes the real CSV workfl
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const hub = fs.readFileSync(path.join(root, 'module-hub-v87.js'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(index, /market-history-analysis-v1\.js\?v=1\.1/);
+  assert.match(index, /market-history-analysis-v1\.js\?v=1\.2/);
   assert.ok(index.indexOf('market-history-analysis-v1.js') < index.indexOf('./app.js'));
   assert.match(app, /SahambanMarketHistoryAnalysisV1/);
   assert.match(app, /function readHistoryFile\(file\)/);
@@ -106,6 +121,6 @@ test('module 16 is wired to the offline parser and describes the real CSV workfl
   assert.match(index, /id="historyFileStatus"/);
   assert.match(hub, /فایل CSV.*از قدیم به جدید/);
   assert.doesNotMatch(hub, /تاریخچه رسمی در صورت دسترسی شبکه دریافت می‌شود/);
-  assert.match(sw, /market-history-analysis-v1\.js\?v=1\.1/);
+  assert.match(sw, /market-history-analysis-v1\.js\?v=1\.2/);
 });
 
