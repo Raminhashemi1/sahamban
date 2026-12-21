@@ -67,28 +67,28 @@ test('PII-minimized extractor keeps event dates and financial candidates but dro
 
 test('Tesseract TSV parser reconstructs Persian lines and averages word confidence', () => {
   const tsv = [
-    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
-    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t90\\tافزایش',
-    '5\\t1\\t1\\t1\\t1\\t2\\t11\\t0\\t10\\t10\\t80\\tسرمایه'
-  ].join('\\n');
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t90\tافزایش',
+    '5\t1\t1\t1\t1\t2\t11\t0\t10\t10\t80\tسرمایه'
+  ].join('\n');
   assert.deepEqual(parseTesseractTsv(tsv), { text: 'افزایش سرمایه', confidence: 85 });
 });
 
 test('scanned pages are OCRed in memory while selectable pages retain their text layer', () => {
-  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     Buffer.alloc(128, 1)
   ]);
   const tsv = [
-    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
-    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t90\\tافزایش',
-    '5\\t1\\t1\\t1\\t1\\t2\\t11\\t0\\t10\\t10\\t80\\tسرمایه'
-  ].join('\\n');
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t90\tافزایش',
+    '5\t1\t1\t1\t1\t2\t11\t0\t10\t10\t80\tسرمایه'
+  ].join('\n');
   const commands = [];
   const runner = (command, args, options) => {
     commands.push({ command, args, options });
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 2\\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 2\n' };
     if (command === 'pdftotext') return { status: 0, stdout: args[1] === '1' ? 'متن لایه PDF' : '' };
     if (command === 'pdftoppm') return { status: 0, stdout: png };
     if (command === 'tesseract') return { status: 0, stdout: tsv };
@@ -103,21 +103,21 @@ test('scanned pages are OCRed in memory while selectable pages retain their text
   assert.ok(result.text.includes('افزایش سرمایه'));
   assert.equal(commands.filter(x => x.command === 'tesseract').length, 1);
   assert.ok(commands.every(x => Buffer.isBuffer(x.options.input)));
-  assert.ok(commands.every(x => !x.args.some(arg => typeof arg === 'string' && /\\.pdf$|\\.png$/i.test(arg))));
+  assert.ok(commands.every(x => !x.args.some(arg => typeof arg === 'string' && /\.pdf$|\.png$/i.test(arg))));
 });
 
 test('OCR page cap and low-confidence OCR fail closed', () => {
-  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
-  const tooMany = (command) => ({ status: 0, stdout: command === 'pdfinfo' ? 'Pages: 25\\n' : '' });
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const tooMany = (command) => ({ status: 0, stdout: command === 'pdfinfo' ? 'Pages: 25\n' : '' });
   assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: tooMany }), /PDF_PAGE_LIMIT_EXCEEDED/);
 
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
   const lowTsv = [
-    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
-    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t35\\tسرمایه'
-  ].join('\\n');
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t35\tسرمایه'
+  ].join('\n');
   const runner = command => {
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftoppm') return { status: 0, stdout: png };
     if (command === 'tesseract') return { status: 0, stdout: lowTsv };
