@@ -3,6 +3,8 @@ on:
   # One-shot recheck only when the commit message carries the already-approved
   # audit marker. Ordinary pushes do not deploy Liara or query CODAL.
   # The OCR fallback uses pinned tessdata_best models and ImageMagick deskew.
+  # TSV output is enabled with -c tessedit_create_tsv=1 because the custom model
+  # directory intentionally contains traineddata only, not distro configs/tsv.
   # The best-model CLI path is passed before stdin/stdout to Tesseract.
   push:
     branches:
