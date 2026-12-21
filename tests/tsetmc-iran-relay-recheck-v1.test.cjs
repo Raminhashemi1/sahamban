@@ -171,11 +171,31 @@ test('13663 uses one fixed TSETMC attachment-metadata GET and persists only a sa
   assert.deepEqual(fs.readdirSync(dir),['capture.json']);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('13663 empty metadata is captured as an explicit no-attachment result, not a schema failure',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'folad-13663-empty-'));
+ const raw='{"fileAttachment":[]}';let calls=0;
+ try{
+  const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',mode:'attachment13663',outputDir:dir,fetchImpl:async url=>{
+   calls++;assert.equal(new URL(url).pathname,'/v1/tsetmc/folad/codal-13663-attachment-metadata');
+   return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663','x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
+  }});
+  assert.equal(calls,1);
+  assert.equal(result.transportStatus,'CODAL_13663_ATTACHMENT_METADATA_EMPTY');
+  assert.equal(result.requests[0].status,'ATTACHMENT_METADATA_EMPTY');
+  assert.equal(result.requests[0].rowCount,0);
+  assert.equal(result.attachmentDiagnostic.rowCount,0);
+  assert.deepEqual(result.attachmentDiagnostic.officialDownloadUrls,[]);
+  assert.equal(result.attachmentDiagnostic.rawPersisted,false);
+  assert.deepEqual(fs.readdirSync(dir),['capture.json']);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('13663 attachment sanitizer rejects duplicate, non-CODAL and non-DownloadFile URLs and ambiguous rows',()=>{
  assert.equal(safeOfficialCodalPdfUrl('https://evil.invalid/Reports/DownloadFile.aspx?id=AbCdEf123456'),null);
  assert.equal(safeOfficialCodalPdfUrl('http://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456'),null);
  assert.equal(safeOfficialCodalPdfUrl('https://codal.ir/Reports/Attachment.aspx?id=AbCdEf123456'),null);
  assert.equal(safeOfficialCodalPdfUrl('https://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456&id=Other123456'),null);
- assert.throws(()=>summarizeCodalAttachmentMetadata([]),/ROW_COUNT_UNEXPECTED/);
+ assert.equal(summarizeCodalAttachmentMetadata([]).rowCount,0);
+ assert.equal(summarizeCodalAttachmentMetadata([]).fileKind,'NONE');
  assert.throws(()=>summarizeCodalAttachmentMetadata([{},{}]),/ROW_COUNT_UNEXPECTED/);
 });
