@@ -58,7 +58,7 @@ print(json.dumps(p.links))
     const legacyStyle=['/downloadfile.aspx','/reports/downloadfile.aspx'].includes(pathname)&&url.searchParams.size===3&&
       ['hs','ft','let'].every(k=>url.searchParams.getAll(k).length===1)&&
       /^[A-Za-z0-9+/_=-]{8,256}$/.test(url.searchParams.get('hs')||'')&&url.searchParams.get('ft')==='1005'&&
-      /^[1-9]\\d{0,5}$/.test(url.searchParams.get('let')||'');
+      /^[1-9]\d{0,5}$/.test(url.searchParams.get('let')||'');
     if(!idStyle&&!legacyStyle)continue;
     out.add(url.href);
   }
