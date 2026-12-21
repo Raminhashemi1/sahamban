@@ -155,8 +155,9 @@ test('very low-confidence pages get a second 450-DPI render before the strict ga
       return { status: 0, stdout: png };
     }
     if (command === 'tesseract') {
-      const psm = args[7], language = args[3];
-      passes.push({ psm, language });
+      const psm = args[args.indexOf('--psm') + 1];
+      const language = args[args.indexOf('-l') + 1];
+      passes.push({ psm, language, best: args.includes('--tessdata-dir') });
       const confidence = renderDpis.at(-1) === 300
         ? ({ '6': 40, '4': 45, '11': 50 }[psm] ?? 54)
         : psm === '6' ? 63 : 58;
@@ -164,11 +165,12 @@ test('very low-confidence pages get a second 450-DPI render before the strict ga
     }
     throw new Error('UNEXPECTED_COMMAND');
   };
-  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true, bestTessdataDir: '/tmp/tessdata-best' });
   assert.equal(result.ocrMinimumConfidence, 63);
   assert.equal(result.pageMethods[0].renderDpi, 450);
   assert.equal(result.pageMethods[0].psm, '6');
   assert.equal(result.pageMethods[0].passes, 6);
+  assert.equal(result.pageMethods[0].model, 'tessdata_best');
   assert.deepEqual(renderDpis, [300, 450]);
   assert.equal(passes.length, 6);
 });
@@ -220,12 +222,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
       return { status: 0, stdout: png };
     }
     if (command === 'tesseract') {
-      passes.push({ language: args[3], psm: args[7] });
+      const languageIndex = args.indexOf('-l');
+      const psmIndex = args.indexOf('--psm');
+      passes.push({ language: args[languageIndex + 1], psm: args[psmIndex + 1], best: args.includes('--tessdata-dir') });
       return { status: 0, stdout: lowTsv };
     }
     throw new Error('UNEXPECTED_COMMAND');
   };
-  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner }), error => {
+  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner, bestTessdataDir: '/tmp/tessdata-best' }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
     assert.equal(error.ocrPassCount, 8);
@@ -234,14 +238,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
   });
   assert.deepEqual(renderDpis, [300, 450]);
   assert.deepEqual(passes, [
-    { language: 'fas', psm: '6' },
-    { language: 'fas', psm: '4' },
-    { language: 'fas', psm: '11' },
-    { language: 'fas+eng', psm: '3' },
-    { language: 'fas+eng', psm: '11' },
-    { language: 'fas', psm: '6' },
-    { language: 'fas', psm: '4' },
-    { language: 'fas+eng', psm: '11' }
+    { language: 'fas', psm: '6', best: false },
+    { language: 'fas', psm: '4', best: false },
+    { language: 'fas', psm: '11', best: false },
+    { language: 'fas+eng', psm: '3', best: false },
+    { language: 'fas+eng', psm: '11', best: false },
+    { language: 'fas', psm: '6', best: true },
+    { language: 'fas', psm: '4', best: true },
+    { language: 'fas+eng', psm: '11', best: true }
   ]);
 });
 
