@@ -179,7 +179,7 @@ function renderPdfPage(bytes, pageNumber, dpi, runCommandImpl, timeoutMs) {
   return image;
 }
 
-function preprocessPdfPage(image, runCommandImpl, timeoutMs, pageNumber) {
+function preprocessPdfPage(image, runCommandImpl, timeoutMs, pageNumber, dpi = 450) {
   const maxBuffer = 48 * 1024 * 1024;
   const processed = runPdfCommand(runCommandImpl, 'convert', [
     'png:-',
@@ -189,7 +189,7 @@ function preprocessPdfPage(image, runCommandImpl, timeoutMs, pageNumber) {
     '-despeckle',
     '-sharpen', '0x1',
     '-units', 'PixelsPerInch',
-    '-density', '450',
+    '-density', String(dpi),
     'png:-'
   ], {
     input: image,
@@ -215,7 +215,8 @@ function recognizePdfPage(bytes, {
   bestTessdataDir = process.env.SAHAMBAN_TESSDATA_BEST_DIR || null
 }) {
   // Preserve the 60% confidence floor. Try tessdata_fast at 300 DPI,
-  // 450 DPI, deskewed 450 DPI, then a bounded 600-DPI Sauvola pass.
+  // 450 DPI, deskewed 450 DPI, 600-DPI Sauvola, then matching 600-DPI
+  // deskew and best-model fallbacks. Never relax the confidence floor.
   const profiles = [
     {
       dpi: 300,
@@ -268,6 +269,29 @@ function recognizePdfPage(bytes, {
         { psm: '6', language: 'fas', model: 'best' },
         { psm: '4', language: 'fas', model: 'best' }
       ]
+    },
+    {
+      dpi: 600,
+      preprocess: true,
+      passes: [
+        { psm: '6', language: 'fas' },
+        { psm: '4', language: 'fas' }
+      ]
+    },
+    {
+      dpi: 600,
+      passes: [
+        { psm: '6', language: 'fas', model: 'best', thresholdingMethod: 2 },
+        { psm: '4', language: 'fas', model: 'best', thresholdingMethod: 2 }
+      ]
+    },
+    {
+      dpi: 600,
+      preprocess: true,
+      passes: [
+        { psm: '6', language: 'fas', model: 'best', thresholdingMethod: 2 },
+        { psm: '4', language: 'fas', model: 'best', thresholdingMethod: 2 }
+      ]
     }
   ];
   let best = null;
@@ -288,7 +312,7 @@ function recognizePdfPage(bytes, {
       renderedImages.set(profile.dpi, baseImage);
     }
     const image = profile.preprocess
-      ? preprocessPdfPage(baseImage, runCommandImpl, remainingMs, pageNumber)
+      ? preprocessPdfPage(baseImage, runCommandImpl, remainingMs, pageNumber, profile.dpi)
       : baseImage;
     for (const pass of profile.passes) {
       remainingMs = maxExtractionMs - (Date.now() - startedAt);
