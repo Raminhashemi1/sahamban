@@ -99,3 +99,19 @@ The bounded five-window CODAL search and the thirteen advertised PDFs are now ca
 Detailed evidence: `MODULE-16-PRE2020-CODAL-ORIGINAL-CAPTURE-AUDIT-2026-12-21.md` and `evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json`.
 
 This update improves direct document coverage and correction metadata; it does **not** close the complete pre-2020 DPS/ex-date inventory, legal effective-date series, correction precedence review, official exchange adjustment methodology, or independent attestation. All publication gates remain false: `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, `attestationIssued=false`.
+
+
+## 2026-12-21 batch 2 update — nine further CODAL PDFs
+
+The historical search artifact (17321832228) and original-document artifact (17322689095) add eight bounded search windows and nine direct CODAL PDFs. All nine PDF member sizes/SHA-256 values were independently recomputed locally and match the capture manifest. Combined with the earlier batch, the audit now records **22 direct CODAL PDF records** across 13 bounded search windows.
+
+- Six additional unique annual DPS decisions are now direct-captured: 49365 (300 rial), 83508 (300), 286638 (50), 363426/366524 (100; one corrected event), 457311 (250), and 557772 (300).
+- Together with the previously captured 128112, 175511/175444 and 221500, the issuer's annual decisions now cover **nine consecutive fiscal years, 1389–1397**. Fiscal years 1387 and 1388 still lack the direct AGM decision PDF; payment schedules are not substitutes for the decision.
+- Official registration notice 47709 links to the 34346 capital increase and states that registration occurred on 1390/04/16. Together with 519147 (issuer-stated 1397/12/12), two pre-2020 registration dates are now recorded from direct CODAL notices. Neither is an independently authenticated registry certificate.
+- Official metadata marks 366524 as a correction to 363426. DPS and approved distribution are unchanged; the correction changes the board-reward unit only. Count one dividend event.
+- 49363 was reviewed and is a registered-office change only; it is not a capital increase.
+- The captured attachment indexes for 13632 and 19587 each contain one PDF row in legacy `tr[onclick]` markup. Exact official DownloadFile URLs were recovered, but PDF bytes are not yet captured. The parser now accepts this exact inert `window.open(...)` form without executing JavaScript; regression tests cover the CODAL markup. 13663 attachment index returned HTTP 404.
+
+Updated reconciliation: `evidence/2026-12-19/folad-pre2020-financial-reconciliation.json`; complete audit and hashes: `evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json`; detailed report: `MODULE-16-PRE2020-CODAL-ORIGINAL-CAPTURE-AUDIT-2026-12-21.md`.
+
+This batch does not close 1387/1388 DPS decisions, ex-dates, the full capital-action inventory, legal precedence, official adjustment methodology, or independent attestation. `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, and `attestationIssued=false` remain unchanged.
