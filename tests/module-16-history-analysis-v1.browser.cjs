@@ -58,7 +58,7 @@ async function main() {
     await page.locator('#historyFile').setInputFiles({
       name: 'adjusted-close-history.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from(adjustedCloseRows.join('\\n'), 'utf8')
+      buffer: Buffer.from(adjustedCloseRows.join('\n'), 'utf8')
     });
     await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود'));
     const adjustedResult = await page.locator('#analysisResult').innerText();
@@ -107,4 +107,5 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+
 
