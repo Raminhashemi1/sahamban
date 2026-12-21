@@ -1,0 +1,57 @@
+# Module 16 — registration PDF audit repair (2026-12-21)
+
+## Live failure diagnosis
+
+GitHub Actions Run 37 (head `d3afbef300ad2ce63f08e3fc8ebfddcf457a6847`) reached the live capture stage. The deployed Iran relay source SHA matched the checked-out source, the app was stopped and stop verification passed, and the offline relay/OCR tests passed. The live audit correctly failed closed.
+
+The six attachment outcomes in Run 37 were:
+
+- `32977:1`: official PDF hash/provenance verified and text extracted, but no legal date candidates were found. This is not a legal-date approval.
+- `32977:2`, `32977:3`, `32977:4`: official PDF bytes and hashes were verified, but extraction stopped at the hard 24-page cap before the OCR path could run.
+- `176310:1`, `232739:1`: the relay returned `CODAL_DOCUMENT_FORMAT_UNRECOGNIZED`. No PDF bytes or extracted text were persisted for these requests. Run 37 did not include enough safe format metadata to distinguish an offset PDF header from a different official file type.
+
+The Persian Tesseract package installation itself succeeded. The primary extraction defect was the 24-page ceiling; the OCR branch had not been reached for the three large documents.
+
+## Repairs committed
+
+1. The relay now recognizes a PDF header located within the first 1024 bytes, consistent with PDF reader header-location rules. It still rejects unknown formats and does not infer a file type from a filename or content-type alone.
+2. Unsupported document responses now carry only bounded, non-content diagnostics: upstream MIME type, byte count and the first 16 bytes as hex. The relay does not include document text or document bytes in this diagnostic.
+3. The capture client applies the same first-1024-byte PDF signature rule and preserves only validated diagnostic metadata.
+4. The extractor now reads the PDF text layer in one Poppler pass rather than launching a separate text extraction process for every page.
+5. The hard page limit is raised from 24 to 180, with explicit page-count reporting on failure.
+6. Persian OCR is performed only for pages without selectable text, at 180 DPI, with a maximum of 80 OCR pages, a four-minute extraction budget, a 600,000-character output cap and a minimum confidence threshold of 60. All PDF/image/text processing remains in memory.
+7. The workflow push path filter now includes the Module 16 audit and CODAL capture scripts/tests, so subsequent changes to these files actually trigger the regression workflow.
+
+## Regression validation
+
+GitHub Actions Run 1474 passed at head `0f2da16750a231e78ff1d5eb05de935189d83162`.
+
+- Relay security/schema tests: passed.
+- Official CODAL document-capture tests: passed.
+- Registration-notice capture tests, including offset-header and bounded-diagnostic cases: passed.
+- Module 16 six-document audit tests, including long PDFs, single-pass extraction, selective Persian OCR, OCR confidence limits and PII-minimized diagnostics: passed.
+- Immutable archive audit and 23/12 event-coverage audit: passed.
+- Module 16 market-data, CSV/XLSX and app integration tests: passed.
+- Overall Run 1474: `success`.
+
+## Still pending — do not mark accepted
+
+The repaired live six-document capture has not yet been dispatched. It must be run through the manual workflow `Temporary Liara Iran CODAL egress test` with the exact approval input:
+
+`RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT`
+
+Expected sanitized artifact:
+
+`sahamban-codal-folad-registration-pdf-audit-v1`
+
+The run must verify all six exact source URLs, relay provenance, PDF signatures and SHA-256 values, and complete text/OCR extraction. Unsupported formats or OCR/page/time limits must remain explicit failures, not be reclassified as successful PDFs.
+
+Even if all six documents are captured and extracted, this alone does not verify legal effective dates, correction precedence, price-adjustment methodology or total return. The following gates remain closed until separately evidenced:
+
+- `legalEffectiveDatesVerified = false`
+- `correctionPrecedenceVerified = false`
+- `priceAdjustmentAllowed = false`
+- `totalReturnApproved = false`
+- `independentAttestationIssued = false`
+
+Physical-device acceptance for Module 11 is also unaffected by this Module 16 repair.
