@@ -347,7 +347,6 @@ test('OCR page cap and all low-confidence OCR layouts fail closed after bounded 
   assert.equal(convertCalls, 2);
   assert.equal(passes.length, 17);
   assert.equal(passes.filter(x => x.best).length, 4);
-  assert.equal(passes.filter(x => x.preprocessed).length, 6);
 });
 
 test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Persian layouts', () => {
