@@ -126,3 +126,14 @@ PDF رسمی رهگیری 519147 عنوان «آگهی ثبت افزایش سر�
 `attestationIssued=false`
 
 هیچ PDF خام یا شناسه شخصی به Git عمومی اضافه نشده است؛ هیچ قیمت تاریخی، ضریب تعدیل، سری total-return، Worker، Production یا سیگنال معاملاتی تغییر نکرده است.
+
+
+## آخرین گام اجرایی (نیازمند اجرای دستی مالک)
+
+کد و تست capture دو URL پرداخت آماده است؛ تست `payments` در `tests/codal-folad-pre2020-pdf-v1.test.cjs` دقیقاً دو شناسه 19587 و 13632 را محدود می‌کند و هیچ URL دلخواهی نمی‌پذیرد. برای دریافت بایت PDFهای واقعی، تنها اجرای باقی‌مانده در GitHub Actions این است:
+
+- Workflow: `Temporary Liara Iran CODAL egress test` (`.github/workflows/codal-iran-relay-pilot.yml`)
+- Input `approval`: `RUN_CODAL_OLD_PAYMENT_PDFS`
+- Artifact مورد انتظار: `sahamban-codal-folad-old-payment-pdf-v1`
+
+این workflow عمداً فقط با `workflow_dispatch`، secrets از پیش تنظیم‌شده `LIARA_API_TOKEN` و `CODAL_RELAY_TOKEN`، و اپ اختصاصی Iran-region که مالک قبلاً ساخته است اجرا می‌شود؛ در پایان اپ موقت را متوقف می‌کند. از این محیط امکان ارسال `workflow_dispatch` وجود ندارد و اجرای آن بدون اقدام/مجوز صریح مالک انجام نمی‌شود. این دو فایل، جدول پرداخت‌اند و به‌تنهایی مصوبه مجمع یا ex-date را اثبات نمی‌کنند. سال‌های مالی ۱۳۸۷ و ۱۳۸۸ تا دریافت اصل تصمیم مجمع همچنان باز می‌مانند.
