@@ -177,7 +177,7 @@ test('OCR page cap and low-confidence OCR fail closed', () => {
   const runner = command => {
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
-    if (command === 'pdftoppm') return { status: 0, stdout: png };
+    if (command === 'pdftocairo') return { status: 0, stdout: png };
     if (command === 'tesseract') return { status: 0, stdout: lowTsv };
     throw new Error('UNEXPECTED_COMMAND');
   };
@@ -301,7 +301,7 @@ test('all six official attachments accept four PDFs and two JPEG scans without p
 test('a CODAL denial stops later requests and leaves the audit fail-closed', async () => {
   const x = await scenario({ failAt: 1 });
   assert.equal(x.calls.length, 2);
-  assert.equal(x.report.status, 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT');
+  assert.equal(x.report.status, 'PARTIAL_OR_UNVERIFIED_DOCUMENT_AUDIT');
   assert.equal(x.report.requests[1].errorCode, 'CODAL_DOCUMENT_HTTP_403');
   assert.equal(x.report.legalEffectiveDatesVerified, false);
   assert.equal(x.report.priceAdjustmentAllowed, false);
@@ -309,7 +309,7 @@ test('a CODAL denial stops later requests and leaves the audit fail-closed', asy
 
 test('scanned or unselectable PDFs are hash-captured but never treated as reviewed', async () => {
   const x = await scenario({ noTextAt: 0 });
-  assert.equal(x.report.status, 'PARTIAL_OR_UNVERIFIED_PDF_AUDIT');
+  assert.equal(x.report.status, 'PARTIAL_OR_UNVERIFIED_DOCUMENT_AUDIT');
   assert.equal(x.report.requests[0].status, 'DOCUMENT_CAPTURED_TEXT_EXTRACTION_FAILED');
   assert.equal(x.report.requests[0].errorCode, 'PDF_HAS_NO_SELECTABLE_TEXT');
   assert.ok(x.report.requests[0].sha256);
