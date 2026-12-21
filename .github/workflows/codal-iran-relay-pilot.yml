@@ -295,6 +295,7 @@ jobs:
             test "$(git hash-object "$TESSDATA_BEST_DIR/eng.traineddata")" = "176dc3220de7db34d3b3aecbfa42043a6038348b"
             tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq fas
             tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq eng
+            export SAHAMBAN_TESSDATA_BEST_DIR="$TESSDATA_BEST_DIR"
             echo "SAHAMBAN_TESSDATA_BEST_DIR=$TESSDATA_BEST_DIR" >> "$GITHUB_ENV"
             node --check tests/codal-folad-registration-attachment-audit-v1.cjs
           else
