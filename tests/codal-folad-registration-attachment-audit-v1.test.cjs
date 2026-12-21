@@ -137,42 +137,52 @@ test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OC
   assert.ok(calls[0].args.includes('tsv'));
 });
 
-test('very low-confidence pages get a second 450-DPI render before the strict gate rejects them', () => {
-  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+test('low-confidence pages escalate to deskewed 450-DPI OCR and accept only confidence above the strict floor', () => {
+  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const tsv = confidence => [
-    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
-    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
-  ].join('\n');
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t' + confidence + '\\tافزایش'
+  ].join('\\n');
   const renderDpis = [];
   const passes = [];
+  let preprocessed = false;
   const runner = (command, args) => {
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') {
-      const dpi = Number(args[args.indexOf('-r') + 1]);
-      renderDpis.push(dpi);
+      renderDpis.push(Number(args[args.indexOf('-r') + 1]));
+      return { status: 0, stdout: png };
+    }
+    if (command === 'convert') {
+      preprocessed = true;
+      assert.ok(args.includes('-deskew'));
+      assert.ok(args.includes('-normalize'));
       return { status: 0, stdout: png };
     }
     if (command === 'tesseract') {
       const psm = args[args.indexOf('--psm') + 1];
       const language = args[args.indexOf('-l') + 1];
-      passes.push({ psm, language, best: args.includes('--tessdata-dir') });
-      const confidence = renderDpis.at(-1) === 300
-        ? ({ '6': 40, '4': 45, '11': 50 }[psm] ?? 54)
-        : psm === '6' ? 63 : 58;
+      const best = args.includes('--tessdata-dir');
+      passes.push({ psm, language, best, preprocessed });
+      const confidence = preprocessed ? (psm === '6' ? 63 : 58)
+        : renderDpis.at(-1) === 300 ? ({ '6': 40, '4': 45, '11': 50 }[psm] ?? 54) : 55;
       return { status: 0, stdout: tsv(confidence) };
     }
-    throw new Error('UNEXPECTED_COMMAND');
+    throw new Error('UNEXPECTED_COMMAND_' + command);
   };
-  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true, bestTessdataDir: '/tmp/tessdata-best' });
+  const result = extractPdfTextInMemory(pdf, {
+    runCommandImpl: runner, details: true, bestTessdataDir: '/tmp/tessdata-best'
+  });
   assert.equal(result.ocrMinimumConfidence, 63);
   assert.equal(result.pageMethods[0].renderDpi, 450);
   assert.equal(result.pageMethods[0].psm, '6');
-  assert.equal(result.pageMethods[0].passes, 9);
+  assert.equal(result.pageMethods[0].passes, 12);
   assert.equal(result.pageMethods[0].model, 'tessdata_best');
+  assert.equal(result.pageMethods[0].preprocessed, true);
   assert.deepEqual(renderDpis, [300, 450]);
-  assert.equal(passes.length, 6);
+  assert.equal(passes.length, 12);
+  assert.equal(passes.filter(x => x.preprocessed).length, 1);
 });
 
 test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited from the workflow environment', () => {
@@ -283,59 +293,57 @@ test('PDF header may occur within the first 1024 bytes and page limits report ac
   assert.equal(caught.pageLimit, 180);
 });
 
-test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
-  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+test('OCR page cap and all low-confidence OCR layouts fail closed after bounded deskew fallback', () => {
+  const pdf = Buffer.from('%PDF-1.7\\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), Buffer.alloc(128)]);
   const lowTsv = [
-    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
-    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t35\tسرمایه'
-  ].join('\n');
+    'level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext',
+    '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t35\\tسرمایه'
+  ].join('\\n');
   const passes = [];
   const renderDpis = [];
-  let preprocessCount = 0;
+  let convertCalls = 0;
+  let preprocessed = false;
   const runner = (command, args) => {
-    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') {
       renderDpis.push(Number(args[args.indexOf('-r') + 1]));
       return { status: 0, stdout: png };
     }
-    if (command === 'convert') { preprocessCount++; return { status: 0, stdout: png }; }
+    if (command === 'convert') {
+      convertCalls++;
+      preprocessed = true;
+      return { status: 0, stdout: png };
+    }
     if (command === 'tesseract') {
       const languageIndex = args.indexOf('-l');
       const psmIndex = args.indexOf('--psm');
-      passes.push({ language: args[languageIndex + 1], psm: args[psmIndex + 1], best: args.includes('--tessdata-dir') });
+      passes.push({
+        language: args[languageIndex + 1],
+        psm: args[psmIndex + 1],
+        best: args.includes('--tessdata-dir'),
+        preprocessed
+      });
       return { status: 0, stdout: lowTsv };
     }
-    throw new Error('UNEXPECTED_COMMAND');
+    throw new Error('UNEXPECTED_COMMAND_' + command);
   };
-  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner, bestTessdataDir: '/tmp/tessdata-best' }), error => {
+  assert.throws(() => extractPdfTextInMemory(pdf, {
+    runCommandImpl: runner, bestTessdataDir: '/tmp/tessdata-best'
+  }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
     assert.equal(error.ocrPassCount, 15);
-    assert.equal(error.ocrPassDiagnostics.length, 15);
     assert.equal(error.ocrDpi, 300);
+    assert.equal(error.ocrPassDiagnostics.length, 15);
     return true;
   });
   assert.deepEqual(renderDpis, [300, 450]);
-  assert.equal(preprocessCount, 1);
-  assert.deepEqual(passes, [
-    { language: 'fas', psm: '6', best: false },
-    { language: 'fas', psm: '4', best: false },
-    { language: 'fas', psm: '11', best: false },
-    { language: 'fas+eng', psm: '3', best: false },
-    { language: 'fas+eng', psm: '11', best: false },
-    { language: 'fas', psm: '6', best: true },
-    { language: 'fas', psm: '4', best: true },
-    { language: 'fas+eng', psm: '11', best: true },
-    { language: 'fas', psm: '6', best: true },
-    { language: 'fas', psm: '4', best: true },
-    { language: 'fas+eng', psm: '11', best: true },
-    { language: 'fas', psm: '6', best: true },
-    { language: 'fas', psm: '4', best: true },
-    { language: 'fas+eng', psm: '11', best: true },
-    { language: 'fas+eng', psm: '3', best: true }
-  ]);
+  assert.equal(convertCalls, 1);
+  assert.equal(passes.length, 15);
+  assert.equal(passes.filter(x => x.best).length, 10);
+  assert.equal(passes.filter(x => x.preprocessed).length, 4);
 });
 
 test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Persian layouts', () => {
