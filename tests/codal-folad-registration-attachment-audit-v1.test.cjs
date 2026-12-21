@@ -134,7 +134,9 @@ test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OC
   assert.equal(calls.length, 1);
   assert.equal(calls[0].command, 'tesseract');
   assert.deepEqual(calls[0].options.input, jpeg);
-  assert.ok(calls[0].args.includes('tsv'));
+  assert.ok(calls[0].args.includes('-c'));
+  assert.ok(calls[0].args.includes('tessedit_create_tsv=1'));
+  assert.ok(!calls[0].args.includes('tsv'));
 });
 
 test('low-confidence pages escalate through 450-DPI fast OCR and deskew before best-model fallback', () => {
@@ -248,6 +250,9 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
         assert.equal(args[args.indexOf('--tessdata-dir') + 1], tessdataDir);
         assert.ok(args.indexOf('--tessdata-dir') < args.indexOf('stdin'));
       }
+      assert.ok(args.includes('-c'));
+      assert.ok(args.includes('tessedit_create_tsv=1'));
+      assert.ok(!args.includes('tsv'));
       calls.push({ best, args });
       return { status: 0, stdout: tsv(best ? 70 : 35) };
     }
