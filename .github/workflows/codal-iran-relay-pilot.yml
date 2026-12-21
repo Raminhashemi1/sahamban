@@ -72,6 +72,13 @@ jobs:
             echo "LIARA_APP_NAME must be a dedicated sahamban-codal-relay app name"; exit 1;
           }
           echo "approved=true" >> "$GITHUB_OUTPUT"
+      - name: Test CODAL artifact privacy guard
+        run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
+      - name: Enforce private storage for raw CODAL PDF artifacts
+        env:
+          CODAL_MODE: ${{ steps.approval.outputs.mode }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: node codal-iran-relay/artifact-privacy-guard.mjs
       - name: Run relay security and schema tests
         run: npm --prefix codal-iran-relay test
       - name: Test exact official CODAL registration-notice capture

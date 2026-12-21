@@ -14,6 +14,7 @@ on:
       - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.test.cjs'
+      - 'tests/codal-artifact-privacy-guard-v1.test.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.cjs'
       - 'tests/codal-tsetmc-mirror-candidate-probe-v1.test.cjs'
       - 'tests/codal-search-quality.cjs'
@@ -48,6 +49,7 @@ on:
       - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.test.cjs'
+      - 'tests/codal-artifact-privacy-guard-v1.test.cjs'
       - 'tests/codal-original-candidate-probe-v1.test.cjs'
       - 'tests/fixtures/codal-original-candidate-capture-audit-v1.json'
       - 'server/worker-api.mjs'
@@ -84,6 +86,7 @@ on:
       - 'tests/codal-iran-relay-registration-notice-capture-v1.test.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.cjs'
       - 'tests/codal-folad-registration-attachment-audit-v1.test.cjs'
+      - 'tests/codal-artifact-privacy-guard-v1.test.cjs'
       - 'tests/codal-event-worker-live-v166.cjs'
       - 'tests/codal-search-quality.cjs'
       - 'tests/codal-transport-diagnostic.cjs'
@@ -148,6 +151,13 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Test CODAL artifact privacy guard
+        run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
+      - name: Enforce private storage for raw CODAL mirror PDFs
+        env:
+          CODAL_MODE: ${{ github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW' && 'codaldiagnostic' || github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES' && 'codaloriginalcandidate' || 'skip' }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: node codal-iran-relay/artifact-privacy-guard.mjs
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
       - name: Test fail-closed Module 3 live evidence gate
         run: node --test tests/live-evidence-gate-v150.test.cjs

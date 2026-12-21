@@ -55,3 +55,24 @@ Even if all six documents are captured and extracted, this alone does not verify
 - `independentAttestationIssued = false`
 
 Physical-device acceptance for Module 11 is also unaffected by this Module 16 repair.
+
+
+## 2026-12-22 — وضعیت پس از اجرای زنده و اصلاح زنجیره OCR
+
+اجرای زنده `50899228517` روی HEAD قدیمی `c0a0b6ea9a54c78adbaac2af2f4d0b1c9f3f5d2b` انجام شد. اجرای زنده با نسخه 20-pass به‌درستی fail-closed شد:
+
+- `32977:2`: اعتماد OCR برابر 55.1٪؛ زیر آستانه پذیرش.
+- `32977:4`: اعتماد OCR برابر 58.5٪؛ زیر آستانه پذیرش.
+- `176310:1` و `232739:1`: OCR تصویر موفق، اما تاریخ حقوقی/مؤثر قابل استخراج نبود.
+- توقف برنامه موقت Liara و تأیید `scale=0` پس از اجرا موفق بود.
+- Artifact خروجی این ممیزی فقط manifest/نتایج حداقلی را نگه می‌دارد؛ PDF خام به این گزارش یا Git افزوده نشده است.
+
+در HEAD فعلی `418f61672284f4cb9aa206c1cca9c21b6bfaff76`، مسیر OCR به 26 گذر توسعه یافته است؛ از جمله پیش‌پردازش 600dpi و fallback با مدل `tessdata_best`. آزمون آفلاین جدید در Run `50902002827` سبز است. این موفقیت آزمون آفلاین، جایگزین اجرای زنده روی همان دو PDF شکست‌خورده نیست.
+
+### اقدام زنده باقیمانده
+
+- Workflow: https://github.com/Raminhashemi1/sahamban/actions/workflows/codal-iran-relay-pilot.yml
+- Branch: `feat/modules-11-16-market-data-validation-v1`
+- Approval phrase: `RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT`
+
+این workflow فعلاً هر شش سند ثابت را دوباره می‌خواند؛ ورودی مستقلی برای اجرای صرفاً دو PDF شکست‌خورده ندارد. تا ثبت موفق دو PDF، ممیزی زنده شش‌سندی کامل محسوب نمی‌شود و تاریخ‌های 176310/232739 نیز همچنان تأیید نشده‌اند.
