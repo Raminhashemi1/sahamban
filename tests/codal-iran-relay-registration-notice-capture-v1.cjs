@@ -207,8 +207,12 @@ function hasPdfHeader(bytes) {
   const offset = bytes.indexOf(Buffer.from('%PDF-', 'ascii'));
   return offset >= 0 && offset < 1024;
 }
+function hasJpegHeader(bytes) {
+  return Buffer.isBuffer(bytes) && bytes.length >= 4 &&
+    bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
 
-async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
+async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
   const relayUrl = new URL('/v1/codal/document', root);
   relayUrl.searchParams.set('url', sourceUrl);
   const response = await fetchImpl(relayUrl.href, {
@@ -218,7 +222,7 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Authorization: 'Bearer ' + token,
-      Accept: 'application/pdf'
+      Accept: 'application/pdf, image/jpeg, image/pjpeg'
     }
   });
   const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -265,15 +269,18 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
       upstreamStatus !== '200' || upstreamUrl !== sourceUrl) {
     throw new Error('CODAL_REGISTRATION_PDF_PROVENANCE_MISMATCH');
   }
-  if (contentType !== 'application/pdf' || format !== 'PDF') {
-    throw new Error('CODAL_REGISTRATION_PDF_CONTENT_TYPE_UNVERIFIED');
+  const expectedContentType = format === 'PDF' ? 'application/pdf' :
+    format === 'JPEG' ? 'image/jpeg' : null;
+  if (!expectedContentType || contentType !== expectedContentType) {
+    throw new Error('CODAL_REGISTRATION_DOCUMENT_CONTENT_TYPE_UNVERIFIED');
   }
   const bytes = await boundedResponseBytes(response);
   if (!bytes || bytes.length < 8 || bytes.length > MAX_DOCUMENT_BYTES) {
-    throw new Error('CODAL_REGISTRATION_PDF_SIZE_INVALID');
+    throw new Error('CODAL_REGISTRATION_DOCUMENT_SIZE_INVALID');
   }
-  if (!hasPdfHeader(bytes)) {
-    throw new Error('CODAL_REGISTRATION_PDF_SIGNATURE_INVALID');
+  if ((format === 'PDF' && !hasPdfHeader(bytes)) ||
+      (format === 'JPEG' && !hasJpegHeader(bytes))) {
+    throw new Error('CODAL_REGISTRATION_DOCUMENT_SIGNATURE_INVALID');
   }
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   if (!/^[a-f0-9]{64}$/i.test(String(reportedSha || '')) || reportedSha.toLowerCase() !== sha256) {
@@ -292,6 +299,14 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
     upstreamUrlMatches: true,
     format
   };
+}
+
+// The chronology notice path is intentionally PDF-only. The six-attachment
+// audit uses captureOfficialDocument because CODAL also advertises JPEG scans.
+async function captureOfficialPdf(args) {
+  const captured = await captureOfficialDocument(args);
+  if (captured.format !== 'PDF') throw new Error('CODAL_REGISTRATION_PDF_FORMAT_UNVERIFIED');
+  return captured;
 }
 async function captureRegistrationNotice({
   appName,
@@ -405,6 +420,7 @@ module.exports = Object.freeze({
   buildExpectedUpstreamSearchUrl,
   searchByTracingNo,
   buildOfficialPdfUrl,
+  captureOfficialDocument,
   captureOfficialPdf,
   captureRegistrationNotice
 });
