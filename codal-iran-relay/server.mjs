@@ -132,8 +132,15 @@ async function boundedBytes(response, limit, onReject = () => {}) {
   return Buffer.concat(chunks, total);
 }
 
+function pdfHeaderOffset(bytes) {
+  if (!Buffer.isBuffer(bytes)) return -1;
+  const offset = bytes.indexOf(Buffer.from('%PDF-', 'ascii'));
+  // ISO 32000 permits readers to locate the PDF header within the first 1024 bytes.
+  return offset >= 0 && offset < 1024 ? offset : -1;
+}
+
 function documentFormat(bytes) {
-  if (bytes.length >= 5 && bytes.subarray(0, 5).toString('ascii') === '%PDF-') return 'PDF';
+  if (pdfHeaderOffset(bytes) >= 0) return 'PDF';
   if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b &&
       bytes[2] === 0x03 && bytes[3] === 0x04) return 'XLSX';
   if (bytes.length >= 8 && [0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1].every((v,i) => bytes[i] === v)) return 'XLS';
@@ -379,7 +386,14 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
         const bytes = await boundedBytes(upstream, MAX_DOCUMENT_BYTES);
         if (!bytes) return json(res, 502, { error: 'CODAL_DOCUMENT_SIZE_INVALID' }, common);
         const format = documentFormat(bytes);
-        if (!format) return json(res, 502, { error: 'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED' }, common);
+        if (!format) return json(res, 502, {
+          error: 'CODAL_DOCUMENT_FORMAT_UNRECOGNIZED',
+          diagnostic: {
+            upstreamContentType: contentType.slice(0, 80),
+            byteCount: bytes.length,
+            signatureHex: bytes.subarray(0, 16).toString('hex')
+          }
+        }, common);
         const sha256 = createHash('sha256').update(bytes).digest('hex');
         const mime = format === 'PDF' ? 'application/pdf' :
           format === 'XLS' ? 'application/vnd.ms-excel' :
@@ -406,7 +420,7 @@ function createHandler({ token, fetchImpl = fetch, now = () => Date.now() }) {
   };
 }
 
-export { createHandler, buildSearchUrl, officialDocumentUrl, documentFormat };
+export { createHandler, buildSearchUrl, officialDocumentUrl, documentFormat, pdfHeaderOffset };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const token = process.env.CODAL_RELAY_TOKEN;
