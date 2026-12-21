@@ -201,6 +201,7 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') return { status: 0, stdout: png };
+    if (command === 'convert') return { status: 0, stdout: png };
     if (command === 'tesseract') {
       const best = args.includes('--tessdata-dir');
       if (best) assert.equal(args[args.indexOf('--tessdata-dir') + 1], tessdataDir);
