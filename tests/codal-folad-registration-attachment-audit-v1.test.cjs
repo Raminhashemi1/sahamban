@@ -273,10 +273,10 @@ test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Pe
   assert.deepEqual(result.ocrPages, [1]);
   assert.deepEqual(passes, [
     { language: 'fas', psm: '6' },
-    { language: 'fas+eng', psm: '4' }
+    { language: 'fas', psm: '4' }
   ]);
   assert.equal(result.pageMethods[0].psm, '4');
-  assert.equal(result.pageMethods[0].language, 'fas+eng');
+  assert.equal(result.pageMethods[0].language, 'fas');
   assert.equal(result.pageMethods[0].passes, 2);
   assert.equal(result.pageMethods[0].renderDpi, 300);
 });
