@@ -247,7 +247,7 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
     if (diagnostic && typeof diagnostic === 'object') {
       const safe = {};
       if (typeof diagnostic.upstreamContentType === 'string' &&
-          /^[a-z0-9.+-]{1,80}\\/[a-z0-9.+-]{1,80}$/i.test(diagnostic.upstreamContentType)) {
+          /^[a-z0-9.+-]{1,80}\/[a-z0-9.+-]{1,80}$/i.test(diagnostic.upstreamContentType)) {
         safe.upstreamContentType = diagnostic.upstreamContentType;
       }
       if (Number.isSafeInteger(diagnostic.byteCount) && diagnostic.byteCount >= 0 &&
