@@ -137,6 +137,42 @@ test('PDF page rendering streams PNG bytes from pdftocairo stdout and Persian OC
   assert.ok(calls[0].args.includes('tsv'));
 });
 
+test('very low-confidence pages get a second 450-DPI render before the strict gate rejects them', () => {
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+  const tsv = confidence => [
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
+  ].join('\n');
+  const renderDpis = [];
+  const passes = [];
+  const runner = (command, args) => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftocairo') {
+      const dpi = Number(args[args.indexOf('-r') + 1]);
+      renderDpis.push(dpi);
+      return { status: 0, stdout: png };
+    }
+    if (command === 'tesseract') {
+      const psm = args[7], language = args[3];
+      passes.push({ psm, language });
+      const confidence = renderDpis.at(-1) === 300
+        ? ({ '6': 40, '4': 45, '11': 50 }[psm] ?? 54)
+        : psm === '6' ? 63 : 58;
+      return { status: 0, stdout: tsv(confidence) };
+    }
+    throw new Error('UNEXPECTED_COMMAND');
+  };
+  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+  assert.equal(result.ocrMinimumConfidence, 63);
+  assert.equal(result.pageMethods[0].renderDpi, 450);
+  assert.equal(result.pageMethods[0].psm, '6');
+  assert.equal(result.pageMethods[0].passes, 6);
+  assert.deepEqual(renderDpis, [300, 450]);
+  assert.equal(passes.length, 6);
+});
+
 test('long text-layer PDFs pass the former 24-page boundary while preserving page count', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const pageCount = 40;
@@ -175,10 +211,14 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
     '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t35\tسرمایه'
   ].join('\n');
   const passes = [];
+  const renderDpis = [];
   const runner = (command, args) => {
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
-    if (command === 'pdftocairo') return { status: 0, stdout: png };
+    if (command === 'pdftocairo') {
+      renderDpis.push(Number(args[args.indexOf('-r') + 1]));
+      return { status: 0, stdout: png };
+    }
     if (command === 'tesseract') {
       passes.push({ language: args[3], psm: args[7] });
       return { status: 0, stdout: lowTsv };
@@ -188,12 +228,19 @@ test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
   assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner }), error => {
     assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
     assert.equal(error.ocrConfidence, 35);
-    assert.equal(error.ocrPassCount, 3);
+    assert.equal(error.ocrPassCount, 8);
+    assert.equal(error.ocrDpi, 300);
     return true;
   });
+  assert.deepEqual(renderDpis, [300, 450]);
   assert.deepEqual(passes, [
     { language: 'fas', psm: '6' },
-    { language: 'fas+eng', psm: '4' },
+    { language: 'fas', psm: '4' },
+    { language: 'fas', psm: '11' },
+    { language: 'fas+eng', psm: '3' },
+    { language: 'fas+eng', psm: '11' },
+    { language: 'fas', psm: '6' },
+    { language: 'fas', psm: '4' },
     { language: 'fas+eng', psm: '11' }
   ]);
 });
