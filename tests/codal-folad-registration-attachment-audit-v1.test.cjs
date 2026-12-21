@@ -204,7 +204,10 @@ test('loads pinned tessdata_best from SAHAMBAN_TESSDATA_BEST_DIR when inherited 
     if (command === 'convert') return { status: 0, stdout: png };
     if (command === 'tesseract') {
       const best = args.includes('--tessdata-dir');
-      if (best) assert.equal(args[args.indexOf('--tessdata-dir') + 1], tessdataDir);
+      if (best) {
+        assert.equal(args[args.indexOf('--tessdata-dir') + 1], tessdataDir);
+        assert.ok(args.indexOf('--tessdata-dir') < args.indexOf('stdin'));
+      }
       calls.push({ best, args });
       return { status: 0, stdout: tsv(best ? 70 : 35) };
     }
