@@ -10,7 +10,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=umAFrSZKgpeqf52DLUw4nw%3d%3d&ft=1005&let=20",
       "sourcePage": "20110720-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-49365.pdf",
+        "byteCount": 60542,
+        "pageCount": 5,
+        "sha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۸۹/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1390/04/30 12:16:52",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "83508",
@@ -18,7 +29,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=OLZGoggEwsQK05RGwlOOObOOOLbw%3d%3d&ft=1005&let=20",
       "sourcePage": "20120729-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-83508.pdf",
+        "byteCount": 53642,
+        "pageCount": 4,
+        "sha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۰/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1391/04/31 15:09:25",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "286638",
@@ -26,7 +48,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=exkPZWA7iOOObOOOEL9ygTWywhbg%3d%3d&ft=1005&let=20",
       "sourcePage": "20160723-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-286638.pdf",
+        "byteCount": 51391,
+        "pageCount": 3,
+        "sha256": "7ee11b7fcff9b8cd179a6c89d0a7626361e4e93cdabe0e624a31007a5a05a5e6",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۴/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1395/04/30 14:08:12",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "363426",
@@ -34,7 +67,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=Zv4UOOObOOODdgOgrA0G55yviSFA%3d%3d&ft=1005&let=20",
       "sourcePage": "20170723-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-363426.pdf",
+        "byteCount": 51149,
+        "pageCount": 4,
+        "sha256": "837ba3f4bb3b7ded8347b7a6b1bd82425fc551819823e78aa88622426266ba3c",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۵/۱۲/۳۰",
+        "officialPublishDateTimeJalali": "1396/04/28 17:46:54",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "366524",
@@ -42,7 +86,19 @@
       "role": "annual_correction",
       "pdfUrl": "DownloadFile.aspx?hs=ss3cxcSXXcnsKp4pCyf14g%3d%3d&ft=1005&let=20",
       "sourcePage": "20170723-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-366524.pdf",
+        "byteCount": 51152,
+        "pageCount": 4,
+        "sha256": "c94ee02878357d9a64b0ca0dc03b5e93cf4ef90018ea2945a97b4e883910207c",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۵/۱۲/۳۰(اصلاحیه)",
+        "officialPublishDateTimeJalali": "1396/04/29 13:36:46",
+        "letterCode": "ن-۵۲"
+      },
+      "correctionMetadataVerified": true
     },
     {
       "tracingNo": "457311",
@@ -50,7 +106,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=PeAgqoFN4OOObOOOjQQQaQQQVVVcTOOObOOOe80g%3d%3d&ft=1005&let=20",
       "sourcePage": "20180723-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-457311.pdf",
+        "byteCount": 45317,
+        "pageCount": 3,
+        "sha256": "a6e833bd424cd65123e4fac4aeb898a128959af6bc80a09432e3aee25b6d8a03",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۶/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1397/04/30 18:48:35",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "557772",
@@ -58,7 +125,18 @@
       "role": "annual_decision",
       "pdfUrl": "DownloadFile.aspx?hs=Zdt6P0CV4k08CbU00oWwUA%3d%3d&ft=1005&let=20",
       "sourcePage": "20190722-page-1.json",
-      "hasPdf": true
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-557772.pdf",
+        "byteCount": 46407,
+        "pageCount": 3,
+        "sha256": "bb82e9fa48e1d67b734a3adf10f0e5cc38a943e8f3cf6e9b2a6a55e123c40a0b",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۷/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1398/04/30 17:36:56",
+        "letterCode": "ن-۵۲"
+      }
     },
     {
       "tracingNo": "47709",
@@ -68,7 +146,18 @@
       "sourcePage": "20110720-page-1.json",
       "hasPdf": true,
       "reviewed": true,
-      "issuerDeclaredRegistryDateJalali": "1390/04/16"
+      "issuerDeclaredRegistryDateJalali": "1390/04/16",
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-47709.pdf",
+        "byteCount": 38223,
+        "pageCount": 1,
+        "sha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b",
+        "officialTitle": "آگهی ثبت افزایش سرمایه",
+        "officialPublishDateTimeJalali": "1390/04/17 18:57:25",
+        "letterCode": "ن-۶۷"
+      }
     },
     {
       "tracingNo": "49363",
@@ -79,7 +168,18 @@
       "hasPdf": true,
       "reviewed": true,
       "decision": "CHANGE_OF_REGISTERED_OFFICE_ONLY",
-      "capitalIncreaseApproved": false
+      "capitalIncreaseApproved": false,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-49363.pdf",
+        "byteCount": 50339,
+        "pageCount": 2,
+        "sha256": "ef5eca8c646ecec049199c6460aeba87a8f273c8fbca6f9276251c5c230d23a0",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۰/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1390/04/30 12:18:05",
+        "letterCode": "ن-۵۷"
+      }
     }
   ],
   "attachmentOnlyPriority": [
@@ -140,5 +240,14 @@
     "dpsChanged": false,
     "countsAsSingleEvent": true
   },
-  "allHistoryCovered": false
+  "allHistoryCovered": false,
+  "officialMetadataAudit": {
+    "auditFile": "folad-pre2020-official-capture-audit-v1.json",
+    "artifactId": 17321832228,
+    "pdfArtifactId": 17322689095,
+    "pdfCount": 9,
+    "hashesVerified": 9,
+    "capturedAt": "2026-12-19",
+    "status": "SELECTED_HISTORICAL_TARGETS_CAPTURED"
+  }
 }
