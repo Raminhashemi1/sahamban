@@ -4,7 +4,7 @@
   "sourceArchiveSha256": "9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d",
   "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
   "insCode": "46348559193224090",
-  "reviewScope": "Text/visual review of financial and decision pages in the first 13 direct CODAL PDFs; additional 9 direct CODAL PDFs text-extracted and key decision/registration pages reviewed. Not full page-by-page review of every page or independent legal attestation. Correction metadata is sourced from captured official CODAL search rows; legal precedence remains unverified.",
+  "reviewScope": "Text/visual review of financial and decision pages in the first 13 direct CODAL PDFs; additional 9 direct CODAL PDFs text-extracted and key decision/registration pages reviewed. Not full page-by-page review of every page or independent legal attestation. Correction metadata is sourced from captured official CODAL search rows; legal precedence remains unverified. Two additional direct CODAL payment-schedule PDFs (tracing 13632 and 19587) were captured and text-reviewed; neither is an AGM decision or states DPS, so FY1387/FY1388 remain missing from the direct AGM-decision inventory.",
   "capitalEvents": [
     {
       "source": {
@@ -369,7 +369,15 @@
     "allHistoryCovered": false,
     "captureBatches": 2,
     "selectedAnnualDividendEvents": 9,
-    "selectedIssuerDeclaredRegistrationDates": 2
+    "selectedIssuerDeclaredRegistrationDates": 2,
+    "paymentSchedulePdfCount": 2,
+    "totalDirectCodalPdfAttachments": 24,
+    "locallyRehashedPaymentSchedulePdfs": 2,
+    "paymentSchedulePdfsAreAgmDecisions": false,
+    "missingFiscalYearDpsDecisions": [
+      1387,
+      1388
+    ]
   },
   "registration2011": {
     "source": {
@@ -405,5 +413,115 @@
     "totalDirectCodalPdfRecords": 22,
     "totalUniqueAnnualDividendEvents": 9,
     "fiscalYearCoverage": "1389-1397 consecutive"
+  },
+  "paymentScheduleEvidence": {
+    "capture": {
+      "workflow": "codal-iran-relay-pilot.yml",
+      "workflowRunId": 50800571086,
+      "runNumber": 29,
+      "runAttempt": 3,
+      "jobId": 156976685716,
+      "artifactId": 17462634594,
+      "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+      "artifactBytes": 138110,
+      "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+      "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+      "checkedAt": "2026-12-21T17:35:54.609Z",
+      "pdfCount": 2,
+      "totalPdfPages": 2,
+      "zipIntegrity": "PASS",
+      "localPdfSha256Recheck": "PASS",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+      "files": {
+        "13632": {
+          "file": "codal-13632.pdf",
+          "byteCount": 89416,
+          "pageCount": 1,
+          "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1387/12/30",
+          "issuerReportedAgmDateJalali": null,
+          "issuerReportedPaymentStartJalali": null,
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+        },
+        "19587": {
+          "file": "codal-19587.pdf",
+          "byteCount": 64367,
+          "pageCount": 1,
+          "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1388/12/29",
+          "issuerReportedAgmDateJalali": "1389/04/14",
+          "issuerReportedPaymentStartJalali": "1389/08/14",
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+        }
+      }
+    },
+    "files": {
+      "13632": {
+        "file": "codal-13632.pdf",
+        "byteCount": 89416,
+        "pageCount": 1,
+        "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1387/12/30",
+        "issuerReportedAgmDateJalali": null,
+        "issuerReportedPaymentStartJalali": null,
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+      },
+      "19587": {
+        "file": "codal-19587.pdf",
+        "byteCount": 64367,
+        "pageCount": 1,
+        "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1388/12/29",
+        "issuerReportedAgmDateJalali": "1389/04/14",
+        "issuerReportedPaymentStartJalali": "1389/08/14",
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+      }
+    },
+    "decision": "PAYMENT_SCHEDULE_ONLY_NOT_AGM_DECISION",
+    "dpsAmountsEstablished": false,
+    "fiscalYearDpsDecisionsClosed": [],
+    "missingFiscalYearDpsDecisions": [
+      1387,
+      1388
+    ],
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
   }
 }
