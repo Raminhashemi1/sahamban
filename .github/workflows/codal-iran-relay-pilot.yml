@@ -281,6 +281,20 @@ jobs:
             command -v tesseract >/dev/null
             tesseract --list-langs 2>/dev/null | grep -Fxq fas
             tesseract --list-langs 2>/dev/null | grep -Fxq eng
+            # Pin the official tessdata_best revision and verify Git blob hashes.
+            TESSDATA_BEST_DIR="$RUNNER_TEMP/tessdata-best"
+            mkdir -p "$TESSDATA_BEST_DIR"
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/fas.traineddata" \
+              -o "$TESSDATA_BEST_DIR/fas.traineddata"
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/eng.traineddata" \
+              -o "$TESSDATA_BEST_DIR/eng.traineddata"
+            test "$(git hash-object "$TESSDATA_BEST_DIR/fas.traineddata")" = "326a26e8522dce12596fc0de314710c5cc7055d0"
+            test "$(git hash-object "$TESSDATA_BEST_DIR/eng.traineddata")" = "176dc3220de7db34d3b3aecbfa42043a6038348b"
+            tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq fas
+            tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq eng
+            echo "SAHAMBAN_TESSDATA_BEST_DIR=$TESSDATA_BEST_DIR" >> "$GITHUB_ENV"
             node --check tests/codal-folad-registration-attachment-audit-v1.cjs
           else
             node --check tests/tsetmc-iran-relay-capture-v1.cjs
