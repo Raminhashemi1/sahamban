@@ -167,21 +167,71 @@ test('PDF header may occur within the first 1024 bytes and page limits report ac
   assert.equal(caught.pageLimit, 180);
 });
 
-test('OCR page cap and low-confidence OCR fail closed', () => {
+test('OCR page cap and all low-confidence OCR layouts fail closed', () => {
   const pdf = Buffer.from('%PDF-1.7\nsynthetic');
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
   const lowTsv = [
     'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
     '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t35\tسرمایه'
   ].join('\n');
-  const runner = command => {
+  const passes = [];
+  const runner = (command, args) => {
     if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
     if (command === 'pdftotext') return { status: 0, stdout: '' };
     if (command === 'pdftocairo') return { status: 0, stdout: png };
-    if (command === 'tesseract') return { status: 0, stdout: lowTsv };
+    if (command === 'tesseract') {
+      passes.push({ language: args[3], psm: args[7] });
+      return { status: 0, stdout: lowTsv };
+    }
     throw new Error('UNEXPECTED_COMMAND');
   };
-  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner }), /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
+  assert.throws(() => extractPdfTextInMemory(pdf, { runCommandImpl: runner }), error => {
+    assert.match(error.message, /PDF_OCR_CONFIDENCE_BELOW_THRESHOLD/);
+    assert.equal(error.ocrConfidence, 35);
+    assert.equal(error.ocrPassCount, 3);
+    return true;
+  });
+  assert.deepEqual(passes, [
+    { language: 'fas', psm: '6' },
+    { language: 'fas+eng', psm: '4' },
+    { language: 'fas+eng', psm: '11' }
+  ]);
+});
+
+test('low-confidence scanned PDF OCR retries 300-DPI grayscale with alternate Persian layouts', () => {
+  const pdf = Buffer.from('%PDF-1.7\nsynthetic');
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(128)]);
+  const tsv = confidence => [
+    'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+    '5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t' + confidence + '\tافزایش'
+  ].join('\n');
+  const passes = [];
+  const runner = (command, args) => {
+    if (command === 'pdfinfo') return { status: 0, stdout: 'Pages: 1\n' };
+    if (command === 'pdftotext') return { status: 0, stdout: '' };
+    if (command === 'pdftocairo') {
+      assert.ok(args.includes('-gray'));
+      assert.deepEqual(args.slice(args.indexOf('-r'), args.indexOf('-r') + 2), ['-r', '300']);
+      return { status: 0, stdout: png };
+    }
+    if (command === 'tesseract') {
+      passes.push({ language: args[3], psm: args[7] });
+      return { status: 0, stdout: args[7] === '6' ? tsv(48) : tsv(78) };
+    }
+    throw new Error('UNEXPECTED_COMMAND');
+  };
+  const result = extractPdfTextInMemory(pdf, { runCommandImpl: runner, details: true });
+  assert.equal(result.text, 'افزایش');
+  assert.equal(result.ocrMinimumConfidence, 78);
+  assert.deepEqual(result.ocrPages, [1]);
+  assert.deepEqual(passes, [
+    { language: 'fas', psm: '6' },
+    { language: 'fas+eng', psm: '4' }
+  ]);
+  assert.equal(result.pageMethods[0].psm, '4');
+  assert.equal(result.pageMethods[0].language, 'fas+eng');
+  assert.equal(result.pageMethods[0].passes, 2);
+  assert.equal(result.pageMethods[0].renderDpi, 300);
 });
 
 test('transient CODAL network failures retry at bounded intervals; permanent failures do not', async () => {
