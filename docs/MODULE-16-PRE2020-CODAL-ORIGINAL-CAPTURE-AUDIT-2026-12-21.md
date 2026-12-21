@@ -150,3 +150,32 @@ Owner updated the GitHub Actions `LIARA_API_TOKEN` secret and the failed job fro
 - No new artifact was created and no payment PDF bytes were captured.
 
 Disposition: `LIARA_API_TOKEN` is still rejected by Liara CLI. Recheck that the newly created API token was copied in full, is unexpired, and belongs to the Liara account that owns `sahamban-codal-relay`; replace only the `LIARA_API_TOKEN` repository secret. Do not share the token in chat. Retry the failed job only after correcting the secret. No change to Module 16 acceptance gates.
+
+
+## تکمیل capture پیوست‌های پرداخت — ۲۱ دسامبر ۲۰۲۶
+
+اقدام دستی مالک برای به‌روزرسانی `LIARA_API_TOKEN` انجام شد. اجرای مجدد همان workflow، بدون تغییر دامنه یا تکرار جست‌وجو، در **run 29 / attempt 3** موفق شد:
+
+- Workflow run: `50800571086`; job: `156976685716`.
+- احراز هویت Liara، بررسی اپ Docker منطقه ایران، تنظیم relay token، start و deploy اپ موفق بود.
+- دو URL دقیق رسمی CODAL با پاسخ upstream برابر 200 دریافت شدند.
+- Artifact: `sahamban-codal-folad-old-payment-pdf-v1`, ID `17462634594`, حجم ZIP برابر 138,110 بایت.
+- SHA-256 فایل ZIP دانلودشده: `1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9`.
+- SHA-256 فایل capture.json: `53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e`.
+- هر دو PDF از ZIP استخراج شدند؛ ZIP integrity test موفق بود؛ SHA-256 هر دو PDF به‌طور مستقل روی فایل‌های دانلودشده محاسبه و با Manifest/relay report برابر یافت شد.
+
+| CODAL tracing | فایل | بایت | صفحه | SHA-256 |
+|---|---|---:|---:|---|
+| 13632 | `codal-13632.pdf` | 89,416 | 1 | `0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9` |
+| 19587 | `codal-19587.pdf` | 64,367 | 1 | `63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570` |
+
+### نتیجه محتوایی؛ مهم برای جلوگیری از پذیرش اشتباه
+
+- **13632**: جدول زمان‌بندی پرداخت برای سال مالی منتهی به ۱۳۸۷/۱۲/۳۰ است. تاریخ‌ها و گروه‌های پرداخت را نشان می‌دهد، اما مبلغ DPS و متن تصمیم مجمع را ندارد.
+- **19587**: آگهی پرداخت سود برای سال مالی منتهی به ۱۳۸۸/۱۲/۲۹ است؛ تاریخ مجمع عادی سالیانه را ۱۳۸۹/۰۴/۱۴ و شروع پرداخت را ۱۳۸۹/۰۸/۱۴ اعلام می‌کند. مبلغ DPS و متن مصوبه مجمع را ندارد.
+
+بنابراین این دو PDF **سند پرداخت** هستند، نه **تصمیم مجمع**. شکاف اصل تصمیم DPS برای سال‌های مالی ۱۳۸۷ و ۱۳۸۸ همچنان باز است. ردیف‌های 001 و 002 در ledger عمداً `official_codal_original_captured=false` باقی می‌مانند؛ فقط منشأ پیوست پرداخت به آن‌ها اضافه شده است. این دریافت هیچ ex-date، تاریخ مؤثر حقوقی یا ضریب تعدیلی را تأیید نمی‌کند.
+
+پس از capture، برنامه موقت متوقف شد و گام `Verify the temporary app is stopped` موفق بود. Artifact و فایل‌های خام را مالک باید پیش از انقضای GitHub Actions در آرشیو خصوصی نگهداری کند. Manifest، هش‌ها و تفسیر محتوایی در فایل‌های JSON و تست‌های همین شاخه ثبت شده‌اند.
+
+وضعیت‌های `legalEffectiveDatesVerified=false`, `priceAdjustmentAllowed=false`, `totalReturnApproved=false`, `attestationIssued=false` بدون تغییر باقی می‌مانند.
