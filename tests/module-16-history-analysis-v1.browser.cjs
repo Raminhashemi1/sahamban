@@ -43,7 +43,7 @@ async function main() {
       mimeType: 'text/csv',
       buffer: Buffer.from(rows.join('\n'), 'utf8')
     });
-    const result = await page.locator('#analysisResult').innerText();
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید'));\n    const result = await page.locator('#analysisResult').innerText();
     const latest = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(1015);
     assert.match(result, /ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند/);
     assert.ok(result.includes('آخرین قیمت: ' + latest), 'latest price must be the newest dated CSV row');
