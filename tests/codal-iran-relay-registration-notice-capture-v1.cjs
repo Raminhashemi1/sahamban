@@ -202,6 +202,12 @@ function buildOfficialPdfUrl(letter) {
   if (!checked) throw new Error('CODAL_REGISTRATION_PDF_URL_INVALID');
   return checked;
 }
+function hasPdfHeader(bytes) {
+  if (!Buffer.isBuffer(bytes)) return false;
+  const offset = bytes.indexOf(Buffer.from('%PDF-', 'ascii'));
+  return offset >= 0 && offset < 1024;
+}
+
 async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
   const relayUrl = new URL('/v1/codal/document', root);
   relayUrl.searchParams.set('url', sourceUrl);
@@ -250,10 +256,10 @@ async function captureOfficialPdf({ root, token, sourceUrl, fetchImpl, timeoutMs
     throw new Error('CODAL_REGISTRATION_PDF_CONTENT_TYPE_UNVERIFIED');
   }
   const bytes = await boundedResponseBytes(response);
-  if (!bytes || bytes.length < 5 || bytes.length > MAX_DOCUMENT_BYTES) {
+  if (!bytes || bytes.length < 8 || bytes.length > MAX_DOCUMENT_BYTES) {
     throw new Error('CODAL_REGISTRATION_PDF_SIZE_INVALID');
   }
-  if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+  if (!hasPdfHeader(bytes)) {
     throw new Error('CODAL_REGISTRATION_PDF_SIGNATURE_INVALID');
   }
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
