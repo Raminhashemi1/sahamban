@@ -155,7 +155,7 @@ jobs:
         run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
       - name: Enforce private storage for raw CODAL mirror PDFs
         env:
-          CODAL_MODE: ${{ github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW' && 'codaldiagnostic' || github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES' && 'codaloriginalcandidate' || 'skip' }}
+          CODAL_MODE: ${{ github.event_name != 'workflow_dispatch' && 'skip' || github.event.inputs.approval == 'SKIP' && 'skip' || github.event.inputs.approval == 'CLEANUP_CODAL_DIAGNOSTIC_PREVIEW' && 'cleanup' || github.event.inputs.approval == 'RUN_CODAL_DIAGNOSTIC_PREVIEW' && 'codaldiagnostic' || github.event.inputs.approval == 'RUN_CODAL_ORIGINAL_DOCUMENT_CANDIDATES' && 'codaloriginalcandidate' || 'UNCLASSIFIED' }}
           REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: node codal-iran-relay/artifact-privacy-guard.mjs
       - run: node --test tests/codal-transport-diagnostic.test.cjs tests/codal-official-document-v143.test.cjs
