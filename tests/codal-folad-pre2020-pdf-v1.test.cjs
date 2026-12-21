@@ -60,6 +60,7 @@ test('five financial disclosures are exact new candidates, not approved meeting 
 
 const officialAudit=require('../docs/evidence/2026-12-19/folad-pre2020-official-capture-audit-v1.json');
 const reconciliation=require('../docs/evidence/2026-12-19/folad-pre2020-financial-reconciliation.json');
+const paymentLinks=require('../docs/evidence/2026-12-19/folad-old-payment-attachment-links.json');
 test('official pre-2020 CODAL metadata, all 22 PDF hashes and correction/event boundaries remain explicit',()=>{
  assert.deepEqual(officialAudit.filings.map(x=>x.tracingNo),TARGETS.map(x=>x.tracingNo));
  assert.equal(officialAudit.sourceEvidence.pdfCapture.status,'ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED');
@@ -100,6 +101,23 @@ test('official pre-2020 CODAL metadata, all 22 PDF hashes and correction/event b
  assert.equal(officialAudit.additionalFilings.find(x=>x.tracingNo==='49363').review.countsAsCapitalEvent,false);
  assert.equal(reconciliation.dividendEvents.length,9);
  assert.equal(reconciliation.registration2011.issuerDeclaredRegistryDateJalali,'1390/04/16');
- assert.equal(officialAudit.sourceEvidence.paymentAttachmentIndexCapture.pdfBytesCaptured,0);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentIndexCapture.pdfBytesCaptured,2);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentIndexCapture.status,'BOTH_PAYMENT_PDFS_CAPTURED');
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentPdfCapture.workflowRunId,50800571086);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentPdfCapture.runAttempt,3);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentPdfCapture.artifactId,17462634594);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentPdfCapture.pdfCount,2);
+ assert.equal(officialAudit.sourceEvidence.paymentAttachmentPdfCapture.localPdfSha256Recheck,'PASS');
+ assert.deepEqual(paymentLinks.pdfTargets.map(x=>x.tracingNo),['19587','13632']);
+ assert.ok(paymentLinks.pdfTargets.every(x=>x.pdfCapture.localSha256RecheckMatches===true&&/^[a-f0-9]{64}$/.test(x.pdfCapture.sha256)));
+ assert.equal(paymentLinks.pdfTargets.find(x=>x.tracingNo==='19587').pdfCapture.issuerReportedAgmDateJalali,'1389/04/14');
+ assert.equal(paymentLinks.pdfTargets.find(x=>x.tracingNo==='13632').pdfCapture.fiscalYearEndJalali,'1387/12/30');
+ assert.ok(paymentLinks.pdfTargets.every(x=>x.pdfCapture.isAgmDecision===false&&x.pdfCapture.dpsRial===null));
+ assert.equal(paymentLinks.directDecisionVerified,false);
+ assert.equal(reconciliation.paymentScheduleEvidence.decision,'PAYMENT_SCHEDULE_ONLY_NOT_AGM_DECISION');
+ assert.deepEqual(reconciliation.paymentScheduleEvidence.missingFiscalYearDpsDecisions,[1387,1388]);
+ assert.deepEqual(officialAudit.disposition.missingFiscalYearDpsDecisions,[1387,1388]);
+ assert.equal(officialAudit.disposition.paymentScheduleAttachmentPdfsCaptured,2);
+ assert.equal(officialAudit.disposition.pdfRecordsIncludingCorrectionsAndRegistration,22);
  for(const key of ['completePre2020CorporateActionInventory','completePre2020DpsExDateInventory','legalEffectiveDatesVerified','correctionPrecedenceIndependentlyVerified','officialExchangeAdjustmentMethodVerified','priceAdjustmentAllowed','totalReturnApproved','attestationIssued'])assert.equal(officialAudit.disposition[key],false);
 });
