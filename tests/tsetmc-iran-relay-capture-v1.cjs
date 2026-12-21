@@ -196,7 +196,7 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'test-artifacts/tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
   if(!['initial','recheck','trades','session20','watch20','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
   if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
   const targets=mode==='attachment13663'?attachment13663Targets:mode==='followup20'?followupTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
