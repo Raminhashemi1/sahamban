@@ -15,6 +15,10 @@ test('only literal exact official attachment anchors are discovered, with dedupl
     '<a href="https://evil.example/Reports/DownloadFile.aspx?id=BAD123456">x</a>'+
     '<a href="/Reports/DownloadFile.aspx?id=BAD123456&amp;url=x">x</a>'+
     '<a href="/Reports/DownloadFile.aspx?id=BAD123456&amp;id=ABCDEF123">x</a>';
+  const codalGrid='<table id="dgAttachmentList"><tr class="GridItem" onclick="window.open(&#39;DownloadFile.aspx?id=ABCDEF123%3D%3D&#39;);"><td><img src="../Images/pdf.gif"></td></tr></table>';
+  assert.deepEqual(extractAttachmentUrls(Buffer.from(codalGrid)),[good]);
+  const executable='<tr onclick="window.open(&#39;DownloadFile.aspx?id=ABCDEF123%3D%3D&#39;);alert(1)"><td>bad</td></tr>';
+  assert.deepEqual(extractAttachmentUrls(Buffer.from(executable)),[]);
   assert.deepEqual(extractAttachmentUrls(Buffer.from(html)),[good]);
 });
 async function scenario(index,deny=false){
