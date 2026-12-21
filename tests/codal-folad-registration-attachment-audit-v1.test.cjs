@@ -222,8 +222,10 @@ test('unknown CODAL document format persists only bounded signature metadata', a
     assert.equal(report.rawPdfPersisted, false);
     assert.equal(report.rawTextPersisted, false);
     const saved = fs.readFileSync(path.join(outputDir, 'capture.json'), 'utf8');
-    assert.ok(!saved.includes('rawText'));
-    assert.ok(!saved.includes('pdfBase64'));
+    assert.ok(!saved.includes('مجوز سازمان بورس'));
+    assert.ok(!saved.includes('0012345678'));
+    assert.ok(!saved.includes('شخص نمونه'));
+    assert.ok(!saved.includes('%PDF-1.7'));
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
