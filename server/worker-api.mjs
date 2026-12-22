@@ -351,6 +351,54 @@ const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25
 const TSETMC_FOLAD_INSCODE='46348559193224090';
 const TSETMC_RELAY_HOST=/^sahamban-codal-relay(?:-[a-z0-9]{3,8})?\.liara\.run$/i;
 const TSETMC_MAX_RESPONSE_BYTES=2*1024*1024;
+async function readBoundedUpstreamText(response,maxBytes){
+ const reader=response.body?.getReader();
+ if(!reader)return '';
+ const decoder=new TextDecoder();
+ let bytes=0,text='';
+ try{
+  while(true){
+   const chunk=await reader.read();
+   if(chunk.done)break;
+   bytes+=chunk.value?.byteLength||0;
+   if(bytes>maxBytes){
+    await reader.cancel().catch(()=>{});
+    return null;
+   }
+   text+=decoder.decode(chunk.value,{stream:true});
+  }
+  return text+decoder.decode();
+ }finally{try{reader.releaseLock();}catch(_){}}
+}
+function tsetmcSafeDiagnosticText(value,maxLength=160){
+ return String(value??'')
+  .replace(/<[^>]*>/g,' ')
+  .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
+  .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
+  .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
+  .replace(/[\u0000-\u001f\u007f]/g,' ')
+  .replace(/\s+/g,' ')
+  .trim()
+  .slice(0,maxLength);
+}
+async function tsetmcUpstreamHttpDiagnostic(response,host,attempt){
+ let html='';
+ try{html=await readBoundedUpstreamText(response.clone(),8192)||'';}catch(_){}
+ const titleMatch=html.match(/<title[^>]*>([\s\S]{0,512}?)<\/title>/i);
+ const errorMatch=html.match(/\b(?:cloudflare\s+)?error(?:\s+code)?\s*[:#]?\s*(1\d{3})\b/i);
+ const header=name=>{
+  const value=response.headers?.get?.(name);
+  return typeof value==='string'?tsetmcSafeDiagnosticText(value,120)||null:null;
+ };
+ return {
+  host,attempt,upstreamStatus:response.status,
+  server:header('server'),contentType:header('content-type'),
+  cfRay:header('cf-ray'),cfErrorType:header('cf-error-type'),
+  cfErrorOrigin:header('cf-error-origin'),
+  errorCode:errorMatch?.[1]||null,
+  errorTitle:titleMatch?tsetmcSafeDiagnosticText(titleMatch[1],160)||null:null
+ };
+}
 
 function tsetmcExactInstrumentId(value){
  return typeof value==='string'&&/^\d{8,25}$/.test(value)?value:null;
