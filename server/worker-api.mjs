@@ -369,19 +369,19 @@ async function readBoundedUpstreamText(response,maxBytes){
 function tsetmcSafeDiagnosticText(value,maxLength=160){
  return String(value??'')
   .replace(/<[^>]*>/g,' ')
-  .replace(/https?:\\/\\/[^\\s"'<>]+/gi,'[url]')
-  .replace(/\\b(?:bearer|token|secret|password)\\b\\s*[:=]?\\s*[^\\s,;]+/gi,'[redacted]')
-  .replace(/\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b/g,'[ip]')
-  .replace(/[\\u0000-\\u001f\\u007f]/g,' ')
-  .replace(/\\s+/g,' ')
+  .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
+  .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
+  .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
+  .replace(/[\u0000-\u001f\u007f]/g,' ')
+  .replace(/\s+/g,' ')
   .trim()
   .slice(0,maxLength);
 }
 async function tsetmcUpstreamHttpDiagnostic(response,host,attempt){
  let html='';
  try{html=await readBoundedUpstreamText(response.clone(),8192)||'';}catch(_){}
- const titleMatch=html.match(/<title[^>]*>([\\s\\S]{0,512}?)<\\/title>/i);
- const errorMatch=html.match(/\\b(?:cloudflare\\s+)?error(?:\\s+code)?\\s*[:#]?\\s*(1\\d{3})\\b/i);
+ const titleMatch=html.match(/<title[^>]*>([\s\S]{0,512}?)<\/title>/i);
+ const errorMatch=html.match(/\b(?:cloudflare\s+)?error(?:\s+code)?\s*[:#]?\s*(1\d{3})\b/i);
  const header=name=>{
   const value=response.headers?.get?.(name);
   return typeof value==='string'?tsetmcSafeDiagnosticText(value,120)||null:null;
