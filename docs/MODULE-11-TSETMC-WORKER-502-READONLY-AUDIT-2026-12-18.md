@@ -427,3 +427,52 @@ URL بررسی‌شده:
 روش صحیح بعدی: درخواست GET باید از یک صفحه/کد اجراشده روی مبدأ مجاز PWA با هدر Origin طبیعی مرورگر انجام شود؛ یا از runner مورداعتماد با هدر \`Origin: https://raminhashemi1.github.io\`. تا دریافت متن دقیق خطای کاربر یا اجرای درخواست با Origin مجاز، هیچ نتیجه‌ای درباره سلامت یا خرابی egress Worker ثبت نمی‌شود.
 
 هیچ کد اجرایی، پیکربندی، D1، Secret، deploy، پرداخت یا Checkout در این بازبینی تغییر نکرد.
+
+
+## ۱۵. تأیید Health از موبایل و اجرای مجدد تشخیص upstream با Origin مجاز — ۲۲ دسامبر ۲۰۲۶
+
+### ۱۵.۱ Health از مرورگر موبایل
+
+کاربر URL زیر را مستقیماً در Chrome باز کرد و پاسخ JSON را ارائه داد:
+
+\`https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/health\`
+
+پاسخ مشاهده‌شده:
+\`{"status":"prototype","paymentsEnabled":false,"checkoutEnabled":false}\`
+
+بنابراین endpoint سلامت Worker از شبکه موبایل قابل دسترسی است و هر دو قابلیت پرداخت و Checkout غیرفعال‌اند. این تست، سلامت endpoint دریافت داده TSETMC را اثبات نمی‌کند.
+
+### ۱۵.۲ اجرای تشخیص read-only با Origin دقیق PWA
+
+- GitHub Actions run: 51142957724
+- نتیجه workflow: success (تشخیص read-only کامل شد؛ موفقیت workflow به معنی موفقیت upstream نیست)
+- Artifact: 17581323873 — \`sahamban-cloudflare-worker-upstream-diagnostic-v2\`
+- Worker version ثبت‌شده در Tail: \`267bf143-aaad-476d-8541-12a24c5605e9\`
+- درخواست Worker با \`Origin: https://raminhashemi1.github.io\` انجام شد؛ بنابراین خطای 403 ناشی از نبود Origin در navigation مستقیم کاربر، علت این پاسخ نیست.
+
+نتایج:
+- Worker Health: HTTP 200
+- درخواست Worker TSETMC: HTTP 502، \`UPSTREAM_HTTP_ERROR\`، upstream status 530، دو attempt
+- آخرین پاسخ upstream: میزبان \`cdn10.tsetmc.com\`، Cloudflare error 1016، Ray ID: \`a6e15e7b58da6e08-EWR\`
+- GitHub runner برای \`cdn.tsetmc.com\`: DNS با پنج رکورد resolve شد، اما HTTPS در مهلت ۹ ثانیه Timeout شد.
+- GitHub runner برای \`cdn10.tsetmc.com\`: DNS با \`ENOTFOUND\` شکست خورد.
+- Worker Tail: outcome=ok از نظر اجرای runtime، پاسخ route برابر 502، بدون exception؛ نسخه ثبت‌شده همان نسخه فعال \`267bf143\`.
+
+### ۱۵.۳ تفسیر مشترک شواهد موبایل و runner
+
+۱. موبایل کاربر مستقیماً از \`cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/...\` پاسخ JSON واقعی دریافت کرده است؛ پس CDN اصلی در شبکه موبایل قابل دسترسی است.
+
+۲. همان موبایل از Worker پاسخ Health=200 گرفته است؛ پس دامنه Worker و route سلامت در شبکه موبایل قابل دسترسی‌اند.
+
+۳. آزمون read-only با Origin مجاز نشان می‌دهد route TSETMC در Worker هنوز 502 می‌دهد. runner نیز به CDN اصلی Timeout دارد و fallback دوم به علت DNS/Cloudflare 1016 شکست می‌خورد.
+
+بنابراین مشکل، «قطع کامل TSETMC» یا «خاموش بودن Worker» نیست؛ مسیر دسترسی خروجی از محیط Worker/runner به CDN اصلی با مسیر مرورگر موبایل تفاوت دارد. علت ریشه‌ای دقیق egress هنوز اثبات نشده است. همچنین چون کد فعلی خطای attempt اول را هنگام fallback ثبت نمی‌کند، شاهد کافی برای تشخیص دقیق اولین تلاش Worker نداریم.
+
+### ۱۵.۴ اقدام بعدی محدود و ایمن
+
+- هیچ deploy یا تغییر production در این مرحله انجام نشد.
+- هیچ D1 write/migration، تغییر Secret یا تغییر وضعیت پرداخت/Checkout انجام نشد.
+- پیش از هر اصلاح اجرایی، کد تشخیصی باید هر دو attempt را جداگانه ثبت کند: میزبان، مدت درخواست، نتیجه HTTP یا نوع خطای شبکه/timeout، بدون ثبت body خام یا داده حساس.
+- سپس فقط بر مبنای شواهد attempt اول تصمیم گرفته شود که timeout، TLS/egress، DNS یا پاسخ HTTP عامل شکست است. افزودن hostname حدسی یا bypass محدودیت upstream مجاز نیست.
+
+وضعیت پذیرش Module 11 همچنان BLOCKED / UNVERIFIED است؛ دریافت قیمت زنده و پذیرش Android هنوز تأیید نشده‌اند.
