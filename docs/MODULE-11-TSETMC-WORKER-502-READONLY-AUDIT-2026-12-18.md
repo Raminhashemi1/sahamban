@@ -502,3 +502,36 @@ URL بررسی‌شده:
 - برای مشاهده log جدید هر دو attempt، باید نسخه تشخیصی با workflow رسمی و تأیید صریح مالک deploy شود؛ پس از deploy، workflow read-only upstream diagnostic دوباره اجرا شود.
 
 این commitها صرفاً کد، تست و مستندات را در مخزن تغییر داده‌اند؛ هیچ D1 write/migration، تغییر Secret، فعال‌سازی پرداخت/Checkout یا deploy عملیاتی انجام نشده است. وضعیت پذیرش live quote و Android همچنان BLOCKED / UNVERIFIED باقی است.
+
+
+## ۱۷. نتیجه استقرار کنترل‌شده و شکست آزمون live TSETMC — ۲۲ دسامبر ۲۰۲۶
+
+کاربر workflow رسمی \`cloudflare-pilot-deploy.yml\` را اجرا کرد. نتیجه run شماره \`51146453482\`:
+
+- Workflow: \`Sahamban approved free pilot deploy (no paid checkout)\`
+- GitHub Actions conclusion: failure
+- مرحله fail: \`Verify live TSETMC data through the proxy and capture private Worker diagnostics\`
+- مراحل پیشین deploy، build، بررسی Secret names، بررسی schema فقط‌خواندنی، استقرار Worker و بررسی Health همگی success شدند.
+- نسخه جدید Worker با ID برابر \`e6aec343-8607-4da9-a113-378431c64b8e\` مستقر شد.
+- endpoint Health پس از استقرار پاسخ مورد انتظار را داد و paymentsEnabled=false و checkoutEnabled=false تأیید شدند.
+
+### شواهد دقیق TSETMC در نسخه جدید
+
+- پاسخ route از Worker: HTTP 502 / \`UPSTREAM_HTTP_ERROR\` / دو attempt
+- attempt 1: \`cdn.tsetmc.com\`، مدت 7000ms، \`AbortError\`، طبقه‌بندی \`TIMEOUT\`
+- attempt 2: \`cdn10.tsetmc.com\`، HTTP 530، Server=Cloudflare، Content-Type=\`text/plain; charset=UTF-8\`
+- CF-Ray: \`a6e17581acb85e7d-EWR\`
+- Worker Tail: \`outcome=ok\`، بدون exception، responseStatus=502
+- Artifact: \`17584199274\`، نام \`sahamban-cloudflare-worker-tail-diagnostic\`
+
+### تفسیر
+
+این بار شواهد attempt اول و دوم از خود Worker فعال به دست آمده‌اند. مشکل صرفاً تست CI یا Origin/CORS نیست: Worker واقعاً در اتصال به CDN اصلی Timeout می‌شود و mirror نیز پاسخ Cloudflare 530 می‌دهد. در عین حال runtime و Health سالم‌اند.
+
+### وضعیت ایمنی و اقدام بعدی
+
+- استقرار نسخه تشخیصی انجام شده است؛ این استقرار پرداخت/Checkout را فعال نکرده است.
+- Health صریحاً پرداخت و Checkout را false تأیید کرده است.
+- هیچ D1 migration/write، تغییر Secret یا bypass دسترسی upstream در این اقدام ثبت نشده است.
+- اقدام بعدی باید بررسی upstream از مسیر شبکه‌ای مجاز/ارائه‌دهنده رسمی یا مسیر relay مجاز باشد؛ نباید hostname تصادفی اضافه شود یا محدودیت Cloudflare دور زده شود.
+- پذیرش live quote همچنان BLOCKED است تا Worker از یک منبع رسمی و مجاز داده معتبر دریافت کند و پاسخ زنده با قرارداد داده تطبیق داده شود.
