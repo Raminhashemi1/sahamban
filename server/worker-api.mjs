@@ -424,17 +424,25 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
    });
    if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
    if(!upstream.ok){
-    // Record bounded edge diagnostics only; never expose or persist the upstream body.
+    // Only bounded, sanitized metadata is exposed; the upstream body is never returned.
+    let upstreamDiagnostics=null;
     try{
-     console.error(JSON.stringify({
-      event:'TSETMC_UPSTREAM_HTTP_FAILURE',
-      ...await tsetmcUpstreamHttpDiagnostic(upstream,endpoint.hostname,attempt+1)
-     }));
-    }catch(_){}
+     upstreamDiagnostics=await tsetmcUpstreamHttpDiagnostic(upstream,endpoint.hostname,attempt+1);
+     console.error(JSON.stringify({event:'TSETMC_UPSTREAM_HTTP_FAILURE',...upstreamDiagnostics}));
+    }catch(error){
+     try{console.error(JSON.stringify({
+      event:'TSETMC_UPSTREAM_HTTP_DIAGNOSTIC_CAPTURE_FAILURE',
+      host:endpoint.hostname,attempt:attempt+1,upstreamStatus:upstream.status,
+      errorName:typeof error?.name==='string'?error.name:'UNKNOWN'
+     }));}catch(_){}
+    }
     // Do not route around an explicit upstream rate limit or access denial.
     // Retry the fixed mirror only for transient server-side failures.
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
-    return {status:502,body:{error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status,attempts:attempt+1}};
+    return {status:502,body:{
+     error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status,attempts:attempt+1,
+     ...(upstreamDiagnostics?{upstreamDiagnostics}:{})
+    }};
    }
    const contentType=upstream.headers.get('content-type')||'';
    if(!/json/i.test(contentType))return {status:502,body:{error:'UPSTREAM_CONTENT_TYPE_UNVERIFIED'}};
