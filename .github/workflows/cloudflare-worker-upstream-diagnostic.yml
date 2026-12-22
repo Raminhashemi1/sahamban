@@ -133,6 +133,7 @@ jobs:
             const body=worker.body;
             report.worker={
               status:worker.status,error:validCode(body?.error),
+              upstreamStatus:Number.isInteger(body?.upstreamStatus)?body.upstreamStatus:null,
               networkCategory:validCode(body?.networkCategory),
               errorName:safe(body?.errorName),errorCode:validCode(body?.errorCode),
               causeName:safe(body?.causeName),causeCode:validCode(body?.causeCode),
