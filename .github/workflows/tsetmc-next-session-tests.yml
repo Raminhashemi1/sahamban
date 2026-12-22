@@ -11,6 +11,21 @@ on:
       - market-freshness-v111.js
       - tsetmc-exact-identity-v1.js
       - market-data-quality-v1.js
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/tsetmc-next-session-tests.yml
+      - server/worker-api.mjs
+      - tests/worker-api.test.cjs
+      - tests/tsetmc-worker-live-v1.cjs
+      - tests/tsetmc-worker-live-v1.test.cjs
+      - tests/tsetmc-iran-relay-capture-v1.cjs
+      - tests/tsetmc-iran-relay-recheck-v1.test.cjs
+      - tests/tsetmc-official-rest-discovery-v1.cjs
+      - tests/tsetmc-official-rest-discovery-v1.test.cjs
+      - codal-iran-relay/server.mjs
+      - codal-iran-relay/server.test.mjs
 permissions:
   contents: read
 concurrency:
@@ -31,3 +46,5 @@ jobs:
         run: npm --prefix codal-iran-relay test
       - name: Run fixed and next-session TSETMC evidence regression tests
         run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs
+      - name: Run Worker proxy, exact identity and official contract regression tests
+        run: node --check server/worker-api.mjs && node --check tests/tsetmc-worker-live-v1.cjs && node --test tests/worker-api.test.cjs tests/tsetmc-worker-live-v1.test.cjs tests/tsetmc-official-rest-discovery-v1.test.cjs
