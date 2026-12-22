@@ -9,7 +9,7 @@ export const RAW_CODAL_ARTIFACT_MODES = Object.freeze([
 
 export const PUBLIC_SAFE_CODAL_MODES = Object.freeze([
   'skip','cleanup','tsetmc','recheck','foladtrades','foladsession20','foladwatch20',
-  'foladfollowup20','folad13663','foladregistrationattachments','foladregistrationaudit',
+  'foladfollowup20','folad13663','foladregistrationattachments','foladregistrationaudit','foladregistrationnotices',
   'codalpre2020','codaloldgaps'
 ]);
 
