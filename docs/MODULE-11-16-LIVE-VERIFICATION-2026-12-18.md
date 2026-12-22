@@ -140,3 +140,25 @@ Existing TSETMC/Agah probes and artifacts above are the baseline. Do not repeat 
 The `TSETMC_IRAN_CAPTURE` JSON lines printed during smoke run `51108764601` are emitted by the offline regression tests in `tests/tsetmc-iran-relay-recheck-v1.test.cjs` and related suites. Those tests inject mocked `fetchImpl` responses to verify parsing, SHA-256/provenance checks, exact identity and fail-closed acceptance. They do **not** call the live Iran relay or prove a fresh TSETMC quote. No new live relay capture was performed by the smoke workflow.
 
 The actual live outcomes for this run remain the separate Worker/CDN/gateway/Agah artifacts listed above: Worker 502, CDN and gateway timeouts, Agah quote/history match with a midnight last-trade sentinel. The fixture logs must not be counted as live market-data evidence.
+
+
+### Addendum — 2026-12-22 16:37 UTC: first approved Cloudflare pilot deployment
+
+Workflow run: [51111934508](https://github.com/Raminhashemi1/sahamban/actions/runs/51111934508), branch `main`, commit `70e6a2659176c1a186202425d2631c62ddf44f0a`.
+
+**Deployment itself succeeded.** The run verified the Cloudflare API token as active, completed Wrangler dry-run, confirmed the pre-provisioned signing secret, inspected the existing remote D1 schema, deployed Worker version `6b04cbea-8a44-480b-98a3-ff5116c6e1e0`, and verified the health endpoint reports `paymentsEnabled=false` and `checkoutEnabled=false`. Both D1 schema installation steps were skipped because the remote schema was already present.
+
+**The workflow is red only because the post-deploy live TSETMC read failed:** step `Verify live TSETMC data through the proxy (one public read)` received HTTP 502, `UPSTREAM_NETWORK_ERROR`, for the fixed `instrument-search` request for فولاد. This is a real live-upstream acceptance failure, not a failed Cloudflare deployment, bad approval phrase, inactive API token, D1 migration failure, or health-check failure. Subsequent CODAL and Module 3 live checks were skipped by fail-fast job behavior.
+
+The deployed `server/worker-api.mjs` source includes bounded sanitized diagnostics (`networkCategory`, `errorName`, `errorCode`, `causeName`, `causeCode`), but the current deployment workflow only prints the generic `body.error` field. Therefore the exact DNS/TLS/connect/reset cause is **not yet known** from run 51111934508. Do not claim it is a CORS issue or a TSETMC outage without the diagnostic fields.
+
+```
+cloudflarePilotDeployment = SUCCESS
+pilotHealthCheck = PASS
+paymentsEnabled = false
+checkoutEnabled = false
+tsetmcLiveProxyCheck = FAIL_HTTP_502_UPSTREAM_NETWORK_ERROR
+module11LiveQuoteAcceptance = BLOCKED
+```
+
+**Next action:** collect the sanitized diagnostic fields from the already-deployed Worker using one read-only probe. Do not rerun the deployment workflow merely to clear the red badge, do not rotate secrets, and do not modify D1. No further owner action is required until that diagnostic probe is prepared.
