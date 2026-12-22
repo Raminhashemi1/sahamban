@@ -8,6 +8,7 @@ import {prepaidAccountOverview} from './prepaid-account-overview.mjs';
  * enrollment, login or banking.
  * Environment: SAHAMBAN_DB (private D1 binding), AUTH_HMAC_SECRET (secret),
  * PWA_ORIGIN (exact origin, e.g. https://raminhashemi1.github.io).
+ * Optional Folad-only Iran relay: TSETMC_IRAN_RELAY_URL + TSETMC_IRAN_RELAY_TOKEN.
  * The short-lived HMAC token is for a controlled private pilot, not a
  * substitute for a full user login/identity service for commercial launch.
  */
