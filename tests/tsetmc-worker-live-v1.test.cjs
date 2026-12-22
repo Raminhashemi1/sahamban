@@ -33,6 +33,9 @@ test('TSETMC Worker probe requires exact instrument identity, unique dated histo
   assert.match(probe, /quality\.normalizeSymbol/);
   assert.match(probe, /candidateCount/);
   assert.match(probe, /quality\.normalizeDailyHistory/);
+  assert.match(probe, /parseExactIdentityJson/);
+  assert.match(probe, /exactCode\(quote\.insCode\) !== instrumentId/);
+  assert.match(probe, /historyPayload\.closingPriceDaily\.some/);
   assert.match(probe, /classifyTehranQuoteFreshness/);
   assert.match(probe, /WORKER_QUOTE_HISTORY_FRESH_MATCH/);
   assert.match(probe, /UNVERIFIED_HISTORY_NOT_PUBLISHED/);
