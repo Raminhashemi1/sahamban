@@ -412,6 +412,7 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  for(let attempt=0;attempt<upstreams.length;attempt++){
   const endpoint=new URL(path,upstreams[attempt]);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+  const attemptStartedAt=Date.now();
   try{
    const upstream=await fetchImpl(endpoint.toString(),{
     method:'GET',cache:'no-store',redirect:'manual',signal:controller.signal,
@@ -428,11 +429,15 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
     let upstreamDiagnostics=null;
     try{
      upstreamDiagnostics=await tsetmcUpstreamHttpDiagnostic(upstream,endpoint.hostname,attempt+1);
-     console.error(JSON.stringify({event:'TSETMC_UPSTREAM_HTTP_FAILURE',...upstreamDiagnostics}));
+     console.error(JSON.stringify({
+      event:'TSETMC_UPSTREAM_HTTP_FAILURE',...upstreamDiagnostics,
+      durationMs:Math.max(0,Date.now()-attemptStartedAt)
+     }));
     }catch(error){
      try{console.error(JSON.stringify({
       event:'TSETMC_UPSTREAM_HTTP_DIAGNOSTIC_CAPTURE_FAILURE',
       host:endpoint.hostname,attempt:attempt+1,upstreamStatus:upstream.status,
+      durationMs:Math.max(0,Date.now()-attemptStartedAt),
       errorName:typeof error?.name==='string'?error.name:'UNKNOWN'
      }));}catch(_){}
     }
@@ -455,15 +460,18 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
    try{body=JSON.parse(raw);}catch(_){return {status:502,body:{error:'UPSTREAM_INVALID_JSON'}};}
    return {status:200,body};
   }catch(error){
-   if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
    const networkDiagnostics=codalNetworkDiagnostics(error);
+   if(error?.name==='AbortError')networkDiagnostics.networkCategory='TIMEOUT';
    try{
     console.error(JSON.stringify({
      event:'TSETMC_UPSTREAM_NETWORK_FAILURE',
+     host:endpoint.hostname,attempt:attempt+1,
+     durationMs:Math.max(0,Date.now()-attemptStartedAt),
      ...networkDiagnostics,
      messageHints:codalSanitizedErrorMessages(error)
     }));
    }catch(_){}
+   if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
    return {status:error?.name==='AbortError'?504:502,
     body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1,...networkDiagnostics}};
   }finally{clearTimeout(timer);}
