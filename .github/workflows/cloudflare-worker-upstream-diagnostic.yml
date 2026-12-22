@@ -20,9 +20,9 @@ jobs:
     timeout-minutes: 8
     environment: cloudflare-pilot
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      SAHAMBAN_D1_DATABASE_ID: ${{ vars.SAHAMBAN_D1_DATABASE_ID }}
+      CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: \${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      SAHAMBAN_D1_DATABASE_ID: \${{ vars.SAHAMBAN_D1_DATABASE_ID }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -46,7 +46,7 @@ jobs:
           mkdir -p test-artifacts
           tail_log="$RUNNER_TEMP/sahamban-worker-tail.jsonl"
           tail_err="$RUNNER_TEMP/sahamban-worker-tail.stderr"
-          timeout --signal=INT --kill-after=3s 90s ./node_modules/.bin/wrangler tail sahamban-pro-pilot --config server/wrangler.deploy.toml --format json --sampling-rate 1.0 > "$tail_log" 2> "$tail_err" &
+          timeout --signal=INT --kill-after=3s 90s ./node_modules/.bin/wrangler tail sahamban-pro-pilot --config server/wrangler.deploy.toml --format json --sampling-rate 0.99 > "$tail_log" 2> "$tail_err" &
           tail_pid=$!
           sleep 8
           tail_alive=false
@@ -54,13 +54,8 @@ jobs:
           export TAIL_LOG="$tail_log" TAIL_ERR="$tail_err" TAIL_ALIVE="$tail_alive"
           node <<'NODE'
           const fs=require('node:fs');
+          const dns=require('node:dns').promises;
           const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-          const headers={
-            Accept:'application/json',
-            'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
-            'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            Referer:'https://www.tsetmc.com'
-          };
           const safe=value=>String(value??'')
             .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
             .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
@@ -68,10 +63,25 @@ jobs:
             .replace(/[\u0000-\u001f\u007f]/g,' ')
             .replace(/\s+/g,' ').trim().slice(0,200);
           const validCode=value=>typeof value==='string'&&/^[A-Z0-9_]{1,64}$/.test(value)?value:null;
+          const probePath='test-artifacts/cloudflare-worker-upstream-probe-v2.json';
+          const report={
+            schema:'sahamban.cloudflare-worker-upstream-diagnostic.v2',
+            checkedAt:new Date().toISOString(),
+            tailStarted:process.env.TAIL_ALIVE==='true',
+            health:null,directUpstreams:[],worker:null
+          };
+          fs.writeFileSync(probePath,JSON.stringify(report,null,2)+'\n');
           async function get(url,extraHeaders={},timeout=9000){
             try{
               const response=await fetch(url,{
-                method:'GET',headers:{...headers,...extraHeaders},
+                method:'GET',
+                headers:{
+                  Accept:'application/json',
+                  'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
+                  'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                  Referer:'https://www.tsetmc.com',
+                  ...extraHeaders
+                },
                 redirect:'manual',signal:AbortSignal.timeout(timeout)
               });
               const contentType=response.headers.get('content-type')||'';
@@ -89,24 +99,25 @@ jobs:
             }
           }
           (async()=>{
-            const report={
-              schema:'sahamban.cloudflare-worker-upstream-diagnostic.v2',
-              checkedAt:new Date().toISOString(),
-              tailStarted:Boolean(process.env.TAIL_ALIVE==='true'),
-              health:null,directUpstreams:[],worker:null,tail:null
-            };
             const origin='https://raminhashemi1.github.io';
             report.health=await get(
               'https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/health',
-              {Origin:origin,Accept:'application/json'},10000
+              {Origin:origin},10000
             );
             await sleep(2500);
             const path='/api/Instrument/GetInstrumentSearch/'+encodeURIComponent('فولاد');
             for(const host of ['cdn.tsetmc.com','cdn10.tsetmc.com']){
+              let dnsResult;
+              try{
+                const records=await dns.lookup(host,{all:true});
+                dnsResult={resolved:true,addressCount:records.length};
+              }catch(error){
+                dnsResult={resolved:false,errorName:safe(error?.name),errorCode:validCode(error?.code)};
+              }
               const result=await get('https://'+host+path,{},9000);
               const body=result.body;
               report.directUpstreams.push({
-                host,status:result.status,contentType:result.contentType,
+                host,dns:dnsResult,status:result.status,contentType:result.contentType,
                 hasLocation:result.hasLocation,
                 errorName:result.errorName||null,errorCode:result.errorCode||null,
                 causeName:result.causeName||null,causeCode:result.causeCode||null,
@@ -117,7 +128,7 @@ jobs:
             }
             const worker=await get(
               'https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc?resource=instrument-search&symbol='+encodeURIComponent('فولاد'),
-              {Origin:origin,Accept:'application/json'},20000
+              {Origin:origin},20000
             );
             const body=worker.body;
             report.worker={
@@ -128,69 +139,14 @@ jobs:
               attempts:Number.isInteger(body?.attempts)?body.attempts:null,
               instrumentCount:Array.isArray(body?.instrumentSearch)?body.instrumentSearch.length:null
             };
-            await sleep(4500);
-
-            const stdout=fs.existsSync(process.env.TAIL_LOG)?fs.readFileSync(process.env.TAIL_LOG,'utf8'):'';
-            const stderr=fs.existsSync(process.env.TAIL_ERR)?fs.readFileSync(process.env.TAIL_ERR,'utf8'):'';
-            const events=[],tailOutput=[],stderrOutput=[];
-            let parsedJsonLines=0,unmatchedJsonEvents=0;
-            for(const line of stdout.split(/\r?\n/)){
-              const clean=line.replace(/\u001b\[[0-9;]*m/g,'').trim();
-              if(!clean)continue;
-              try{
-                const event=JSON.parse(clean);parsedJsonLines++;
-                const requestUrl=event?.event?.request?.url||'';
-                let pathname='';
-                try{pathname=new URL(requestUrl).pathname;}catch(_){}
-                if(pathname==='/api/v1/health'||pathname==='/api/v1/public/tsetmc'){
-                  const logs=Array.isArray(event.logs)?event.logs.map(item=>{
-                    const message=item?.message;
-                    const value=Array.isArray(message)?message.map(safe).join(' '):
-                      typeof message==='string'?message:JSON.stringify(message??item);
-                    return safe(value);
-                  }).slice(0,8):[];
-                  const exceptions=Array.isArray(event.exceptions)?event.exceptions.map(item=>
-                    safe((item?.name||'Error')+': '+(item?.message||''))).slice(0,4):[];
-                  events.push({
-                    requestPath:pathname,outcome:event.outcome||null,
-                    responseStatus:event?.event?.response?.status??null,
-                    logs,exceptions
-                  });
-                }else unmatchedJsonEvents++;
-              }catch(_){if(tailOutput.length<12)tailOutput.push(safe(clean));}
-            }
-            for(const line of stderr.split(/\r?\n/)){
-              const clean=line.trim();
-              if(clean&&stderrOutput.length<12)stderrOutput.push(safe(clean));
-            }
-            report.tail={
-              stdoutBytes:Buffer.byteLength(stdout),stderrBytes:Buffer.byteLength(stderr),
-              parsedJsonLines,unmatchedJsonEvents,
-              healthCanaryCaptured:events.some(event=>event.requestPath==='/api/v1/health'),
-              workerProbeCaptured:events.some(event=>event.requestPath==='/api/v1/public/tsetmc'),
-              events,stdoutDiagnostics:tailOutput,stderrDiagnostics:stderrOutput
-            };
-            fs.writeFileSync('test-artifacts/cloudflare-worker-upstream-diagnostic-v2.json',
-              JSON.stringify(report,null,2)+'\n');
-            const summary=[
-              '## Read-only TSETMC upstream diagnostic v2','',
-              '- Health canary: `'+(report.health?.status??'no response')+'`',
-              '- Direct CDN: `'+(report.directUpstreams[0]?.status??'no response')+'`',
-              '- Direct CDN10: `'+(report.directUpstreams[1]?.status??'no response')+'`',
-              '- Worker proxy: `'+(report.worker?.status??'no response')+'` / `'+(report.worker?.networkCategory??report.worker?.error??'unclassified')+'`',
-              '- Tail health canary captured: `'+report.tail.healthCanaryCaptured+'`',
-              '- Tail Worker diagnostic captured: `'+report.tail.workerProbeCaptured+'`',
-              '- Tail stdout/stderr bytes: `'+report.tail.stdoutBytes+'/'+report.tail.stderrBytes+'`',
-              '',
-              'This workflow performs read-only GET requests only. It does not deploy, migrate D1, or change Worker configuration.',''
-            ].join('\n');
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+            report.checkedAtFinished=new Date().toISOString();
+            fs.writeFileSync(probePath,JSON.stringify(report,null,2)+'\n');
             console.log(JSON.stringify(report,null,2));
           })().catch(error=>{
-            const report={schema:'sahamban.cloudflare-worker-upstream-diagnostic.v2',
-              outcome:'DIAGNOSTIC_SCRIPT_ERROR',errorName:safe(error?.name),errorHint:safe(error?.message)};
-            fs.writeFileSync('test-artifacts/cloudflare-worker-upstream-diagnostic-v2.json',
-              JSON.stringify(report,null,2)+'\n');
+            report.outcome='DIAGNOSTIC_SCRIPT_ERROR';
+            report.errorName=safe(error?.name);
+            report.errorHint=safe(error?.message);
+            fs.writeFileSync(probePath,JSON.stringify(report,null,2)+'\n');
             console.error(JSON.stringify(report));
           });
           NODE
@@ -203,11 +159,68 @@ jobs:
           printf 'Wrangler tail exit code: %s\n' "$tail_status"
           node - "$tail_log" "$tail_err" "$tail_status" <<'NODE'
           const fs=require('node:fs');
-          const path='test-artifacts/cloudflare-worker-upstream-diagnostic-v2.json';
-          const report=JSON.parse(fs.readFileSync(path,'utf8'));
-          report.tail=report.tail||{};
-          report.tail.processExitCode=Number(process.argv[4]);
-          fs.writeFileSync(path,JSON.stringify(report,null,2)+'\n');
+          const safe=value=>String(value??'')
+            .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
+            .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
+            .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
+            .replace(/[\u0000-\u001f\u007f]/g,' ')
+            .replace(/\s+/g,' ').trim().slice(0,200);
+          const probePath='test-artifacts/cloudflare-worker-upstream-probe-v2.json';
+          const report=JSON.parse(fs.readFileSync(probePath,'utf8'));
+          const stdout=fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):'';
+          const stderr=fs.existsSync(process.argv[3])?fs.readFileSync(process.argv[3],'utf8'):'';
+          const events=[],stdoutDiagnostics=[],stderrDiagnostics=[];
+          let parsedJsonLines=0,unmatchedJsonEvents=0;
+          for(const line of stdout.split(/\r?\n/)){
+            const clean=line.replace(/\u001b\[[0-9;]*m/g,'').trim();
+            if(!clean)continue;
+            try{
+              const event=JSON.parse(clean);parsedJsonLines++;
+              const requestUrl=event?.event?.request?.url||'';
+              let pathname='';
+              try{pathname=new URL(requestUrl).pathname;}catch(_){}
+              if(pathname==='/api/v1/health'||pathname==='/api/v1/public/tsetmc'){
+                const logs=Array.isArray(event.logs)?event.logs.map(item=>{
+                  const message=item?.message;
+                  const value=Array.isArray(message)?message.map(safe).join(' '):
+                    typeof message==='string'?message:JSON.stringify(message??item);
+                  return safe(value);
+                }).slice(0,8):[];
+                const exceptions=Array.isArray(event.exceptions)?event.exceptions.map(item=>
+                  safe((item?.name||'Error')+': '+(item?.message||''))).slice(0,4):[];
+                events.push({requestPath:pathname,outcome:event.outcome||null,
+                  responseStatus:event?.event?.response?.status??null,logs,exceptions});
+              }else unmatchedJsonEvents++;
+            }catch(_){if(stdoutDiagnostics.length<12)stdoutDiagnostics.push(safe(clean));}
+          }
+          for(const line of stderr.split(/\r?\n/)){
+            const clean=line.trim();
+            if(clean&&stderrDiagnostics.length<12)stderrDiagnostics.push(safe(clean));
+          }
+          report.tail={
+            stdoutBytes:Buffer.byteLength(stdout),stderrBytes:Buffer.byteLength(stderr),
+            parsedJsonLines,unmatchedJsonEvents,
+            healthCanaryCaptured:events.some(event=>event.requestPath==='/api/v1/health'),
+            workerProbeCaptured:events.some(event=>event.requestPath==='/api/v1/public/tsetmc'),
+            events,stdoutDiagnostics,stderrDiagnostics,
+            processExitCode:Number(process.argv[4])
+          };
+          const summary=[
+            '## Read-only TSETMC upstream diagnostic v2','',
+            '- Health canary: '+(report.health?.status??'no response'),
+            '- Direct CDN DNS: '+(report.directUpstreams[0]?.dns?.resolved?'resolved':'failed')+'; HTTP: '+(report.directUpstreams[0]?.status??'no response'),
+            '- Direct CDN10 DNS: '+(report.directUpstreams[1]?.dns?.resolved?'resolved':'failed')+'; HTTP: '+(report.directUpstreams[1]?.status??'no response'),
+            '- Worker proxy: '+(report.worker?.status??'no response')+' / '+(report.worker?.networkCategory??report.worker?.error??'unclassified'),
+            '- Tail health canary captured: '+report.tail.healthCanaryCaptured,
+            '- Tail Worker diagnostic captured: '+report.tail.workerProbeCaptured,
+            '- Tail stdout/stderr bytes: '+report.tail.stdoutBytes+'/'+report.tail.stderrBytes,
+            '',
+            'This workflow performs read-only GET requests only. It does not deploy, migrate D1, or change Worker configuration.',''
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+          fs.writeFileSync('test-artifacts/cloudflare-worker-upstream-diagnostic-v2.json',
+            JSON.stringify(report,null,2)+'\n');
+          console.log(JSON.stringify(report,null,2));
           NODE
 
       - name: Preserve sanitized diagnostic evidence
