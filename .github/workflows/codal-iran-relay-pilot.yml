@@ -442,7 +442,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-codal-folad-registration-notice-discovery-v1
-          path: test-artifacts/codal-folad-registration-notice-discovery-v1/
+          path: test-artifacts/codal-folad-registration-notice-discovery-v1/capture.json
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve pre-2020 advertised PDF evidence
