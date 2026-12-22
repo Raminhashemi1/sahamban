@@ -433,7 +433,7 @@ test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without expo
  assert.equal(result.body.upstreamStatus,530);
  assert.equal(result.body.attempts,2);
  assert.equal(logs.length,1);
- const record=JSON.parse(logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_HTTP_FAILURE'));
+ const record=logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_HTTP_FAILURE');
  assert.equal(record.host,'cdn10.tsetmc.com');
  assert.equal(record.attempt,2);
  assert.equal(record.upstreamStatus,530);
