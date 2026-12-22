@@ -179,24 +179,44 @@ jobs:
             .replace(/[\u0000-\u001f\u007f]/g,' ')
             .replace(/\s+/g,' ').trim().slice(0,240);
           const raw=fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):'';
+          const cleanRaw=raw.replace(/\u001b\[[0-9;]*m/g,'');
+          const chunks=[];
+          let start=-1,depth=0,inString=false,escaped=false;
+          for(let i=0;i<cleanRaw.length;i++){
+            const ch=cleanRaw[i];
+            if(start<0){if(ch==='{'){start=i;depth=1;inString=false;escaped=false;}continue;}
+            if(inString){
+              if(escaped)escaped=false;
+              else if(ch==='\\')escaped=true;
+              else if(ch==='"')inString=false;
+              continue;
+            }
+            if(ch==='"')inString=true;
+            else if(ch==='{')depth++;
+            else if(ch==='}'){
+              depth--;
+              if(depth===0){chunks.push(cleanRaw.slice(start,i+1));start=-1;}
+            }
+          }
           const events=[],tailOutput=[];
-          for(const line of raw.split(/\r?\n/)){
-            const clean=line.replace(/\u001b\[[0-9;]*m/g,'').trim();
-            if(!clean)continue;
+          let parsedEvents=0,unmatchedEvents=0;
+          for(const chunk of chunks){
             try{
-              const event=JSON.parse(clean);
+              const event=JSON.parse(chunk);parsedEvents++;
               const requestUrl=event?.event?.request?.url||event?.request?.url||'';
               if(typeof requestUrl==='string'&&requestUrl.includes('/api/v1/public/tsetmc')){
                 events.push({
                   outcome:event.outcome||null,
+                  scriptVersionId:event.scriptVersion?.id||null,
                   responseStatus:event?.event?.response?.status??null,
                   logs:Array.isArray(event.logs)?event.logs.map(item=>safe(typeof item?.message==='string'?item.message:JSON.stringify(item?.message??item))).slice(0,8):[],
                   exceptions:Array.isArray(event.exceptions)?event.exceptions.map(item=>safe((item?.name||'Error')+': '+(item?.message||''))).slice(0,4):[]
                 });
-              }
-            }catch(_){tailOutput.push(safe(clean));}
+              }else unmatchedEvents++;
+            }catch(_){if(tailOutput.length<6)tailOutput.push(safe(chunk.slice(0,240)));}
           }
-          const report={schema:'sahamban.cloudflare-worker-tail-diagnostic.v1',capturedAt:new Date().toISOString(),matchingEvents:events.length,events,tailOutput:tailOutput.slice(-6)};
+          if(!chunks.length&&cleanRaw.trim())tailOutput.push(safe(cleanRaw.slice(0,1200)));
+          const report={schema:'sahamban.cloudflare-worker-tail-diagnostic.v1',capturedAt:new Date().toISOString(),parsedEvents,unmatchedEvents,matchingEvents:events.length,events,tailOutput:tailOutput.slice(-6)};
           fs.writeFileSync('test-artifacts/cloudflare-worker-tail-diagnostic.json',JSON.stringify(report,null,2)+'\n');
           console.log('WORKER_TAIL_DIAGNOSTIC '+JSON.stringify(report));
           NODE
