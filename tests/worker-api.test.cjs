@@ -326,6 +326,20 @@ test('TSETMC proxy maps each allowed resource to its fixed upstream URL and retu
  }
 });
 
+test('TSETMC proxy rejects redirects in manual mode without following or retrying them',async()=>{
+ const {proxyTsetmcRequest}=await api();let calls=0;
+ const result=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async(url,options)=>{
+  calls++;
+  assert.equal(new URL(url).origin,'https://cdn.tsetmc.com');
+  assert.equal(options.redirect,'manual');
+  return new Response('',{status:302,headers:{Location:'https://evil.example/redirect'}});
+ });
+ assert.equal(calls,1);
+ assert.equal(result.status,502);
+ assert.equal(result.body.error,'UPSTREAM_HTTP_ERROR');
+ assert.equal(result.body.upstreamStatus,302);
+});
+
 test('TSETMC proxy falls back to the fixed CDN mirror after transient network or server failures',async()=>{
  const {proxyTsetmcRequest}=await api();let calls=0;
  const recovered=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async(url)=>{
