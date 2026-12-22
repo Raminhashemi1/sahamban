@@ -243,3 +243,25 @@ Implementation:
 Offline test coverage: five tests passed locally, including exact six-target pinning, PII exclusion, no raw-PDF/text persistence, access-denial stop behavior, and scanned-PDF fail-closed behavior. GitHub Actions Run 1467 passed the same test and the full existing Module 16 offline regression/audit suite at head `29e0617d8e4ea5537856834dbabf053ffb3ab6b2`.
 
 The live six-PDF capture has NOT yet been dispatched. It requires an owner-triggered workflow dispatch because this GitHub connection exposes read/write repository contents and workflow-run inspection, but no workflow-dispatch action. To execute it, open the Actions workflow `Temporary Liara Iran CODAL egress test`, select branch `feat/modules-11-16-market-data-validation-v1`, and enter the exact approval phrase `RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT`. Expected artifact name: `sahamban-codal-folad-registration-pdf-audit-v1`. No legal or market-data acceptance gate is to be opened solely from this extraction report.
+
+
+## 2026-12-22 — superseding result for the six-document registration attachment audit
+
+The earlier statement above that the repaired six-document live capture had not yet been dispatched was accurate when that section was written, but is now superseded by workflow run **50992014943**. The run reached the official CODAL capture stage and returned all six exact documents with verified relay provenance. Its final status was **PARTIAL_OR_UNVERIFIED_DOCUMENT_AUDIT**, not a successful OCR audit.
+
+| Attachment | Format | Bytes | Pages | Extraction result |
+|---|---:|---:|---:|---|
+| 32977:1 | PDF | 63,230 | 1 | PDF text layer; no date candidates or effective-date language |
+| 32977:2 | PDF | 4,027,755 | 50 | OCR failed closed at page 26; confidence 55.1%, below 60% |
+| 32977:3 | PDF | 2,709,909 | 41 | Persian OCR completed; minimum confidence 60%; no effective-date language |
+| 32977:4 | PDF | 3,482,261 | 44 | OCR failed closed at page 19; confidence 58.5%, below 60% |
+| 176310:1 | JPEG | 255,414 | 1 | Persian OCR confidence 69.5%; no date candidates or effective-date language |
+| 232739:1 | JPEG | 252,421 | 1 | Persian OCR confidence 72.0%; no date candidates or effective-date language |
+
+The six response hashes and detailed PII-minimized dispositions are recorded in **MODULE-16-REGISTRATION-PDF-AUDIT-REPAIR-2026-12-21.md**. The two below-threshold OCR pages were subsequently byte-identity-confirmed and visually reviewed from owner-supplied local copies; their manual review does not change their machine OCR status. The two one-page JPEG responses were not persisted as source images and have not received a fresh independent visual review.
+
+The run's sanitized artifact was **sahamban-codal-folad-registration-pdf-audit-v1** (artifact ID **17518887910**). Raw PDFs/JPEGs and extracted text were not persisted in the public repository or public Actions artifact. The run stopped the dedicated Liara app and the stop/scale-zero verification passed.
+
+**Current disposition:** six source responses captured; four documents had accepted text/OCR extraction; two PDF pages remain machine-OCR failures; the 176310/232739 commitments do not establish completed registration. The older "not yet dispatched" statement above is historical and must not be used as current status. All legal-effective-date, correction-precedence, price-adjustment, total-return and independent-attestation gates remain closed.
+
+The next non-duplicative operation is the seven-window official registration-notice discovery documented in **MODULE-16-REGISTRATION-NOTICE-DISCOVERY-2026-12-22.md**. It does not repeat the five previously captured historical search windows or download any of the six attachments again.
