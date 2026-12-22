@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { buildRelayRoot, boundedResponseBytes } = require('./codal-iran-relay-document-capture-v1.cjs');
-const { normalizeFa, normalizeLetter } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
+const { normalizeFa, normalizeLetter, buildOfficialPdfUrl } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
 
 const REGISTRATION_WINDOWS = Object.freeze([
   Object.freeze({ followupForTracingNo: '176310', relatedMarketDate: 20140806, oldShares: 36000000000, newShares: 50000000000, fromDate: '1393/07/01', toDate: '1393/09/30' }),
@@ -67,6 +67,10 @@ function safeCandidate(rawLetter, window) {
   const kind = classify(letter.title);
   if (kind === 'OTHER') return null;
   const hasHtml = nullableBoolean(rawLetter?.HasHtml ?? rawLetter?.hasHtml);
+  let officialPdfUrl = null;
+  if (letter.hasPdf === true) {
+    try { officialPdfUrl = buildOfficialPdfUrl(letter); } catch {}
+  }
   return {
     tracingNo: letter.tracingNo,
     title: letter.title,
@@ -76,10 +80,8 @@ function safeCandidate(rawLetter, window) {
     letterType: letter.letterType,
     hasPdf: letter.hasPdf,
     hasHtml,
-    pdfMetadataReady: letter.hasPdf === true &&
-      Boolean(letter.letterSerial) &&
-      Number.isSafeInteger(letter.letterType) &&
-      letter.letterType > 0,
+    officialPdfUrl,
+    pdfMetadataReady: Boolean(officialPdfUrl),
     searchWindowCommitmentTracingNo: window.followupForTracingNo,
     relatedMarketDate: window.relatedMarketDate
   };
