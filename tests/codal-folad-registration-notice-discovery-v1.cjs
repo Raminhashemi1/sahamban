@@ -149,11 +149,10 @@ async function run({
         }
         const bytes = await boundedResponseBytes(response);
         if (!bytes || bytes.length > 2 * 1024 * 1024) throw new Error('SEARCH_BYTES_UNVERIFIED');
-        row.file = 'registration-' + window.fromDate.replace(/\//g, '') +
-          '-to-' + window.toDate.replace(/\//g, '') + '-page-' + page + '.json';
+        // Upstream search JSON is parsed and hashed in memory only. Never persist
+        // raw CODAL response pages into the public Actions artifact.
         row.byteCount = bytes.length;
         row.sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
-        fs.writeFileSync(path.join(outputDir, row.file), bytes);
 
         const payload = JSON.parse(bytes.toString('utf8'));
         if (!Array.isArray(payload?.Letters) ||
