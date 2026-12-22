@@ -65,10 +65,13 @@ try{const saved=JSON.parse(localStorage.getItem('sahamban-v1')||'null');if(saved
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 // تحلیل محلی تاریخچه؛ هیچ درخواست شبکه‌ای انجام نمی‌شود.
+let lastHistoryParseMetadata={hasDateColumn:false,dateSorted:false};
 function parsePrices(raw){
  const quality=globalThis.SahambanMarketDataQualityV1;
  if(!quality||typeof quality.parsePriceCsv!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
- return quality.parsePriceCsv(raw).map(row=>row.close);
+ const rows=quality.parsePriceCsv(raw);
+ lastHistoryParseMetadata={hasDateColumn:rows.hasDateColumn===true,dateSorted:rows.dateSorted===true};
+ return rows.map(row=>row.close);
 }
 function sma(a,n){return a.length>=n?a.slice(-n).reduce((s,v)=>s+v,0)/n:null;}
 function rsi(a,n=14){if(a.length<n+1)return null;let gain=0,loss=0;
@@ -115,6 +118,7 @@ $('historyText').addEventListener('input',()=>{
  if($('historyImportSummary'))$('historyImportSummary').textContent='';
  $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
  $('historySource').value='ورودی دستی؛ منبع اعلام نشده';
+ if($('historyFileStatus'))$('historyFileStatus').textContent='ورودی دستی؛ فایل قبلی برای تحلیل استفاده نمی‌شود.';
  invalidateHistoryAnalysis();
 });
 function chart(a,unitLabel=''){
@@ -122,10 +126,17 @@ function chart(a,unitLabel=''){
  let points=last.map((v,i)=>(i*680/Math.max(1,last.length-1)).toFixed(1)+','+(155-(v-min)/range*135).toFixed(1)).join(' ');
  $('priceChart').innerHTML='<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="'+points+'" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">'+fmt(min)+' تا '+fmt(max)+' '+unitLabel+' — آخرین '+last.length+' رکورد</text></svg>';
 }
-function analyze(a){
+function analyze(a,meta={}){
  validateHistoryUnitDeclaration();
  let last=a.at(-1),m20=sma(a,20),m50=sma(a,50),r=rsi(a),chg=(last/a[0]-1)*100;
  const metadata=historyMetadata();
+ const parsedMeta={...lastHistoryParseMetadata,...meta};
+ const orderNote=meta.demo?'داده نمایشی است.':parsedMeta.hasDateColumn
+  ?(parsedMeta.dateSorted?'ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند.':'ستون تاریخ کنترل شد و ترتیب از قدیم به جدید بود.')
+  :'ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد و باید از قدیم به جدید باشد.';
+ const basisNote=metadata.basis==='UNKNOWN'
+  ?'مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود.'
+  :'مبنای قیمت فقط بر اساس metadata اعلام‌شده است و تأیید مستقل نشده است.';
  let observations=[];
  if(m20!==null)observations.push(last>m20?'قیمت بالاتر از میانگین ۲۰ دوره است.':last<m20?'قیمت پایین‌تر از میانگین ۲۰ دوره است.':'قیمت برابر میانگین ۲۰ دوره است.');
  if(m50!==null&&m20!==null)observations.push(m20>m50?'میانگین ۲۰ دوره بالاتر از ۵۰ دوره است.':'میانگین ۲۰ دوره بالاتر از ۵۰ دوره نیست.');
@@ -133,14 +144,42 @@ function analyze(a){
  $('analysisResult').textContent='تعداد رکورد: '+fmt(a.length)+' | آخرین قیمت: '+fmt(last)+' '+metadata.unitLabel+
   ' | تغییر کل بازه: '+fmt(chg)+'٪ | SMA20: '+(m20===null?'داده ناکافی':fmt(m20)+' '+metadata.unitLabel)+
   ' | SMA50: '+(m50===null?'داده ناکافی':fmt(m50)+' '+metadata.unitLabel)+' | RSI14: '+fmt(r)+'. '+
-  observations.join(' ')+ ' '+metadata.text+' این مشاهدات به‌تنهایی سیگنال معامله نیستند.';
+  observations.join(' ')+' '+orderNote+' '+basisNote+' '+metadata.text+' این مشاهدات به‌تنهایی سیگنال معامله نیستند.';
  renderHistoryMetadata();chart(a,metadata.unitLabel);
+}
+async function readHistoryFile(file){
+ const failures=[];
+ if(typeof FileReader!=='undefined'){
+  try{
+   const text=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:'');
+    reader.onerror=()=>reject(reader.error||new Error('خطای خواندن فایل در مرورگر.'));
+    reader.onabort=()=>reject(new Error('خواندن فایل لغو شد.'));
+    try{reader.readAsText(file,'UTF-8');}catch(error){reject(error);}
+   });
+   if(typeof text==='string'&&text.trim())return text;
+   failures.push('FileReader محتوای خالی برگرداند');
+  }catch(error){failures.push(error.message||String(error));}
+ }
+ if(file&&typeof file.text==='function'){
+  try{
+   const text=await file.text();
+   if(typeof text==='string'&&text.trim())return text;
+   failures.push('Blob.text محتوای خالی برگرداند');
+  }catch(error){failures.push(error.message||String(error));}
+ }
+ if(!Number(file&&file.size))throw new Error('فایل انتخاب‌شده خالی است یا مرورگر آن را با حجم صفر دریافت کرده است.');
+ throw new Error('مرورگر نام فایل را دریافت کرد، اما محتوای آن را نخواند. حجم فایل: '+file.size+' بایت. '+failures.join('؛ '));
 }
 $('analyze').addEventListener('click',()=>{try{analyze(parsePrices($('historyText').value));}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
 $('historyFile').addEventListener('change',async e=>{
  const f=e.target.files?.[0];if(!f)return;
  const generation=++historyImportGeneration;
  const summary=$('historyImportSummary');
+ const status=$('historyFileStatus');
+ let contentRead=false,raw=null;
+ if(status)status.textContent='فایل انتخاب شد: '+f.name+'؛ در حال بررسی ساختار فایل…';
  $('analysisResult').textContent='در حال خواندن فایل تاریخچه…';
  $('priceChart').replaceChildren();
  $('historyText').value='';
@@ -154,6 +193,7 @@ $('historyFile').addEventListener('change',async e=>{
    const expectedSymbol=$('marketSymbol')?.value?.trim()||'';
    const result=await importer.extractTseDbHistory(f,{expectedSymbol,minRows:15});
    if(generation!==historyImportGeneration)return;
+   contentRead=true;
    const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
    $('historyText').value=csv;
    $('historyUnit').value=result.unit||'UNKNOWN';$('historyBasis').value=result.basis||'UNKNOWN';
@@ -170,12 +210,14 @@ $('historyFile').addEventListener('change',async e=>{
    ].join('\n');
    renderHistoryMetadata();
    analyze(parsePrices(csv));
+   if(status)status.textContent='خواندن فایل XLSX موفق بود: '+f.name+'؛ '+fmt(result.tradingDayCount)+' روز معاملاتی معتبر.';
    return;
   }
   if(!/\.(csv|txt)$/i.test(f.name||''))throw Error('فقط CSV یا فایل XLSX خروجی TSEDB پذیرفته می‌شود.');
   if(f.size>1024*1024)throw Error('حجم CSV باید کمتر از یک مگابایت باشد.');
-  const raw=await f.text();
+  raw=await readHistoryFile(f);
   if(generation!==historyImportGeneration)return;
+  contentRead=true;
   $('historyText').value=raw;
   const quality=globalThis.SahambanMarketDataQualityV1;
   const detected=quality?.detectPriceCsvUnit?.(raw)||'UNKNOWN';
@@ -183,11 +225,13 @@ $('historyFile').addEventListener('change',async e=>{
   $('historySource').value='فایل محلی: '+f.name;
   if(summary)summary.textContent='CSV محلی بارگذاری شد. واحد و مبنای قیمت فقط در صورت اعلام صریح سرستون قابل تشخیص‌اند؛ اصالت و مبنا تأیید مستقل نشده است.';
   renderHistoryMetadata();analyze(parsePrices(raw));
+  if(status)status.textContent='خواندن فایل CSV موفق بود: '+f.name+'؛ داده‌ها با موفقیت اعتبارسنجی شدند.';
  }catch(err){
   if(generation!==historyImportGeneration)return;
   $('historyText').value='';
   $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';$('historySource').value='';
   if(summary)summary.textContent='ورود فایل ناموفق بود؛ داده قبلی پاک شد و هیچ نتیجه‌ای حفظ نشد.';
+  if(status)status.textContent=(contentRead?'فایل خوانده شد، اما داده‌های آن معتبر نیستند: ':'فایل پذیرفته نشد: ')+f.name+' — '+err.message;
   renderHistoryMetadata();
   $('analysisResult').textContent=err.message;
   $('priceChart').replaceChildren();
@@ -198,7 +242,7 @@ $('demo').addEventListener('click',()=>{
  if($('historyImportSummary'))$('historyImportSummary').textContent='داده نمایشی ساختگی است و نباید به‌عنوان داده بازار تفسیر شود.';
  let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));
  $('historyText').value=a.join('\n');$('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
- $('historySource').value='داده نمایشی ساختگی';renderHistoryMetadata();analyze(a);
+ $('historySource').value='داده نمایشی ساختگی';renderHistoryMetadata();analyze(a,{demo:true});
 });
 
 
@@ -694,7 +738,7 @@ $('marketHistory').addEventListener('click',async()=>{
   $('historyBasis').value='UNKNOWN'; // TSETMC pClosing basis is not independently established here.
   $('historySource').value='TSETMC GetClosingPriceDailyList / pClosing (اعلام منبع؛ تأیید مستقل نشده)';
   renderHistoryMetadata();
-  analyze(prices);
+  analyze(prices,{hasDateColumn:true,dateSorted:normalized.reordered});
   tseStatus('تاریخچه '+normalized.rowCount+' رکورد معتبر و یکتا دریافت شد. آخرین تاریخ معامله ثبت‌شده در پاسخ: '+last.date+' (میلادی YYYYMMDD). آخرین قیمت پایانی: '+fmt(last.close)+' ریال.'+(normalized.reordered?' ترتیب ورودی اصلاح و بر اساس تاریخ مرتب شد.':'')+' زمان دریافت: '+new Date().toLocaleString('fa-IR')+' (دستگاه). این قیمت، قیمت لحظه‌ای نیست.');
  }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV یا XLSX خروجی TSEDB آفلاین استفاده کنید.');}
 });

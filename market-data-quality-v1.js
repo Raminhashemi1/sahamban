@@ -264,7 +264,12 @@
     if (parsed.length < minRows) {
       throw new Error('برای RSI حداقل ۱۵ قیمت پایانی معتبر لازم است.');
     }
+    const sourceDates = parsed.map(row => row.date);
     if (dateColumn >= 0) parsed.sort((left, right) => left.date.localeCompare(right.date));
+    Object.defineProperties(parsed, {
+      hasDateColumn: { value: dateColumn >= 0, enumerable: false },
+      dateSorted: { value: dateColumn >= 0 && parsed.some((row, index) => row.date !== sourceDates[index]), enumerable: false }
+    });
     return parsed;
   }
 

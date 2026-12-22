@@ -46,7 +46,7 @@
 | ۱۳ | هشدار چند نماد | `watchlist-partial-sync.test.cjs`، `watchlist-portfolio-sync-v152.test.cjs`، `field-alert-talkback-v126.cjs` | `android-pilot-debug.yml`، `smoke-tests.yml`، `webkit-mobile-v106.yml` | helperهای همگام‌سازی ۷/۷، partial-sync برابر ۱۵/۱۵ و runtime watchlist برابر ۱۹/۱۹ در شواهد PR #281؛ همگام‌سازی و «بررسی همه نمادها» روی گوشی واقعی هنوز نیازمند پذیرش مالک است. |
 | ۱۴ | هشدار قیمت | `field-alert-talkback-v126.cjs` و آزمون‌های Browser هشدار/صدا | `smoke-tests.yml`، Browser؛ `install-alert-voice.yml` صرفاً نمونه نصب صوتی است | آزمون رابط و حفظ متن هشدار موفق؛ پخش صدا در حالت باز برنامه طبق سابقه مالک انجام شده؛ اعلان پس‌زمینه/native notification در UI فعلی وعده داده نشده و پذیرش دستگاهی آن ادعا نشده است. |
 | ۱۵ | کنترل ریسک پیشرفته | `professional-risk-v49.test.cjs` و زیرمجموعه آزمون‌های NAV، نقدشوندگی، تمرکز، گردش و داشبورد | `professional-risk-v49.yml`، `smoke-tests.yml` | ۱۵۱ آزمون ایزوله در سابقه CI موفق؛ داده زنده و مبنای تاریخچه همچنان شرط مستقل هستند. |
-| ۱۶ | تاریخچه بازار | `market-history-v113.test.cjs`، `market-freshness-v111.test.cjs`، `market-date-quality-v78.test.cjs`، `market-date-tehran-v127.test.cjs`، `pilot-v58-price-basis.test.cjs`، `quote-basis-v122.cjs`، `portfolio-stop-target-basis-v150.test.cjs` | `quote-basis-v122.yml`، `live-market-after-close.yml`، `live-market-monitor-v135.yml`، `technical-indicators-v50.yml`، `smoke-tests.yml` | ساختار و freshness با fixture آزموده شده؛ تاریخچه زنده یک روز عقب‌تر از quote بوده و basis تاریخچه `UNKNOWN_NOT_ATTESTED` است. این ماژول برای خروجی سیگنال‌محور NO-GO می‌ماند. |
+| ۱۶ | تاریخچه بازار | `market-history-analysis-v1.js`، `tests/module-16-history-analysis-v1.test.cjs` (۹ سناریو parser و یک static wiring) و `tests/module-16-history-analysis-v1.browser.cjs` (Chromium UI) برای parser واقعی CSV/قیمت دستی؛ `market-history-v113.test.cjs` و تست‌های freshness، diagnostic اتصال quote/history هستند و parser ماژول را پوشش نمی‌دهند | `smoke-tests.yml` | ماژول واقعی آفلاین است و به لیارا/کدال وابسته نیست. PR #306 تاریخ شمسی/میلادی، مرتب‌سازی قدیم‌به‌جدید و رد تاریخ تکراری/نامعتبر را اضافه می‌کند؛ مبنای raw/adjusted تأیید نمی‌شود و پذیرش APK فیزیکی باز است. |
 
 ## ۴. Workflowهای cross-cutting مهم
 
@@ -224,7 +224,8 @@
 - node --test portfolio-price-empty-v116.test.cjs
 - node --test market-connectivity-page.test.cjs
 - node --test market-symbol-lines.test.cjs
-- node --test market-history-v113.test.cjs
+- node --test tests/module-16-history-analysis-v1.test.cjs (parser آفلاین ماژول ۱۶)
+- node --test tests/market-history-v113.test.cjs (فقط diagnostic تطبیق quote/history)
 - node market-validation.cjs
 - node market-freshness-v111.test.cjs
 - node --test market-date-tehran-v127.test.cjs
@@ -238,3 +239,9 @@
 - Browser/runtime scripts: browser.cjs، codal-mobile-intake-v153.cjs، field-alert-talkback-v126.cjs، learning-v128.cjs، external-screener-browser-v130.cjs، market-sample-browser-v131.cjs، holdings-ui-matrix-v117.cjs، portfolio-v61-candidate-failclosed.cjs، portfolio-axe-v118.cjs، pwa-install-v119.cjs، android-lowend-v110.cjs.
 
 **مهم:** این inventory فرمان‌ها را از YAML ثبت می‌کند؛ برای هر فایل، PASS فقط وقتی معتبر است که همان فرمان در log یک run مشخص با همان HEAD واقعاً اجرا و موفق شده باشد. تست‌های داخل یک فرمان چندفایلی نیز باید از log همان فرمان شمارش شوند، نه از تعداد فایل‌ها.
+
+
+
+## 2026-12-22 — Module 16 parser integration
+
+The active history-import path is the shared SahambanMarketDataQualityV1 parser. Unit and browser checks run in the smoke workflow; date ordering, adjusted-close fail-closed behavior, malformed CSV rejection, provenance display, and offline cache version alignment are checked together. The former standalone parser tests are replaced by the current Module 16 tests and shared-validator integration tests.

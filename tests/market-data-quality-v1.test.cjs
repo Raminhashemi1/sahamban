@@ -266,3 +266,25 @@ test('detects explicit rial/toman units from closing-price CSV headers without g
 });
 
 console.log('PASS market data quality v1: strict Gregorian/Jalali dates, identity, unique daily rows and date-aware CSV chronology');
+
+
+test('reports whether dated CSV rows were reordered before analysis', () => {
+  const reversed = quality.parsePriceCsv([
+    'date,close',
+    '2026-11-03,1003',
+    '2026-11-01,1001',
+    '2026-11-02,1002'
+  ].join('\n'), { minRows: 1 });
+  assert.equal(reversed.hasDateColumn, true);
+  assert.equal(reversed.dateSorted, true);
+  const ordered = quality.parsePriceCsv([
+    'date,close',
+    '2026-11-01,1001',
+    '2026-11-02,1002'
+  ].join('\n'), { minRows: 1 });
+  assert.equal(ordered.hasDateColumn, true);
+  assert.equal(ordered.dateSorted, false);
+  const manual = quality.parsePriceCsv('1001\n1002', { minRows: 1 });
+  assert.equal(manual.hasDateColumn, false);
+  assert.equal(manual.dateSorted, false);
+});
