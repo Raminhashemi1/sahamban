@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           mkdir -p test-artifacts
           node <<'NODE'
-          const fs = require('node:fs');
+          import fs from 'node:fs';
 
           const endpoint =
             'https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc?resource=instrument-search&symbol=' +
