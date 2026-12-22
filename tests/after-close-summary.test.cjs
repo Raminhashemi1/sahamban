@@ -21,6 +21,21 @@ test('only strict CDN live verification permits verified status',()=>{
  assert.equal(r.status,'VERIFIED_LIVE_QUOTE_AND_HISTORY');
  assert.match(markdown(r),/not physical-device acceptance/);
 });
+test('DNS, TLS, 403 and 429 remain explicit unverified outcomes',()=>{
+ const cases=[
+  ['UNVERIFIED_DNS_ERROR',/DNS resolution failed/],
+  ['UNVERIFIED_TLS_ERROR',/TLS validation/],
+  ['UNVERIFIED_ACCESS_DENIED',/HTTP 403/],
+  ['UNVERIFIED_RATE_LIMITED',/HTTP 429/],
+  ['UNVERIFIED_NON_JSON_RESPONSE',/not a valid JSON/]
+ ];
+ for(const [status,expected] of cases){
+  const result=summarize({status},null);
+  assert.equal(result.status,'NOT_VERIFIED');
+  assert.match(result.explain,expected);
+ }
+});
+
 test('missing or malformed reports cannot pass',()=>{
  for(const x of [null,{},[],{status:'AUTOMATED_QUOTE_CHECK_FAILED'}])
   assert.equal(summarize(x,null).status,'NOT_VERIFIED');

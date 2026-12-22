@@ -11,6 +11,7 @@
  * corporate-action verification, a trust anchor, or permission to trade.
  */
 const {createHash}=require('node:crypto');
+const {exactCode,readJsonResponse}=require('./tsetmc-exact-identity-v1.js');
 const {buildTseClientThreeModeSeries}=require('./tse-client-three-mode-adapter-v161.js');
 
 const API='https://cdn.tsetmc.com/api';
@@ -22,7 +23,7 @@ const fail=reason=>({
 });
 const cleanSymbol=value=>String(value??'').normalize('NFKC')
  .replace(/[\u200b-\u200f\uFEFF\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
-const validInsCode=value=>/^\d{8,25}$/.test(String(value??''));
+const validInsCode=value=>typeof value==='string'&&exactCode(value)===value;
 function dateKey(value){
  const s=String(value??'').trim();
  if(!/^\d{8}$/.test(s))return null;
@@ -39,7 +40,7 @@ function normalizeRawRows(payload,insCode,startDate){
   if(!date||!Number.isFinite(close)||close<=0)return {error:'INVALID_RAW_DAILY_HISTORY_ROW'};
   if(date<startDate)continue;
   if(seen.has(date))return {error:'INVALID_RAW_DAILY_HISTORY_ROW'};
-  if(row?.insCode!==undefined&&String(row.insCode)!==insCode)return {error:'RAW_HISTORY_INSTRUMENT_MISMATCH'};
+  if(row?.insCode!==undefined&&exactCode(row.insCode)!==insCode)return {error:'RAW_HISTORY_INSTRUMENT_MISMATCH'};
   seen.add(date);rows.push({date,close});
  }
  rows.sort((a,b)=>a.date.localeCompare(b.date));
@@ -87,7 +88,7 @@ async function requestJson(fetchImpl,url,timeoutMs){
   if(!response||response.ok!==true)throw Error('TSETMC_HTTP_'+String(response?.status??'UNKNOWN'));
   const contentType=response.headers?.get?.('content-type')||'';
   if(!/json/i.test(contentType))throw Error('TSETMC_NON_JSON_RESPONSE');
-  return await response.json();
+  return await readJsonResponse(response);
  }finally{clearTimeout(timer);}
 }
 function failClosed(reason,details){
@@ -122,7 +123,7 @@ async function fetchTsetmcThreeModeEvidence({
   if(!Array.isArray(instruments))return fail('INVALID_INSTRUMENT_DIRECTORY');
   const matches=instruments.filter(item=>cleanSymbol(item?.Symbol)===cleanSymbol(symbol));
   if(matches.length!==1)return fail('INSTRUMENT_SYMBOL_NOT_UNIQUE',{matches:matches.length});
-  if(String(matches[0]?.InsCode??'')!==insCode)return fail('INSTRUMENT_CODE_MISMATCH');
+  if(exactCode(matches[0]?.InsCode)!==insCode)return fail('INSTRUMENT_CODE_MISMATCH');
 
   const settingsFor=adjustPrices=>({
    adjustPrices,getAdjustInfo:true,getAdjustInfoOnly:false,
@@ -155,7 +156,7 @@ async function fetchTsetmcThreeModeEvidence({
   if(!Array.isArray(priceAdjust))return fail('INVALID_PRICE_ADJUSTMENT_ENDPOINT_SHAPE');
   if(priceAdjust.length>2000)return fail('PRICE_ADJUSTMENT_EVENT_LIMIT_EXCEEDED');
   for(const event of priceAdjust){
-   if(event?.insCode!==undefined&&String(event.insCode)!==insCode)
+   if(event?.insCode!==undefined&&exactCode(event.insCode)!==insCode)
     return fail('PRICE_ADJUSTMENT_INSTRUMENT_MISMATCH');
   }
   const normalized=buildTseClientThreeModeSeries({

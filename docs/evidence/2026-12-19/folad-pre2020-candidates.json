@@ -1,0 +1,336 @@
+{
+  "schema": "sahamban.codal.folad-pre2020-candidates.v1",
+  "sourceRun": 50513508063,
+  "sourceArchiveSha256": "e199b825b737ad19f9261a300b565a8261ee4bafae384f9bcea0a853c60556b4",
+  "symbol": "فولاد",
+  "windows": [
+    {
+      "marketDate": 20110214,
+      "rows": 11,
+      "candidateTracingNumbers": [
+        "34346",
+        "33544",
+        "32977"
+      ]
+    },
+    {
+      "marketDate": 20130727,
+      "rows": 15,
+      "candidateTracingNumbers": [
+        "128112",
+        "128179",
+        "123383",
+        "123370"
+      ]
+    },
+    {
+      "marketDate": 20140806,
+      "rows": 25,
+      "candidateTracingNumbers": [
+        "176310",
+        "176171",
+        "176116",
+        "175929",
+        "175511",
+        "175504",
+        "175444",
+        "165905",
+        "172491",
+        "171773",
+        "171754"
+      ]
+    },
+    {
+      "marketDate": 20151018,
+      "rows": 20,
+      "candidateTracingNumbers": [
+        "232739",
+        "230402",
+        "229018",
+        "211010",
+        "221500",
+        "221960"
+      ]
+    },
+    {
+      "marketDate": 20190219,
+      "rows": 15,
+      "candidateTracingNumbers": [
+        "519147",
+        "515298",
+        "512244",
+        "512022",
+        "503241"
+      ]
+    }
+  ],
+  "pdfTargets": [
+    {
+      "tracingNo": "34346",
+      "marketDate": 20110214,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=PYs4qLTwHQlYI3772hfDmA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20110214-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-34346.pdf",
+        "byteCount": 52626,
+        "pageCount": 2,
+        "sha256": "0bfd98b8f9a22c4d493314c8d2ad070e08dca7b1cf132e28650d79877f0410a7",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۸۹/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1389/11/21 08:51:19",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "128179",
+      "marketDate": 20130727,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=ivyMmTdYxNi93YaJgKeq2Q%3d%3d&ft=1005&let=22",
+      "sourcePage": "20130727-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-128179.pdf",
+        "byteCount": 46990,
+        "pageCount": 3,
+        "sha256": "bf78c0df4e4433edca2681959a829c03057d43ea62bd122324e171e23d591640",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1392/05/02 15:29:29",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "128112",
+      "marketDate": 20130727,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=v6SV5WmQQQaQQQq1KvS91IuOOObOOOLInA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20130727-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-128112.pdf",
+        "byteCount": 54785,
+        "pageCount": 5,
+        "sha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۱/۱۲/۳۰",
+        "officialPublishDateTimeJalali": "1392/05/02 15:39:17",
+        "letterCode": "ن-۵۲"
+      }
+    },
+    {
+      "tracingNo": "175504",
+      "marketDate": 20140806,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=UL4h7lQQQaQQQc8ZWKMFIkmiOQNA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-175504.pdf",
+        "byteCount": 45548,
+        "pageCount": 2,
+        "sha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1393/05/04 17:24:07",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "175929",
+      "marketDate": 20140806,
+      "role": "capital_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=IteiKDxKQQQaQQQTnJXbEkyU1XQQQaQQQg%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-175929.pdf",
+        "byteCount": 45657,
+        "pageCount": 2,
+        "sha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹(اصلاحیه)",
+        "officialPublishDateTimeJalali": "1393/05/11 12:27:11",
+        "letterCode": "ن-۵۷"
+      },
+      "correctionMetadataVerified": true
+    },
+    {
+      "tracingNo": "176116",
+      "marketDate": 20140806,
+      "role": "capital_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=EbZDaEgAmQQQaQQQS8wBt1PKMP6A%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-176116.pdf",
+        "byteCount": 42146,
+        "pageCount": 2,
+        "sha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹(اصلاحیه)",
+        "officialPublishDateTimeJalali": "1393/05/13 11:28:02",
+        "letterCode": "ن-۵۷"
+      },
+      "correctionMetadataVerified": true
+    },
+    {
+      "tracingNo": "176171",
+      "marketDate": 20140806,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=7y4ICcLQQQaQQQDvzqlKvbPYCXgA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-176171.pdf",
+        "byteCount": 45457,
+        "pageCount": 2,
+        "sha256": "95b6aa8f172d2df8b9f2bc619c2812698698c81dddc960a0166c45b26a821706",
+        "officialTitle": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1393/05/14 09:03:58",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "175444",
+      "marketDate": 20140806,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=gQ2GNwD4hCeqpOqXZJwLnA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-175444.pdf",
+        "byteCount": 50906,
+        "pageCount": 3,
+        "sha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1393/05/04 17:20:52",
+        "letterCode": "ن-۵۲"
+      }
+    },
+    {
+      "tracingNo": "175511",
+      "marketDate": 20140806,
+      "role": "annual_correction",
+      "pdfUrl": "DownloadFile.aspx?hs=TaiPQVRqVIq1Ww6V4O7qww%3d%3d&ft=1005&let=20",
+      "sourcePage": "20140806-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-175511.pdf",
+        "byteCount": 50909,
+        "pageCount": 3,
+        "sha256": "08a88ff3691ac7d68a3f65843fe43bbfa01a80bd63ae6489f368036aa4165a0a",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹(اصلاحیه)",
+        "officialPublishDateTimeJalali": "1393/05/04 18:16:50",
+        "letterCode": "ن-۵۲"
+      },
+      "correctionMetadataVerified": true
+    },
+    {
+      "tracingNo": "230402",
+      "marketDate": 20151018,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=JYgTUoZjPYH1OOObOOOOOObOOObJSMtyOA%3d%3d&ft=1005&let=22",
+      "sourcePage": "20151018-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-230402.pdf",
+        "byteCount": 45444,
+        "pageCount": 2,
+        "sha256": "87ad91965a98b010e2d43debc41a5d24955d8c45ffaef15d5d2cbe16582bc2fc",
+        "officialTitle": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۳۹۴/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1394/07/21 12:12:08",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "221500",
+      "marketDate": 20151018,
+      "role": "annual_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=fwkCa74yHxPbuRP9HsH9FA%3d%3d&ft=1005&let=20",
+      "sourcePage": "20151018-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-221500.pdf",
+        "byteCount": 53256,
+        "pageCount": 4,
+        "sha256": "0b8e71db5aa011c9f20dd1ca3e597bb53927e2832750fe06eac10db428633792",
+        "officialTitle": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1394/05/04 13:02:37",
+        "letterCode": "ن-۵۲"
+      }
+    },
+    {
+      "tracingNo": "515298",
+      "marketDate": 20190219,
+      "role": "capital_decision",
+      "pdfUrl": "DownloadFile.aspx?hs=QQQaQQQIP9SVQQQaQQQwHWoRh9YVuo7dTg%3d%3d&ft=1005&let=22",
+      "sourcePage": "20190219-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-515298.pdf",
+        "byteCount": 41671,
+        "pageCount": 2,
+        "sha256": "a6b1252627d7170523cf1d1cb267f0b2b401d1858b31164530b9f3eabaa54ae0",
+        "officialTitle": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۳۹۷/۱۲/۲۹",
+        "officialPublishDateTimeJalali": "1397/11/27 16:48:38",
+        "letterCode": "ن-۵۷"
+      }
+    },
+    {
+      "tracingNo": "519147",
+      "marketDate": 20190219,
+      "role": "registration_notice",
+      "pdfUrl": "DownloadFile.aspx?hs=2MlgyFDEQQQaQQQ0NAfn6DTiAjCA%3d%3d&ft=1005&let=28",
+      "sourcePage": "20190219-page-1.json",
+      "hasPdf": true,
+      "officialCapture": {
+        "captured": true,
+        "sha256Verified": true,
+        "file": "codal-519147.pdf",
+        "byteCount": 26528,
+        "pageCount": 1,
+        "sha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8",
+        "officialTitle": "آگهی ثبت افزایش سرمایه",
+        "officialPublishDateTimeJalali": "1397/12/13 11:21:39",
+        "letterCode": "ن-۶۷"
+      }
+    }
+  ],
+  "attachmentOnlyPriority": [
+    "32977",
+    "176310",
+    "232739"
+  ],
+  "allHistoryCovered": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false,
+  "officialCaptureAudit": {
+    "file": "folad-pre2020-official-capture-audit-v1.json",
+    "artifactId": 17320413199,
+    "pdfCount": 13,
+    "hashesVerified": 13,
+    "capturedAt": "2026-12-19",
+    "status": "SELECTED_TARGETS_CAPTURED"
+  }
+}

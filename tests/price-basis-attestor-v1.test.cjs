@@ -258,7 +258,136 @@ test('payload creation fails when one TSETMC event is missing or not reconciled'
   assert.throws(() => attestor.buildAttestationPayload({
     quote, events: [eventFixture()], documents: [doc], review: reviewFixture(),
     issuer: 'Synthetic independent attestor', policyVersion: 'policy-v1', issuedAt: NOW
-  }), { code: 'TSETMC_EVENT_COVERAGE_INCOMPLETE' });
+  }), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+});
+
+test('attestation rejects hidden same-day overlaps even with cleared metadata', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const quote = quoteFixture();
+  quote.priceBasisEvidence.events.shareChangesInRange = [{
+    date: '20200104', ratio: 0.5, oldShares: 1000, newShares: 2000, source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  assert.equal(quote.priceBasisEvidence.events.overlapCount, 0);
+  assert.throws(() => attestor.validateSeries(quote), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'UNRESOLVED_TSETMC_OVERLAP');
+});
+
+test('published schema exposes bounded evidence contract and mandatory ratio inputs', () => {
+  const p = attestationSchema.$defs.payload.properties;
+  const e = p.events.items.properties;
+  assert.equal(p.instrument.properties.insCode.pattern, '^[0-9]{8,25}$');
+  assert.equal(p.historyRange.properties.rowCount.maximum, 10000);
+  assert.equal(p.events.minItems, 1);
+  assert.equal(p.events.maxItems, 500);
+  assert.equal(p.events.uniqueItems, true);
+  assert.equal(p.sourceDocuments.maxItems, 100);
+  assert.equal(p.sourceDocuments.uniqueItems, true);
+  assert.equal(e.codalTracingNo.maxLength, 20);
+  assert.equal(p.sourceDocuments.items.properties.tracingNo.maxLength, 20);
+  assert.equal(e.calculation.properties.outputRatio.maximum, 1000);
+  assert.equal(e.calculation.properties.inputs.required.length, 9);
+  assert.deepEqual(e.calculation.properties.inputs.properties.tsetmcSource.enum,
+    ['TSETMC_PRICE_ADJUST_LIST', 'TSETMC_INSTRUMENT_SHARE_CHANGE']);
+  assert.equal(p.events.items.allOf[0].then.properties.type.const, 'CAPITAL_INCREASE');
+});
+
+test('signed payload enforces date strings, evidence identity, limits and unique event IDs', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const cases = [
+    [p => { p.historyRange.from = 20200102; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.historyRange.rowCount = 10001; }, 'ATTESTATION_HISTORY_RANGE_INVALID'],
+    [p => { p.events[0].effectiveDate = 20200104; }, 'ATTESTATION_EVENT_INVALID'],
+    [p => { p.events[0].calculation.inputs.codalEffectiveDate = '20200103'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalTracingNo = '999'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalSymbol = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events[0].calculation.inputs.codalIssuerIdentity = 'other'; }, 'ATTESTATION_EVENT_IDENTITY_MISMATCH'],
+    [p => { p.events.push(structuredClone(p.events[0])); }, 'DUPLICATE_ATTESTATION_EVENT_ID'],
+    [p => { p.events = Array(501).fill(p.events[0]); }, 'ATTESTATION_EVENTS_MISSING'],
+    [p => { p.sourceDocuments = Array(101).fill(p.sourceDocuments[0]); }, 'ATTESTATION_SOURCE_DOCUMENTS_MISSING'],
+    [p => { p.reconciliation.oracleVersion = 'a'.repeat(65); }, 'ATTESTATION_RECONCILIATION_INVALID'],
+    [p => { p.review.reviewerIdentity = 'a'.repeat(161); }, 'ATTESTATION_INDEPENDENT_REVIEW_INVALID']
+  ];
+  for (const [mutate, code] of cases) {
+    const payload = structuredClone(envelope.payload);
+    mutate(payload);
+    assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), { code });
+  }
+});
+
+test('share-count events cannot be attested as cash dividends', async () => {
+  const keys = keyFixture();
+  const quote = quoteFixture();
+  const streams = quote.priceBasisEvidence.events;
+  streams.priceAdjustmentsInRange = [];
+  streams.shareChangesInRange = [{
+    date: '20200104', ratio: 0.9, oldShares: 9000, newShares: 10000,
+    source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  const event = eventFixture();
+  event.calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  await assert.rejects(() => buildEnvelope({ quote, event, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.events[0].calculation.inputs.tsetmcSource = 'TSETMC_INSTRUMENT_SHARE_CHANGE';
+  assert.throws(() => attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey }), {
+    code: 'CODAL_EVENT_TYPE_SOURCE_MISMATCH'
+  });
+  event.type = 'CAPITAL_INCREASE';
+  assert.doesNotThrow(() => attestor.reconcileEvents(quote, [event]));
+});
+
+test('review and attestation reject unsafe or inconsistent share-count evidence', () => {
+  for (const invalid of [
+    { oldShares: '1000' }, { oldShares: 1000.5 },
+    { newShares: Number.MAX_SAFE_INTEGER + 1 },
+    { newShares: 1000 }, { ratio: 0.6 }
+  ]) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.shareChangesInRange = [{
+      date: '20200103', ratio: 0.5, oldShares: 1000, newShares: 2000,
+      source: 'TSETMC_INSTRUMENT_SHARE_CHANGE', ...invalid
+    }];
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID' });
+    assert.throws(() => attestor.validateSeries(quote), { code: 'TSETMC_EVENT_SHARE_COUNTS_INVALID' });
+  }
+});
+
+test('attestation blocks hidden corporate action overlap in a long observed history gap', () => {
+  const quote = quoteFixture();
+  for (const series of Object.values(quote.priceBasisSeries)) {
+    series[1].date = '20200201';
+    series[2].date = '20200202';
+  }
+  const events = quote.priceBasisEvidence.events;
+  events.priceAdjustmentsInRange[0].date = '20200104';
+  events.shareChangesInRange = [{
+    date: '20200125', ratio: 0.5, oldShares: 1000, newShares: 2000, source: 'TSETMC_INSTRUMENT_SHARE_CHANGE'
+  }];
+  assert.throws(() => attestor.validateSeries(quote), { code: 'UNRESOLVED_TSETMC_OVERLAP' });
+  // An intervening observation means the gap heuristic alone cannot block.
+  for (const series of Object.values(quote.priceBasisSeries)) series[1].date = '20200115';
+  assert.doesNotThrow(() => attestor.validateSeries(quote));
+});
+
+test('review, signing and verification reject corporate events outside the fingerprinted history', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  for (const date of ['20200101', '20200105']) {
+    const quote = quoteFixture();
+    quote.priceBasisEvidence.events.priceAdjustmentsInRange[0].date = date;
+    assert.throws(() => attestor.buildCodalReviewPacket(quote), { code: 'TSETMC_REVIEW_PACKET_EVENT_INVALID' });
+    await assert.rejects(() => buildEnvelope({ quote, privateKey: keys.privateKey }), { code: 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE' });
+    assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote, now: NOW }).reason, 'TSETMC_EVENT_OUTSIDE_HISTORY_RANGE');
+    const payload = structuredClone(envelope.payload);
+    payload.events[0].effectiveDate = date;
+    payload.events[0].calculation.inputs.codalEffectiveDate = date;
+    assert.throws(() => attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE' });
+  }
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).verified, true);
 });
 
 test('payload creation fails on ratio mismatch, missing original document and unapproved human review', async () => {
@@ -343,6 +472,21 @@ test('verification rejects expired, revoked, out-of-scope and unknown trust keys
   const expired = structuredClone(keys.registry);
   expired.keys[0].validUntil = '2026-12-13T23:59:59.000Z';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: expired, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+  // Reuse the existing test-only key and signed envelope; no production trust key.
+  const laterApproval = structuredClone(keys.registry);
+  laterApproval.keys[0].validFrom = '2026-12-15T00:00:00.000Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: laterApproval, quote: quoteFixture(), now: '2026-12-15T00:00:00.000Z' }).reason, 'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: quoteFixture(), now: '2026-12-14T09:59:59.999Z' }).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  const atActivation = structuredClone(keys.registry);
+  atActivation.keys[0].validFrom = NOW;
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: atActivation, quote: quoteFixture(), now: NOW }).verified, true);
+  for (const field of ['review', 'document']) {
+    const payload = structuredClone(envelope.payload);
+    if (field === 'review') payload.review.reviewedAt = '2026-12-14T10:00:00.001Z';
+    else payload.sourceDocuments[0].retrievedAt = '2026-12-14T10:00:00.001Z';
+    const signed = attestor.signAttestation(payload, { privateKey: keys.privateKey, keyId: envelope.keyId });
+    assert.equal(attestor.verifyAttestation(signed, { trustRegistry: keys.registry, quote: quoteFixture(), now: NOW }).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
   const revoked = structuredClone(keys.registry);
   revoked.keys[0].revokedAt = NOW;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: revoked, quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_NOT_ACTIVE');
@@ -371,6 +515,15 @@ test('verification binds attestation to exact symbol, insCode and three price-se
   const changedHistory = quoteFixture();
   changedHistory.priceBasisSeries.raw[0].close = 1001;
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: changedHistory, now: NOW }).reason, 'ATTESTATION_QUOTE_FINGERPRINT_MISMATCH');
+  // The signed schema requires exact decimal strings; a rounded Number cannot establish identity.
+  const numericIdentity = quoteFixture();
+  numericIdentity.priceBasisEvidence.instrument.insCode = Number(INSCODE);
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: numericIdentity, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
+  assert.throws(() => attestor.buildCodalReviewPacket(numericIdentity), { code: 'TSETMC_REVIEW_PACKET_INSTRUMENT_INVALID' });
+  await assert.rejects(() => buildEnvelope({ quote: numericIdentity, privateKey: keys.privateKey }), { code: 'TSETMC_INSTRUMENT_IDENTITY_INVALID' });
+  const numericPayload = structuredClone(envelope.payload);
+  numericPayload.instrument.insCode = Number(INSCODE);
+  assert.throws(() => attestor.signAttestation(numericPayload, { privateKey: keys.privateKey, keyId: envelope.keyId }), { code: 'ATTESTATION_INSTRUMENT_INVALID' });
   const wrongIssuer = quoteFixture();
   wrongIssuer.priceBasisEvidence.instrument.name = 'Different issuer';
   assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry, quote: wrongIssuer, now: NOW }).reason, 'ATTESTATION_QUOTE_INSTRUMENT_MISMATCH');
@@ -464,4 +617,49 @@ test('review packet rejects malformed TSETMC event rows and inconsistent overlap
   assert.throws(() => attestor.buildCodalReviewPacket(inconsistent), {
     code: 'TSETMC_REVIEW_PACKET_OVERLAP_INVALID'
   });
+});
+
+
+test('attestor rejects impossible calendar timestamps and midnight rollover', async () => {
+  const invalid = ['2026-02-29T10:00:00Z', '2026-04-31T10:00:00Z',
+    '2026-01-01T24:00:00Z', '2026-01-01T10:60:00Z'];
+  for (const time of invalid) {
+    assert.throws(() => attestor.buildCodalReviewPacket(quoteFixture(), { generatedAt: time }),
+      { code: 'TSETMC_REVIEW_PACKET_TIME_INVALID' });
+    await assert.rejects(() => documentFixture({ retrievedAt: time }),
+      { code: 'INVALID_DOCUMENT_RETRIEVAL_TIME' });
+  }
+  assert.equal(attestor.buildCodalReviewPacket(quoteFixture(),
+    { generatedAt: '2024-02-29T13:30:00.000000001+03:30' }).status, 'REVIEW_REQUIRED');
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: keys.registry,
+    quote: quoteFixture(), now: invalid[0] }).reason, 'VERIFICATION_TIME_INVALID');
+  const badRegistry = structuredClone(keys.registry);
+  badRegistry.keys[0].validFrom = '2026-02-29T10:00:00Z';
+  assert.equal(attestor.verifyAttestation(envelope, { trustRegistry: badRegistry,
+    quote: quoteFixture(), now: NOW }).reason, 'TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
+});
+
+test('signed temporal comparisons retain sub-millisecond precision and timezone equivalence', async () => {
+  const keys = keyFixture();
+  const envelope = await buildEnvelope({ privateKey: keys.privateKey });
+  const payload = structuredClone(envelope.payload);
+  payload.issuedAt = '2026-12-14T10:00:00.000000001Z';
+  const signed = attestor.signAttestation(payload, { keyId: envelope.keyId, privateKey: keys.privateKey });
+  const verify = (env, now, trustRegistry = keys.registry) =>
+    attestor.verifyAttestation(env, { trustRegistry, quote: quoteFixture(), now });
+  assert.equal(verify(signed, NOW).reason, 'ATTESTATION_ISSUED_IN_FUTURE');
+  assert.equal(verify(signed, '2026-12-14T13:30:00.000000001+03:30').verified, true);
+  const registry = structuredClone(keys.registry);
+  registry.keys[0].validFrom = '2026-12-14T10:00:00.000000001Z';
+  assert.equal(verify(envelope, '2026-12-14T10:00:00.000000001Z', registry).reason,
+    'ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+  for (const field of ['review', 'document']) {
+    const later = structuredClone(envelope.payload);
+    if (field === 'review') later.review.reviewedAt = payload.issuedAt;
+    else later.sourceDocuments[0].retrievedAt = payload.issuedAt;
+    const lateSigned = attestor.signAttestation(later, { keyId: envelope.keyId, privateKey: keys.privateKey });
+    assert.equal(verify(lateSigned, NOW).reason, 'ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+  }
 });

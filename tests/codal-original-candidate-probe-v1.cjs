@@ -13,14 +13,34 @@ const CANDIDATES = Object.freeze([
   {
     tracingNo: '921899',
     eventType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&let=20',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+  },
+  {
+    tracingNo: '921904',
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
     pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=8YIDClFbo3ePgKAywImC5A%3D%3D&ct=0&ft=-1&let=22&rt=0',
-    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=8YIDClFbo3ePgKAywImC5A%3D%3D&let=22',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=DRLwcmSkxaOAd9n%2BpumK2A%3D%3D'
   },
   {
     tracingNo: '922050',
-    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS',
-    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=mrtzW2jwxRIc2tDPLpJVxg%3D%3D&ct=0&ft=-1&let=20&rt=0',
-    pdfUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=NfPp8NDziP3bmXn0JB67tA%3D%3D'
+    eventType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&ct=0&ft=-1&let=20&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dUFz%2BszGGVoQmQ1nCyQYxw%3D%3D&let=20',
+    minutesUrl: 'https://codal.ir/Reports/DownloadFile.aspx?id=I5bTOMTLjUXy9QPrFLTgsQ%3D%3D',
+    relationNote: 'CodalPlus secondary archive explicitly labels 922050 as (اصلاحیه), published after original 921904; it reports 90m versus 45m rial board-attendance fee. The captured main reports also differ in other-matters text; the assembly-minutes PDFs are byte-identical. Treat as corrected-filing designation corroborated by secondary archive, while primary CODAL legal precedence remains unverified. Do not count as a second dividend event.'
+  },
+  {
+    tracingNo: '984139',
+    eventType: 'MONTHLY_ACTIVITY_REPORT_CORRECTION_POST_INCREASE_CAPITAL_CROSS_CHECK',
+    filingType: 'MONTHLY_ACTIVITY_REPORT',
+    pageUrl: 'https://codal.ir/Reports/Decision.aspx?LetterSerial=dF%2B38xjRdoEPJErCDuerhA%3D%3D&ct=0&ft=-1&let=58&rt=0',
+    pdfUrl: 'https://codal.ir/DownloadFile.aspx?ft=1005&hs=dF%2B38xjRdoEPJErCDuerhA%3D%3D&let=58',
+    periodEndJalali: '1401/06/31',
+    reportedRegisteredCapitalMillionRial: 530000000,
+    recordNote: 'Secondary Codal360 relay reports registered capital 530,000,000 million rial for the month ended 1401/06/31. This is a post-increase capital-status cross-check, not the registration notice or exact registration date.'
   }
 ]);
 
@@ -188,27 +208,68 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   fs.mkdirSync(outputDir, { recursive: true });
   const documents = [];
   for (const candidate of CANDIDATES) {
-    for (const [kind, url] of [['page', candidate.pageUrl], ['pdf', candidate.pdfUrl]]) {
-      const result = await probeUrl(url, { kind, tracingNo: candidate.tracingNo, fetchImpl });
+    const requests = [
+      { kind: 'page', documentRole: 'decision_page', url: candidate.pageUrl },
+      { kind: 'pdf', documentRole: 'main_report_pdf', url: candidate.pdfUrl },
+      ...(candidate.minutesUrl ? [{ kind: 'pdf', documentRole: 'assembly_minutes', url: candidate.minutesUrl }] : [])
+    ];
+    for (const request of requests) {
+      const result = await probeUrl(request.url, {
+        kind: request.kind, tracingNo: candidate.tracingNo, fetchImpl
+      });
       const { pdfBytes, ...metadata } = result;
       if (pdfBytes) {
-        const fileName = `codal-${candidate.tracingNo}.pdf`;
+        const suffix = request.documentRole === 'main_report_pdf' ? 'main-report' : 'assembly-minutes';
+        const fileName = 'codal-' + candidate.tracingNo + '-' + suffix + '.pdf';
         fs.writeFileSync(path.join(outputDir, fileName), pdfBytes, { flag: 'w' });
         metadata.fileName = fileName;
       }
-      documents.push({ ...metadata, eventType: candidate.eventType });
+      documents.push({
+        ...metadata,
+        eventType: candidate.eventType,
+        filingType: candidate.filingType || null,
+        documentRole: request.documentRole,
+        periodEndJalali: candidate.periodEndJalali || null,
+        reportedRegisteredCapitalMillionRial: candidate.reportedRegisteredCapitalMillionRial || null,
+        recordNote: candidate.recordNote || null,
+        relationNote: candidate.relationNote || null
+      });
       console.log('CODAL_ORIGINAL_CANDIDATE: ' + JSON.stringify(documents[documents.length - 1]));
     }
   }
-  const captured = documents.filter(x => x.status === 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED').length;
+  const capturedPdfs = documents.filter(x => x.status === 'DIRECT_CODAL_PDF_BYTES_CAPTURED_CONTENT_UNVERIFIED');
+  const capturedPdfBytesTotal = capturedPdfs.reduce((sum, item) => sum + Number(item.byteCount || 0), 0);
   const report = {
     schema: 'sahamban.module3.codal-original-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Two pre-identified public CODAL filing candidates; four bounded read-only GET requests; no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
+    scope: 'Four pre-identified public CODAL filing records; eleven bounded read-only GET requests (decision page and main PDF for all records, plus assembly-minutes PDFs for the three meeting filings); no retries; same-domain HTTPS redirects only; no anti-bot bypass; no production mutation.',
     candidateCount: CANDIDATES.length,
     requestCount: documents.length,
-    capturedPdfByteCount: captured,
+    capturedPdfDocumentCount: capturedPdfs.length,
+    capturedPdfBytesTotal,
     documents,
+    postIncreaseCapitalStatusCrossCheck: {
+      trackingNo: '984139',
+      periodEndJalali: '1401/06/31',
+      reportedRegisteredCapitalMillionRial: 530000000,
+      recordType: 'MONTHLY_ACTIVITY_REPORT_NOT_REGISTRATION_NOTICE',
+      directPdfCaptureRequired: true
+    },
+    recordRelationships: [{
+      trackingNos: ['921904', '922050'],
+      sameMeetingDateTimeJalali: '1401/05/11 10:00',
+      baselineCaptureAssessment: {
+        capturedAt: '2026-12-18',
+        sameMeetingDateTime: true,
+        coreDividendSummary: 'MATCHING',
+        mainReportDifferences: ['BOARD_ATTENDANCE_FEE_45000000_VS_90000000_RIAL', 'OTHER_MATTERS_TEXT'],
+        assemblyMinutesByteIdentical: true
+      },
+      relationship: 'CORRECTION_LABEL_SECONDARY_CONFIRMED_LEGAL_PRECEDENCE_UNVERIFIED',
+      correctionDesignationSecondaryConfirmed: true,
+      correctionChainVerified: false,
+      countAsSeparateDividendEvents: false
+    }],
     originalReportVerified: false,
     legalEventVerified: false,
     priceAdjustmentAllowed: false,
@@ -219,7 +280,8 @@ async function run({ outputDir = path.join(process.cwd(), 'test-artifacts', 'cod
   console.log('CODAL_ORIGINAL_CANDIDATE_SUMMARY: ' + JSON.stringify({
     candidateCount: report.candidateCount,
     requestCount: report.requestCount,
-    capturedPdfByteCount: captured,
+    capturedPdfDocumentCount: capturedPdfs.length,
+    capturedPdfBytesTotal,
     statuses: documents.map(x => x.status)
   }));
   return report;
@@ -232,7 +294,9 @@ if (require.main === module) {
   });
 }
 
+const MEETING_CANDIDATES = Object.freeze(CANDIDATES.slice(0, 3));
+
 module.exports = Object.freeze({
-  CANDIDATES, MAX_PDF_BYTES, MAX_PAGE_BYTES, officialHost,
+  CANDIDATES, MEETING_CANDIDATES, MAX_PDF_BYTES, MAX_PAGE_BYTES, officialHost,
   classifyNetworkError, readBounded, probeUrl, run
 });

@@ -5,77 +5,306 @@
   "description": "Signed, source-bound evidence envelope. Schema validity is not proof of authenticity or permission to trade.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "algorithm", "keyId", "payload", "signature"],
+  "required": [
+    "schema",
+    "algorithm",
+    "keyId",
+    "payload",
+    "signature"
+  ],
   "properties": {
-    "schema": { "const": "sahamban.price-basis-attestation.v1" },
-    "algorithm": { "const": "Ed25519" },
-    "keyId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
-    "payload": { "$ref": "#/$defs/payload" },
-    "signature": { "type": "string", "contentEncoding": "base64", "minLength": 80, "maxLength": 128 }
+    "schema": {
+      "const": "sahamban.price-basis-attestation.v1"
+    },
+    "algorithm": {
+      "const": "Ed25519"
+    },
+    "keyId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "payload": {
+      "$ref": "#/$defs/payload"
+    },
+    "signature": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "minLength": 80,
+      "maxLength": 128
+    }
   },
   "$defs": {
-    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-    "date": { "type": "string", "pattern": "^[0-9]{8}$" },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{8}$"
+    },
     "payload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "attestationId", "issuer", "policyVersion", "issuedAt", "instrument", "historyRange", "priceBasis", "events", "sourceDocuments", "reconciliation", "review"],
+      "required": [
+        "schema",
+        "attestationId",
+        "issuer",
+        "policyVersion",
+        "issuedAt",
+        "instrument",
+        "historyRange",
+        "priceBasis",
+        "events",
+        "sourceDocuments",
+        "reconciliation",
+        "review"
+      ],
       "properties": {
-        "schema": { "const": "sahamban.price-basis-payload.v1" },
-        "attestationId": { "type": "string", "minLength": 12, "maxLength": 128 },
-        "issuer": { "type": "string", "minLength": 3, "maxLength": 160 },
-        "policyVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "issuedAt": { "type": "string", "format": "date-time" },
+        "schema": {
+          "const": "sahamban.price-basis-payload.v1"
+        },
+        "attestationId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "policyVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
         "instrument": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["insCode", "symbol", "issuerIdentity"],
+          "required": [
+            "insCode",
+            "symbol",
+            "issuerIdentity"
+          ],
           "properties": {
-            "insCode": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "issuerIdentity": { "type": "string", "minLength": 1, "maxLength": 160 }
+            "insCode": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 25,
+              "pattern": "^[0-9]{8,25}$"
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "issuerIdentity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
           }
         },
         "historyRange": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["from", "to", "rowCount", "rawSeriesSha256", "totalReturnSeriesSha256", "capitalOnlySeriesSha256"],
+          "required": [
+            "from",
+            "to",
+            "rowCount",
+            "rawSeriesSha256",
+            "totalReturnSeriesSha256",
+            "capitalOnlySeriesSha256"
+          ],
           "properties": {
-            "from": { "$ref": "#/$defs/date" },
-            "to": { "$ref": "#/$defs/date" },
-            "rowCount": { "type": "integer", "minimum": 1 },
-            "rawSeriesSha256": { "$ref": "#/$defs/sha256" },
-            "totalReturnSeriesSha256": { "$ref": "#/$defs/sha256" },
-            "capitalOnlySeriesSha256": { "$ref": "#/$defs/sha256" }
+            "from": {
+              "$ref": "#/$defs/date"
+            },
+            "to": {
+              "$ref": "#/$defs/date"
+            },
+            "rowCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "rawSeriesSha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "totalReturnSeriesSha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "capitalOnlySeriesSha256": {
+              "$ref": "#/$defs/sha256"
+            }
           }
         },
-        "priceBasis": { "const": "TSETMC_ADJUSTED_PRICES_1" },
+        "priceBasis": {
+          "const": "TSETMC_ADJUSTED_PRICES_1"
+        },
         "events": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["eventId", "type", "effectiveDate", "codalTracingNo", "documentSha256", "pageReferences", "calculation"],
+            "required": [
+              "eventId",
+              "type",
+              "effectiveDate",
+              "codalTracingNo",
+              "documentSha256",
+              "pageReferences",
+              "calculation"
+            ],
             "properties": {
-              "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
-              "type": { "enum": ["CAPITAL_INCREASE", "CASH_DIVIDEND"] },
-              "effectiveDate": { "$ref": "#/$defs/date" },
-              "codalTracingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
-              "documentSha256": { "$ref": "#/$defs/sha256" },
-              "pageReferences": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+              "eventId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "type": {
+                "enum": [
+                  "CAPITAL_INCREASE",
+                  "CASH_DIVIDEND"
+                ]
+              },
+              "effectiveDate": {
+                "$ref": "#/$defs/date"
+              },
+              "codalTracingNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "documentSha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "pageReferences": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
               "calculation": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["method", "inputs", "outputRatio", "independentlyRecomputed"],
+                "required": [
+                  "method",
+                  "inputs",
+                  "outputRatio",
+                  "independentlyRecomputed"
+                ],
                 "properties": {
-                  "method": { "type": "string", "minLength": 1, "maxLength": 120 },
-                  "inputs": { "type": "object", "minProperties": 1 },
-                  "outputRatio": { "type": "number", "exclusiveMinimum": 0 },
-                  "independentlyRecomputed": { "const": true }
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "required": [
+                      "numerator",
+                      "denominator",
+                      "numeratorEvidence",
+                      "denominatorEvidence",
+                      "codalSymbol",
+                      "codalIssuerIdentity",
+                      "codalTracingNo",
+                      "codalEffectiveDate",
+                      "tsetmcSource"
+                    ],
+                    "properties": {
+                      "numerator": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "denominator": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "numeratorEvidence": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "denominatorEvidence": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "codalSymbol": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "codalIssuerIdentity": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "codalTracingNo": {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,20}$"
+                      },
+                      "codalEffectiveDate": {
+                        "$ref": "#/$defs/date"
+                      },
+                      "tsetmcSource": {
+                        "enum": [
+                          "TSETMC_PRICE_ADJUST_LIST",
+                          "TSETMC_INSTRUMENT_SHARE_CHANGE"
+                        ]
+                      }
+                    }
+                  },
+                  "outputRatio": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000
+                  },
+                  "independentlyRecomputed": {
+                    "const": true
+                  }
                 }
               }
-            }
-          }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "calculation": {
+                      "properties": {
+                        "inputs": {
+                          "properties": {
+                            "tsetmcSource": {
+                              "const": "TSETMC_INSTRUMENT_SHARE_CHANGE"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "type": {
+                      "const": "CAPITAL_INCREASE"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 500,
+          "uniqueItems": true
         },
         "sourceDocuments": {
           "type": "array",
@@ -83,37 +312,95 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["tracingNo", "originalUrl", "retrievedAt", "sha256", "originVerified"],
+            "required": [
+              "tracingNo",
+              "originalUrl",
+              "retrievedAt",
+              "sha256",
+              "originVerified"
+            ],
             "properties": {
-              "tracingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
-              "originalUrl": { "type": "string", "format": "uri", "pattern": "^https://([A-Za-z0-9-]+\\.)*codal\\.ir/" },
-              "retrievedAt": { "type": "string", "format": "date-time" },
-              "sha256": { "$ref": "#/$defs/sha256" },
-              "originVerified": { "const": true }
+              "tracingNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "originalUrl": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://([A-Za-z0-9-]+\\.)*codal\\.ir/"
+              },
+              "retrievedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "originVerified": {
+                "const": true
+              }
             }
-          }
+          },
+          "maxItems": 100,
+          "uniqueItems": true
         },
         "reconciliation": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["allEventsCovered", "unresolvedOverlaps", "missingDocuments", "oracleVersion", "result"],
+          "required": [
+            "allEventsCovered",
+            "unresolvedOverlaps",
+            "missingDocuments",
+            "oracleVersion",
+            "result"
+          ],
           "properties": {
-            "allEventsCovered": { "const": true },
-            "unresolvedOverlaps": { "const": 0 },
-            "missingDocuments": { "const": 0 },
-            "oracleVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "result": { "const": "PRICE_BASIS_RECONCILED_FOR_REVIEW" }
+            "allEventsCovered": {
+              "const": true
+            },
+            "unresolvedOverlaps": {
+              "const": 0
+            },
+            "missingDocuments": {
+              "const": 0
+            },
+            "oracleVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "result": {
+              "const": "PRICE_BASIS_RECONCILED_FOR_REVIEW"
+            }
           }
         },
         "review": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["reviewerIdentity", "independentOfDataProvider", "reviewedAt", "approved"],
+          "required": [
+            "reviewerIdentity",
+            "independentOfDataProvider",
+            "reviewedAt",
+            "approved"
+          ],
           "properties": {
-            "reviewerIdentity": { "type": "string", "minLength": 3, "maxLength": 160 },
-            "independentOfDataProvider": { "const": true },
-            "reviewedAt": { "type": "string", "format": "date-time" },
-            "approved": { "const": true }
+            "reviewerIdentity": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 160
+            },
+            "independentOfDataProvider": {
+              "const": true
+            },
+            "reviewedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "approved": {
+              "const": true
+            }
           }
         }
       }

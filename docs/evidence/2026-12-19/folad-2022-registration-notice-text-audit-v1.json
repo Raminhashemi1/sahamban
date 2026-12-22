@@ -1,0 +1,39 @@
+{
+  "schema": "sahamban.folad.registration-notice-text-audit.v1",
+  "auditedAt": "2026-12-22",
+  "source": {
+    "tracingNo": "948692",
+    "documentRole": "CAPITAL_INCREASE_REGISTRATION_NOTICE",
+    "officialCodalPdfUrl": "https://codal.ir/DownloadFile.aspx?hs=LypcDTg2GUw9509DN7ZBHw%3d%3d&ft=1005&let=28",
+    "pdfSha256": "833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d",
+    "pdfBytes": 36292,
+    "pdfPages": 1,
+    "captureManifestHashMatch": true,
+    "capturePackage": "sahamban-codal-iran-original-documents-v1"
+  },
+  "extractedFacts": {
+    "documentTitle": "آگهی ثبت افزایش سرمایه",
+    "permitDateJalali": "1401/04/08",
+    "extraordinaryMeetingDateJalali": "1401/05/11",
+    "documentStatedRegistrationDateJalali": "1401/07/30",
+    "oldCapitalMillionRial": 293000000,
+    "newCapitalMillionRial": 530000000,
+    "increaseMillionRial": 237000000,
+    "increaseSource": "سود انباشته",
+    "amountUnit": "million_rial"
+  },
+  "controls": {
+    "documentStatedRegistrationDateVerified": true,
+    "independentRegistryVerification": false,
+    "legalEffectiveDateVerified": false,
+    "exDateVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  },
+  "method": {
+    "extraction": "pdftotext -layout",
+    "retainedContent": "Only registration and financial facts",
+    "rawTextRetained": false,
+    "identityBearingLinesRetained": false
+  }
+}

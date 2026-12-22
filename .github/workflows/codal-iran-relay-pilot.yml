@@ -1,9 +1,20 @@
 name: Temporary Liara Iran CODAL egress test
 on:
+  # One-shot recheck only when the commit message carries the already-approved
+  # audit marker. Ordinary pushes do not deploy Liara or query CODAL.
+  # The OCR fallback uses pinned tessdata_best models and ImageMagick deskew.
+  # TSV output is enabled with -c tessedit_create_tsv=1 because the custom model
+  # directory intentionally contains traineddata only, not distro configs/tsv.
+  # The best-model CLI path is passed before stdin/stdout to Tesseract.
+  push:
+    branches:
+      - feat/modules-11-16-market-data-validation-v1
+    paths:
+      - .github/workflows/codal-iran-relay-pilot.yml
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST to approve a short test deployment
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs or RUN_FOLAD_RECHECK for three fixed instrument/day/intraday GETs or RUN_FOLAD_TRADE_HISTORY for one fixed dated trade-history GET or RUN_FOLAD_LIVE_20261220 for three current-session GETs on 20 December only or RUN_FOLAD_WATCH_20261220 for two alternative current-session GETs or RUN_FOLAD_FOLLOWUP_20261220 for three fixed diagnostic GETs (recent history, dated detailed trades and old CODAL attachment count; not live acceptance) or RUN_FOLAD_CODAL_13663_ATTACHMENT for one fixed TSETMC CODAL attachment-metadata GET with sanitized output only or RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES for three fixed pending Module 16 CODAL registration attachment indexes with sanitized URL/hash output only or RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS for seven bounded post-commitment CODAL registration-notice search windows (official metadata only; no PDF downloads) or RUN_FOLAD_REGISTRATION_NOTICE_PDFS for exactly two discovered official registration-notice PDFs (203229 and 256562), with PDF/OCR bytes processed in memory and only sanitized facts retained or RUN_CODAL_2026 for three known 2026 CODAL filings or RUN_CODAL_ATTACHMENT for two exact pages of the blank 1502445 filing and up to two advertised attachments or RUN_CODAL_HISTORY for eleven known 2020–25 filings or RUN_CODAL_PRE2020 for five bounded historical discovery windows or RUN_CODAL_PRE2020_PDFS for thirteen exact advertised PDFs or RUN_CODAL_OLD_ADJUSTMENT_GAPS for eight bounded uncovered adjustment windows or RUN_CODAL_OLD_ADJUSTMENT_PDFS for nine advertised PDFs or RUN_CODAL_OLD_ATTACHMENTS for three fixed old attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs or RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT for six fixed Module 16 registration PDFs, extracting text in memory and retaining only sanitized metadata; all stop the dedicated app afterward
         required: true
         type: string
 permissions:
@@ -13,13 +24,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   egress-test:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
       CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
       LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
-      APPROVAL: ${{ inputs.approval }}
+      APPROVAL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]') && 'RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT' || inputs.approval }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -30,10 +42,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$APPROVAL" = "RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST" || {
-            echo "Approval phrase did not match; no deployment attempted."
-            exit 1
-          }
+          case "$APPROVAL" in
+            RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST) echo "mode=codal" >> "$GITHUB_OUTPUT" ;;
+            RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST) echo "mode=tsetmc" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_RECHECK) echo "mode=recheck" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_TRADE_HISTORY) echo "mode=foladtrades" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_LIVE_20261220) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').sessionOpen())process.exit(1)"; echo "mode=foladsession20" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_WATCH_20261220) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').sessionOpen())process.exit(1)"; echo "mode=foladwatch20" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_FOLLOWUP_20261220) echo "mode=foladfollowup20" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_CODAL_13663_ATTACHMENT) echo "mode=folad13663" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES) echo "mode=foladregistrationattachments" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT) echo "mode=foladregistrationaudit" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS) echo "mode=foladregistrationnotices" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_REGISTRATION_NOTICE_PDFS) echo "mode=foladregistrationnoticepdfs" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_2026) echo "mode=codal2026" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_ATTACHMENT) echo "mode=codalattachment" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_HISTORY) echo "mode=codalhistory" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_PRE2020) echo "mode=codalpre2020" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_PRE2020_PDFS) echo "mode=codalpre2020pdfs" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_OLD_ADJUSTMENT_GAPS) echo "mode=codaloldgaps" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_OLD_ADJUSTMENT_PDFS) echo "mode=codaloldpdfs" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_OLD_ATTACHMENTS) echo "mode=codaloldattachments" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_OLD_PAYMENT_PDFS) echo "mode=codaloldpayments" >> "$GITHUB_OUTPUT" ;;
+            RUN_CODAL_OLD_FINANCIAL_PDFS) echo "mode=codaloldfinancial" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Approval phrase did not match; no deployment attempted."; exit 1 ;;
+          esac
           test -n "$LIARA_API_TOKEN" || { echo "Missing LIARA_API_TOKEN secret"; exit 1; }
           test -n "$CODAL_RELAY_TOKEN" || { echo "Missing CODAL_RELAY_TOKEN secret"; exit 1; }
           test "${#CODAL_RELAY_TOKEN}" -ge 32 || { echo "CODAL_RELAY_TOKEN must be at least 32 characters"; exit 1; }
@@ -41,14 +74,64 @@ jobs:
             echo "LIARA_APP_NAME must be a dedicated sahamban-codal-relay app name"; exit 1;
           }
           echo "approved=true" >> "$GITHUB_OUTPUT"
+      - name: Test CODAL artifact privacy guard
+        run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
+      - name: Enforce private storage for raw CODAL PDF artifacts
+        env:
+          CODAL_MODE: ${{ steps.approval.outputs.mode }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: node codal-iran-relay/artifact-privacy-guard.mjs
       - name: Run relay security and schema tests
         run: npm --prefix codal-iran-relay test
+      - name: Test exact official CODAL registration-notice capture
+        run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
+      - name: Test fixed-scope Module 16 registration notice PDF audit
+        run: node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs && node --test tests/codal-folad-registration-notice-pdf-audit-v1.test.cjs
+      - name: Test targeted historical recheck fail-closed rules
+        run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs
+      - name: Test targeted 2026 CODAL capture
+        run: node --test tests/codal-iran-relay-2026-followup-v1.test.cjs
+      - name: Test targeted blank-PDF follow-up
+        run: node --test tests/codal-1502445-official-attachment-v1.test.cjs
+      - name: Test targeted historical CODAL capture
+        run: node --test tests/codal-iran-relay-historical-followup-v1.test.cjs
+      - name: Test pre-2020 bounded discovery
+        run: node --test tests/codal-folad-pre2020-discovery-v1.test.cjs
+      - name: Test pre-2020 advertised PDF capture
+        run: node --test tests/codal-folad-pre2020-pdf-v1.test.cjs
+      - name: Test fixed old attachment capture
+        run: node --test tests/codal-folad-old-attachments-v1.test.cjs
+      - name: Test bounded Module 16 registration attachment index capture
+        run: node --check tests/codal-folad-registration-attachments-v1.cjs && node --test tests/codal-folad-registration-attachments-v1.test.cjs
+      - name: Test PII-minimized six-document Module 16 registration attachment audit
+        run: node --check tests/codal-folad-registration-attachment-audit-v1.cjs && node --test tests/codal-folad-registration-attachment-audit-v1.test.cjs
+      - name: Test bounded Module 16 official registration notice discovery
+        run: node --check tests/codal-folad-registration-notice-discovery-v1.cjs && node --test tests/codal-folad-registration-notice-discovery-v1.test.cjs
       - name: Verify the pre-created app uses an available Iran-region Docker plan
         shell: bash
         run: |
           set -euo pipefail
           app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
           iran_plans_json="$(npx --yes @liara/cli@9.7.0 plan list --output json --api-token "$LIARA_API_TOKEN")"
+          # Inspect only the explicitly approved, dedicated Docker app before any mutation.
+          scale="$(LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
+            node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
+          import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';
+          const result = verifyIranDockerApp(
+            JSON.parse(process.env.LIARA_APP_LIST_JSON),
+            JSON.parse(process.env.LIARA_IRAN_PLANS_JSON),
+            process.argv[2],
+            { allowSingleRunningInstanceForStop: true }
+          );
+          console.log(result.scale);
+          NODE
+          )"
+          if [[ "$scale" == "1" ]]; then
+            echo "Dedicated Iran Docker app reports scale=1; requesting a controlled stop before the pilot."
+            npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
+            app_json="$(npx --yes @liara/cli@9.7.0 app list --output json --api-token "$LIARA_API_TOKEN")"
+          fi
+          # Never start or deploy until the original strict scale-zero preflight passes.
           LIARA_APP_LIST_JSON="$app_json" LIARA_IRAN_PLANS_JSON="$iran_plans_json" \
             node --input-type=module - "$LIARA_APP_NAME" <<'NODE'
           import { verifyIranDockerApp } from './codal-iran-relay/liara-preflight.mjs';
@@ -84,6 +167,7 @@ jobs:
           npx --yes @liara/cli@9.7.0 deploy --platform docker --port 8080 --build-location iran \
             --app "$LIARA_APP_NAME" --path codal-iran-relay --api-token "$LIARA_API_TOKEN" --no-app-logs
       - name: Verify the service and one official CODAL search
+        if: steps.approval.outputs.mode == 'codal'
         shell: bash
         run: |
           set -euo pipefail
@@ -139,14 +223,445 @@ jobs:
             process.exitCode = 1;
           });
           NODE
+      - name: Capture the 948692 capital-increase registration notice and 944069 delay metadata through the Iran relay
+        if: steps.approval.outputs.mode == 'codal'
+        id: registration
+        continue-on-error: true
+        env:
+          LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+          CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+        run: node tests/codal-iran-relay-registration-notice-capture-v1.cjs
+      - name: Capture the three original CODAL filing PDFs and three assembly minutes through the Iran relay
+        if: steps.approval.outputs.mode == 'codal'
+        id: original
+        continue-on-error: true
+        env:
+          LIARA_APP_NAME: ${{ vars.LIARA_APP_NAME }}
+          CODAL_RELAY_TOKEN: ${{ secrets.CODAL_RELAY_TOKEN }}
+        run: node tests/codal-iran-relay-document-capture-v1.cjs
+      - name: Preserve official CODAL PDF bytes and SHA-256 manifests
+        if: always() && steps.approval.outputs.mode == 'codal' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-iran-original-documents-v1
+          path: |
+            test-artifacts/codal-registration-notice-v1/capture.json
+            test-artifacts/codal-registration-notice-v1/*.pdf
+            test-artifacts/codal-original-candidate-relay-capture-v1.json
+            test-artifacts/codal-original-candidates-relay-v1/*.pdf
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Require the registration notice and all six known original PDFs
+        if: always() && steps.approval.outputs.mode == 'codal' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.registration.outcome }}" != "success" ]]; then
+            echo "Registration notice 948692 or delay metadata 944069 capture did not pass."
+            exit 1
+          fi
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('test-artifacts/codal-registration-notice-v1/capture.json', 'utf8'));
+          const expected = ['944069', '948692'];
+          const actual = (report.searches || []).map(item => item.tracingNo);
+          if (report.status !== 'REGISTRATION_NOTICE_PDF_CAPTURED' ||
+              report.searchCoverageComplete !== true ||
+              JSON.stringify(actual) !== JSON.stringify(expected) ||
+              report.searches.some(item => item.status !== 'OFFICIAL_CODAL_SEARCH_METADATA_CAPTURED') ||
+              report.registrationNotice?.tracingNo !== '948692' ||
+              report.registrationNoticePdf?.reportedSha256Matches !== true ||
+              !(report.registrationNoticePdf?.byteCount > 0) ||
+              report.exactLegalRegistrationDateExtracted !== false ||
+              report.legalRegistrationDateVerified !== false ||
+              report.effectiveExDateVerified !== false ||
+              report.adjustmentAllowed !== false ||
+              report.totalReturnApproved !== false) {
+            throw new Error('CODAL_REGISTRATION_NOTICE_MANIFEST_NOT_VERIFIED');
+          }
+          console.log('PASS: both official tracing-number searches and the 948692 PDF hash/provenance checks passed; legal-date attestation remains pending.');
+          NODE
+          if [[ "${{ steps.original.outcome }}" != "success" ]]; then
+            echo "The six previously identified original CODAL PDFs did not all pass capture."
+            exit 1
+          fi
+      - name: Verify deployed relay and execute the selected read-only capture
+        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit' || steps.approval.outputs.mode == 'foladregistrationnotices' || steps.approval.outputs.mode == 'foladregistrationnoticepdfs'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" || "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng imagemagick
+            command -v pdfinfo >/dev/null
+            command -v pdftotext >/dev/null
+            command -v pdftocairo >/dev/null
+            command -v tesseract >/dev/null
+            command -v convert >/dev/null
+            tesseract --list-langs 2>/dev/null | grep -Fxq fas
+            tesseract --list-langs 2>/dev/null | grep -Fxq eng
+            # Pin the official tessdata_best revision and verify Git blob hashes.
+            TESSDATA_BEST_DIR="$RUNNER_TEMP/tessdata-best"
+            mkdir -p "$TESSDATA_BEST_DIR"
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/fas.traineddata" \
+              -o "$TESSDATA_BEST_DIR/fas.traineddata"
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/eng.traineddata" \
+              -o "$TESSDATA_BEST_DIR/eng.traineddata"
+            test "$(git hash-object "$TESSDATA_BEST_DIR/fas.traineddata")" = "326a26e8522dce12596fc0de314710c5cc7055d0"
+            test "$(git hash-object "$TESSDATA_BEST_DIR/eng.traineddata")" = "176dc3220de7db34d3b3aecbfa42043a6038348b"
+            tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq fas
+            tesseract --list-langs --tessdata-dir "$TESSDATA_BEST_DIR" 2>/dev/null | grep -Fxq eng
+            # GITHUB_ENV is applied only to later steps; export now because the audit runs in this same step.
+            # The extractor also places --tessdata-dir before Tesseract's stdin/stdout operands.
+            # Its OCR cascade includes a bounded 600-DPI Sauvola fallback for difficult Persian scans.
+            export SAHAMBAN_TESSDATA_BEST_DIR="$TESSDATA_BEST_DIR"
+            echo "SAHAMBAN_TESSDATA_BEST_DIR=$TESSDATA_BEST_DIR" >> "$GITHUB_ENV"
+            test -s "$SAHAMBAN_TESSDATA_BEST_DIR/fas.traineddata"
+            test -s "$SAHAMBAN_TESSDATA_BEST_DIR/eng.traineddata"
+            node -e "if(process.env.SAHAMBAN_TESSDATA_BEST_DIR !== process.argv[1]) throw new Error('TESSDATA_BEST_ENV_NOT_EXPORTED')" "$TESSDATA_BEST_DIR"
+            node --check tests/codal-folad-registration-attachment-audit-v1.cjs
+            node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs
+          else
+            node --check tests/tsetmc-iran-relay-capture-v1.cjs
+          fi
+          node <<'NODE'
+          (async () => {
+            const root = 'https://' + process.env.LIARA_APP_NAME + '.liara.run';
+            const expected = require('node:crypto').createHash('sha256')
+              .update(require('node:fs').readFileSync('codal-iran-relay/server.mjs')).digest('hex');
+            const deadline = Date.now()+90000;
+            let healthyButDifferent = false;
+            while(Date.now()<deadline) {
+              try {
+                const r=await fetch(root+'/healthz',{
+                  signal:AbortSignal.timeout(8000),redirect:'error',cache:'no-store'
+                });
+                const body=r.ok ? await r.json() : null;
+                if(body?.service==='sahamban-codal-iran-relay') {
+                  if(body.sourceSha256===expected) {
+                    console.log('PASS: deployed relay source SHA-256 matches checked-out source.');
+                    return;
+                  }
+                  healthyButDifferent=true;
+                }
+              } catch {}
+              await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            throw Error(healthyButDifferent?'IRAN_RELAY_DEPLOYED_SOURCE_MISMATCH':'IRAN_RELAY_HEALTH_UNVERIFIED');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
+          if [[ "$APPROVAL" == "RUN_CODAL_OLD_FINANCIAL_PDFS" ]]; then
+            node tests/codal-folad-pre2020-pdf-v1.cjs financial
+          elif [[ "$APPROVAL" == "RUN_CODAL_OLD_PAYMENT_PDFS" ]]; then
+            node tests/codal-folad-pre2020-pdf-v1.cjs payments
+          elif [[ "$APPROVAL" == "RUN_CODAL_OLD_ATTACHMENTS" ]]; then
+            node tests/codal-folad-old-attachments-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_CODAL_OLD_ADJUSTMENT_PDFS" ]]; then
+            node tests/codal-folad-pre2020-pdf-v1.cjs gaps
+          elif [[ "$APPROVAL" == "RUN_CODAL_OLD_ADJUSTMENT_GAPS" ]]; then
+            node tests/codal-folad-pre2020-discovery-v1.cjs gaps
+          elif [[ "$APPROVAL" == "RUN_CODAL_PRE2020_PDFS" ]]; then
+            node tests/codal-folad-pre2020-pdf-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_CODAL_PRE2020" ]]; then
+            node tests/codal-folad-pre2020-discovery-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_CODAL_HISTORY" ]]; then
+            node tests/codal-iran-relay-2026-followup-v1.cjs historical
+          elif [[ "$APPROVAL" == "RUN_CODAL_ATTACHMENT" ]]; then
+            node tests/codal-1502445-official-attachment-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_CODAL_2026" ]]; then
+            node tests/codal-iran-relay-2026-followup-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_FOLLOWUP_20261220" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs followup20
+          elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" ]]; then
+            node tests/codal-folad-registration-attachment-audit-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS" ]]; then
+            node tests/codal-folad-registration-notice-discovery-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
+            node tests/codal-folad-registration-notice-pdf-audit-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES" ]]; then
+            node tests/codal-folad-registration-attachments-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs attachment13663
+          elif [[ "$APPROVAL" == "RUN_FOLAD_WATCH_20261220" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs watch20
+          elif [[ "$APPROVAL" == "RUN_FOLAD_LIVE_20261220" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs session20
+          elif [[ "$APPROVAL" == "RUN_FOLAD_TRADE_HISTORY" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs trades
+          elif [[ "$APPROVAL" == "RUN_FOLAD_RECHECK" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs recheck
+          else
+            node tests/tsetmc-iran-relay-capture-v1.cjs
+          fi
+      - name: Preserve official TSETMC raw responses and manifest
+        if: always() && steps.approval.outputs.mode == 'tsetmc' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-evidence-v1
+          path: test-artifacts/tsetmc-iran-relay-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve targeted Folad historical recheck payloads
+        if: always() && steps.approval.outputs.mode == 'recheck' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-recheck-v1
+          path: test-artifacts/tsetmc-iran-folad-recheck-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve targeted 2026 CODAL evidence
+        if: always() && steps.approval.outputs.mode == 'codal2026' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-2026-followup-v1
+          path: test-artifacts/codal-folad-2026-followup-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve official blank-PDF follow-up pages and attachments
+        if: always() && steps.approval.outputs.mode == 'codalattachment' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-1502445-attachment-v1
+          path: test-artifacts/codal-1502445-attachment-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve targeted historical CODAL evidence
+        if: always() && steps.approval.outputs.mode == 'codalhistory' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-historical-followup-v1
+          path: test-artifacts/codal-folad-historical-followup-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve pre-2020 discovery evidence
+        if: always() && steps.approval.outputs.mode == 'codalpre2020' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-pre2020-discovery-v1
+          path: test-artifacts/codal-folad-pre2020-discovery-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve bounded Module 16 registration notice discovery metadata
+        if: always() && steps.approval.outputs.mode == 'foladregistrationnotices' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-registration-notice-discovery-v1
+          path: test-artifacts/codal-folad-registration-notice-discovery-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve pre-2020 advertised PDF evidence
+        if: always() && steps.approval.outputs.mode == 'codalpre2020pdfs' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-pre2020-pdf-v1
+          path: test-artifacts/codal-folad-pre2020-pdf-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve old adjustment gap discovery evidence
+        if: always() && steps.approval.outputs.mode == 'codaloldgaps' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-old-adjustment-gaps-v1
+          path: test-artifacts/codal-folad-old-adjustment-gaps-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve old adjustment advertised PDF evidence
+        if: always() && steps.approval.outputs.mode == 'codaloldpdfs' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-old-adjustment-pdf-v1
+          path: test-artifacts/codal-folad-old-adjustment-pdf-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve old attachment evidence
+        if: always() && steps.approval.outputs.mode == 'codaloldattachments' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-old-attachments-v1
+          path: test-artifacts/codal-folad-old-attachments-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve old payment PDF evidence
+        if: always() && steps.approval.outputs.mode == 'codaloldpayments' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-old-payment-pdf-v1
+          path: test-artifacts/codal-folad-old-payment-pdf-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve old financial disclosure evidence
+        if: always() && steps.approval.outputs.mode == 'codaloldfinancial' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-old-financial-pdf-v1
+          path: test-artifacts/codal-folad-old-financial-pdf-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve dated trade-history evidence
+        if: always() && steps.approval.outputs.mode == 'foladtrades' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-trades-v1
+          path: test-artifacts/tsetmc-iran-folad-trades-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve current-session Folad evidence
+        if: always() && steps.approval.outputs.mode == 'foladsession20' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-session-20261220-v1
+          path: test-artifacts/tsetmc-iran-folad-session-20261220-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve alternative market-watch evidence
+        if: always() && steps.approval.outputs.mode == 'foladwatch20' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-watch-20261220-v1
+          path: test-artifacts/tsetmc-iran-folad-watch-20261220-v1/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve bounded Folad follow-up evidence and attachment count
+        if: always() && steps.approval.outputs.mode == 'foladfollowup20' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-followup-20261220-v1
+          path: |
+            test-artifacts/tsetmc-iran-folad-followup-20261220-v1/capture.json
+            test-artifacts/tsetmc-iran-folad-followup-20261220-v1/recent-history-12.json
+            test-artifacts/tsetmc-iran-folad-followup-20261220-v1/trades-20261220-detail.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Require six verified official Module 16 documents and PII-minimized extraction
+        if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'test-artifacts/codal-folad-registration-attachment-audit-v1/capture.json';
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const expected = ['32977:1','32977:2','32977:3','32977:4','176310:1','232739:1'];
+          const actual = (report.requests || []).map(x => x.tracingNo + ':' + x.attachmentOrdinal);
+          if (report.status !== 'ALL_SIX_OFFICIAL_DOCUMENTS_CAPTURED_AND_TEXT_EXTRACTED' ||
+              JSON.stringify(actual) !== JSON.stringify(expected) ||
+              report.rawPdfPersisted !== false || report.rawDocumentPersisted !== false ||
+              report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
+              report.legalEffectiveDatesVerified !== false ||
+              report.correctionPrecedenceVerified !== false ||
+              report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false ||
+              report.requests.some(x => x.status !== 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED' ||
+                !['PDF', 'JPEG'].includes(x.documentFormat) ||
+                x.documentBytesPersisted !== false || x.pdfBytesPersisted !== false ||
+                x.rawTextPersisted !== false ||
+                x.transportProvenanceVerified !== true || !/^[a-f0-9]{64}$/.test(x.sha256 || ''))) {
+            throw new Error('MODULE_16_REGISTRATION_DOCUMENT_AUDIT_INCOMPLETE_OR_UNSAFE');
+          }
+          const forbidden = new Set(['rawText','extractedText','pdfBytes','pdfBase64','personalName','nationalId']);
+          const walk = value => {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (forbidden.has(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
+              walk(child);
+            }
+          };
+          walk(report);
+          console.log('PASS: six official PDF/JPEG document hashes and PII-minimized fact extraction verified; legal approval gates remain closed.');
+          NODE
+      - name: Require two verified Module 16 registration notice PDFs and sanitized extraction
+        if: always() && steps.approval.outputs.mode == 'foladregistrationnoticepdfs' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json';
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const expected = [
+            { tracingNo: '203229', commitment: '176310', searchSha256: '830c764928dbfaf053411fedb91daf2764221de0bbeaa35c0f88e98fec4c57a8' },
+            { tracingNo: '256562', commitment: '232739', searchSha256: '753822ff604b26b1f451427143c58f76e87c0ecd1b957980c8c720946fbea5cf' }
+          ];
+          const actual = (report.requests || []).map(x => x.tracingNo);
+          if (report.status !== 'TWO_REGISTRATION_NOTICE_CANDIDATES_CAPTURED_AND_TEXT_EXTRACTED' ||
+              JSON.stringify(actual) !== JSON.stringify(expected.map(x => x.tracingNo)) ||
+              report.downloadedDocumentCount !== 2 ||
+              report.rawPdfPersisted !== false || report.rawDocumentPersisted !== false ||
+              report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
+              report.legalRegistrationDatesVerified !== false || report.effectiveDatesVerified !== false ||
+              report.correctionPrecedenceVerified !== false ||
+              report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false) {
+            throw new Error('MODULE_16_REGISTRATION_NOTICE_AUDIT_INCOMPLETE_OR_UNSAFE');
+          }
+          for (const item of expected) {
+            const row = report.requests.find(x => x.tracingNo === item.tracingNo);
+            if (!row || row.relatedCommitmentTracingNo !== item.commitment ||
+                row.searchPageSha256 !== item.searchSha256 ||
+                row.status !== 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED' ||
+                row.documentFormat !== 'PDF' || !(row.byteCount > 0) ||
+                !/^[a-f0-9]{64}$/.test(row.sha256 || '') ||
+                row.pdfBytesPersisted !== false || row.documentBytesPersisted !== false ||
+                row.rawTextPersisted !== false || row.transportProvenanceVerified !== true ||
+                row.pageCount < 1 || row.documentHints?.registrationReference !== true ||
+                row.documentHints?.capitalIncreaseReference !== true ||
+                !Array.isArray(row.dateCandidates) || !Array.isArray(row.amountCandidates) ||
+                (Array.isArray(row.ocrPages) && row.ocrPages.length > 0 &&
+                  (!Number.isFinite(row.ocrMinimumConfidence) || row.ocrMinimumConfidence < 60))) {
+              throw new Error('MODULE_16_REGISTRATION_NOTICE_DOCUMENT_NOT_VERIFIED_' + item.tracingNo);
+            }
+          }
+          const forbidden = new Set(['rawText','extractedText','pdfBytes','pdfBase64','personalName','nationalId']);
+          const walk = value => {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (forbidden.has(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
+              walk(child);
+            }
+          };
+          walk(report);
+          console.log('PASS: both exact CODAL registration-notice PDFs, SHA-256, Iran-relay provenance and PII-minimized extraction verified.');
+          NODE
+      - name: Preserve sanitized Module 16 registration notice PDF audit manifest only
+        if: always() && steps.approval.outputs.mode == 'foladregistrationnoticepdfs' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-registration-notice-pdf-audit-v1
+          path: test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve sanitized Module 16 registration document audit manifest only
+        if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-registration-pdf-audit-v1
+          path: test-artifacts/codal-folad-registration-attachment-audit-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve sanitized Module 16 registration attachment index results only
+        if: always() && steps.approval.outputs.mode == 'foladregistrationattachments' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-registration-attachment-indexes-v1
+          path: test-artifacts/codal-folad-registration-attachments-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve sanitized CODAL 13663 attachment metadata only
+        if: always() && steps.approval.outputs.mode == 'folad13663' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-folad-13663-attachment-v1
+          path: test-artifacts/tsetmc-folad-13663-attachment-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Stop the temporary app after the egress test to stop compute usage
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure' || steps.start-app.outcome == 'cancelled')
         continue-on-error: true
         shell: bash
         run: |
           npx --yes @liara/cli@9.7.0 app stop --app "$LIARA_APP_NAME" --api-token "$LIARA_API_TOKEN"
       - name: Verify the temporary app is stopped
-        if: always() && steps.start-app.outputs.started == 'true'
+        if: always() && (steps.start-app.outcome == 'success' || steps.start-app.outcome == 'failure' || steps.start-app.outcome == 'cancelled')
         shell: bash
         run: |
           set -euo pipefail

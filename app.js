@@ -65,10 +65,13 @@ try{const saved=JSON.parse(localStorage.getItem('sahamban-v1')||'null');if(saved
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 // تحلیل محلی تاریخچه؛ هیچ درخواست شبکه‌ای انجام نمی‌شود.
+let lastHistoryParseMetadata={hasDateColumn:false,dateSorted:false};
 function parsePrices(raw){
- const parser=window.SahambanMarketHistoryAnalysisV1;
- if(!parser||typeof parser.parsePrices!=='function')throw Error('موتور تحلیل تاریخچه بارگذاری نشده است؛ صفحه را تازه‌سازی کنید.');
- return parser.parsePrices(raw);
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ if(!quality||typeof quality.parsePriceCsv!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
+ const rows=quality.parsePriceCsv(raw);
+ lastHistoryParseMetadata={hasDateColumn:rows.hasDateColumn===true,dateSorted:rows.dateSorted===true};
+ return rows.map(row=>row.close);
 }
 function sma(a,n){return a.length>=n?a.slice(-n).reduce((s,v)=>s+v,0)/n:null;}
 function rsi(a,n=14){if(a.length<n+1)return null;let gain=0,loss=0;
@@ -77,22 +80,73 @@ function rsi(a,n=14){if(a.length<n+1)return null;let gain=0,loss=0;
  for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];gain=(gain*(n-1)+Math.max(d,0))/n;loss=(loss*(n-1)+Math.max(-d,0))/n;}
  return loss===0?(gain===0?50:100):100-100/(1+gain/loss);
 }
-function chart(a){let last=a.slice(-150), min=Math.min(...last),max=Math.max(...last),range=max-min||1;
- let points=last.map((v,i)=>`${(i*680/Math.max(1,last.length-1)).toFixed(1)},${(155-(v-min)/range*135).toFixed(1)}`).join(' ');
- $('priceChart').innerHTML=`<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="${points}" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">${fmt(min)} تا ${fmt(max)} — آخرین ${last.length} رکورد</text></svg>`;
+function validateHistoryUnitDeclaration(){
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ const detected=quality?.detectPriceCsvUnit?.($('historyText').value)||'UNKNOWN';
+ const selected=$('historyUnit').value||'UNKNOWN';
+ if(detected!=='UNKNOWN'&&selected!=='UNKNOWN'&&detected!==selected){
+  throw Error('واحد انتخاب‌شده با سرستون صریح CSV سازگار نیست؛ واحد '+(detected==='RIAL'?'ریال':'تومان')+' لازم است.');
+ }
+ if(detected!=='UNKNOWN')$('historyUnit').value=detected;
+}
+function historyMetadata(){
+ const unit=$('historyUnit')?.value||'UNKNOWN';
+ const basis=$('historyBasis')?.value||'UNKNOWN';
+ const source=String($('historySource')?.value||'').trim();
+ const unitLabel={RIAL:'ریال',TOMAN:'تومان',UNKNOWN:'نامشخص'}[unit]||'نامشخص';
+ const basisLabel={RAW:'خام / تعدیل‌نشده',ADJUSTED:'تعدیل‌شده',CAPITAL_ONLY:'فقط تعدیل افزایش سرمایه',TOTAL_RETURN:'کل‌بازده',UNKNOWN:'نامشخص'}[basis]||'نامشخص';
+ const complete=unit!=='UNKNOWN'&&basis!=='UNKNOWN'&&Boolean(source);
+ const tseDbSchemaMapped=source.startsWith('TSEDB XLSX:')&&unit==='RIAL'&&basis==='RAW';
+ const provenance=tseDbSchemaMapped
+  ? 'نگاشت سرستون فایل TSEDB؛ قیمت پایانی خام با اثر حجم مبنا. مبدأ فایل و استقلال مرجع تأیید نشده'
+  : complete?'اعلام‌شده، اما تأیید مستقل نشده':'ناقص/نامشخص؛ تأییدنشده';
+ const text='واحد: '+unitLabel+' | مبنا: '+basisLabel+' | منبع/فایل: '+(source||'نامشخص')+
+  ' | وضعیت منشأ و مبنا: '+provenance+
+  '. این نگاشت، اصالت فایل یا استقلال منبع را اثبات نمی‌کند.';
+ return {unit,basis,source,unitLabel,basisLabel,complete,tseDbSchemaMapped,text};
+}
+function renderHistoryMetadata(){const node=$('historyProvenanceStatus');if(node)node.textContent=historyMetadata().text;}
+function invalidateHistoryAnalysis(){
+ renderHistoryMetadata();
+ $('analysisResult').textContent='داده یا فراداده تغییر کرده است؛ برای به‌روزرسانی نتیجه، «تحلیل داده‌ها» را بزنید.';
+ $('priceChart').replaceChildren();
+}
+['historyUnit','historyBasis','historySource'].forEach(id=>$(id)?.addEventListener(id==='historySource'?'input':'change',invalidateHistoryAnalysis));
+let historyImportGeneration=0;
+$('historyText').addEventListener('input',()=>{
+ historyImportGeneration++;
+ if($('historyImportSummary'))$('historyImportSummary').textContent='';
+ $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+ $('historySource').value='ورودی دستی؛ منبع اعلام نشده';
+ if($('historyFileStatus'))$('historyFileStatus').textContent='ورودی دستی؛ فایل قبلی برای تحلیل استفاده نمی‌شود.';
+ invalidateHistoryAnalysis();
+});
+function chart(a,unitLabel=''){
+ let last=a.slice(-150),min=Math.min(...last),max=Math.max(...last),range=max-min||1;
+ let points=last.map((v,i)=>(i*680/Math.max(1,last.length-1)).toFixed(1)+','+(155-(v-min)/range*135).toFixed(1)).join(' ');
+ $('priceChart').innerHTML='<svg viewBox="0 0 700 190" width="100%" aria-hidden="true" style="background:#0a1a2f;border-radius:12px;margin-top:12px"><line x1="10" y1="165" x2="690" y2="165" stroke="#49627a"/><polyline transform="translate(10 0)" points="'+points+'" fill="none" stroke="#35c7aa" stroke-width="2.5" stroke-linejoin="round"/><text x="12" y="185" font-size="14" fill="#c6d8e5">'+fmt(min)+' تا '+fmt(max)+' '+unitLabel+' — آخرین '+last.length+' رکورد</text></svg>';
 }
 function analyze(a,meta={}){
+ validateHistoryUnitDeclaration();
  let last=a.at(-1),m20=sma(a,20),m50=sma(a,50),r=rsi(a),chg=(last/a[0]-1)*100;
+ const metadata=historyMetadata();
+ const parsedMeta={...lastHistoryParseMetadata,...meta};
+ const orderNote=meta.demo?'داده نمایشی است.':parsedMeta.hasDateColumn
+  ?(parsedMeta.dateSorted?'ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند.':'ستون تاریخ کنترل شد و ترتیب از قدیم به جدید بود.')
+  :'ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد و باید از قدیم به جدید باشد.';
+ const basisNote=metadata.basis==='UNKNOWN'
+  ?'مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود.'
+  :'مبنای قیمت فقط بر اساس metadata اعلام‌شده است و تأیید مستقل نشده است.';
  let observations=[];
  if(m20!==null)observations.push(last>m20?'قیمت بالاتر از میانگین ۲۰ دوره است.':last<m20?'قیمت پایین‌تر از میانگین ۲۰ دوره است.':'قیمت برابر میانگین ۲۰ دوره است.');
  if(m50!==null&&m20!==null)observations.push(m20>m50?'میانگین ۲۰ دوره بالاتر از ۵۰ دوره است.':'میانگین ۲۰ دوره بالاتر از ۵۰ دوره نیست.');
  observations.push(r>70?'RSI بالای ۷۰ است؛ امکان اشباع خرید مطرح می‌شود.':r<30?'RSI زیر ۳۰ است؛ امکان اشباع فروش مطرح می‌شود.':'RSI بین ۳۰ و ۷۰ است.');
- const orderNote=meta.demo?'داده نمایشی است.':meta.hasDateColumn?(meta.dateSorted?'ردیف‌ها بر اساس ستون تاریخ از قدیم به جدید مرتب شدند.':'ستون تاریخ کنترل شد و ترتیب از قدیم به جدید بود.'):'ستون تاریخ وجود ندارد؛ ترتیب ورودی حفظ شد و باید از قدیم به جدید باشد.';
- const basisNote='مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود.';
- $('analysisResult').textContent=`تعداد رکورد: ${fmt(a.length)} | آخرین قیمت: ${fmt(last)} | تغییر کل بازه: ${fmt(chg)}٪ | SMA20: ${m20===null?'داده ناکافی':fmt(m20)} | SMA50: ${m50===null?'داده ناکافی':fmt(m50)} | RSI14: ${fmt(r)}. ${observations.join(' ')} ${orderNote} ${basisNote} این مشاهدات به‌تنهایی سیگنال معامله نیستند.`;
- chart(a);
+ $('analysisResult').textContent='تعداد رکورد: '+fmt(a.length)+' | آخرین قیمت: '+fmt(last)+' '+metadata.unitLabel+
+  ' | تغییر کل بازه: '+fmt(chg)+'٪ | SMA20: '+(m20===null?'داده ناکافی':fmt(m20)+' '+metadata.unitLabel)+
+  ' | SMA50: '+(m50===null?'داده ناکافی':fmt(m50)+' '+metadata.unitLabel)+' | RSI14: '+fmt(r)+'. '+
+  observations.join(' ')+' '+orderNote+' '+basisNote+' '+metadata.text+' این مشاهدات به‌تنهایی سیگنال معامله نیستند.';
+ renderHistoryMetadata();chart(a,metadata.unitLabel);
 }
-$('analyze').addEventListener('click',()=>{try{const parsed=parsePrices($('historyText').value);analyze(parsed.values,parsed);}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
 async function readHistoryFile(file){
  const failures=[];
  if(typeof FileReader!=='undefined'){
@@ -118,34 +172,78 @@ async function readHistoryFile(file){
  if(!Number(file&&file.size))throw new Error('فایل انتخاب‌شده خالی است یا مرورگر آن را با حجم صفر دریافت کرده است.');
  throw new Error('مرورگر نام فایل را دریافت کرد، اما محتوای آن را نخواند. حجم فایل: '+file.size+' بایت. '+failures.join('؛ '));
 }
+$('analyze').addEventListener('click',()=>{try{analyze(parsePrices($('historyText').value));}catch(e){$('analysisResult').textContent=e.message;$('priceChart').replaceChildren();}});
 $('historyFile').addEventListener('change',async e=>{
- const f=e.target.files&&e.target.files[0];
- if(!f)return;
- let raw=null;
- $('historyText').value='';
- $('analysisResult').textContent='در حال خواندن فایل...';
+ const f=e.target.files?.[0];if(!f)return;
+ const generation=++historyImportGeneration;
+ const summary=$('historyImportSummary');
+ const status=$('historyFileStatus');
+ let contentRead=false,raw=null;
+ if(status)status.textContent='فایل انتخاب شد: '+f.name+'؛ در حال بررسی ساختار فایل…';
+ $('analysisResult').textContent='در حال خواندن فایل تاریخچه…';
  $('priceChart').replaceChildren();
- $('historyFileStatus').textContent='فایل انتخاب شد: '+f.name+' ('+fmt(f.size)+' بایت)؛ در حال خواندن...';
- if(f.size>1024*1024){
-  $('analysisResult').textContent='حجم فایل باید کمتر از یک مگابایت باشد.';
-  $('historyFileStatus').textContent='فایل بیش از حد مجاز است: '+f.name;
-  return;
- }
+ $('historyText').value='';
+ $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';$('historySource').value='';
+ if(summary)summary.textContent='در حال بررسی ساختار فایل و هویت نماد…';
  try{
+  if(f.size>5*1024*1024)throw Error('حجم فایل باید کمتر از پنج مگابایت باشد.');
+  if(/\.xlsx$/i.test(f.name||'')){
+   const importer=globalThis.SahambanMarketHistoryXlsxV1;
+   if(!importer?.extractTseDbHistory)throw Error('مبدل امن XLSX تاریخچه بازار بارگذاری نشده است.');
+   const expectedSymbol=$('marketSymbol')?.value?.trim()||'';
+   const result=await importer.extractTseDbHistory(f,{expectedSymbol,minRows:15});
+   if(generation!==historyImportGeneration)return;
+   contentRead=true;
+   const csv=['date,close',...result.tradingRows.map(row=>row.date+','+row.close)].join('\n');
+   $('historyText').value=csv;
+   $('historyUnit').value=result.unit||'UNKNOWN';$('historyBasis').value=result.basis||'UNKNOWN';
+   $('historySource').value='TSEDB XLSX: '+f.name+' ('+result.symbol+')';
+   if(summary)summary.textContent=[
+    'نماد شناسایی‌شده: '+result.symbol+' | کاربرگ: '+result.sheet,
+    'کل رکوردها: '+fmt(result.rowCount)+' | روزهای دارای معامله: '+fmt(result.tradingDayCount)+' | بدون معامله: '+fmt(result.nonTradingDayCount),
+    'بازه: '+result.firstDate+' تا '+result.lastDate+' ('+(result.calendar==='JALALI'?'شمسی':'میلادی')+'؛ تاریخ پایان نرمال‌شده: '+result.lastDateKey+')',
+     'اثر انگشت فایل: SHA-256 '+result.fileSha256+' (محاسبه محلی؛ اصالت و مبدأ فایل را اثبات نمی‌کند).',
+    'آخرین روز معاملاتی: '+result.lastTradingRow.date+' | پایانی: '+fmt(result.lastTradingRow.close)+' | حجم: '+fmt(result.lastTradingRow.volume)+' | ارزش: '+fmt(result.lastTradingRow.value)+' | تعداد معاملات: '+fmt(result.lastTradingRow.tradeCount),
+    'قیمت پایانی در '+fmt(result.closeOutsideRangeCount)+' روز بیرون از دامنه قیمت‌های معامله‌شده بود؛ این مورد به‌تنهایی خطای داده نیست و می‌تواند از اثر حجم مبنا ناشی شود.',
+    'واحد/مبنا از نگاشت سرستون TSEDB: ریال / خام (قیمت پایانی رسمی با اثر حجم مبنا). مبدأ فایل و مرجع مستقل تأیید نشده‌اند؛ سیگنال معاملاتی فعال نیست.',
+    'فایل تفکیک حقیقی/حقوقی ندارد؛ ورود پول حقیقی/حقوقی یا رفتار قطعی خریدار/فروشنده از آن قابل استنتاج نیست.'
+   ].join('\n');
+   renderHistoryMetadata();
+   analyze(parsePrices(csv));
+   if(status)status.textContent='خواندن فایل XLSX موفق بود: '+f.name+'؛ '+fmt(result.tradingDayCount)+' روز معاملاتی معتبر.';
+   return;
+  }
+  if(!/\.(csv|txt)$/i.test(f.name||''))throw Error('فقط CSV یا فایل XLSX خروجی TSEDB پذیرفته می‌شود.');
+  if(f.size>1024*1024)throw Error('حجم CSV باید کمتر از یک مگابایت باشد.');
   raw=await readHistoryFile(f);
+  if(generation!==historyImportGeneration)return;
+  contentRead=true;
   $('historyText').value=raw;
-  const parsed=parsePrices(raw);
-  analyze(parsed.values,parsed);
-  $('historyFileStatus').textContent='خواندن فایل موفق بود: '+f.name+'؛ '+fmt(parsed.count)+' رکورد معتبر.';
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  const detected=quality?.detectPriceCsvUnit?.(raw)||'UNKNOWN';
+  $('historyUnit').value=detected;$('historyBasis').value='UNKNOWN';
+  $('historySource').value='فایل محلی: '+f.name;
+  if(summary)summary.textContent='CSV محلی بارگذاری شد. واحد و مبنای قیمت فقط در صورت اعلام صریح سرستون قابل تشخیص‌اند؛ اصالت و مبنا تأیید مستقل نشده است.';
+  renderHistoryMetadata();analyze(parsePrices(raw));
+  if(status)status.textContent='خواندن فایل CSV موفق بود: '+f.name+'؛ داده‌ها با موفقیت اعتبارسنجی شدند.';
  }catch(err){
-  $('analysisResult').textContent=(raw===null?'خواندن فایل ناموفق بود: ':'فایل خوانده شد، اما اعتبارسنجی داده‌ها ناموفق بود: ')+err.message;
+  if(generation!==historyImportGeneration)return;
+  $('historyText').value='';
+  $('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';$('historySource').value='';
+  if(summary)summary.textContent='ورود فایل ناموفق بود؛ داده قبلی پاک شد و هیچ نتیجه‌ای حفظ نشد.';
+  if(status)status.textContent=(contentRead?'فایل خوانده شد، اما داده‌های آن معتبر نیستند: ':'فایل پذیرفته نشد: ')+f.name+' — '+err.message;
+  renderHistoryMetadata();
+  $('analysisResult').textContent=err.message;
   $('priceChart').replaceChildren();
-  $('historyFileStatus').textContent=raw===null
-   ?'محتوای فایل خوانده نشد: '+f.name+'؛ حجم ثبت‌شده '+fmt(f.size)+' بایت.'
-   :'فایل خوانده شد، اما داده‌های آن معتبر نیستند: '+f.name;
  }
 });
-$('demo').addEventListener('click',()=>{let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));$('historyText').value=a.join('\n');analyze(a,{demo:true});});
+$('demo').addEventListener('click',()=>{
+ historyImportGeneration++;
+ if($('historyImportSummary'))$('historyImportSummary').textContent='داده نمایشی ساختگی است و نباید به‌عنوان داده بازار تفسیر شود.';
+ let a=Array.from({length:90},(_,i)=>Math.round(1000+i*2+45*Math.sin(i*.24)));
+ $('historyText').value=a.join('\n');$('historyUnit').value='UNKNOWN';$('historyBasis').value='UNKNOWN';
+ $('historySource').value='داده نمایشی ساختگی';renderHistoryMetadata();analyze(a,{demo:true});
+});
 
 
 // گزارش محلی ریسک سبد؛ بدون ارسال داده به اینترنت و بدون ذخیره سبد.
@@ -574,28 +672,49 @@ $('marketSearch').addEventListener('click',async()=>{
   const data=await tseFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(name));
   const records=data.instrumentSearch;
   if(!Array.isArray(records)||!records.length)throw Error('هیچ نمادی بازگردانده نشد؛ ممکن است منبع محدود باشد.');
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  if(!quality||typeof quality.normalizeSymbol!=='function')throw Error('اعتبارسنج هویت نماد بارگذاری نشده است.');
+  const unique=[...new Map(records.filter(x=>/^\d{8,25}$/.test(String(x?.insCode??''))).map(x=>[String(x.insCode),x])).values()].slice(0,70);
+  const exact=unique.filter(x=>quality.normalizeSymbol(x.lVal18AFC??'')===quality.normalizeSymbol(name));
+  const visible=exact.length?exact:unique;
   let count=0;
-  for(const x of records.slice(0,70)){
-    const code=String(x.insCode??'');if(!/^\d{8,25}$/.test(code))continue;
+  for(const x of visible){
+    const code=String(x.insCode);
     const option=document.createElement('option');option.value=code;
+    option.dataset.symbol=String(x.lVal18AFC||'');
     option.textContent=(x.lVal18AFC||x.lVal30||'نماد')+' — '+(x.lVal30||'')+' — '+code;
     select.appendChild(option);count++;
   }
   if(!count)throw Error('نتایج دارای شناسه معتبر نبودند.');
-  $('marketCode').value=select.value;
-  tseStatus(count+' نتیجه دریافت شد. یک نماد انتخاب کنید، سپس تاریخچه را بارگیری کنید. دریافت در '+new Date().toLocaleString('fa-IR')+' (زمان دستگاه)؛ این زمان، زمان آخرین معامله نیست.');
- }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV آفلاین استفاده کنید.');}
+  if(exact.length===1){
+    select.value=String(exact[0].insCode);
+    $('marketCode').value=select.value;
+    tseStatus('یک هویت دقیق و یکتا برای نماد پیدا شد. شناسه انتخاب شد؛ تاریخچه را جداگانه بارگیری کنید. دریافت در '+new Date().toLocaleString('fa-IR')+' (زمان دستگاه).');
+  }else{
+    select.selectedIndex=-1;
+    $('marketCode').value='';
+    tseStatus((exact.length>1?'چند هویت دقیق برای این نام پیدا شد؛ انتخاب دستی لازم است. ':'تطبیق دقیق نام پیدا نشد؛ موارد مشابه فقط برای انتخاب دستی نمایش داده شدند. ')+count+' گزینه نمایش داده شد. هیچ شناسه‌ای خودکار انتخاب نشد.');
+  }
+ }catch(e){tseStatus('جست‌وجو ناموفق: '+e.message+'. می‌توانید از فایل CSV یا XLSX خروجی TSEDB آفلاین استفاده کنید.');}
+});
+$('marketSymbol').addEventListener('input',()=>{
+ $('marketCode').value='';
+ $('marketMatches').replaceChildren();
+ tseStatus('نام نماد تغییر کرده است؛ شناسه قبلی باطل شد. برای ادامه، دوباره جست‌وجو و انتخاب کنید.');
+ $('quoteStatus').textContent='نام نماد تغییر کرده است؛ قیمت قبلی دیگر به این نماد منتسب نیست.';
 });
 $('marketMatches').addEventListener('change',()=>{
  const code=$('marketMatches').value;
  $('marketCode').value=code;
- const symbol=$('marketSymbol').value.trim();
- if(!symbol||!/^[0-9]{8,25}$/.test(code))return;
+ const selected=$('marketMatches').selectedOptions?.[0];
+ const symbol=selected?.dataset?.symbol||'';
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ if(!symbol||!quality||typeof quality.normalizeSymbol!=='function'||!/^[0-9]{8,25}$/.test(code))return;
  try{
   const key='sahamban-instrument-mappings-v1';
   const saved=JSON.parse(localStorage.getItem(key)||'{}');
   if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('ساختار نگاشت قبلی معتبر نیست.');
-  saved[symbol]=code;
+  saved[quality.normalizeSymbol(symbol)]=code;
   const serialized=JSON.stringify(saved);
   localStorage.setItem(key,serialized);
   if(localStorage.getItem(key)!==serialized)throw Error('ذخیره شناسه روی این دستگاه تأیید نشد.');
@@ -603,21 +722,25 @@ $('marketMatches').addEventListener('change',()=>{
  }catch(error){tseStatus('شناسه انتخاب شد اما ذخیره نگاشت انجام نشد: '+error.message);}
 });
 $('marketHistory').addEventListener('click',async()=>{
+ historyImportGeneration++;if($('historyImportSummary'))$('historyImportSummary').textContent='';
  const code=$('marketCode').value.trim();if(!/^\d{8,25}$/.test(code)){tseStatus('ابتدا شناسه معتبر نماد را از جست‌وجو انتخاب یا وارد کنید.');return;}
  tseStatus('در حال درخواست داده تاریخی از منبع؛ هنوز داده‌ای دریافت نشده است...');
  try{
   const data=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
   const rows=data.closingPriceDaily;
-  if(!Array.isArray(rows)||rows.length<15)throw Error('تاریخچه کافی دریافت نشد.');
-  const normalized=rows.map(x=>({date:Number(x.dEven),price:Number(x.pClosing)})).filter(x=>Number.isFinite(x.date)&&Number.isFinite(x.price)&&x.price>0).sort((a,b)=>a.date-b.date);
-  if(normalized.length<15)throw Error('کمتر از ۱۵ قیمت معتبر در پاسخ وجود دارد.');
-  const last=normalized.at(-1);let stamp=String(last.date);
-  if(!/^\d{8}$/.test(stamp))stamp='نامشخص';
-  const prices=normalized.map(x=>x.price);
-  $('historyText').value=prices.join('\n');
-  analyze(prices);
-  tseStatus('تاریخچه '+normalized.length+' رکورد دریافت شد. آخرین تاریخ معامله ثبت‌شده در پاسخ: '+stamp+' (میلادی YYYYMMDD). آخرین قیمت پایانی: '+fmt(last.price)+' ریال. زمان دریافت: '+new Date().toLocaleString('fa-IR')+' (دستگاه). این قیمت، قیمت لحظه‌ای نیست.');
- }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV آفلاین استفاده کنید.');}
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  if(!quality||typeof quality.normalizeDailyHistory!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
+  const normalized=quality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:15});
+  const last=normalized.rows.at(-1);
+  const prices=normalized.rows.map(x=>x.close);
+  $('historyText').value=['date,close',...normalized.rows.map(x=>x.date+','+x.close)].join('\n');
+  $('historyUnit').value='RIAL';
+  $('historyBasis').value='UNKNOWN'; // TSETMC pClosing basis is not independently established here.
+  $('historySource').value='TSETMC GetClosingPriceDailyList / pClosing (اعلام منبع؛ تأیید مستقل نشده)';
+  renderHistoryMetadata();
+  analyze(prices,{hasDateColumn:true,dateSorted:normalized.reordered});
+  tseStatus('تاریخچه '+normalized.rowCount+' رکورد معتبر و یکتا دریافت شد. آخرین تاریخ معامله ثبت‌شده در پاسخ: '+last.date+' (میلادی YYYYMMDD). آخرین قیمت پایانی: '+fmt(last.close)+' ریال.'+(normalized.reordered?' ترتیب ورودی اصلاح و بر اساس تاریخ مرتب شد.':'')+' زمان دریافت: '+new Date().toLocaleString('fa-IR')+' (دستگاه). این قیمت، قیمت لحظه‌ای نیست.');
+ }catch(e){tseStatus('تاریخچه دریافت نشد: '+e.message+'. داده قدیمی به‌عنوان قیمت روز نشان داده نمی‌شود؛ از CSV یا XLSX خروجی TSEDB آفلاین استفاده کنید.');}
 });
 
 
@@ -637,18 +760,25 @@ $('marketQuote').addEventListener('click',async()=>{
   const result=await tseFetch('/ClosingPrice/GetClosingPriceInfo/'+code);
   const info=result.closingPriceInfo;
   if(!info||typeof info!=='object')throw Error('ساختار پاسخ قیمت شناسایی نشد');
+  if(info.insCode!==undefined&&String(info.insCode)!==code)throw Error('شناسه ابزار پاسخ قیمت با درخواست تطبیق ندارد');
   const price=Number(info.pClosing??info.pc);
   if(!Number.isFinite(price)||price<=0)throw Error('قیمت پایانی معتبر دریافت نشد');
-  const freshness=marketDateCheck(info.dEven??info.date??info.lastDate);
+  const quality=globalThis.SahambanMarketDataQualityV1;
+  if(!quality||typeof quality.normalizeDailyHistory!=='function')throw Error('اعتبارسنج تاریخچه بازار بارگذاری نشده است.');
+  const quoteDate=quality.normalizeDate(info.dEven??info.date??info.lastDate);
+  const dateFreshness=marketDateCheck(quoteDate);
+  const freshnessApi=globalThis.SahambanMarketFreshnessV111;
+  const sessionFreshness=typeof freshnessApi?.classifyTehranQuoteFreshness==='function'
+   ?freshnessApi.classifyTehranQuoteFreshness({marketDate:quoteDate,lastTradeTime:info.lastHEven,now:new Date(),maxAgeMinutes:15})
+   :{status:'UNVERIFIED_FRESHNESS_VALIDATOR_MISSING',reason:'shared_freshness_validator_unavailable'};
+  const alertFreshnessOk=dateFreshness.ok&&sessionFreshness.status==='FRESH';
   let verification={ok:false,note:'تأیید قیمت با تاریخچه انجام نشد؛ هشدار صوتی غیرفعال است.'};
   try{
    const history=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
    const rows=history.closingPriceDaily;
-   if(!Array.isArray(rows)||!rows.length)throw Error('تاریخچه قابل بررسی موجود نیست');
-   const normalized=rows.map(x=>({date:String(x.dEven??''),price:Number(x.pClosing)})).filter(x=>/^\d{8}$/.test(x.date)&&Number.isFinite(x.price)&&x.price>0).sort((a,b)=>a.date.localeCompare(b.date));
-   if(!normalized.length)throw Error('تاریخ و قیمت معتبر در تاریخچه نبود');
-   const last=normalized.at(-1),quoteDate=String(info.dEven??info.date??info.lastDate??'');
-   const diff=Math.abs(last.price-price)/last.price*100;
+   const normalized=quality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:1});
+   const last=normalized.rows.at(-1);
+   const diff=Math.abs(last.close-price)/last.close*100;
    if(quoteDate!==last.date){
     const q=marketDateCheck(quoteDate),h=marketDateCheck(last.date);
     const qMs=Date.parse(quoteDate.slice(0,4)+'-'+quoteDate.slice(4,6)+'-'+quoteDate.slice(6,8)+'T00:00:00Z');
@@ -659,15 +789,18 @@ $('marketQuote').addEventListener('click',async()=>{
     else if(lag!==null&&lag<0)verification={ok:false,note:'رکورد تاریخچه از تاریخ قیمت تکی جدیدتر است ('+last.date+' در برابر '+quoteDate+'). قیمت تکی ممکن است قدیمی باشد؛ هشدار صوتی غیرفعال است.'};
     else verification={ok:false,note:'تاریخ دو پاسخ سازگار نیست یا نامعتبر است ('+quoteDate+' در برابر '+last.date+'). هشدار صوتی غیرفعال است.'};
    }
-   else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.price)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
+   else if(diff>0.01)verification={ok:false,note:'اختلاف قیمت در یک تاریخ! قیمت تکی '+fmt(price)+' و تاریخچه '+fmt(last.close)+' ریال (اختلاف '+fmt(diff)+'٪)؛ هشدار صوتی غیرفعال است.'};
    else verification={ok:true,note:'قیمت و تاریخ با آخرین رکورد تاریخچه همان نماد تطبیق داده شد.'};
-  }catch(err){verification={ok:false,note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
-  const validationState=!freshness.ok?'نامعتبر':verification.ok?'تأییدشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
+  }catch(err){verification={ok:false,invalid:/^MARKET_HISTORY_/.test(String(err.message||'')),note:'تطبیق با تاریخچه ناموفق: '+(err.name==='AbortError'?'مهلت درخواست تمام شد':err.message)+'؛ هشدار صوتی غیرفعال است.'};}
+  const validationState=!dateFreshness.ok||verification.invalid?'نامعتبر':verification.ok&&alertFreshnessOk?'تأییدشده':verification.ok?'تأییدنشده':verification.note.startsWith('اختلاف قیمت در یک تاریخ')?'نامعتبر':'در انتظار تطبیق';
   const label=$('marketSymbol').value.trim()||'نماد انتخابی';
   const state=price<=stop?'عبور از حد پایین':price>=target?'عبور از حد بالا':'بدون عبور از حدود';
-  const message=`وضعیت اعتبار: ${validationState} | ${label}؛ قیمت پایانی گزارش‌شده ${fmt(price)} ریال؛ ${freshness.text}؛ نتیجه مقایسه: ${state}. ${freshness.ok?'تاریخ داده در بازه هفت روزه است.':'هشدار صوتی به دلیل تاریخ نامعتبر یا قدیمی غیرفعال است.'} ${verification.note} زمان دریافت روی دستگاه: ${new Date().toLocaleString('fa-IR')}. این قیمت لحظه‌ای نیست.`;
+  const freshnessText=dateFreshness.text+'؛ تازگی جلسه: '+sessionFreshness.status+
+   (Number.isFinite(sessionFreshness.ageMinutes)?' ('+fmt(sessionFreshness.ageMinutes)+' دقیقه از آخرین معامله)':'')+
+   '؛ هشدار فقط در جلسه رسمی تهران و با معامله حداکثر ۱۵ دقیقه قبل مجاز است.';
+  const message=`وضعیت اعتبار: ${validationState} | ${label}؛ قیمت پایانی گزارش‌شده ${fmt(price)} ریال؛ ${freshnessText}؛ نتیجه مقایسه: ${state}. ${alertFreshnessOk?'قیمت از نظر تاریخ و تازگی جلسه واجد شرط هشدار است.':'هشدار صوتی به دلیل تاریخ/زمان معامله نامعتبر، خارج از جلسه یا قدیمی غیرفعال است.'} ${verification.note} زمان دریافت روی دستگاه: ${new Date().toLocaleString('fa-IR')}. این قیمت لحظه‌ای نیست.`;
   output.textContent=message;
-  if(freshness.ok&&verification.ok&&(price<=stop||price>=target)){output.classList.add('alarm');speak(`هشدار سهام بان. ${label}. ${state}. قیمت پایانی ${fmt(price)} ریال.`);try{navigator.vibrate?.([150,90,150]);}catch(e){}}
+  if(alertFreshnessOk&&verification.ok&&(price<=stop||price>=target)){output.classList.add('alarm');speak(`هشدار سهام بان. ${label}. ${state}. قیمت پایانی ${fmt(price)} ریال.`);try{navigator.vibrate?.([150,90,150]);}catch(e){}}
   else output.classList.remove('alarm');
  }catch(e){output.classList.remove('alarm');output.textContent='دریافت قیمت ناموفق: '+(e.name==='AbortError'?'مهلت اتصال به پایان رسید':e.message)+'. هیچ هشدار معتبری صادر نشد؛ ممکن است دسترسی شبکه یا CORS محدود باشد.';}
  finally{quoteInFlight=false;$('marketQuote').disabled=false;}
@@ -675,20 +808,30 @@ $('marketQuote').addEventListener('click',async()=>{
 
 
 async function verifyWatchQuote(code,info,price){
- const freshness=marketDateCheck(info?.dEven??info?.date??info?.lastDate);
- if(!freshness.ok)return {state:'نامعتبر',ok:false,note:freshness.text};
+ const dateFreshness=marketDateCheck(info?.dEven??info?.date??info?.lastDate);
+ if(!dateFreshness.ok)return {state:'نامعتبر',ok:false,note:dateFreshness.text};
+ if(info?.insCode!==undefined&&String(info.insCode)!==String(code))return {state:'نامعتبر',ok:false,note:'شناسه ابزار پاسخ قیمت با درخواست تطبیق ندارد'};
+ const quality=globalThis.SahambanMarketDataQualityV1;
+ if(!quality||typeof quality.normalizeDailyHistory!=='function')return {state:'نامعتبر',ok:false,note:'اعتبارسنج تاریخچه بازار بارگذاری نشده است.'};
+ const quoteDate=quality.normalizeDate(info?.dEven??info?.date??info?.lastDate);
+ const freshnessApi=globalThis.SahambanMarketFreshnessV111;
+ const sessionFreshness=typeof freshnessApi?.classifyTehranQuoteFreshness==='function'
+  ?freshnessApi.classifyTehranQuoteFreshness({marketDate:quoteDate,lastTradeTime:info?.lastHEven,now:new Date(),maxAgeMinutes:15})
+  :{status:'UNVERIFIED_FRESHNESS_VALIDATOR_MISSING'};
+ if(sessionFreshness.status!=='FRESH')return {
+  state:'تأییدنشده',ok:false,note:'تازگی معامله تأیید نشد: '+sessionFreshness.status+
+   '. هشدار فقط در جلسه رسمی تهران و با معامله حداکثر ۱۵ دقیقه قبل مجاز است.'
+ };
  try{
   const data=await tseFetch('/ClosingPrice/GetClosingPriceDailyList/'+code+'/0');
   const rows=data.closingPriceDaily;
-  if(!Array.isArray(rows)||!rows.length)return {state:'در انتظار تطبیق',ok:false,note:'تاریخچه‌ای برای تطبیق دریافت نشد'};
-  const history=rows.map(x=>({date:String(x.dEven??''),price:Number(x.pClosing)})).filter(x=>/^\d{8}$/.test(x.date)&&Number.isFinite(x.price)&&x.price>0).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!history.length)return {state:'در انتظار تطبیق',ok:false,note:'رکورد معتبر برای تطبیق وجود ندارد'};
-  const last=history.at(-1),quoteDate=String(info.dEven??info.date??info.lastDate??'');
+  const history=quality.normalizeDailyHistory(rows,{expectedInsCode:code,minRows:1}).rows;
+  const last=history.at(-1);
   if(last.date!==quoteDate)return {state:'در انتظار تطبیق',ok:false,note:'تاریخ قیمت تکی '+quoteDate+' و آخرین تاریخچه '+last.date+' متفاوت است'};
-  const difference=Math.abs(price-last.price)/last.price*100;
-  if(difference>0.01)return {state:'نامعتبر',ok:false,note:'اختلاف قیمت یک روز: تکی '+fmt(price)+'، تاریخچه '+fmt(last.price)+' ریال'};
-  return {state:'تأییدشده',ok:true,note:'تاریخ و قیمت با آخرین رکورد تاریخچه تطبیق دارند'};
- }catch(e){return {state:'در انتظار تطبیق',ok:false,note:'تطبیق تاریخچه ممکن نشد: '+(e.name==='AbortError'?'پایان مهلت درخواست':e.message)};}
+  const difference=Math.abs(price-last.close)/last.close*100;
+  if(difference>0.01)return {state:'نامعتبر',ok:false,note:'اختلاف قیمت یک روز: تکی '+fmt(price)+'، تاریخچه '+fmt(last.close)+' ریال'};
+  return {state:'تأییدشده',ok:true,note:'تاریخ و قیمت با آخرین رکورد تاریخچه تطبیق دارند؛ تازگی جلسه و معامله نیز تأیید شد'};
+ }catch(e){const invalid=/^MARKET_HISTORY_/.test(String(e.message||''));return {state:invalid?'نامعتبر':'در انتظار تطبیق',ok:false,note:'تطبیق تاریخچه ممکن نشد: '+(e.name==='AbortError'?'پایان مهلت درخواست':e.message)};}
 }
 // نسخه شش: بررسی دستی چند نماد؛ هیچ پایش خودکار یا زمان‌بندی در پس‌زمینه ندارد.
 const WATCH_KEY='sahamban-watchlist-v6';

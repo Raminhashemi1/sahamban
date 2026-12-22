@@ -50,6 +50,7 @@ async function main() {
     assert.ok(result.includes('آخرین قیمت: ' + latest), 'latest price must be the newest dated CSV row');
     assert.match(result, /مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود/);
     assert.match(result, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
+    assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
 
     const adjustedCloseRows = ['date,adjclose'];
     for (let day = 15; day >= 1; day--) {
@@ -60,13 +61,12 @@ async function main() {
       mimeType: 'text/csv',
       buffer: Buffer.from(adjustedCloseRows.join('\n'), 'utf8')
     });
-    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود'));
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED'));
     const adjustedResult = await page.locator('#analysisResult').innerText();
-    assert.match(adjustedResult, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
-    assert.ok(adjustedResult.includes('آخرین قیمت: ' + new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(2015)),
-      'adjclose values are analyzed as supplied and are not silently re-labelled as raw or attested prices');
+    assert.match(adjustedResult, /PRICE_CSV_ADJUSTED_CLOSE_BASIS_UNVERIFIED/);
+    assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '',
+      'adjusted-close-only CSV must fail closed instead of being analyzed as raw close');
 
-    assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
     
     const duplicateFile = ['date,close'];
     for (let day = 1; day <= 7; day++) {
@@ -81,7 +81,7 @@ async function main() {
       mimeType: 'text/csv',
       buffer: Buffer.from(duplicateFile.join('\n'), 'utf8')
     });
-    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('تاریخ تکراری در فایل تاریخی'));
+    await page.waitForFunction(() => document.getElementById('analysisResult')?.textContent.includes('PRICE_CSV_DUPLICATE_DATE'));
     assert.match(await page.locator('#historyFileStatus').innerText(), /فایل خوانده شد، اما داده‌های آن معتبر نیستند/);
     assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '');
 
@@ -90,7 +90,7 @@ async function main() {
     for (let i = 0; i < 15; i++) duplicate.push('2026-12-01,' + (1000 + i));
     await page.locator('#historyText').fill(duplicate.join('\n'));
     await page.locator('#analyze').click();
-    assert.match(await page.locator('#analysisResult').innerText(), /تاریخ تکراری/);
+    assert.match(await page.locator('#analysisResult').innerText(), /PRICE_CSV_DUPLICATE_DATE/);
     assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '');
 
     await page.locator('#historyText').fill(Array.from({ length: 15 }, (_, i) => String(2000 + i)).join('\n'));

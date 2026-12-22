@@ -1,0 +1,34 @@
+name: Sahamban official TSETMC REST contract discovery v1
+on:
+  push:
+    branches:
+      - 'feat/modules-11-16-market-data-validation-v1'
+    paths:
+      - 'tests/tsetmc-official-rest-discovery-v1.cjs'
+      - 'tests/tsetmc-official-rest-discovery-v1.test.cjs'
+      - '.github/workflows/tsetmc-official-rest-discovery-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover-official-rest-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Test same-origin documentation discovery and endpoint summarization
+        run: node --test tests/tsetmc-official-rest-discovery-v1.test.cjs
+      - name: Discover the official REST contract from the published documentation page
+        run: node tests/tsetmc-official-rest-discovery-v1.cjs
+        continue-on-error: true
+      - name: Preserve official REST discovery evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-official-rest-discovery-v1
+          path: test-artifacts/tsetmc-official-rest-discovery-v1.json
+          if-no-files-found: warn
+          retention-days: 30

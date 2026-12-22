@@ -4,10 +4,24 @@ on:
     branches: [main]
     paths:
       - 'tests/tsetmc-browser-cors-v149.cjs'
+      - 'tests/tse-db-public-portal-probe-v1.cjs'
+      - 'tests/tse-db-public-portal-probe-v1.test.cjs'
+      - 'tests/live-market-connectivity.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'app.js'
+      - 'index.html'
+      - 'market-data-quality-v1.js'
       - '.github/workflows/tsetmc-browser-cors-v149.yml'
   push:
     paths:
       - 'tests/tsetmc-browser-cors-v149.cjs'
+      - 'tests/tse-db-public-portal-probe-v1.cjs'
+      - 'tests/tse-db-public-portal-probe-v1.test.cjs'
+      - 'tests/live-market-connectivity.cjs'
+      - 'tests/market-data-quality-v1.test.cjs'
+      - 'app.js'
+      - 'index.html'
+      - 'market-data-quality-v1.js'
       - '.github/workflows/tsetmc-browser-cors-v149.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +38,17 @@ jobs:
       - run: npm install --no-save playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node --check tests/tsetmc-browser-cors-v149.cjs
+      - run: node --check tests/tse-db-public-portal-probe-v1.cjs
+      - run: node --test tests/tse-db-public-portal-probe-v1.test.cjs
+      - run: node tests/tse-db-public-portal-probe-v1.cjs
+      - name: Preserve official TSE database portal discovery evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tse-db-public-portal-probe-v1
+          path: test-artifacts/tse-db-public-portal-probe-v1.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: node tests/tsetmc-browser-cors-v149.cjs
       - name: Preserve browser-origin CORS evidence
         if: always()

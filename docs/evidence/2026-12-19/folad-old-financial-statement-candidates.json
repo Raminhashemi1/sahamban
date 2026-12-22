@@ -1,0 +1,47 @@
+{
+  "schema": "sahamban.codal.folad-old-financial-statement-candidates.v1",
+  "sourceRun": 50518717449,
+  "sourceArchiveSha256": "95e52187ee463d258dfbcd4332326bccd9ab27c2cf6478a1ef9900af70bd506b",
+  "pdfTargets": [
+    {
+      "tracingNo": "13637",
+      "sourcePage": "20090623-page-1.json",
+      "role": "post_2009_meeting_forecast",
+      "hasPdf": true,
+      "pdfUrl": "DownloadFile.aspx?hs=7WteuT0GZ84FrOv0ys86hA%3d%3d&ft=1005&let=2"
+    },
+    {
+      "tracingNo": "13638",
+      "sourcePage": "20090623-page-1.json",
+      "role": "first_quarter_1388_financial_statement",
+      "hasPdf": true,
+      "pdfUrl": "DownloadFile.aspx?hs=70TJ12aJ6Q1Oy8GmcWMMFg%3d%3d&ft=1005&let=6"
+    },
+    {
+      "tracingNo": "13633",
+      "sourcePage": "20090623-page-1.json",
+      "role": "pre_2009_meeting_audited_statement_not_approval",
+      "hasPdf": true,
+      "pdfUrl": "DownloadFile.aspx?hs=b6a19KZyrOOObOOOQQQaQQQCrlgm7hQQQaQQQuaQ%3d%3d&ft=1005&let=6"
+    },
+    {
+      "tracingNo": "13666",
+      "sourcePage": "20100707-page-1.json",
+      "role": "post_2010_meeting_forecast",
+      "hasPdf": true,
+      "pdfUrl": "DownloadFile.aspx?hs=SrYDlcrtw56SdZgb2JpRMw%3d%3d&ft=1005&let=2"
+    },
+    {
+      "tracingNo": "13659",
+      "sourcePage": "20100707-page-1.json",
+      "role": "audited_1388_statement_possible_prior_distribution",
+      "hasPdf": true,
+      "pdfUrl": "DownloadFile.aspx?hs=7j8eXgRX59QQQaQQQCiVmgPhGnOQ%3d%3d&ft=1005&let=6"
+    }
+  ],
+  "scope": "Five exact advertised financial disclosures to seek explicit approved prior-year distribution or subsequent reported dividend; proposals, forecasts, accounting allocations and payment schedules are not automatically direct meeting decisions.",
+  "directDecisionVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false
+}

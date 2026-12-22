@@ -1,0 +1,1072 @@
+{
+  "schema": "sahamban.folad.pre2020-official-capture-audit.v1",
+  "asOf": "2026-12-21",
+  "scope": "Selected five pre-2020 market-event windows; direct CODAL search metadata and all thirteen advertised PDFs from the bounded capture. This is not a complete pre-2020 corporate-action or DPS/ex-date inventory.",
+  "sourceEvidence": {
+    "officialSearch": {
+      "workflowRun": 50513508063,
+      "artifactId": 17320141092,
+      "zipBytes": 15352,
+      "zipSha256": "e199b825b737ad19f9261a300b565a8261ee4bafae384f9bcea0a853c60556b4",
+      "checkedAt": "2026-12-19T16:52:23.185Z",
+      "pages": [
+        {
+          "file": "20110214-page-1.json",
+          "httpStatus": 200,
+          "rows": 11,
+          "sha256": "b60ada1eed5fa9acfbf12c5e496ae9c42d0a717aa9af0042f45b09449aa6929a"
+        },
+        {
+          "file": "20130727-page-1.json",
+          "httpStatus": 200,
+          "rows": 15,
+          "sha256": "6adef10433323907fb5f4593ed5f1cbd21ca91c63aa916b914305393bc79bc21"
+        },
+        {
+          "file": "20140806-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "7bd5e97a6ee79754ec42012192686a7f0ab547b485bd5937147e261df2781937"
+        },
+        {
+          "file": "20140806-page-2.json",
+          "httpStatus": 200,
+          "rows": 5,
+          "sha256": "c71726bcec756119c1430620d9a9822256e7558c384fb9ea2d4803a0b3457183"
+        },
+        {
+          "file": "20151018-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "1f09fad0eadea52328b23344e3361bdf637d2084e360ec1cae04c2cad764a8cd"
+        },
+        {
+          "file": "20190219-page-1.json",
+          "httpStatus": 200,
+          "rows": 15,
+          "sha256": "a3e5a1456556484dfd16d638f51b151ddc2adf64255cc4b971af9feb882a7876"
+        }
+      ],
+      "boundedWindowsComplete": 5,
+      "allHistoryCovered": false
+    },
+    "pdfCapture": {
+      "workflowRun": 50514774334,
+      "artifactId": 17320413199,
+      "zipBytes": 503989,
+      "zipSha256": "9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d",
+      "captureJsonSha256": "4a3b8612c053a70eb3b3ab1ca1845f23a620c0d0c9003445df6f1a008984450b",
+      "status": "ALL_THIRTEEN_ADVERTISED_PDFS_CAPTURED",
+      "pdfCount": 13,
+      "locallyRehashedPdfCount": 13,
+      "manifestHashMatches": 13,
+      "allPagesHaveExtractableText": true,
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY",
+      "expiresAt": "2027-01-18T17:05:24Z",
+      "transport": "iran",
+      "relaySource": "CODAL_DIRECT",
+      "upstreamStatus": "200"
+    },
+    "oldAdjustmentDiscovery": {
+      "workflowRun": 50518717449,
+      "artifactId": 17321832228,
+      "zipBytes": 25339,
+      "zipSha256": "95e52187ee463d258dfbcd4332326bccd9ab27c2cf6478a1ef9900af70bd506b",
+      "checkedAt": "2026-12-19T17:42:16.291Z",
+      "status": "EIGHT_BOUNDED_GAP_WINDOWS_COMPLETE",
+      "pages": [
+        {
+          "file": "20090623-page-1.json",
+          "httpStatus": 200,
+          "rows": 6,
+          "sha256": "cbb7e34663241ff31881808ceef52a526a9edd4a1cc896be9a3d5da3890e46ad"
+        },
+        {
+          "file": "20100707-page-1.json",
+          "httpStatus": 200,
+          "rows": 9,
+          "sha256": "be17378aefd87463515aa95b8d658eda6d3f85e8df99d5c9519fa381a3dcb455"
+        },
+        {
+          "file": "20110720-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "a69dbdffcd2312476fc8e2c7de52d4208155e1dc390d1544447acd2303b322a5"
+        },
+        {
+          "file": "20110720-page-2.json",
+          "httpStatus": 200,
+          "rows": 4,
+          "sha256": "4e67810d08153e81872ecea268dfd33be4109242bbc63e92ff1d1a2631540777"
+        },
+        {
+          "file": "20120729-page-1.json",
+          "httpStatus": 200,
+          "rows": 11,
+          "sha256": "e679d7bda74f3801c7b3b1550a563756c51e5c37b7d06d720004aeebe6c40503"
+        },
+        {
+          "file": "20160723-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "dec0c5cdaf0f0ba0313620abe3d8bd4f58489f03b203321ad606dd1106dab056"
+        },
+        {
+          "file": "20160723-page-2.json",
+          "httpStatus": 200,
+          "rows": 1,
+          "sha256": "b478f36903aaedd0168d3abfd37bd6589f1bfa5aa95d446378a013be027d15f4"
+        },
+        {
+          "file": "20170723-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "ce1bd708eade0acc0a0be352f3979d7ab1a5a3b08fdcb0e208a8e3252450f0ad"
+        },
+        {
+          "file": "20170723-page-2.json",
+          "httpStatus": 200,
+          "rows": 6,
+          "sha256": "b3be64205ab59e9c2363de4320a0d50642e6b21310b973e33ef5f09214f9bc6a"
+        },
+        {
+          "file": "20180723-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "777a534b11ac33217e52eee1fc8678fab24b0f5f4a975fbf2af22da68547b70e"
+        },
+        {
+          "file": "20180723-page-2.json",
+          "httpStatus": 200,
+          "rows": 1,
+          "sha256": "d92d5610b50d0bdee91acd29c54aec9e8ce200fa61f050045361866478a0f1ce"
+        },
+        {
+          "file": "20190722-page-1.json",
+          "httpStatus": 200,
+          "rows": 20,
+          "sha256": "d4c47ac83d5fe87efdb8f273aeeec869cb8de55891a41b0e6dd69ec8d0a7aca2"
+        },
+        {
+          "file": "20190722-page-2.json",
+          "httpStatus": 200,
+          "rows": 2,
+          "sha256": "9d7ff5f81dec1be874ddfb560423a97c2e79f94e72706393e0b66ea3d879be80"
+        }
+      ],
+      "boundedWindows": 8,
+      "allHistoryCovered": false
+    },
+    "oldAdjustmentPdfCapture": {
+      "workflowRun": 50518717449,
+      "artifactId": 17322689095,
+      "zipBytes": 376179,
+      "zipSha256": "5eefc3c673178e0f0c59071ff480c5e48def792dbfc5e85b587e9dcf9d95a0b8",
+      "captureJsonSha256": "451a78974c123af38c23211e03b4e4a78fbffea4f1ec0b3a2bfa0435b3d31a64",
+      "sourceDiscoveryZipSha256": "95e52187ee463d258dfbcd4332326bccd9ab27c2cf6478a1ef9900af70bd506b",
+      "status": "ALL_NINE_ADVERTISED_PDFS_CAPTURED",
+      "pdfCount": 9,
+      "locallyRehashedPdfCount": 9,
+      "manifestHashMatches": 9,
+      "transport": "iran",
+      "relaySource": "CODAL_DIRECT",
+      "upstreamStatus": "200",
+      "storage": "OWNER_OR_RESTRICTED_ARCHIVE_ONLY"
+    },
+    "paymentAttachmentIndexCapture": {
+      "workflowRun": 50518717449,
+      "artifactId": 17323966691,
+      "zipBytes": 6270,
+      "zipSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+      "captureJsonSha256": "3ca1bab8d47113fc3bdc3eb85a4de529a494b03c06f60ffbb91ccd8a7c6dc900",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+      "indexes": [
+        {
+          "tracingNo": "13632",
+          "httpStatus": 200,
+          "byteCount": 6270,
+          "sha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad",
+          "pdfGridRows": 1,
+          "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d"
+        },
+        {
+          "tracingNo": "19587",
+          "httpStatus": 200,
+          "byteCount": 6181,
+          "sha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3",
+          "pdfGridRows": 1,
+          "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d"
+        },
+        {
+          "tracingNo": "13663",
+          "httpStatus": 404,
+          "attachmentPageCaptured": false,
+          "directPdfUrl": null
+        }
+      ],
+      "parserFix": "extractAttachmentUrls now accepts one exact inert tr[onclick] window.open('DownloadFile.aspx?id=...') form after HTML entity decoding, without executing scripts. Regression tests cover the CODAL grid markup.",
+      "pdfBytesCaptured": 2,
+      "pdfCapture": {
+        "workflow": "codal-iran-relay-pilot.yml",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "jobId": 156976685716,
+        "artifactId": 17462634594,
+        "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+        "artifactBytes": 138110,
+        "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+        "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+        "checkedAt": "2026-12-21T17:35:54.609Z",
+        "pdfCount": 2,
+        "totalPdfPages": 2,
+        "zipIntegrity": "PASS",
+        "localPdfSha256Recheck": "PASS",
+        "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+        "files": {
+          "13632": {
+            "file": "codal-13632.pdf",
+            "byteCount": 89416,
+            "pageCount": 1,
+            "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+            "reportedSha256Matches": true,
+            "localSha256RecheckMatches": true,
+            "contentType": "application/pdf",
+            "upstreamStatus": 200,
+            "upstreamUrlMatches": true,
+            "transport": "iran",
+            "relaySource": "CODAL_DIRECT",
+            "fiscalYearEndJalali": "1387/12/30",
+            "issuerReportedAgmDateJalali": null,
+            "issuerReportedPaymentStartJalali": null,
+            "dpsRial": null,
+            "isAgmDecision": false,
+            "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+          },
+          "19587": {
+            "file": "codal-19587.pdf",
+            "byteCount": 64367,
+            "pageCount": 1,
+            "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+            "reportedSha256Matches": true,
+            "localSha256RecheckMatches": true,
+            "contentType": "application/pdf",
+            "upstreamStatus": 200,
+            "upstreamUrlMatches": true,
+            "transport": "iran",
+            "relaySource": "CODAL_DIRECT",
+            "fiscalYearEndJalali": "1388/12/29",
+            "issuerReportedAgmDateJalali": "1389/04/14",
+            "issuerReportedPaymentStartJalali": "1389/08/14",
+            "dpsRial": null,
+            "isAgmDecision": false,
+            "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+          }
+        }
+      }
+    },
+    "paymentAttachmentPdfCapture": {
+      "workflow": "codal-iran-relay-pilot.yml",
+      "workflowRunId": 50800571086,
+      "runNumber": 29,
+      "runAttempt": 3,
+      "jobId": 156976685716,
+      "artifactId": 17462634594,
+      "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+      "artifactBytes": 138110,
+      "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+      "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+      "checkedAt": "2026-12-21T17:35:54.609Z",
+      "pdfCount": 2,
+      "totalPdfPages": 2,
+      "zipIntegrity": "PASS",
+      "localPdfSha256Recheck": "PASS",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+      "files": {
+        "13632": {
+          "file": "codal-13632.pdf",
+          "byteCount": 89416,
+          "pageCount": 1,
+          "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1387/12/30",
+          "issuerReportedAgmDateJalali": null,
+          "issuerReportedPaymentStartJalali": null,
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+        },
+        "19587": {
+          "file": "codal-19587.pdf",
+          "byteCount": 64367,
+          "pageCount": 1,
+          "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1388/12/29",
+          "issuerReportedAgmDateJalali": "1389/04/14",
+          "issuerReportedPaymentStartJalali": "1389/08/14",
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+        }
+      },
+      "artifactExpiresAt": "2027-01-20T17:35:57Z"
+    },
+    "codal13663MetadataProbe": {
+      "priorCapture": {
+        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "httpStatus": 200,
+        "byteCount": 92,
+        "sha256": "1a64b8c8f2fa7eaa388d954569205af5216b83e68a50db17768d44154ab7999c",
+        "rowCount": 1,
+        "status": "ATTACHMENT_METADATA_COUNT_CAPTURED",
+        "rawPersisted": false
+      },
+      "codalAttachmentIndexStatus": 404,
+      "codalAttachmentIndexUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=uCAk69mXmmr0j7VzTOk37g%3d%3d",
+      "nextCapture": {
+        "status": "NO_REPEAT_SAME_ENDPOINT",
+        "reason": "Run 31 returned an empty official fileAttachment array. Run 29 previously counted one row but deliberately discarded raw metadata, so its file ID cannot be reconstructed. CODAL Attachment.aspx had already returned 404.",
+        "nextAction": "Keep the FY1388 direct AGM decision unresolved. Seek a different independently identified official source; never guess a file ID or DownloadFile URL."
+      },
+      "latestCapture": {
+        "workflowRunId": 50867914078,
+        "runNumber": 31,
+        "runAttempt": 1,
+        "httpStatus": 200,
+        "byteCount": 21,
+        "sha256": "7423af3553397c535db3a12b4ff36fcf82564fa7ffc4ef207d46585e3d5ecee6",
+        "rowCount": 0,
+        "status": "ATTACHMENT_METADATA_EMPTY",
+        "rawPersisted": false,
+        "responseFingerprint": "{\"fileAttachment\":[]}",
+        "fingerprintBasis": "21-byte length and SHA-256 match the empty fileAttachment JSON; raw body was not persisted."
+      },
+      "workflowConclusion": "failure",
+      "artifactId": 17467475786,
+      "artifactName": "sahamban-tsetmc-folad-13663-attachment-v1",
+      "artifactUrl": "https://github.com/Raminhashemi1/sahamban/actions/runs/50867914078/artifacts/17467475786"
+    },
+    "registrationAttachmentIndexPlan": {
+      "status": "READY_FOR_OWNER_DISPATCH",
+      "workflowApproval": "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES",
+      "relayRoute": "/v1/codal/registration-attachments/{32977|176310|232739}",
+      "fixedRequests": 3,
+      "targets": [
+        {
+          "tracingNo": "32977",
+          "title": "صدور مجوز، بیانیه ثبت و گزارش توجیهی افزایش سرمایه (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
+          "purpose": "capital permit / registration statement; attachment bytes not captured"
+        },
+        {
+          "tracingNo": "176310",
+          "title": "ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی عادی سالیانه سال مالی منتهی به ۲۹/۱۲/۱۳۹۳ (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
+          "purpose": "issuer commitment / registration timing; not a registration notice"
+        },
+        {
+          "tracingNo": "232739",
+          "title": "تعهد ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی سالیانه سال مالی منتهی به ۱۳۹۴/۱۲/۲۹ (به پیوست)",
+          "sourceUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d",
+          "purpose": "issuer commitment / registration timing; not a registration notice"
+        }
+      ],
+      "outputArtifact": "sahamban-codal-folad-registration-attachment-indexes-v1",
+      "outputPolicy": "Persist only response byte count, SHA-256, attachment count and exact validated codal.ir DownloadFile URLs; never persist raw HTML or PDF bytes.",
+      "duplicateGuard": "Does not call 13663, 13632, 19587, or any previously captured history/trade endpoints."
+    }
+  },
+  "filings": [
+    {
+      "tracingNo": "34346",
+      "marketDate": 20110214,
+      "role": "capital_decision",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۸۹/۱۲/۲۹",
+      "publishDateTimeJalali": "1389/11/21 08:51:19",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20110214-page-1.json",
+      "pdf": {
+        "file": "codal-34346.pdf",
+        "bytes": 52626,
+        "pages": 2,
+        "sha256": "0bfd98b8f9a22c4d493314c8d2ad070e08dca7b1cf132e28650d79877f0410a7"
+      },
+      "review": {
+        "meetingDateJalali": "1389/11/19",
+        "status": "APPROVED",
+        "oldShares": 15800000000,
+        "newShares": 25800000000,
+        "increaseMillionRial": 10000000,
+        "receivablesAndCashMillionRial": 7900000,
+        "retainedEarningsMillionRial": 2100000
+      }
+    },
+    {
+      "tracingNo": "128179",
+      "marketDate": 20130727,
+      "role": "capital_decision",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹",
+      "publishDateTimeJalali": "1392/05/02 15:29:29",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20130727-page-1.json",
+      "pdf": {
+        "file": "codal-128179.pdf",
+        "bytes": 46990,
+        "pages": 3,
+        "sha256": "bf78c0df4e4433edca2681959a829c03057d43ea62bd122324e171e23d591640"
+      },
+      "review": {
+        "meetingDateJalali": "1392/04/29",
+        "status": "APPROVED",
+        "oldShares": 25800000000,
+        "newShares": 36000000000,
+        "increaseMillionRial": 10200000,
+        "receivablesAndCashMillionRial": 4200000,
+        "retainedEarningsMillionRial": 6000000
+      }
+    },
+    {
+      "tracingNo": "128112",
+      "marketDate": 20130722,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۱/۱۲/۳۰",
+      "publishDateTimeJalali": "1392/05/02 15:39:17",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20130727-page-1.json",
+      "pdf": {
+        "file": "codal-128112.pdf",
+        "bytes": 54785,
+        "pages": 5,
+        "sha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588"
+      },
+      "review": {
+        "meetingDateJalali": "1392/04/29",
+        "status": "ANNUAL_DECISION",
+        "dpsRial": 650,
+        "approvedDistributionMillionRial": 16770000
+      }
+    },
+    {
+      "tracingNo": "175504",
+      "marketDate": 20140806,
+      "role": "capital_decision_original",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+      "publishDateTimeJalali": "1393/05/04 17:24:07",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-175504.pdf",
+        "bytes": 45548,
+        "pages": 2,
+        "sha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce"
+      },
+      "review": {
+        "meetingDateJalali": "1393/04/29",
+        "status": "NOT_APPROVED_ADJOURNED",
+        "resumedMeetingDateJalali": "1393/05/12"
+      }
+    },
+    {
+      "tracingNo": "175929",
+      "marketDate": 20140806,
+      "role": "capital_decision_correction",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹(اصلاحیه)",
+      "publishDateTimeJalali": "1393/05/11 12:27:11",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-175929.pdf",
+        "bytes": 45657,
+        "pages": 2,
+        "sha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389"
+      },
+      "review": {
+        "meetingDateJalali": "1393/04/29",
+        "status": "NOT_APPROVED_ADJOURNED",
+        "correctionLabelInOfficialMetadata": true,
+        "bodyContainsNoCapitalApproval": true,
+        "correctedAttendanceList": true
+      }
+    },
+    {
+      "tracingNo": "176116",
+      "marketDate": 20140806,
+      "role": "capital_decision_correction",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹(اصلاحیه)",
+      "publishDateTimeJalali": "1393/05/13 11:28:02",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-176116.pdf",
+        "bytes": 42146,
+        "pages": 2,
+        "sha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5"
+      },
+      "review": {
+        "meetingDateJalali": "1393/04/29",
+        "status": "ADJOURNMENT_ONLY_NO_DECISION_TABLE",
+        "correctionLabelInOfficialMetadata": true,
+        "correctedAttendanceCount": true
+      }
+    },
+    {
+      "tracingNo": "176171",
+      "marketDate": 20140806,
+      "role": "capital_decision_resumed_meeting",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+      "publishDateTimeJalali": "1393/05/14 09:03:58",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-176171.pdf",
+        "bytes": 45457,
+        "pages": 2,
+        "sha256": "95b6aa8f172d2df8b9f2bc619c2812698698c81dddc960a0166c45b26a821706"
+      },
+      "review": {
+        "meetingDateJalali": "1393/05/12",
+        "status": "APPROVED",
+        "oldShares": 36000000000,
+        "newShares": 50000000000,
+        "increaseMillionRial": 14000000,
+        "receivablesAndCashMillionRial": 12500000,
+        "retainedEarningsMillionRial": 1500000,
+        "chronologyAnomaly": "PDF says meeting was held based on notice dated 1393/05/13, one day after the stated meeting date 1393/05/12."
+      }
+    },
+    {
+      "tracingNo": "175444",
+      "marketDate": 20140721,
+      "role": "annual_decision_original",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹",
+      "publishDateTimeJalali": "1393/05/04 17:20:52",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-175444.pdf",
+        "bytes": 50906,
+        "pages": 3,
+        "sha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28"
+      },
+      "review": {
+        "meetingDateJalali": "1393/04/29",
+        "status": "ORIGINAL_ANNUAL_DECISION",
+        "dpsDisplayedRial": 465.83,
+        "approvedDistributionMillionRial": 16770000
+      }
+    },
+    {
+      "tracingNo": "175511",
+      "marketDate": 20140721,
+      "role": "annual_decision_correction",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۲/۱۲/۲۹(اصلاحیه)",
+      "publishDateTimeJalali": "1393/05/04 18:16:50",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20140806-page-1.json",
+      "pdf": {
+        "file": "codal-175511.pdf",
+        "bytes": 50909,
+        "pages": 3,
+        "sha256": "08a88ff3691ac7d68a3f65843fe43bbfa01a80bd63ae6489f368036aa4165a0a"
+      },
+      "review": {
+        "meetingDateJalali": "1393/04/29",
+        "status": "CORRECTED_ANNUAL_DECISION",
+        "correctionLabelInOfficialMetadata": true,
+        "dpsRial": 660,
+        "approvedDistributionMillionRial": 23760000,
+        "countsAsSeparateDividendEvent": false
+      }
+    },
+    {
+      "tracingNo": "230402",
+      "marketDate": 20151018,
+      "role": "capital_decision",
+      "title": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۳۹۴/۱۲/۲۹",
+      "publishDateTimeJalali": "1394/07/21 12:12:08",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20151018-page-1.json",
+      "pdf": {
+        "file": "codal-230402.pdf",
+        "bytes": 45444,
+        "pages": 2,
+        "sha256": "87ad91965a98b010e2d43debc41a5d24955d8c45ffaef15d5d2cbe16582bc2fc"
+      },
+      "review": {
+        "meetingDateJalali": "1394/07/20",
+        "status": "APPROVED",
+        "oldShares": 50000000000,
+        "newShares": 75000000000,
+        "increaseMillionRial": 25000000,
+        "receivablesAndCashMillionRial": 20000000,
+        "retainedEarningsMillionRial": 5000000
+      }
+    },
+    {
+      "tracingNo": "221500",
+      "marketDate": 20150725,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۳/۱۲/۲۹",
+      "publishDateTimeJalali": "1394/05/04 13:02:37",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20151018-page-1.json",
+      "pdf": {
+        "file": "codal-221500.pdf",
+        "bytes": 53256,
+        "pages": 4,
+        "sha256": "0b8e71db5aa011c9f20dd1ca3e597bb53927e2832750fe06eac10db428633792"
+      },
+      "review": {
+        "meetingDateJalali": "1394/04/30",
+        "status": "ANNUAL_DECISION",
+        "dpsRial": 450,
+        "approvedDistributionMillionRial": 22500000
+      }
+    },
+    {
+      "tracingNo": "515298",
+      "marketDate": 20190219,
+      "role": "capital_decision",
+      "title": "تصمیمات مجمع عمومی فوق العاده دوره ۱۲ ماهه منتهی به ۱۳۹۷/۱۲/۲۹",
+      "publishDateTimeJalali": "1397/11/27 16:48:38",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20190219-page-1.json",
+      "pdf": {
+        "file": "codal-515298.pdf",
+        "bytes": 41671,
+        "pages": 2,
+        "sha256": "a6b1252627d7170523cf1d1cb267f0b2b401d1858b31164530b9f3eabaa54ae0"
+      },
+      "review": {
+        "meetingDateJalali": "1397/11/27",
+        "status": "APPROVED",
+        "oldShares": 75000000000,
+        "newShares": 130000000000,
+        "increaseMillionRial": 55000000,
+        "retainedEarningsMillionRial": 55000000
+      }
+    },
+    {
+      "tracingNo": "519147",
+      "marketDate": 20190219,
+      "role": "registration_notice",
+      "title": "آگهی ثبت افزایش سرمایه",
+      "publishDateTimeJalali": "1397/12/13 11:21:39",
+      "letterCode": "ن-۶۷",
+      "sourcePage": "20190219-page-1.json",
+      "pdf": {
+        "file": "codal-519147.pdf",
+        "bytes": 26528,
+        "pages": 1,
+        "sha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8"
+      },
+      "review": {
+        "issuerDeclaredRegistryDateJalali": "1397/12/12",
+        "oldCapitalMillionRial": 75000000,
+        "newCapitalMillionRial": 130000000,
+        "registeredWithCompaniesRegistryAsStatedByIssuer": true,
+        "independentRegistryCertificateVerified": false
+      }
+    }
+  ],
+  "correctionReview": {
+    "officialCorrectionMetadataVerified": true,
+    "legalPrecedenceIndependentlyVerified": false,
+    "annualDividend1393": {
+      "originalTracingNo": "175444",
+      "correctionTracingNo": "175511",
+      "originalPublishDateTimeJalali": "1393/05/04 17:20:52",
+      "correctionPublishDateTimeJalali": "1393/05/04 18:16:50",
+      "correctionTitleExplicitlyMarked": true,
+      "originalDpsDisplayedRial": 465.83,
+      "correctedDpsRial": 660,
+      "originalApprovedDistributionMillionRial": 16770000,
+      "correctedApprovedDistributionMillionRial": 23760000,
+      "economicEventCount": 1
+    },
+    "extraordinaryCapitalMeeting1393": {
+      "initialTracingNo": "175504",
+      "correctionTracingNumbers": [
+        "175929",
+        "176116"
+      ],
+      "correctionPublishDatesJalali": [
+        "1393/05/11 12:27:11",
+        "1393/05/13 11:28:02"
+      ],
+      "bothCorrectionTitlesExplicitlyMarked": true,
+      "finalResumedDecisionTracingNo": "176171",
+      "finalResumedDecisionPublishDateTimeJalali": "1393/05/14 09:03:58",
+      "initialAndCorrectionReportsStateAdjournment": true,
+      "correction176116OmitsDecisionTable": true,
+      "approvedCapitalEventCount": 1,
+      "chronologyAnomalyOpen": true,
+      "attachmentOnlyRegistrationCommitmentTracingNo": "176310"
+    },
+    "annualDividend1395": {
+      "originalTracingNo": "363426",
+      "correctionTracingNo": "366524",
+      "originalPublishDateTimeJalali": "1396/04/28 17:46:54",
+      "correctionPublishDateTimeJalali": "1396/04/29 13:36:46",
+      "correctionTitleExplicitlyMarked": true,
+      "originalDpsRial": 100,
+      "correctedDpsRial": 100,
+      "dpsChanged": false,
+      "changedField": "Board reward unit correction from 4,000,000 to 4,000 million rial; DPS and approved dividend distribution unchanged.",
+      "economicEventCount": 1
+    }
+  },
+  "pendingAttachmentLeads": [
+    {
+      "tracingNo": "32977",
+      "publishDateTimeJalali": "1389/10/28 11:03:21",
+      "title": "صدور مجوز، بیانیه ثبت و گزارش توجیهی افزایش سرمایه (به پیوست)",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=OtpLh0jgrHExOL4o1IcXJw%3d%3d",
+      "purpose": "capital permit / registration statement; attachment bytes not captured",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
+    },
+    {
+      "tracingNo": "176310",
+      "publishDateTimeJalali": "1393/05/14 16:08:52",
+      "title": "ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی عادی سالیانه سال مالی منتهی به ۲۹/۱۲/۱۳۹۳ (به پیوست)",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=CISNncEQQQaQQQM37FqmQSu6hEWw%3d%3d",
+      "purpose": "issuer commitment / registration timing; not a registration notice",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
+    },
+    {
+      "tracingNo": "232739",
+      "publishDateTimeJalali": "1394/08/06 17:03:55",
+      "title": "تعهد ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی سالیانه سال مالی منتهی به ۱۳۹۴/۱۲/۲۹ (به پیوست)",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": "https://codal.ir/Reports/Attachment.aspx?LetterSerial=gDkWQDMprhO4F52wJwPKwQ%3d%3d",
+      "purpose": "issuer commitment / registration timing; not a registration notice",
+      "capturePlanStatus": "READY_FOR_OWNER_DISPATCH",
+      "nextAction": "Run RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES once; this is a new bounded capture of this exact previously identified attachment index, not a repeat of any earlier capture."
+    },
+    {
+      "tracingNo": "13632",
+      "publishDateTimeJalali": "1388/03/18 17:40:42",
+      "title": "جدول زمانبندی پرداخت سود سهام به سهامداران برای سال مالی منتهی به ۱۳۸۷/۱۲/۳۰",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d",
+      "purpose": "pre-meeting dividend payment schedule; not an AGM approval; PDF bytes not yet captured"
+    },
+    {
+      "tracingNo": "19587",
+      "publishDateTimeJalali": "1389/05/21 10:48:20",
+      "title": "زمانبندی پرداخت سود دوره ۱۲ ماهه منتهی به ۱۳۸۸/۱۲/۲۹",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d",
+      "purpose": "post-meeting payment schedule; not an AGM approval; PDF bytes not yet captured"
+    },
+    {
+      "tracingNo": "13663",
+      "publishDateTimeJalali": "1389/04/14 16:05:54",
+      "title": "خلاصه تصمیمات مجمع عمومی عادی سال مالی منتهی به ۲۹/۱۲/۸۸ (به پیوست)",
+      "hasPdf": false,
+      "hasAttachment": true,
+      "attachmentUrl": null,
+      "purpose": "AGM decision summary; attachment index returned HTTP 404 in the bounded capture",
+      "tsetmcMetadataProbe": {
+        "endpoint": "https://cdn.tsetmc.com/api/Codal/GetFileAttachmentByTracingNo/13663",
+        "workflowRunId": 50800571086,
+        "runNumber": 29,
+        "runAttempt": 3,
+        "httpStatus": 200,
+        "byteCount": 92,
+        "sha256": "1a64b8c8f2fa7eaa388d954569205af5216b83e68a50db17768d44154ab7999c",
+        "rowCount": 1,
+        "status": "ATTACHMENT_METADATA_COUNT_CAPTURED",
+        "rawPersisted": false,
+        "latestCapture": {
+          "workflowRunId": 50867914078,
+          "runNumber": 31,
+          "runAttempt": 1,
+          "httpStatus": 200,
+          "byteCount": 21,
+          "sha256": "7423af3553397c535db3a12b4ff36fcf82564fa7ffc4ef207d46585e3d5ecee6",
+          "rowCount": 0,
+          "status": "ATTACHMENT_METADATA_EMPTY",
+          "rawPersisted": false,
+          "responseFingerprint": "{\"fileAttachment\":[]}",
+          "fingerprintBasis": "21-byte length and SHA-256 match the empty fileAttachment JSON; raw body was not persisted."
+        }
+      },
+      "nextAction": "Do not repeat the same TSETMC endpoint or the CODAL Attachment.aspx 404. The latest one-request capture returned an empty fileAttachment array; keep the direct AGM decision unresolved and seek a different official source."
+    }
+  ],
+  "disposition": {
+    "selectedCapitalDecisionsWithDirectCodalPdf": 5,
+    "annualDividendEventsWithDirectCodalPdf": 9,
+    "pdfRecordsIncludingCorrectionsAndRegistration": 22,
+    "selectedOfficialSearchMetadataWindowsComplete": 13,
+    "completePre2020CorporateActionInventory": false,
+    "completePre2020DpsExDateInventory": false,
+    "legalEffectiveDatesVerified": false,
+    "correctionMetadataVerified": true,
+    "correctionPrecedenceIndependentlyVerified": false,
+    "officialExchangeAdjustmentMethodVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false,
+    "attestationIssued": false,
+    "selectedRegistrationNoticesWithDirectCodalPdf": 2,
+    "boundedOfficialSearchWindowsCaptured": 13,
+    "consecutiveFiscalYearDpsCoverage": {
+      "from": 1389,
+      "to": 1397,
+      "count": 9,
+      "complete": true
+    },
+    "missingFiscalYearDpsDecisions": [
+      1387,
+      1388
+    ],
+    "paymentScheduleAttachmentPdfsCaptured": 2,
+    "selectedDirectCodalPdfAttachmentsTotal": 24
+  },
+  "additionalFilings": [
+    {
+      "tracingNo": "49365",
+      "marketDate": 20110720,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۸۹/۱۲/۲۹",
+      "publishDateTimeJalali": "1390/04/30 12:16:52",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20110720-page-1.json",
+      "sourcePageSha256": "a69dbdffcd2312476fc8e2c7de52d4208155e1dc390d1544447acd2303b322a5",
+      "pdf": {
+        "file": "codal-49365.pdf",
+        "bytes": 60542,
+        "pages": 5,
+        "sha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1389/12/29",
+        "meetingDateJalali": "1390/04/28",
+        "dpsRial": 300,
+        "approvedDistributionMillionRial": 7740000
+      }
+    },
+    {
+      "tracingNo": "83508",
+      "marketDate": 20120729,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۰/۱۲/۲۹",
+      "publishDateTimeJalali": "1391/04/31 15:09:25",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20120729-page-1.json",
+      "sourcePageSha256": "e679d7bda74f3801c7b3b1550a563756c51e5c37b7d06d720004aeebe6c40503",
+      "pdf": {
+        "file": "codal-83508.pdf",
+        "bytes": 53642,
+        "pages": 4,
+        "sha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1390/12/29",
+        "meetingDateJalali": "1391/04/28",
+        "dpsRial": 300,
+        "approvedDistributionMillionRial": 7740000
+      }
+    },
+    {
+      "tracingNo": "286638",
+      "marketDate": 20160723,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۴/۱۲/۲۹",
+      "publishDateTimeJalali": "1395/04/30 14:08:12",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20160723-page-1.json",
+      "sourcePageSha256": "dec0c5cdaf0f0ba0313620abe3d8bd4f58489f03b203321ad606dd1106dab056",
+      "pdf": {
+        "file": "codal-286638.pdf",
+        "bytes": 51391,
+        "pages": 3,
+        "sha256": "7ee11b7fcff9b8cd179a6c89d0a7626361e4e93cdabe0e624a31007a5a05a5e6"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1394/12/29",
+        "meetingDateJalali": "1395/04/29",
+        "dpsRial": 50,
+        "approvedDistributionMillionRial": 3750000
+      }
+    },
+    {
+      "tracingNo": "363426",
+      "marketDate": 20170723,
+      "role": "annual_decision_original",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۵/۱۲/۳۰",
+      "publishDateTimeJalali": "1396/04/28 17:46:54",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20170723-page-1.json",
+      "sourcePageSha256": "ce1bd708eade0acc0a0be352f3979d7ab1a5a3b08fdcb0e208a8e3252450f0ad",
+      "pdf": {
+        "file": "codal-363426.pdf",
+        "bytes": 51149,
+        "pages": 4,
+        "sha256": "837ba3f4bb3b7ded8347b7a6b1bd82425fc551819823e78aa88622426266ba3c"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1395/12/30",
+        "meetingDateJalali": "1396/04/28",
+        "dpsRial": 100,
+        "approvedDistributionMillionRial": 7500000
+      }
+    },
+    {
+      "tracingNo": "366524",
+      "marketDate": 20170723,
+      "role": "annual_decision_correction",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۵/۱۲/۳۰(اصلاحیه)",
+      "publishDateTimeJalali": "1396/04/29 13:36:46",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20170723-page-1.json",
+      "sourcePageSha256": "ce1bd708eade0acc0a0be352f3979d7ab1a5a3b08fdcb0e208a8e3252450f0ad",
+      "pdf": {
+        "file": "codal-366524.pdf",
+        "bytes": 51152,
+        "pages": 4,
+        "sha256": "c94ee02878357d9a64b0ca0dc03b5e93cf4ef90018ea2945a97b4e883910207c"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1395/12/30",
+        "meetingDateJalali": "1396/04/28",
+        "dpsRial": 100,
+        "approvedDistributionMillionRial": 7500000,
+        "correctionLabelInOfficialMetadata": true,
+        "changedBoardRewardUnits": true,
+        "countsAsSeparateDividendEvent": false
+      }
+    },
+    {
+      "tracingNo": "457311",
+      "marketDate": 20180723,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۶/۱۲/۲۹",
+      "publishDateTimeJalali": "1397/04/30 18:48:35",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20180723-page-1.json",
+      "sourcePageSha256": "777a534b11ac33217e52eee1fc8678fab24b0f5f4a975fbf2af22da68547b70e",
+      "pdf": {
+        "file": "codal-457311.pdf",
+        "bytes": 45317,
+        "pages": 3,
+        "sha256": "a6e833bd424cd65123e4fac4aeb898a128959af6bc80a09432e3aee25b6d8a03"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1396/12/29",
+        "meetingDateJalali": "1397/04/30",
+        "dpsRial": 250,
+        "approvedDistributionMillionRial": 18750000
+      }
+    },
+    {
+      "tracingNo": "557772",
+      "marketDate": 20190722,
+      "role": "annual_decision",
+      "title": "تصمیمات مجمع عمومی عادی سالیانه دوره ۱۲ ماهه منتهی به ۱۳۹۷/۱۲/۲۹",
+      "publishDateTimeJalali": "1398/04/30 17:36:56",
+      "letterCode": "ن-۵۲",
+      "sourcePage": "20190722-page-1.json",
+      "sourcePageSha256": "d4c47ac83d5fe87efdb8f273aeeec869cb8de55891a41b0e6dd69ec8d0a7aca2",
+      "pdf": {
+        "file": "codal-557772.pdf",
+        "bytes": 46407,
+        "pages": 3,
+        "sha256": "bb82e9fa48e1d67b734a3adf10f0e5cc38a943e8f3cf6e9b2a6a55e123c40a0b"
+      },
+      "review": {
+        "fiscalYearEndJalali": "1397/12/29",
+        "meetingDateJalali": "1398/04/30",
+        "dpsRial": 300,
+        "approvedDistributionMillionRial": 39000000
+      }
+    },
+    {
+      "tracingNo": "47709",
+      "searchWindowDate": 20110720,
+      "relatedCapitalEventMarketDate": 20110214,
+      "role": "registration_notice",
+      "title": "آگهی ثبت افزایش سرمایه",
+      "publishDateTimeJalali": "1390/04/17 18:57:25",
+      "letterCode": "ن-۶۷",
+      "sourcePage": "20110720-page-1.json",
+      "sourcePageSha256": "a69dbdffcd2312476fc8e2c7de52d4208155e1dc390d1544447acd2303b322a5",
+      "pdf": {
+        "file": "codal-47709.pdf",
+        "bytes": 38223,
+        "pages": 1,
+        "sha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b"
+      },
+      "review": {
+        "issuerDeclaredRegistryDateJalali": "1390/04/16",
+        "oldCapitalMillionRial": 15800000,
+        "newCapitalMillionRial": 25800000,
+        "retainedEarningsMillionRial": 2100000,
+        "receivablesAndCashMillionRial": 7900000,
+        "independentRegistryCertificateVerified": false
+      }
+    },
+    {
+      "tracingNo": "49363",
+      "searchWindowDate": 20110720,
+      "role": "extraordinary_meeting_noncapital",
+      "title": "تصمیمات مجمع عمومی فوق‌العاده دوره ۱۲ ماهه منتهی به ۱۳۹۰/۱۲/۲۹",
+      "publishDateTimeJalali": "1390/04/30 12:18:05",
+      "letterCode": "ن-۵۷",
+      "sourcePage": "20110720-page-1.json",
+      "sourcePageSha256": "a69dbdffcd2312476fc8e2c7de52d4208155e1dc390d1544447acd2303b322a5",
+      "pdf": {
+        "file": "codal-49363.pdf",
+        "bytes": 50339,
+        "pages": 2,
+        "sha256": "ef5eca8c646ecec049199c6460aeba87a8f273c8fbca6f9276251c5c230d23a0"
+      },
+      "review": {
+        "meetingDateJalali": "1390/04/28",
+        "decision": "CHANGE_OF_REGISTERED_OFFICE_ONLY",
+        "capitalIncreaseApproved": false,
+        "countsAsCapitalEvent": false
+      }
+    }
+  ],
+  "registration2011": {
+    "source": {
+      "tracingNo": "47709",
+      "page": 1,
+      "pdfSha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b"
+    },
+    "issuerDeclaredRegistryDateJalali": "1390/04/16",
+    "officialPublishDateJalali": "1390/04/17 18:57:25",
+    "oldCapitalMillionRial": 15800000,
+    "newCapitalMillionRial": 25800000,
+    "retainedEarningsMillionRial": 2100000,
+    "receivablesAndCashMillionRial": 7900000,
+    "independentRegistryCertificateVerified": false
+  }
+}

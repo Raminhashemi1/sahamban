@@ -239,3 +239,9 @@
 - Browser/runtime scripts: browser.cjs، codal-mobile-intake-v153.cjs، field-alert-talkback-v126.cjs، learning-v128.cjs، external-screener-browser-v130.cjs، market-sample-browser-v131.cjs، holdings-ui-matrix-v117.cjs، portfolio-v61-candidate-failclosed.cjs، portfolio-axe-v118.cjs، pwa-install-v119.cjs، android-lowend-v110.cjs.
 
 **مهم:** این inventory فرمان‌ها را از YAML ثبت می‌کند؛ برای هر فایل، PASS فقط وقتی معتبر است که همان فرمان در log یک run مشخص با همان HEAD واقعاً اجرا و موفق شده باشد. تست‌های داخل یک فرمان چندفایلی نیز باید از log همان فرمان شمارش شوند، نه از تعداد فایل‌ها.
+
+
+
+## 2026-12-22 — Module 16 parser integration
+
+The active history-import path is the shared SahambanMarketDataQualityV1 parser. Unit and browser checks run in the smoke workflow; date ordering, adjusted-close fail-closed behavior, malformed CSV rejection, provenance display, and offline cache version alignment are checked together. The former standalone parser tests are replaced by the current Module 16 tests and shared-validator integration tests.

@@ -9,6 +9,8 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const API='https://cdn.tsetmc.com/api';
  const START_DATE='20200101';
+ const identityApi=typeof module==='object'&&module.exports?require('./tsetmc-exact-identity-v1.js'):globalThis.SahambanTsetmcExactIdentityV1;
+ const exactCode=value=>identityApi?.exactCode(value)??null;
  const codalEventSearchApi=typeof globalThis!=='undefined'&&globalThis.SahambanCodalEventSearchV165
   ?globalThis.SahambanCodalEventSearchV165
   :(typeof require==='function'?require('./module-3-codal-event-search-v165.js'):null);
@@ -33,7 +35,7 @@
    const date=dateKey(item?.dEven),close=Number(item?.pClosing);
    if(!date||!Number.isFinite(close)||close<=0)throw Error('RAW_HISTORY_ROW_INVALID');
    if(date<START_DATE)continue;
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('RAW_HISTORY_INSCODE_MISMATCH');
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('RAW_HISTORY_INSCODE_MISMATCH');
    if(seen.has(date))throw Error('RAW_HISTORY_DUPLICATE_DATE');
    seen.add(date);rows.push({date,close});
   }
@@ -44,7 +46,7 @@
   if(!Array.isArray(payload)||payload.length>5000)throw Error('PRICE_ADJUSTMENTS_INVALID');
   const byKey=new Map();
   for(const item of payload){
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('PRICE_ADJUSTMENT_INSCODE_MISMATCH');
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('PRICE_ADJUSTMENT_INSCODE_MISMATCH');
    const date=dateKey(item?.dEven),adjusted=Number(item?.pClosing),raw=Number(item?.pClosingNotAdjusted);
    if(!date||!Number.isFinite(adjusted)||!Number.isFinite(raw)||adjusted<=0||raw<=0)
     throw Error('PRICE_ADJUSTMENT_ROW_INVALID');
@@ -61,9 +63,9 @@
   if(!Array.isArray(payload)||payload.length>5000)throw Error('SHARE_CHANGES_INVALID');
   const seen=new Set(),events=[];
   for(const item of payload){
-   if(item?.insCode!==undefined&&String(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
-   const date=dateKey(item?.dEven),oldShares=Number(item?.numberOfShareOld),newShares=Number(item?.numberOfShareNew);
-   if(!date||!Number.isFinite(oldShares)||!Number.isFinite(newShares)||oldShares<1000||newShares<1000)
+   if(item?.insCode!==undefined&&exactCode(item.insCode)!==insCode)throw Error('SHARE_CHANGE_INSCODE_MISMATCH');
+   const date=dateKey(item?.dEven),oldShares=item?.numberOfShareOld,newShares=item?.numberOfShareNew;
+   if(!date||!Number.isSafeInteger(oldShares)||!Number.isSafeInteger(newShares)||oldShares<1000||newShares<1000)
     throw Error('INVALID_OR_PLACEHOLDER_SHARE_CHANGE');
    if(oldShares===newShares)continue;
    const key=[date,oldShares,newShares].join('|');
@@ -83,10 +85,27 @@
   const toUtc=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));
   return Math.abs(toUtc(a)-toUtc(b))/86400000;
  }
- function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7){
+ // Boundaries are observational, not legal ex-dates. Unknown trade counts
+ // remain possible trading boundaries; only explicit zero counts are skipped.
+ function observedTradeBoundaries(rawPayload,raw){
+  const countByDate=new Map(rawPayload.map(row=>[dateKey(row?.dEven),row?.zTotTran]));
+  return raw.filter(row=>countByDate.get(row.date)!==0).map(row=>row.date);
+ }
+ function observedWindow(date,boundaries){
+  let lo=0,hi=boundaries.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(boundaries[mid]<date)lo=mid+1;else hi=mid;}
+  return lo>0&&lo<boundaries.length?{priorDate:boundaries[lo-1],nextDate:boundaries[lo]}:null;
+ }
+ function combineTotalReturnEvents(priceEvents,shareEvents,windowDays=7,boundaries=[]){
   const overlaps=[];
+  const priceWindows=new Map(priceEvents.map(price=>[price.date,observedWindow(price.date,boundaries)]));
   for(const share of shareEvents){
-   const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays);
+   const shareWindow=observedWindow(share.date,boundaries);
+   const sameWindow=price=>{
+    const pw=priceWindows.get(price.date);
+    return !!(shareWindow&&pw&&shareWindow.priorDate===pw.priorDate&&shareWindow.nextDate===pw.nextDate);
+   };
+   const matches=priceEvents.filter(price=>dayDistance(price.date,share.date)<=windowDays||sameWindow(price));
    if(matches.length){
     const priceAdjustmentComponents=matches.map(price=>({
      date:price.date,ratio:price.ratio,distanceDays:dayDistance(price.date,share.date)
@@ -98,7 +117,9 @@
     );
     const shareCountIncreasePercent=Number.isFinite(share.oldShares)&&share.oldShares>0&&
      Number.isFinite(share.newShares)?(share.newShares/share.oldShares-1)*100:null;
+    const extended=matches.filter(price=>dayDistance(price.date,share.date)>windowDays);
     overlaps.push({
+     ...(extended.length?{observedWindow:{...shareWindow,matchingPriceAdjustments:extended.map(price=>price.date),status:'OBSERVED_GAP_ONLY_NOT_LEGAL_IDENTITY'}}:{}),
      shareDate:share.date,matchingPriceAdjustments:matches.map(x=>x.date),
      matchCount:matches.length,method:'UNRESOLVED_OVERLAP_RETAIN_ALL_EVENTS_CODAL_REQUIRED',
      shareRatio:share.ratio,shareCountIncreasePercent,priceAdjustmentComponents,
@@ -141,7 +162,8 @@
     signal:controller.signal,headers:{Accept:'application/json'}});
    if(!response?.ok)throw Error('TSETMC_HTTP_'+String(response?.status??'UNKNOWN'));
    if(!/json/i.test(response.headers?.get?.('content-type')||''))throw Error('TSETMC_NON_JSON_RESPONSE');
-   return await response.json();
+   if(!identityApi)throw Error('TSETMC_EXACT_IDENTITY_PARSER_UNAVAILABLE');
+   return await identityApi.readJsonResponse(response);
   }finally{clearTimeout(timer);}
  }
  async function fetchSymbol({symbol,fetchImpl=globalThis.fetch}={}){
@@ -149,9 +171,10 @@
   if(!clean(symbol)||clean(symbol).length>80)throw Error('INVALID_SYMBOL');
   const search=await getJson(fetchImpl,API+'/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
   if(!Array.isArray(search?.instrumentSearch))throw Error('INSTRUMENT_SEARCH_SHAPE_INVALID');
-  const matches=search.instrumentSearch.filter(x=>clean(x?.lVal18AFC)===clean(symbol)&&/^\d{8,25}$/.test(String(x?.insCode??'')));
+  const matches=search.instrumentSearch.filter(x=>clean(x?.lVal18AFC)===clean(symbol));
   if(matches.length!==1)throw Error(matches.length?'TSETMC_SYMBOL_AMBIGUOUS':'TSETMC_SYMBOL_NOT_FOUND');
-  const insCode=String(matches[0].insCode);
+  const insCode=exactCode(matches[0].insCode);
+  if(!insCode)throw Error('TSETMC_INSTRUMENT_CODE_INVALID');
   const [rawPayload,priceAdjustPayload,shareChangePayload]=await Promise.all([
    getJson(fetchImpl,API+'/ClosingPrice/GetClosingPriceDailyList/'+insCode+'/0'),
    getJson(fetchImpl,API+'/ClosingPrice/GetPriceAdjustList/'+insCode),
@@ -166,7 +189,8 @@
   const shareEventsInRange=shareEvents.filter(event=>event.date>=firstDate);
   if(Boolean(priceEventsInRange.length)!==Boolean(shareEventsInRange.length))
    throw Error('ONE_CORPORATE_ACTION_STREAM_EMPTY_IN_RANGE');
-  const combined=combineTotalReturnEvents(priceEventsInRange,shareEventsInRange,7);
+  const boundaries=observedTradeBoundaries(rawPayload.closingPriceDaily,raw);
+  const combined=combineTotalReturnEvents(priceEventsInRange,shareEventsInRange,7,boundaries);
   const mode1Candidate=adjustRows(raw,combined.events);
   const mode1Available=combined.overlaps.length===0;
   // Do not publish a numeric total-return series when the event streams may
@@ -189,7 +213,7 @@
      noEventsInRange:priceEventsInRange.length===0&&shareEventsInRange.length===0,
       totalReturnAvailable:mode1Available,totalReturnUnavailableReason:mode1Available?null:'UNRESOLVED_CORPORATE_ACTION_OVERLAP_REQUIRES_CODAL',
      combinedCount:combined.events.length,overlapCount:combined.overlaps.length,
-     overlapWindowDays:7,priceAdjustments:priceEvents,shareChanges:shareEvents,
+     overlapWindowDays:7,observedBoundaryCount:boundaries.length,observedGapOverlapCount:combined.overlaps.filter(o=>o.observedWindow).length,priceAdjustments:priceEvents,shareChanges:shareEvents,
      priceAdjustmentsInRange:priceEventsInRange,shareChangesInRange:shareEventsInRange,
      combined:combined.events,overlaps:combined.overlaps},
     checks:{rawRowsValid:true,allModesShareDateCoverage:true,shareChangeDuplicatesRemoved:true},
@@ -198,7 +222,7 @@
      capitalAdjustmentAllowed:false,entryEligible:false,tradingSignalsEnabled:false},
     limitations:[
      'GetPriceAdjustList may omit some capital increases; share-change events are merged as a separate event stream.',
-     'The 7-day overlap rule is a heuristic and is not proof that two TSETMC records refer to the same legal corporate action.',
+     'The 7-day rule and shared observed price-session gap are heuristics, not proof of legal identity or effective dates; missing observations may also create gaps.',
      'No event is independently reconciled with original CODAL documents, effective dates, or issuer share-count disclosures.',
      'TSETMC CDN access may be geo-restricted or rate-limited; HTTP errors are treated as insufficient evidence.',
      'SHA-256 identifies the received payload and does not authenticate the provider.'
@@ -340,7 +364,7 @@
      table.append(tbody);evidencePanel.append(table);
      const overlapText=quotes.flatMap(q=>(q.priceBasisEvidence?.events?.overlaps||[]).map(o=>q.symbol+': '+o.shareDate+' ↔ '+(o.matchingPriceAdjustments||[]).join(', '))).join('؛ ');
      if(overlapText){const note=root.document.createElement('p');note.className='small';note.textContent='هم‌پوشانی‌های نیازمند تطبیق CODAL: '+overlapText;evidencePanel.append(note);}
-     const warning=root.document.createElement('p');warning.className='small';warning.textContent='هیچ overlapی خودکار حذف نشده است. اگر حتی یک overlap حل‌نشده وجود داشته باشد، سری کل‌بازده عددی نمایش داده نمی‌شود تا از تعدیل دوگانه جلوگیری شود. تا تأیید اصل اسناد CODAL، امتیاز و سیگنال خرید/فروش مجاز نیست.';evidencePanel.append(warning);
+     const warning=root.document.createElement('p');warning.className='small';warning.textContent='فاصله هفت‌روزه و پنجره مشترک بین ردیف‌های معاملاتی مشاهده‌شده فقط نشانه احتمال هم‌پوشانی هستند، نه اثبات تاریخ قانونی. هیچ overlapی خودکار حذف نشده است. اگر حتی یک overlap حل‌نشده وجود داشته باشد، سری کل‌بازده عددی نمایش داده نمی‌شود تا از تعدیل دوگانه جلوگیری شود. تا تأیید اصل اسناد CODAL، امتیاز و سیگنال خرید/فروش مجاز نیست.';evidencePanel.append(warning);
     }
     const passed=quotes.filter(q=>q.priceBasisStatus==='THREE_MODE_FETCHED_FOR_REVIEW').length;
     const faNumber=value=>new Intl.NumberFormat('fa-IR').format(value);
@@ -520,5 +544,5 @@
   }
  }
  return Object.freeze({fetchSymbol,normalizeRaw,normalizePriceAdjustments,normalizeShareChanges,
-  combineTotalReturnEvents,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,searchMirrorEventWindows:codalEventSearchApi?.searchMirrorEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
+  combineTotalReturnEvents,observedTradeBoundaries,adjustRows,compareRawRows,dayDistance,fetchCodalEventPage,searchCodalEventWindows,searchMirrorEventWindows:codalEventSearchApi?.searchMirrorEventWindows,mount,constants:Object.freeze({API,START_DATE,CODAL_EVENT_WORKER_ROOT,CODAL_EVENT_WORKER_PATH,CODAL_MIN_REQUEST_INTERVAL_MS})});
 });

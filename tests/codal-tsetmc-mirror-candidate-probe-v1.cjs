@@ -18,6 +18,8 @@ const CANDIDATES = Object.freeze([
   { tracingNo: '921899', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
   { tracingNo: '921904', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_ORIGINAL' },
   { tracingNo: '922050', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS_CORRECTION' },
+  { tracingNo: '944069', expectedLetterType: 'CAPITAL_INCREASE_DELAY_NOTICE' },
+  { tracingNo: '948692', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
   { tracingNo: '1003037', expectedLetterType: 'EXTRAORDINARY_GENERAL_MEETING_DECISIONS' },
   { tracingNo: '1004878', expectedLetterType: 'CAPITAL_INCREASE_REGISTRATION' },
   { tracingNo: '1059109', expectedLetterType: 'ANNUAL_GENERAL_MEETING_DECISIONS' },
@@ -346,7 +348,7 @@ async function run({
   const report = {
     schema: 'sahamban.module3.codal-tsetmc-mirror-candidate-probe.v1',
     checkedAt: new Date().toISOString(),
-    scope: 'Read-only TSETMC CDN Codal mirror discovery for thirty selected CODAL tracing numbers across the fourteen TSETMC event windows; no authentication, no CAPTCHA interaction, no retries, bounded responses and file count.',
+    scope: 'Read-only TSETMC CDN Codal mirror discovery for thirty-two selected CODAL tracing numbers across the fourteen TSETMC event windows; no authentication, no CAPTCHA interaction, no retries, bounded responses and file count.',
     instrument: INSTRUMENT,
     source: 'TSETMC_CODAL_MIRROR',
     sourceHosts: API_HOSTS,

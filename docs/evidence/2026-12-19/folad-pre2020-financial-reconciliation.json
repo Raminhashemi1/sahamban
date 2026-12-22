@@ -1,0 +1,528 @@
+{
+  "schema": "sahamban.folad.pre2020-financial-reconciliation.v1",
+  "sourceRun": 50514774334,
+  "sourceArchiveSha256": "9f6df8eea67d5b303582793aaaa9d9cfcd6f4cdbd1ce42d430e5ad27a691e74d",
+  "marketArchiveSha256": "7d43d564af4ad02ff509a2ec41c05b4da90cc9496739e1ea66220a39646dd68e",
+  "insCode": "46348559193224090",
+  "reviewScope": "Text/visual review of financial and decision pages in the first 13 direct CODAL PDFs; additional 9 direct CODAL PDFs text-extracted and key decision/registration pages reviewed. Not full page-by-page review of every page or independent legal attestation. Correction metadata is sourced from captured official CODAL search rows; legal precedence remains unverified. Two additional direct CODAL payment-schedule PDFs (tracing 13632 and 19587) were captured and text-reviewed; neither is an AGM decision or states DPS, so FY1387/FY1388 remain missing from the direct AGM-decision inventory.",
+  "capitalEvents": [
+    {
+      "source": {
+        "tracingNo": "34346",
+        "page": 2,
+        "pdfSha256": "0bfd98b8f9a22c4d493314c8d2ad070e08dca7b1cf132e28650d79877f0410a7"
+      },
+      "meetingDateJalali": "1389/11/19",
+      "marketEventDate": 20110214,
+      "oldShares": 15800000000,
+      "newShares": 25800000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 2100000,
+      "receivablesAndCashMillionRial": 7900000,
+      "priceAdjustBeforeRial": 3241,
+      "priceAdjustAfterRial": 2291,
+      "diagnosticReference": {
+        "numerator": 591078,
+        "denominator": 258
+      },
+      "diagnosticResidual": {
+        "numerator": 0,
+        "denominator": 258
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "128179",
+        "page": 3,
+        "pdfSha256": "bf78c0df4e4433edca2681959a829c03057d43ea62bd122324e171e23d591640"
+      },
+      "meetingDateJalali": "1392/04/29",
+      "marketEventDate": 20130727,
+      "oldShares": 25800000000,
+      "newShares": 36000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 6000000,
+      "receivablesAndCashMillionRial": 4200000,
+      "priceAdjustBeforeRial": 4349,
+      "priceAdjustAfterRial": 3233,
+      "diagnosticReference": {
+        "numerator": 1164042,
+        "denominator": 360
+      },
+      "diagnosticResidual": {
+        "numerator": -162,
+        "denominator": 360
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "176171",
+        "page": 2,
+        "pdfSha256": "95b6aa8f172d2df8b9f2bc619c2812698698c81dddc960a0166c45b26a821706"
+      },
+      "meetingDateJalali": "1393/05/12",
+      "marketEventDate": 20140806,
+      "oldShares": 36000000000,
+      "newShares": 50000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 1500000,
+      "receivablesAndCashMillionRial": 12500000,
+      "priceAdjustBeforeRial": 3362,
+      "priceAdjustAfterRial": 2670,
+      "diagnosticReference": {
+        "numerator": 1335320,
+        "denominator": 500
+      },
+      "diagnosticResidual": {
+        "numerator": -320,
+        "denominator": 500
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "230402",
+        "page": 2,
+        "pdfSha256": "87ad91965a98b010e2d43debc41a5d24955d8c45ffaef15d5d2cbe16582bc2fc"
+      },
+      "meetingDateJalali": "1394/07/20",
+      "marketEventDate": 20151018,
+      "oldShares": 50000000000,
+      "newShares": 75000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 5000000,
+      "receivablesAndCashMillionRial": 20000000,
+      "priceAdjustBeforeRial": 1162,
+      "priceAdjustAfterRial": 1041,
+      "diagnosticReference": {
+        "numerator": 781000,
+        "denominator": 750
+      },
+      "diagnosticResidual": {
+        "numerator": -250,
+        "denominator": 750
+      },
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "515298",
+        "page": 2,
+        "pdfSha256": "a6b1252627d7170523cf1d1cb267f0b2b401d1858b31164530b9f3eabaa54ae0"
+      },
+      "meetingDateJalali": "1397/11/27",
+      "marketEventDate": 20190219,
+      "oldShares": 75000000000,
+      "newShares": 130000000000,
+      "nominalRialPerShare": 1000,
+      "retainedEarningsMillionRial": 55000000,
+      "receivablesAndCashMillionRial": 0,
+      "priceAdjustBeforeRial": 4888,
+      "priceAdjustAfterRial": 2820,
+      "diagnosticReference": {
+        "numerator": 3666000,
+        "denominator": 1300
+      },
+      "diagnosticResidual": {
+        "numerator": 0,
+        "denominator": 1300
+      },
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "dividendEvents": [
+    {
+      "source": {
+        "tracingNo": "49365",
+        "page": 4,
+        "pdfSha256": "223f4d421725e2d49cd0f7b30aeabd38a7e8aa3fad7d8931a6920d371c47a857"
+      },
+      "fiscalYearEndJalali": "1389/12/29",
+      "meetingDateJalali": "1390/04/28",
+      "marketEventDate": 20110720,
+      "shares": 25800000000,
+      "dpsRial": 300,
+      "approvedDistributionMillionRial": 7740000,
+      "priceAdjustBeforeRial": 3028,
+      "priceAdjustAfterRial": 2728,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "83508",
+        "page": 4,
+        "pdfSha256": "20c40f6b2c89676389db078925053548529e77fb7b082b4e83f6953cfafde1f8"
+      },
+      "fiscalYearEndJalali": "1390/12/29",
+      "meetingDateJalali": "1391/04/28",
+      "marketEventDate": 20120729,
+      "shares": 25800000000,
+      "dpsRial": 300,
+      "approvedDistributionMillionRial": 7740000,
+      "priceAdjustBeforeRial": 2424,
+      "priceAdjustAfterRial": 2124,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "128112",
+        "page": 4,
+        "pdfSha256": "01781712308648369ed0b5d89dbd3eb5667f5a2b3fa1e16da937a0295a734588"
+      },
+      "meetingDateJalali": "1392/04/29",
+      "marketEventDate": 20130722,
+      "shares": 25800000000,
+      "dpsRial": 650,
+      "approvedDistributionMillionRial": 16770000,
+      "priceAdjustBeforeRial": 4999,
+      "priceAdjustAfterRial": 4349,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "175511",
+        "page": 3,
+        "pdfSha256": "08a88ff3691ac7d68a3f65843fe43bbfa01a80bd63ae6489f368036aa4165a0a"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "marketEventDate": 20140721,
+      "shares": 36000000000,
+      "dpsRial": 660,
+      "approvedDistributionMillionRial": 23760000,
+      "priceAdjustBeforeRial": 3970,
+      "priceAdjustAfterRial": 3310,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "221500",
+        "page": 3,
+        "pdfSha256": "0b8e71db5aa011c9f20dd1ca3e597bb53927e2832750fe06eac10db428633792"
+      },
+      "meetingDateJalali": "1394/04/30",
+      "marketEventDate": 20150725,
+      "shares": 50000000000,
+      "dpsRial": 450,
+      "approvedDistributionMillionRial": 22500000,
+      "priceAdjustBeforeRial": 1845,
+      "priceAdjustAfterRial": 1395,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "286638",
+        "page": 3,
+        "pdfSha256": "7ee11b7fcff9b8cd179a6c89d0a7626361e4e93cdabe0e624a31007a5a05a5e6"
+      },
+      "fiscalYearEndJalali": "1394/12/29",
+      "meetingDateJalali": "1395/04/29",
+      "marketEventDate": 20160723,
+      "shares": 75000000000,
+      "dpsRial": 50,
+      "approvedDistributionMillionRial": 3750000,
+      "priceAdjustBeforeRial": 1262,
+      "priceAdjustAfterRial": 1212,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "363426",
+        "page": 3,
+        "pdfSha256": "837ba3f4bb3b7ded8347b7a6b1bd82425fc551819823e78aa88622426266ba3c"
+      },
+      "correctionSource": {
+        "tracingNo": "366524",
+        "page": 3,
+        "pdfSha256": "c94ee02878357d9a64b0ca0dc03b5e93cf4ef90018ea2945a97b4e883910207c"
+      },
+      "fiscalYearEndJalali": "1395/12/30",
+      "meetingDateJalali": "1396/04/28",
+      "marketEventDate": 20170723,
+      "shares": 75000000000,
+      "dpsRial": 100,
+      "approvedDistributionMillionRial": 7500000,
+      "priceAdjustBeforeRial": 1583,
+      "priceAdjustAfterRial": 1483,
+      "correctionMetadataVerified": true,
+      "correctionChangedDps": false,
+      "countsAsSingleDividendEvent": true,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "457311",
+        "page": 3,
+        "pdfSha256": "a6e833bd424cd65123e4fac4aeb898a128959af6bc80a09432e3aee25b6d8a03"
+      },
+      "fiscalYearEndJalali": "1396/12/29",
+      "meetingDateJalali": "1397/04/30",
+      "marketEventDate": 20180723,
+      "shares": 75000000000,
+      "dpsRial": 250,
+      "approvedDistributionMillionRial": 18750000,
+      "priceAdjustBeforeRial": 3790,
+      "priceAdjustAfterRial": 3540,
+      "legalEffectiveDateVerified": false
+    },
+    {
+      "source": {
+        "tracingNo": "557772",
+        "page": 3,
+        "pdfSha256": "bb82e9fa48e1d67b734a3adf10f0e5cc38a943e8f3cf6e9b2a6a55e123c40a0b"
+      },
+      "fiscalYearEndJalali": "1397/12/29",
+      "meetingDateJalali": "1398/04/30",
+      "marketEventDate": 20190722,
+      "shares": 130000000000,
+      "dpsRial": 300,
+      "approvedDistributionMillionRial": 39000000,
+      "priceAdjustBeforeRial": 4297,
+      "priceAdjustAfterRial": 3997,
+      "legalEffectiveDateVerified": false
+    }
+  ],
+  "capital2014NonApprovals": [
+    {
+      "source": {
+        "tracingNo": "175504",
+        "page": 2,
+        "pdfSha256": "bb1436c63b51ebe6b115a061eb4a317ec13e53b2dbb8abd2992a8da6e263b4ce"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "NOT_APPROVED_ADJOURNED",
+      "officialPublishDateJalali": "1393/05/04 17:24:07",
+      "officialTitleCorrectionLabel": false
+    },
+    {
+      "source": {
+        "tracingNo": "175929",
+        "page": 2,
+        "pdfSha256": "a3f1c3086c2f139fd4e1f6c997ecd95ed78dfdf01e121a5e971cb63f0215b389"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "NOT_APPROVED_ADJOURNED_CORRECTION",
+      "officialPublishDateJalali": "1393/05/11 12:27:11",
+      "officialTitleCorrectionLabel": true
+    },
+    {
+      "source": {
+        "tracingNo": "176116",
+        "page": 2,
+        "pdfSha256": "b46459caa4566047920ddfc976c69979ad037633bef7f9d461959936019a86c5"
+      },
+      "meetingDateJalali": "1393/04/29",
+      "status": "ADJOURNMENT_STATED_ON_PAGE_1_NO_FINANCIAL_TABLE_CORRECTION",
+      "officialPublishDateJalali": "1393/05/13 11:28:02",
+      "officialTitleCorrectionLabel": true
+    }
+  ],
+  "capital2014Approval": {
+    "tracingNo": "176171",
+    "meetingDateJalali": "1393/05/12",
+    "officialPublishDateJalali": "1393/05/14 09:03:58",
+    "printedInvitationDateJalali": "1393/05/13",
+    "chronologyInconsistent": true,
+    "chronologyAnomaly": "PDF cites an invitation/notice dated one day after the stated resumed-meeting date."
+  },
+  "dividend2014Original": {
+    "source": {
+      "tracingNo": "175444",
+      "page": 3,
+      "pdfSha256": "da0b32b324952354b64b71cbe1cbd62b1dd1ed9e71e654b2f030bd533df42f28"
+    },
+    "officialPublishDateJalali": "1393/05/04 17:20:52",
+    "dpsDisplayedRial": 465.83,
+    "approvedDistributionMillionRial": 16770000,
+    "correctionTracingNo": "175511",
+    "correctionOfficialPublishDateJalali": "1393/05/04 18:16:50",
+    "correctionTitleLabelVerified": true,
+    "correctedDpsRial": 660,
+    "correctedDistributionMillionRial": 23760000,
+    "countAsSeparateEvent": false
+  },
+  "registration2019": {
+    "source": {
+      "tracingNo": "519147",
+      "page": 1,
+      "pdfSha256": "be75c837cefa37bd28042cee7be30e1b167c94227a6688c5ea40321ad5a755d8"
+    },
+    "issuerDeclaredRegistryDateJalali": "1397/12/12",
+    "independentRegistryCertificateVerified": false,
+    "officialPublishDateJalali": "1397/12/13 11:21:39"
+  },
+  "diagnosticAssumption": "(priceAdjustBefore * oldShares + approved receivables/cash amount in rial) / newShares. Assumes nominal amount reflected in reference calculation; not verified provider methodology, subscription payment, actual cash flow, total return, or rounding rule.",
+  "allHistoryCovered": false,
+  "correctionPrecedenceIndependentlyVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false,
+  "officialMetadataAudit": {
+    "file": "folad-pre2020-official-capture-audit-v1.json",
+    "reviewedAt": "2026-12-21",
+    "officialSearchMetadataReviewed": true,
+    "selectedPdfCount": 22,
+    "locallyRehashedPdfCount": 22,
+    "officialCorrectionMetadataVerified": true,
+    "correctionPrecedenceIndependentlyVerified": false,
+    "allHistoryCovered": false,
+    "captureBatches": 2,
+    "selectedAnnualDividendEvents": 9,
+    "selectedIssuerDeclaredRegistrationDates": 2,
+    "paymentSchedulePdfCount": 2,
+    "totalDirectCodalPdfAttachments": 24,
+    "locallyRehashedPaymentSchedulePdfs": 2,
+    "paymentSchedulePdfsAreAgmDecisions": false,
+    "missingFiscalYearDpsDecisions": [
+      1387,
+      1388
+    ]
+  },
+  "registration2011": {
+    "source": {
+      "tracingNo": "47709",
+      "page": 1,
+      "pdfSha256": "c64a2be40e19b139dc4241e0d1d239b4453439f0e7842b4a841255c5b4e4858b"
+    },
+    "issuerDeclaredRegistryDateJalali": "1390/04/16",
+    "officialPublishDateJalali": "1390/04/17 18:57:25",
+    "oldCapitalMillionRial": 15800000,
+    "newCapitalMillionRial": 25800000,
+    "retainedEarningsMillionRial": 2100000,
+    "receivablesAndCashMillionRial": 7900000,
+    "independentRegistryCertificateVerified": false
+  },
+  "nonCapitalExtraordinary49363": {
+    "source": {
+      "tracingNo": "49363",
+      "page": 2,
+      "pdfSha256": "ef5eca8c646ecec049199c6460aeba87a8f273c8fbca6f9276251c5c230d23a0"
+    },
+    "meetingDateJalali": "1390/04/28",
+    "decision": "CHANGE_OF_REGISTERED_OFFICE_ONLY",
+    "capitalIncreaseApproved": false,
+    "countsAsCapitalEvent": false
+  },
+  "additionalCapture": {
+    "auditFile": "folad-pre2020-official-capture-audit-v1.json",
+    "additionalPdfArchiveArtifact": 17322689095,
+    "additionalPdfArchiveSha256": "5eefc3c673178e0f0c59071ff480c5e48def792dbfc5e85b587e9dcf9d95a0b8",
+    "additionalPdfCount": 9,
+    "additionalPdfHashesVerified": 9,
+    "totalDirectCodalPdfRecords": 22,
+    "totalUniqueAnnualDividendEvents": 9,
+    "fiscalYearCoverage": "1389-1397 consecutive"
+  },
+  "paymentScheduleEvidence": {
+    "capture": {
+      "workflow": "codal-iran-relay-pilot.yml",
+      "workflowRunId": 50800571086,
+      "runNumber": 29,
+      "runAttempt": 3,
+      "jobId": 156976685716,
+      "artifactId": 17462634594,
+      "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+      "artifactBytes": 138110,
+      "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+      "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+      "checkedAt": "2026-12-21T17:35:54.609Z",
+      "pdfCount": 2,
+      "totalPdfPages": 2,
+      "zipIntegrity": "PASS",
+      "localPdfSha256Recheck": "PASS",
+      "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+      "files": {
+        "13632": {
+          "file": "codal-13632.pdf",
+          "byteCount": 89416,
+          "pageCount": 1,
+          "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1387/12/30",
+          "issuerReportedAgmDateJalali": null,
+          "issuerReportedPaymentStartJalali": null,
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+        },
+        "19587": {
+          "file": "codal-19587.pdf",
+          "byteCount": 64367,
+          "pageCount": 1,
+          "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+          "reportedSha256Matches": true,
+          "localSha256RecheckMatches": true,
+          "contentType": "application/pdf",
+          "upstreamStatus": 200,
+          "upstreamUrlMatches": true,
+          "transport": "iran",
+          "relaySource": "CODAL_DIRECT",
+          "fiscalYearEndJalali": "1388/12/29",
+          "issuerReportedAgmDateJalali": "1389/04/14",
+          "issuerReportedPaymentStartJalali": "1389/08/14",
+          "dpsRial": null,
+          "isAgmDecision": false,
+          "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+        }
+      },
+      "artifactExpiresAt": "2027-01-20T17:35:57Z"
+    },
+    "files": {
+      "13632": {
+        "file": "codal-13632.pdf",
+        "byteCount": 89416,
+        "pageCount": 1,
+        "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1387/12/30",
+        "issuerReportedAgmDateJalali": null,
+        "issuerReportedPaymentStartJalali": null,
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+      },
+      "19587": {
+        "file": "codal-19587.pdf",
+        "byteCount": 64367,
+        "pageCount": 1,
+        "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1388/12/29",
+        "issuerReportedAgmDateJalali": "1389/04/14",
+        "issuerReportedPaymentStartJalali": "1389/08/14",
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+      }
+    },
+    "decision": "PAYMENT_SCHEDULE_ONLY_NOT_AGM_DECISION",
+    "dpsAmountsEstablished": false,
+    "fiscalYearDpsDecisionsClosed": [],
+    "missingFiscalYearDpsDecisions": [
+      1387,
+      1388
+    ],
+    "legalEffectiveDatesVerified": false,
+    "priceAdjustmentAllowed": false,
+    "totalReturnApproved": false
+  }
+}

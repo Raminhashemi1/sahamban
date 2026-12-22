@@ -62,18 +62,40 @@ jobs:
       - run: node --check decision-support-ui-v129.js
       - run: node --check price-basis-attestor-v1.js
       - run: node --test tests/codal-search-quality.test.cjs tests/codal-source-rows-v139.test.cjs tests/codal-original-intake-v138.test.cjs tests/codal-browser-quality.test.cjs
+      - run: node --test tests/codal-original-candidate-probe-v1.test.cjs
       - run: node --test tests/codal-audit-recheck-v140.test.cjs
       - run: node --test tests/codal-audit-findings-v157.test.cjs tests/codal-pdf-ocr-v156.test.cjs
+      - name: Run CODAL Iran relay security and Liara preflight tests
+        run: npm --prefix codal-iran-relay test
+      - name: Test Module 16 official registration PDF capture, OCR and bounded retries
+        run: node --check tests/codal-folad-registration-attachment-audit-v1.cjs && node --test tests/codal-folad-registration-attachment-audit-v1.test.cjs
+      - name: Test bounded Module 16 official registration notice discovery
+        run: node --check tests/codal-folad-registration-notice-discovery-v1.cjs && node --test tests/codal-folad-registration-notice-discovery-v1.test.cjs
       - run: node --test tests/portfolio-price-empty-v116.test.cjs
       - run: node --test tests/market-connectivity-page.test.cjs
       - run: node --test tests/market-symbol-lines.test.cjs
-      - run: node --check market-history-analysis-v1.js
-      - run: node --test tests/module-16-history-analysis-v1.test.cjs
       - run: node --test tests/market-history-v113.test.cjs
+      - run: node --check market-data-quality-v1.js && node --check market-history-xlsx-v1.js && node --check codal-xlsx-preview-v141.js && node --check app.js && node --check tests/live-market-connectivity.cjs
+      - run: node --test tests/market-data-quality-v1.test.cjs tests/market-data-app-integration-v1.test.cjs tests/market-history-xlsx-v1.test.cjs tests/codal-xlsx-preview-v141.test.cjs tests/after-close-summary.test.cjs
+      - run: node --test tests/module-16-history-analysis-v1.test.cjs
+      - run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs tests/codal-iran-relay-2026-followup-v1.test.cjs tests/codal-1502445-official-attachment-v1.test.cjs tests/codal-iran-relay-historical-followup-v1.test.cjs tests/codal-folad-pre2020-discovery-v1.test.cjs tests/codal-folad-pre2020-pdf-v1.test.cjs tests/codal-folad-old-attachments-v1.test.cjs tests/codal-folad-registration-attachments-v1.test.cjs
+      - name: Audit immutable official Folad archive without floating-point identifier coercion
+        run: python tests/folad-official-archive-audit-v1.py
       - run: node tests/market-validation.cjs
       - run: node tests/market-freshness-v111.test.cjs
       - run: node --test tests/market-date-tehran-v127.test.cjs
       - run: node tests/live-market-connectivity.cjs
+      - run: node --check tests/tsetmc-worker-live-v1.cjs
+      - run: node --test tests/tsetmc-worker-live-v1.test.cjs
+      - run: node tests/tsetmc-worker-live-v1.cjs
+      - name: Preserve explicit Worker TSETMC status
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-worker-live-v1-outcome
+          path: test-artifacts/tsetmc-worker-live-v1.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Preserve explicit live-market status (including network skip)
         if: always()
         uses: actions/upload-artifact@v6
@@ -82,6 +104,17 @@ jobs:
           path: test-artifacts/live-market-v111.json
           if-no-files-found: warn
           retention-days: 14
+      - run: node --check tests/live-broker-market-connectivity.cjs
+      - run: node --test tests/live-broker-market-connectivity.test.cjs
+      - run: node tests/live-broker-market-connectivity.cjs
+      - name: Preserve alternate-source market-data evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-alternate-market-data-v1
+          path: artifacts/live-broker-market-connectivity.json
+          if-no-files-found: warn
+          retention-days: 7
       - run: node --test tests/broker-import-security-v145.test.cjs
       - run: node --test tests/broker-import-csv-parser-v147.test.cjs
       - run: node --test tests/broker-import-race-v146.test.cjs

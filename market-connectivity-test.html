@@ -45,6 +45,7 @@ small{opacity:.75}
 <div id="codal-results"></div>
 <small>منبع: آینه داده‌ای اطلاعیه‌های کدال در CDN بورس تهران (TSETMC). این مسیر پاسخ مستقیم search.codal.ir نیست؛ اصالت فایل اصلی و ارقام مالی جداگانه بررسی می‌شوند.</small>
 </section>
+<script src="./market-freshness-v111.js?v=111.3"></script>
 <script>
 (()=>{
  function xmlDecode(value){return String(value??'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
@@ -250,32 +251,24 @@ function verifyPublicClosingHistory(date,price,history){
  }
  return true;
 }
-function tehranMarketNow(){
- const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
-  timeZone:'Asia/Tehran',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
- }).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
- return {
-  date:p.year+p.month+p.day,weekday:p.weekday,
-  hour:Number(p.hour),minute:Number(p.minute),second:Number(p.second),
-  secondsOfDay:Number(p.hour)*3600+Number(p.minute)*60+Number(p.second)
- };
-}
 function quoteFreshness(marketDate,lastHEven){
- const now=tehranMarketNow();
- const session=['Sat','Sun','Mon','Tue','Wed'].includes(now.weekday)&&
-  now.secondsOfDay>=9*3600&&now.secondsOfDay<12*3600+30*60;
- if(!session)return {status:'UNVERIFIED_OUTSIDE_SESSION',message:'خارج از ساعات معمول معاملات تهران؛ فقط تطبیق تاریخی ممکن است.'};
- if(String(marketDate??'')!==now.date)return {status:'UNVERIFIED_STALE_SESSION_DATE',message:'تاریخ آخرین معامله مربوط به امروز تهران نیست.'};
- const raw=String(lastHEven??'');
- if(!/^\d{1,6}$/.test(raw))return {status:'UNVERIFIED_MISSING_TRADE_TIME',message:'زمان آخرین معامله در پاسخ رسمی وجود ندارد یا معتبر نیست.'};
- const digits=raw.padStart(6,'0');
- const hour=Number(digits.slice(0,2)),minute=Number(digits.slice(2,4)),second=Number(digits.slice(4,6));
- if(hour>23||minute>59||second>59)return {status:'UNVERIFIED_MISSING_TRADE_TIME',message:'قالب زمان آخرین معامله معتبر نیست.'};
- const age=now.secondsOfDay-(hour*3600+minute*60+second);
- const lastTradeTime=digits.slice(0,2)+':'+digits.slice(2,4)+':'+digits.slice(4,6);
- if(age<0||age>15*60)return {status:'UNVERIFIED_STALE_TRADE',message:'آخرین معامله بیش از ۱۵ دقیقه فاصله دارد یا زمان آن در آینده است.',lastTradeTime,ageMinutes:age/60};
- return {status:'FRESH',message:'آخرین معامله در بازهٔ ۱۵ دقیقه‌ای ثبت شده است.',lastTradeTime,ageMinutes:age/60};
+ const helper=globalThis.SahambanMarketFreshnessV111;
+ if(typeof helper?.classifyTehranQuoteFreshness!=='function')return {
+  status:'UNVERIFIED_FRESHNESS_VALIDATOR_MISSING',
+  message:'اعتبارسنج مشترک تازگی بازار بارگذاری نشده است.'
+ };
+ const result=helper.classifyTehranQuoteFreshness({
+  marketDate,lastTradeTime:lastHEven,now:new Date(),maxAgeMinutes:15
+ });
+ const messages={
+  FRESH:'آخرین معامله در جلسه جاری و در بازهٔ ۱۵ دقیقه‌ای ثبت شده است.',
+  UNVERIFIED_OUTSIDE_SESSION:'خارج از ساعات معمول معاملات تهران؛ فقط تطبیق تاریخی ممکن است.',
+  UNVERIFIED_STALE_SESSION_DATE:'تاریخ آخرین معامله مربوط به امروز تهران نیست.',
+  UNVERIFIED_MISSING_TRADE_TIME:'زمان آخرین معامله در پاسخ رسمی وجود ندارد یا معتبر نیست.',
+  UNVERIFIED_TRADE_OUTSIDE_SESSION:'زمان آخرین معامله خارج از جلسه رسمی تهران است.',
+  UNVERIFIED_STALE_TRADE:'آخرین معامله بیش از ۱۵ دقیقه فاصله دارد یا زمان آن در آینده است.'
+ };
+ return {...result,message:messages[result.status]||'تازگی قیمت تأیید نشد.'};
 }
 
 const defaultSymbols=['وساخت','ولساپا','وبصادر','ذوب','وپارس','ونيرو','دی','ونوین','لکما','چکاپا','برکت','آبادا','امین','وملل','بپیوند','عیار','فروژ','استقلال','پرسپولیس'];

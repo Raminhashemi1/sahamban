@@ -21,9 +21,19 @@ function summarize(cdn,webgw){
   ?'CDN probe verified live-session quote freshness and matching daily history. This is not physical-device acceptance.'
   :cdnStatus==='UNVERIFIED_HISTORY_NOT_PUBLISHED'
    ?'Current quote is newer than the published daily-history rows. Do not merge dates or issue verified signals.'
-   :cdnStatus==='UNVERIFIED_NETWORK'&&gatewayStatus==='UNVERIFIED_NETWORK'
-    ?'Both GitHub-runner network paths timed out; no conclusion about user-device connectivity or market-data availability.'
-    :'At least one requirement for independently verified live quote and same-day history has not been established.';
+   :cdnStatus==='UNVERIFIED_DNS_ERROR'
+    ?'DNS resolution failed for the market-data host. This is a source-access failure, not an empty market response.'
+    :cdnStatus==='UNVERIFIED_TLS_ERROR'
+     ?'TLS validation or negotiation failed. Do not disable certificate checks or bypass the source security boundary.'
+     :cdnStatus==='UNVERIFIED_ACCESS_DENIED'
+      ?'The source returned HTTP 403. Access is not authorized from this environment; do not bypass the restriction.'
+      :cdnStatus==='UNVERIFIED_RATE_LIMITED'
+       ?'The source returned HTTP 429. Respect the rate limit; do not retry aggressively or rotate identities.'
+       :cdnStatus==='UNVERIFIED_NON_JSON_RESPONSE'||cdnStatus==='UNVERIFIED_INVALID_JSON'
+        ?'The upstream response is not a valid JSON market-data payload. It must not be interpreted as an empty result.'
+        :cdnStatus==='UNVERIFIED_NETWORK'&&gatewayStatus==='UNVERIFIED_NETWORK'
+         ?'Both GitHub-runner network paths timed out; no conclusion about user-device connectivity or market-data availability.'
+         :'At least one requirement for independently verified live quote and same-day history has not been established.';
  return {status,cdnStatus,gatewayStatus,explain};
 }
 function markdown(result){

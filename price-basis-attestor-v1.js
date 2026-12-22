@@ -83,7 +83,8 @@ function sha256(value) {
 }
 
 function validDate(value) {
-  const text = String(value ?? '');
+  if (typeof value !== 'string') return false;
+  const text = value;
   if (!/^\d{8}$/.test(text)) return false;
   const year = Number(text.slice(0, 4));
   const month = Number(text.slice(4, 6));
@@ -93,9 +94,24 @@ function validDate(value) {
 }
 
 function validDateTime(value) {
-  return typeof value === 'string' && value.length <= 64 &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+  if (typeof value !== 'string' || value.length > 64) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day, hour, minute, second] = match;
+  // Reject calendar rollover and 24:00 before Date.parse normalizes them.
+  const y = Number(year), m = Number(month), d = Number(day);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= days[m - 1] &&
+    Number(hour) < 24 && Number(minute) < 60 && Number(second) < 60 &&
     Number.isFinite(Date.parse(value));
+}
+
+function timestampNs(value) {
+  // All callers validate first. Date.parse truncates fractions to milliseconds;
+  // retain the remaining six digits when ordering signed temporal claims.
+  const fraction = (/\.(\d{1,9})(?:Z|[+-]\d{2}:\d{2})$/.exec(value)?.[1] ?? '').padEnd(9, '0');
+  return BigInt(Date.parse(value)) * 1000000n + BigInt(fraction.slice(3));
 }
 
 function normalizeSymbol(value) {
@@ -223,6 +239,15 @@ function calculateDocumentedRatio(calculation) {
   return ratio;
 }
 
+// Match the provider adapter's old/new ratio; do not coerce rounded or
+// string share counts into apparently valid financial evidence.
+function validShareChange(item) {
+  return Number.isSafeInteger(item.oldShares) && item.oldShares >= 1000 &&
+    Number.isSafeInteger(item.newShares) && item.newShares >= 1000 &&
+    item.oldShares !== item.newShares &&
+    Math.abs(item.oldShares / item.newShares - item.ratio) <= RATIO_TOLERANCE;
+}
+
 function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() } = {}) {
   if (!isPlainObject(quote) || quote.priceBasisStatus !== 'THREE_MODE_FETCHED_FOR_REVIEW' ||
       !isPlainObject(quote.priceBasisEvidence) || !isPlainObject(quote.priceBasisEvidence.instrument) ||
@@ -233,7 +258,7 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
 
   const instrument = quote.priceBasisEvidence.instrument;
   const symbol = String(instrument.symbol ?? quote.symbol ?? '').trim();
-  const insCode = String(instrument.insCode ?? '').trim();
+  const insCode = typeof instrument.insCode === 'string' ? instrument.insCode : '';
   const issuerIdentity = String(instrument.name ?? instrument.issuerIdentity ?? '').trim();
   if (!normalizeSymbol(symbol) || normalizeSymbol(symbol) !== normalizeSymbol(quote.symbol) ||
       !/^\d{8,25}$/.test(insCode) || !issuerIdentity) {
@@ -289,10 +314,9 @@ function buildCodalReviewPacket(quote, { generatedAt = new Date().toISOString() 
         throw error('TSETMC_REVIEW_PACKET_EVENT_INVALID');
       }
       seen.add(item.date);
-      const oldShares = item.oldShares == null ? null : Number(item.oldShares);
-      const newShares = item.newShares == null ? null : Number(item.newShares);
-      if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' &&
-          (!Number.isFinite(oldShares) || oldShares <= 0 || !Number.isFinite(newShares) || newShares <= 0)) {
+      const oldShares = item.oldShares ?? null;
+      const newShares = item.newShares ?? null;
+      if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && !validShareChange(item)) {
         throw error('TSETMC_REVIEW_PACKET_SHARE_COUNTS_INVALID');
       }
       return {
@@ -454,10 +478,34 @@ function validateSeries(quote) {
       if (!isPlainObject(item) || !validDate(item.date) || !Number.isFinite(item.ratio) || item.ratio <= 0 || item.ratio > 1000) {
         throw error('TSETMC_EVENT_STREAM_ROW_INVALID');
       }
+      if (item.date < dates[0] || item.date > dates.at(-1)) throw error('TSETMC_EVENT_OUTSIDE_HISTORY_RANGE');
       if (seen.has(item.date)) throw error('TSETMC_EVENT_STREAM_DUPLICATE_DATE');
       seen.add(item.date);
       if (item.source && item.source !== stream) throw error('TSETMC_EVENT_STREAM_SOURCE_MISMATCH');
+      if (stream === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && !validShareChange(item)) {
+        throw error('TSETMC_EVENT_SHARE_COUNTS_INVALID');
+      }
     }
+  }
+  // Do not trust a caller-cleared overlap flag. Same-day / seven-day
+  // proximity is independently detectable even without trade-count metadata.
+  const day = value => Date.UTC(+String(value).slice(0, 4), +String(value).slice(4, 6) - 1, +String(value).slice(6, 8));
+  // Reconstruct gaps from the signed raw series itself. A common observed
+  // gap is sufficient to block, not to establish legal identity. Explicit
+  // no-trade rows cannot be inferred from close-only history.
+  const gap = value => {
+    let lo = 0, hi = dates.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (dates[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo > 0 && lo < dates.length ? lo : -1;
+  };
+  if (events.shareChangesInRange.some(share => events.priceAdjustmentsInRange.some(price =>
+      Math.abs(day(share.date) - day(price.date)) <= 7 * 86400000 ||
+      (gap(share.date) !== -1 && gap(share.date) === gap(price.date))))) {
+    throw error('UNRESOLVED_TSETMC_OVERLAP');
   }
   return { raw, total, capital, dates, events };
 }
@@ -490,6 +538,9 @@ function reconcileEvents(quote, reviewedEvents) {
       throw error('CODAL_EVENT_IDENTITY_MISMATCH');
     }
     const source = inputs.tsetmcSource;
+    if (source === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && event.type !== 'CAPITAL_INCREASE') {
+      throw error('CODAL_EVENT_TYPE_SOURCE_MISMATCH');
+    }
     const matches = available.map((item, index) => ({ item, index })).filter(({ item, index }) =>
       !used.has(index) && item.stream === source && item.date === event.effectiveDate);
     if (matches.length !== 1) throw error(matches.length ? 'TSETMC_EVENT_MATCH_AMBIGUOUS' : 'TSETMC_EVENT_NOT_MATCHED');
@@ -557,6 +608,9 @@ function buildAttestationPayload({
   for (const event of reviewedEvents) {
     if (!event.eventId || event.eventId.length > 128) throw error('CODAL_EVENT_ID_INVALID');
   }
+  if (new Set(reviewedEvents.map(event => event.eventId)).size !== reviewedEvents.length) {
+    throw error('DUPLICATE_ATTESTATION_EVENT_ID');
+  }
   const referencedDocs = new Set(reviewedEvents.map(event => event.codalTracingNo));
   if (referencedDocs.size !== checkedDocs.length || checkedDocs.some(doc => !referencedDocs.has(doc.tracingNo))) {
     throw error('UNREFERENCED_CODAL_DOCUMENT');
@@ -574,7 +628,7 @@ function buildAttestationPayload({
   }
   const instrument = quote.priceBasisEvidence.instrument;
   const symbol = String(instrument.symbol ?? quote.symbol ?? '').trim();
-  const insCode = String(instrument.insCode ?? '').trim();
+  const insCode = typeof instrument.insCode === 'string' ? instrument.insCode : '';
   if (!normalizeSymbol(symbol) || !/^\d{8,25}$/.test(insCode) || normalizeSymbol(symbol) !== normalizeSymbol(quote.symbol)) {
     throw error('TSETMC_INSTRUMENT_IDENTITY_INVALID');
   }
@@ -664,7 +718,7 @@ function validatePayloadShape(payload) {
   }
   const instrument = payload.instrument;
   assertExactKeys(instrument, ['insCode', 'symbol', 'issuerIdentity'], 'ATTESTATION_INSTRUMENT_INVALID');
-  if (!isPlainObject(instrument) || !/^\d{8,25}$/.test(String(instrument.insCode ?? '')) ||
+  if (!isPlainObject(instrument) || typeof instrument.insCode !== 'string' || !/^\d{8,25}$/.test(instrument.insCode) ||
       typeof instrument.symbol !== 'string' || !normalizeSymbol(instrument.symbol) || instrument.symbol.length > 64 ||
       typeof instrument.issuerIdentity !== 'string' || !instrument.issuerIdentity.trim() || instrument.issuerIdentity.length > 160) {
     throw error('ATTESTATION_INSTRUMENT_INVALID');
@@ -672,21 +726,22 @@ function validatePayloadShape(payload) {
   const range = payload.historyRange;
   assertExactKeys(range, ['from', 'to', 'rowCount', 'rawSeriesSha256', 'totalReturnSeriesSha256', 'capitalOnlySeriesSha256'], 'ATTESTATION_HISTORY_RANGE_INVALID');
   if (!isPlainObject(range) || !validDate(range.from) || !validDate(range.to) || range.to < range.from ||
-      !Number.isSafeInteger(range.rowCount) || range.rowCount < 1 ||
+      !Number.isSafeInteger(range.rowCount) || range.rowCount < 1 || range.rowCount > 10000 ||
       !/^[a-f0-9]{64}$/.test(String(range.rawSeriesSha256 ?? '')) ||
       !/^[a-f0-9]{64}$/.test(String(range.totalReturnSeriesSha256 ?? '')) ||
       !/^[a-f0-9]{64}$/.test(String(range.capitalOnlySeriesSha256 ?? ''))) {
     throw error('ATTESTATION_HISTORY_RANGE_INVALID');
   }
-  if (!Array.isArray(payload.sourceDocuments) || payload.sourceDocuments.length < 1) throw error('ATTESTATION_SOURCE_DOCUMENTS_MISSING');
+  if (!Array.isArray(payload.sourceDocuments) || payload.sourceDocuments.length < 1 || payload.sourceDocuments.length > 100) throw error('ATTESTATION_SOURCE_DOCUMENTS_MISSING');
   const docs = payload.sourceDocuments.map(doc => {
     assertExactKeys(doc, ['tracingNo', 'originalUrl', 'retrievedAt', 'sha256', 'originVerified'], 'ATTESTATION_SOURCE_DOCUMENT_INVALID');
     return validateDocumentRecord(doc);
   });
   const docsByTracing = new Map(docs.map(doc => [doc.tracingNo, doc]));
   if (docsByTracing.size !== docs.length) throw error('DUPLICATE_CODAL_TRACING_NO');
-  if (!Array.isArray(payload.events) || payload.events.length < 1) throw error('ATTESTATION_EVENTS_MISSING');
+  if (!Array.isArray(payload.events) || payload.events.length < 1 || payload.events.length > 500) throw error('ATTESTATION_EVENTS_MISSING');
   const referencedDocuments = new Set();
+  const eventIds = new Set();
   for (const event of payload.events) {
     assertExactKeys(event, ['eventId', 'type', 'effectiveDate', 'codalTracingNo', 'documentSha256', 'pageReferences', 'calculation'], 'ATTESTATION_EVENT_INVALID');
     assertExactKeys(event?.calculation, ['method', 'inputs', 'outputRatio', 'independentlyRecomputed'], 'ATTESTATION_EVENT_INVALID');
@@ -698,23 +753,35 @@ function validatePayloadShape(payload) {
         event.pageReferences.some(ref => typeof ref !== 'string' || !ref.trim() || ref.length > 80)) {
       throw error('ATTESTATION_EVENT_INVALID');
     }
+    if (eventIds.has(event.eventId.trim())) throw error('DUPLICATE_ATTESTATION_EVENT_ID');
+    eventIds.add(event.eventId.trim());
+    if (event.effectiveDate < range.from || event.effectiveDate > range.to) throw error('ATTESTATION_EVENT_OUTSIDE_HISTORY_RANGE');
     const doc = docsByTracing.get(String(event.codalTracingNo));
     if (!doc || doc.sha256 !== event.documentSha256) throw error('ATTESTATION_EVENT_DOCUMENT_BINDING_INVALID');
     referencedDocuments.add(String(event.codalTracingNo));
     calculateDocumentedRatio(event.calculation);
+    const inputs = event.calculation.inputs;
+    if (String(inputs.codalTracingNo) !== String(event.codalTracingNo) || inputs.codalEffectiveDate !== event.effectiveDate ||
+        normalizeSymbol(inputs.codalSymbol) !== normalizeSymbol(instrument.symbol) ||
+        normalizeIdentity(inputs.codalIssuerIdentity) !== normalizeIdentity(instrument.issuerIdentity)) {
+      throw error('ATTESTATION_EVENT_IDENTITY_MISMATCH');
+    }
+    if (event.calculation.inputs.tsetmcSource === 'TSETMC_INSTRUMENT_SHARE_CHANGE' && event.type !== 'CAPITAL_INCREASE') {
+      throw error('CODAL_EVENT_TYPE_SOURCE_MISMATCH');
+    }
   }
   if (referencedDocuments.size !== docs.length) throw error('UNREFERENCED_CODAL_DOCUMENT');
   const reconciliation = payload.reconciliation;
   assertExactKeys(reconciliation, ['allEventsCovered', 'unresolvedOverlaps', 'missingDocuments', 'oracleVersion', 'result'], 'ATTESTATION_RECONCILIATION_INVALID');
   if (!isPlainObject(reconciliation) || reconciliation.allEventsCovered !== true ||
       reconciliation.unresolvedOverlaps !== 0 || reconciliation.missingDocuments !== 0 ||
-      typeof reconciliation.oracleVersion !== 'string' || !reconciliation.oracleVersion.trim() ||
+      typeof reconciliation.oracleVersion !== 'string' || !reconciliation.oracleVersion.trim() || reconciliation.oracleVersion.length > 64 ||
       reconciliation.result !== 'PRICE_BASIS_RECONCILED_FOR_REVIEW') {
     throw error('ATTESTATION_RECONCILIATION_INVALID');
   }
   const review = payload.review;
   assertExactKeys(review, ['reviewerIdentity', 'independentOfDataProvider', 'reviewedAt', 'approved'], 'ATTESTATION_INDEPENDENT_REVIEW_INVALID');
-  if (!isPlainObject(review) || typeof review.reviewerIdentity !== 'string' || review.reviewerIdentity.trim().length < 3 ||
+  if (!isPlainObject(review) || typeof review.reviewerIdentity !== 'string' || review.reviewerIdentity.trim().length < 3 || review.reviewerIdentity.length > 160 ||
       review.independentOfDataProvider !== true || review.approved !== true || !validDateTime(review.reviewedAt)) {
     throw error('ATTESTATION_INDEPENDENT_REVIEW_INVALID');
   }
@@ -741,7 +808,7 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     const trusted = matches[0];
     if (trusted.algorithm !== 'Ed25519' || trusted.status !== 'ACTIVE' || trusted.revokedAt) throw error('TRUST_KEY_NOT_ACTIVE');
     if (!validDateTime(trusted.validFrom) || !validDateTime(trusted.validUntil) ||
-        Date.parse(now) < Date.parse(trusted.validFrom) || Date.parse(now) > Date.parse(trusted.validUntil)) {
+        timestampNs(now) < timestampNs(trusted.validFrom) || timestampNs(now) > timestampNs(trusted.validUntil)) {
       throw error('TRUST_KEY_OUTSIDE_VALIDITY_WINDOW');
     }
     if (!isPlainObject(trusted.scope) || !Array.isArray(trusted.scope.symbols) || !Array.isArray(trusted.scope.insCodes) ||
@@ -758,10 +825,20 @@ function verifyAttestation(envelope, { trustRegistry, quote, now = new Date().to
     }
     const valid = crypto.verify(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signature);
     if (!valid) throw error('ATTESTATION_SIGNATURE_INVALID');
+    // These are signed claims about issuance, not an independent timestamp authority.
+    const issuedTime = timestampNs(envelope.payload.issuedAt);
+    if (issuedTime > timestampNs(now)) throw error('ATTESTATION_ISSUED_IN_FUTURE');
+    if (issuedTime < timestampNs(trusted.validFrom) || issuedTime > timestampNs(trusted.validUntil)) {
+      throw error('ATTESTATION_ISSUED_OUTSIDE_TRUST_WINDOW');
+    }
+    if (timestampNs(envelope.payload.review.reviewedAt) > issuedTime ||
+        envelope.payload.sourceDocuments.some(doc => timestampNs(doc.retrievedAt) > issuedTime)) {
+      throw error('ATTESTATION_EVIDENCE_AFTER_ISSUANCE');
+    }
     if (!quote) throw error('CURRENT_TSETMC_QUOTE_REQUIRED');
     const { raw, total, capital, dates } = validateSeries(quote);
     const instrument = quote.priceBasisEvidence.instrument;
-    if (String(instrument.insCode) !== envelope.payload.instrument.insCode ||
+    if (typeof instrument.insCode !== 'string' || instrument.insCode !== envelope.payload.instrument.insCode ||
         normalizeSymbol(instrument.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
         normalizeSymbol(quote.symbol) !== normalizeSymbol(envelope.payload.instrument.symbol) ||
         normalizeIdentity(instrument.name ?? instrument.issuerIdentity) !== normalizeIdentity(envelope.payload.instrument.issuerIdentity)) {

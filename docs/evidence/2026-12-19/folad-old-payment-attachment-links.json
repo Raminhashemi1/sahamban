@@ -1,0 +1,122 @@
+{
+  "schema": "sahamban.codal.folad-old-payment-attachment-links.v1",
+  "sourceRun": 50523062111,
+  "sourceArchiveSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+  "pdfTargets": [
+    {
+      "tracingNo": "19587",
+      "role": "post_meeting_payment_schedule_not_decision",
+      "hasPdf": true,
+      "sourcePage": "19587-index.html",
+      "sourcePageSha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3",
+      "sourceUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d",
+      "pdfCapture": {
+        "file": "codal-19587.pdf",
+        "byteCount": 64367,
+        "pageCount": 1,
+        "sha256": "63647da54329fc3b5ff859904985dc027675c3e6e7c4386d793b4c74bd84d570",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1388/12/29",
+        "issuerReportedAgmDateJalali": "1389/04/14",
+        "issuerReportedPaymentStartJalali": "1389/08/14",
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Post-meeting payment notice; identifies AGM date and payment schedule/eligibility, but does not state DPS and is not the AGM decision."
+      }
+    },
+    {
+      "tracingNo": "13632",
+      "role": "pre_market_payment_schedule_not_decision",
+      "hasPdf": true,
+      "sourcePage": "13632-index.html",
+      "sourcePageSha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad",
+      "sourceUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d",
+      "pdfCapture": {
+        "file": "codal-13632.pdf",
+        "byteCount": 89416,
+        "pageCount": 1,
+        "sha256": "0da83673e9cefae2ca0d165b57a10d17130451a6b4c9a7d991a41ac0b619ddb9",
+        "reportedSha256Matches": true,
+        "localSha256RecheckMatches": true,
+        "contentType": "application/pdf",
+        "upstreamStatus": 200,
+        "upstreamUrlMatches": true,
+        "transport": "iran",
+        "relaySource": "CODAL_DIRECT",
+        "fiscalYearEndJalali": "1387/12/30",
+        "issuerReportedAgmDateJalali": null,
+        "issuerReportedPaymentStartJalali": null,
+        "dpsRial": null,
+        "isAgmDecision": false,
+        "contentAssessment": "Pre-market payment schedule by shareholder class; does not state DPS or identify the AGM decision."
+      }
+    }
+  ],
+  "extractionMethod": "Static inspection of captured official CODAL Attachment.aspx HTML. PDF links are encoded in a single literal tr[onclick] window.open('DownloadFile.aspx?id=...') row with a PDF icon; the exact URL is resolved against the Attachment.aspx page and validated against codal.ir/Reports/DownloadFile.aspx with one id parameter. The hardened parser now handles both href anchors and this exact inert onclick form without executing JavaScript.",
+  "directDecisionVerified": false,
+  "legalEffectiveDatesVerified": false,
+  "priceAdjustmentAllowed": false,
+  "totalReturnApproved": false,
+  "indexCapture": {
+    "artifactId": 17323966691,
+    "zipBytes": 6270,
+    "zipSha256": "b2429ee8933f297678420eaebb63f700d6f801277ad685bcaee7fa9be911e64f",
+    "captureJsonSha256": "3ca1bab8d47113fc3bdc3eb85a4de529a494b03c06f60ffbb91ccd8a7c6dc900",
+    "indexes": [
+      {
+        "tracingNo": "13632",
+        "httpStatus": 200,
+        "byteCount": 6270,
+        "sha256": "b5ae18b984f9b54df1ddb591be2fd22f318e8148a24dc5b196b19ff5b91873ad",
+        "pdfGridRows": 1,
+        "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=R3gWQQQaQQQZ9tP0924FBrkxtaWQ%3d%3d"
+      },
+      {
+        "tracingNo": "19587",
+        "httpStatus": 200,
+        "byteCount": 6181,
+        "sha256": "b214a990ac3cecfd7c4aa5290dce1a6e545ee66cb114662fd2260b23a0d0a8f3",
+        "pdfGridRows": 1,
+        "directPdfUrl": "https://codal.ir/Reports/DownloadFile.aspx?id=RK9FCUbBbOB6OOObOOOLeFrSImBw%3d%3d"
+      },
+      {
+        "tracingNo": "13663",
+        "httpStatus": 404,
+        "attachmentPageCaptured": false,
+        "directPdfUrl": null
+      }
+    ],
+    "directPdfLinksRecovered": 2,
+    "directPdfBytesCaptured": 0,
+    "parserGap": "The initial extractor inspected only <a href>; CODAL rendered these PDF rows as <tr onclick=\"window.open('DownloadFile.aspx?id=...')\">. The exact static onclick parser is now supported and regression-tested; no JavaScript is executed.",
+    "parserFixCommit": "605cad3716665430ee80ce1848200228ecc0199f",
+    "integrationTestCommit": "469906058592e0e5da7caf614e960f49b22873ca"
+  },
+  "pdfCapture": {
+    "workflow": "codal-iran-relay-pilot.yml",
+    "workflowRunId": 50800571086,
+    "runNumber": 29,
+    "runAttempt": 3,
+    "jobId": 156976685716,
+    "artifactId": 17462634594,
+    "artifactName": "sahamban-codal-folad-old-payment-pdf-v1",
+    "artifactBytes": 138110,
+    "artifactSha256": "1673bca91d5684202de288e2f27d27aaecd55b1fe7f14530da5630082ed526c9",
+    "captureJsonSha256": "53b247b76378e7e508861dac645282c72c9650337e71d8277e11676c9640a28e",
+    "checkedAt": "2026-12-21T17:35:54.609Z",
+    "pdfCount": 2,
+    "totalPdfPages": 2,
+    "zipIntegrity": "PASS",
+    "localPdfSha256Recheck": "PASS",
+    "status": "BOTH_PAYMENT_PDFS_CAPTURED",
+    "artifactExpiresAt": "2027-01-20T17:35:57Z"
+  },
+  "pdfBytesCaptured": 2,
+  "status": "BOTH_PAYMENT_PDFS_CAPTURED"
+}

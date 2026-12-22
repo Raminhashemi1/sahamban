@@ -390,9 +390,9 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
    return {status:200,body};
   }catch(error){
    if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
-   const networkCategory=codalNetworkCategory(error);
+   const networkDiagnostics=codalNetworkDiagnostics(error);
    return {status:error?.name==='AbortError'?504:502,
-    body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1,...(networkCategory?{networkCategory}:{})}};
+    body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1,...networkDiagnostics}};
   }finally{clearTimeout(timer);}
  }
  return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};

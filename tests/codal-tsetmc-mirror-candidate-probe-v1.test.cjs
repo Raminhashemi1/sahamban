@@ -16,10 +16,12 @@ const pdfBytes = Buffer.from('%PDF-1.7\nmirror fixture');
 
 test('fixed instrument and candidate tracing numbers cover all fourteen event periods', () => {
   assert.equal(INSTRUMENT.insCode, '46348559193224090');
-  assert.equal(CANDIDATES.length, 30);
+  assert.equal(CANDIDATES.length, 32);
   assert.ok(CANDIDATES.some(x => x.tracingNo === '921899'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '921904'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '922050'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '944069'));
+  assert.ok(CANDIDATES.some(x => x.tracingNo === '948692' && x.expectedLetterType === 'CAPITAL_INCREASE_REGISTRATION'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '1004878'));
   assert.ok(CANDIDATES.some(x => x.tracingNo === '1319725'));
   assert.deepEqual(API_HOSTS, ['https://cdn.tsetmc.com', 'https://cdn10.tsetmc.com']);

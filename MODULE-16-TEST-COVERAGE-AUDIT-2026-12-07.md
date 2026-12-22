@@ -164,3 +164,9 @@ Commit بررسی‌شده: `51a5b13e824de417eaac9db679772663c62b7239`.
 - این آزمون، قابلیت تعدیل قیمت نیست؛ صرفاً از برداشت نادرست کاربر از خروجی آفلاین ماژول ۱۶ جلوگیری می‌کند.
 - مرجع سه‌حالته خام/کل‌بازده/سرمایه‌محور در ماژول ۳ قرار دارد. وضعیت Trust Registry تولیدی هنوز `NOT_CONFIGURED` و فهرست کلیدها خالی است؛ تست‌های attestor با PDF ساختگی و کلید موقت آزموده شده‌اند. آزمون زنده `tests/module-3-live-attestation-v164.cjs` فقط از مسیر dispatch دستی با انتخاب صریح `RUN_CODAL_DIAGNOSTIC_PREVIEW` اجرا می‌شود، فقط‌خواندنی است و گواهی صادر نمی‌کند.
 - بنابراین ماژول ۱۶ برای تحلیل محلی داده ورودی قابل استفاده است، اما برای بازده تعدیل‌شده تأییدشده یا سیگنال مبتنی بر قیمت تعدیل‌شده، پذیرش مستقل ماژول ۳ و گیت attestation همچنان الزامی است.
+
+
+
+## 2026-12-22 — Integration with the shared market-data validator
+
+The legacy standalone history parser is superseded by market-data-quality-v1.js. Module 16 now exposes date-order metadata from the shared parser, reports when dated CSV rows were reordered, preserves explicit provenance disclaimers, and rejects adjusted-close-only CSV rather than silently treating it as raw close. Regression coverage is maintained by tests/module-16-history-analysis-v1.test.cjs, tests/module-16-history-analysis-v1.browser.cjs, and the Module 11/16 integration suite.
