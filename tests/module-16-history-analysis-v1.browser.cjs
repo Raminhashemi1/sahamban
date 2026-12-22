@@ -50,6 +50,7 @@ async function main() {
     assert.ok(result.includes('آخرین قیمت: ' + latest), 'latest price must be the newest dated CSV row');
     assert.match(result, /مبنای خام یا تعدیل‌شده قیمت از روی این فایل تأیید نمی‌شود/);
     assert.match(result, /این مشاهدات به‌تنهایی سیگنال معامله نیستند/);
+    assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
 
     const adjustedCloseRows = ['date,adjclose'];
     for (let day = 15; day >= 1; day--) {
@@ -66,7 +67,6 @@ async function main() {
     assert.equal((await page.locator('#priceChart').innerHTML()).trim(), '',
       'adjusted-close-only CSV must fail closed instead of being analyzed as raw close');
 
-    assert.match(await page.locator('#priceChart').innerHTML(), /<polyline/);
     
     const duplicateFile = ['date,close'];
     for (let day = 1; day <= 7; day++) {
