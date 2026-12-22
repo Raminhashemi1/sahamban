@@ -1,0 +1,33 @@
+name: TSETMC Iran relay next-session regression
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/tsetmc-next-session-tests.yml
+      - tests/tsetmc-iran-relay-capture-v1.cjs
+      - tests/tsetmc-iran-relay-recheck-v1.test.cjs
+      - codal-iran-relay/server.mjs
+      - market-freshness-v111.js
+      - tsetmc-exact-identity-v1.js
+      - market-data-quality-v1.js
+permissions:
+  contents: read
+concurrency:
+  group: tsetmc-next-session-regression
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Check relay and capture JavaScript syntax
+        run: node --check codal-iran-relay/server.mjs && node --check tests/tsetmc-iran-relay-capture-v1.cjs
+      - name: Run Iran relay security and schema tests
+        run: npm --prefix codal-iran-relay test
+      - name: Run fixed and next-session TSETMC evidence regression tests
+        run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs
