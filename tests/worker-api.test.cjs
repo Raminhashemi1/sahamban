@@ -411,7 +411,7 @@ test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',
  assert.equal(second.host,'cdn10.tsetmc.com');
  assert.equal(second.attempt,2);
  assert.deepEqual(second.messageHints,['fetch failed','connect timeout for [url] [ip]']);
- assert.doesNotMatch(logs.join(' '),/secret|192\.0\.2\.1|cdn\.tsetmc\.com/);
+ assert.doesNotMatch(logs.join(' '),/secret|192\.0\.2\.1|https?:\/\//);
 });
 
 test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without exposing response bodies',async()=>{
