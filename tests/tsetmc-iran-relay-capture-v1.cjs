@@ -26,6 +26,7 @@ const tradeTargets = Object.freeze({
   'trades-20261219': ['/api/Trade/GetTradeHistory/' + code + '/20261219/true', 'tradeHistory']
 });
 const sessionDay=20261220;
+const nextSessionDate=20261226;
 const sessionTargets=Object.freeze({
   quote:initialTargets.quote,
   'daily-20261220':['/api/ClosingPrice/GetClosingPriceDaily/'+code+'/20261220','closingPriceDaily'],
@@ -34,6 +35,13 @@ const sessionTargets=Object.freeze({
 const watchTargets=Object.freeze({
   'marketwatch-session':['/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0','marketwatch'],
   'trades-current':['/api/Trade/GetTrade/'+code,'trade']
+});
+const nextSessionTargets=Object.freeze({
+  instrument:recheckTargets.instrument,
+  'daily-20261226':['/api/ClosingPrice/GetClosingPriceDaily/'+code+'/20261226','closingPriceDaily'],
+  quote:initialTargets.quote,
+  'marketwatch-session':watchTargets['marketwatch-session'],
+  'trades-current':watchTargets['trades-current']
 });
 const followupTargets=Object.freeze({
   'recent-history-12':['/api/ClosingPrice/GetClosingPriceDailyList/'+code+'/12','closingPriceDaily'],
@@ -99,7 +107,8 @@ function assessFollowup(payloads){
     attachmentMetadataRows:payloads['codal-13663-attachment-metadata']?.rowCount??null,
     directDecisionVerified:false,quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
-function assessWatch(payloads,now){
+function assessWatch(payloads,now,expectedDate=sessionDay){
+  const expectedDay=Number(expectedDate);
   const rows=Array.isArray(payloads['marketwatch-session'])?payloads['marketwatch-session']:[];
   const trades=Array.isArray(payloads['trades-current'])?payloads['trades-current']:[];
   const symbols=rows.filter(x=>quality.normalizeSymbol(x?.lva)==='فولاد');
@@ -117,19 +126,52 @@ function assessWatch(payloads,now){
   const tradeTime=agree(row,['lastHEven']);
   const freshness=classifyTehranQuoteFreshness({marketDate:date,lastTradeTime:tradeTime,now,maxAgeMinutes:15});
   const candidates=trades.filter(x=>last!==null&&tradeTime!==null&&x?.hEven===tradeTime&&x.pTran===last&&positive(x.qTitTran)&&positive(x.nTran)&&(x.canceled===0||x.canceled===false));
-  const identified=candidates.filter(x=>exactCode(x.insCode)===code&&x.dEven===sessionDay);
-  return {marketDate:sessionDay,sessionOpen:sessionOpen(now),marketwatchRows:rows.length,exactSymbolRows:symbols.length,exactCodeRows:ids.length,
-    symbolAndCodeMatched:!!row,explicitMarketDateMatched:date===sessionDay,recordTime,lastTradeTime:tradeTime,
+  const identified=candidates.filter(x=>exactCode(x.insCode)===code&&x.dEven===expectedDay);
+  const open=sessionOpen(now,expectedDay);
+  return {marketDate:expectedDay,sessionOpen:open,marketwatchRows:rows.length,exactSymbolRows:symbols.length,exactCodeRows:ids.length,
+    symbolAndCodeMatched:!!row,explicitMarketDateMatched:date===expectedDay,recordTime,lastTradeTime:tradeTime,
     closingPriceRial:close,lastPriceRial:last,freshness,tradeRows:trades.length,timePriceCandidateRows:candidates.length,explicitIdentityDateCandidateRows:identified.length,
-    matchingIdentifiedTrade:!!row&&date===sessionDay&&close!==null&&last!==null&&sessionOpen(now)&&freshness.status==='FRESH'&&identified.length===1&&candidates.length===1,
+    matchingIdentifiedTrade:!!row&&date===expectedDay&&close!==null&&last!==null&&open&&freshness.status==='FRESH'&&identified.length===1&&candidates.length===1,
     // Market-watch record time is not automatically last trade time, and the experimental schema has no approved contract.
     quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
-function sessionOpen(now=new Date()){
+function sessionOpen(now=new Date(),expectedDate=sessionDay){
   const p=tehranParts(now);
-  return p.date===String(sessionDay)&&classifyTehranQuoteFreshness({
+  return p.date===String(expectedDate)&&classifyTehranQuoteFreshness({
     marketDate:p.date,lastTradeTime:p.hour*10000+p.minute*100+p.second,now,maxAgeMinutes:0
   }).status==='FRESH';
+}
+function nextSessionWindowOpen(now=new Date()){
+  return sessionOpen(now,nextSessionDate);
+}
+function assessNextSession(payloads,now){
+  const positive=v=>Number.isSafeInteger(v)&&v>0;
+  const single=value=>Array.isArray(value)?(value.length===1?value[0]:null):value;
+  const instrument=single(payloads.instrument);
+  const daily=single(payloads['daily-20261226']);
+  const quote=single(payloads.quote);
+  const instrumentMetadataVerified=!!instrument&&exactCode(instrument.insCode)===code&&
+    quality.normalizeSymbol(instrument.lVal18AFC)==='فولاد'&&instrument.instrumentID==='IRO1FOLD0001';
+  const dailyRecordVerified=!!daily&&exactCode(daily.insCode)===code&&daily.dEven===nextSessionDate&&positive(daily.pClosing);
+  const quoteIdentityVerified=!!quote&&exactCode(quote.insCode)===code&&quote.dEven===nextSessionDate&&
+    positive(quote.pClosing)&&positive(quote.pDrCotVal);
+  const watch=assessWatch(payloads,now,nextSessionDate);
+  const quoteClosingMatchesDaily=!!quote&&!!daily&&positive(quote.pClosing)&&quote.pClosing===daily.pClosing;
+  const quoteClosingMatchesMarketwatch=!!quote&&positive(quote.pClosing)&&quote.pClosing===watch.closingPriceRial;
+  const quoteLastMatchesMarketwatch=!!quote&&positive(quote.pDrCotVal)&&quote.pDrCotVal===watch.lastPriceRial;
+  const dailyClosingMatchesMarketwatch=!!daily&&positive(daily.pClosing)&&daily.pClosing===watch.closingPriceRial;
+  const strictLiveEvidenceMatched=nextSessionWindowOpen(now)&&instrumentMetadataVerified&&dailyRecordVerified&&
+    quoteIdentityVerified&&quoteClosingMatchesDaily&&quoteClosingMatchesMarketwatch&&
+    quoteLastMatchesMarketwatch&&dailyClosingMatchesMarketwatch&&watch.matchingIdentifiedTrade;
+  return {marketDate:nextSessionDate,instrumentMetadataVerified,dailyRecordVerified,quoteIdentityVerified,
+    quoteDate:quote?.dEven??null,dailyDate:daily?.dEven??null,
+    quoteClosingPriceRial:positive(quote?.pClosing)?quote.pClosing:null,
+    dailyClosingPriceRial:positive(daily?.pClosing)?daily.pClosing:null,
+    quoteLastPriceRial:positive(quote?.pDrCotVal)?quote.pDrCotVal:null,
+    quoteClosingMatchesDaily,quoteClosingMatchesMarketwatch,quoteLastMatchesMarketwatch,
+    dailyClosingMatchesMarketwatch,marketwatch:watch,strictLiveEvidenceMatched,
+    quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,
+    physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
 function assessSession(payloads,now){
   const q=payloads.quote;
@@ -199,10 +241,12 @@ function assessRecheck(payloads) {
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
-  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
-  if(!['initial','recheck','trades','session20','watch20','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
+  fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='nextsession26'?'tsetmc-iran-folad-live-20261226-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
+  if(!['initial','recheck','trades','session20','watch20','nextsession26','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
   if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
-  const targets=mode==='attachment13663'?attachment13663Targets:mode==='followup20'?followupTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
+       if(mode==='nextsession26'&&!nextSessionWindowOpen(clock()))throw Error('OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION');
+   if(mode==='nextsession26'&&!nextSessionWindowOpen(clock()))throw Error('OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION');
+  const targets=mode==='attachment13663'?attachment13663Targets:mode==='followup20'?followupTargets:mode==='nextsession26'?nextSessionTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
   if (typeof token !== 'string' || token.length < 32) throw Error('RELAY_TOKEN_INVALID');
   fs.mkdirSync(outputDir,{recursive:true});
@@ -264,7 +308,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
       const object=!!data&&typeof data==='object'&&!Array.isArray(data);
       if(role==='quote'||role==='instrument') {
         if(!object) throw Error('SCHEMA_UNVERIFIED');
-      }else if(role==='daily-20261219'||role==='daily-20261220') {
+      }else if(role==='daily-20261219'||role==='daily-20261220'||role==='daily-20261226') {
         if(!object&&!Array.isArray(data)) throw Error('SCHEMA_UNVERIFIED');
       }else if(!Array.isArray(data)) throw Error('SCHEMA_UNVERIFIED');
       record.status='OFFICIAL_PAYLOAD_CAPTURED';record.rowCount=Array.isArray(data)?data.length:1;
@@ -277,10 +321,11 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   }
   const attachmentMetadataRecord=report.requests.find(x=>x.role==='codal-13663-attachment-metadata');
   report.transportStatus=report.requests.length===Object.keys(targets).length&&report.requests.every(x=>x.status==='OFFICIAL_PAYLOAD_CAPTURED'||x.role==='codal-13663-attachment-metadata'&&['ATTACHMENT_METADATA_COUNT_CAPTURED','ATTACHMENT_METADATA_SANITIZED','ATTACHMENT_METADATA_EMPTY'].includes(x.status))
-    ? (mode==='attachment13663'?(attachmentMetadataRecord?.status==='ATTACHMENT_METADATA_EMPTY'?'CODAL_13663_ATTACHMENT_METADATA_EMPTY':'CODAL_13663_ATTACHMENT_METADATA_CAPTURED'):mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
+    ? (mode==='attachment13663'?(attachmentMetadataRecord?.status==='ATTACHMENT_METADATA_EMPTY'?'CODAL_13663_ATTACHMENT_METADATA_EMPTY':'CODAL_13663_ATTACHMENT_METADATA_CAPTURED'):mode==='followup20'?'FOLLOWUP_TRANSPORT_COMPLETE':mode==='watch20'?'WATCH_TWO_PAYLOADS_CAPTURED':mode==='session20'?'SESSION_THREE_PAYLOADS_CAPTURED':mode==='trades'?'DATED_TRADE_PAYLOAD_CAPTURED':mode==='recheck'?'ALL_THREE_RECHECK_PAYLOADS_CAPTURED':mode==='nextsession26'?'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED':'ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED'):'INCOMPLETE';
   if(mode==='attachment13663') report.attachmentDiagnostic=payloads['codal-13663-attachment-metadata']||null;
   else if(mode==='followup20') report.followupDiagnostic=assessFollowup(payloads);
   else if(mode==='watch20') report.watchDiagnostic=assessWatch(payloads,clock());
+   else if(mode==='nextsession26') report.nextSessionDiagnostic=assessNextSession(payloads,clock());
   else if(mode==='session20') report.sessionDiagnostic=assessSession(payloads,clock());
   else if(mode==='trades') report.tradeDiagnostic=assessTrades(payloads['trades-20261219']);
   else if(mode==='recheck') report.recheck=assessRecheck(payloads);
@@ -311,6 +356,6 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
-if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED','CODAL_13663_ATTACHMENT_METADATA_EMPTY'].includes(r.transportStatus))process.exitCode=1;})
+if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','NEXT_SESSION_FIVE_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED','CODAL_13663_ATTACHMENT_METADATA_EMPTY'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck,assessTrades,sessionOpen,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl};
+module.exports={run,assessRecheck,assessTrades,sessionOpen,nextSessionWindowOpen,assessNextSession,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl};
