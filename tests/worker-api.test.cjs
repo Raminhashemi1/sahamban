@@ -304,7 +304,7 @@ test('TSETMC proxy maps each allowed resource to its fixed upstream URL and retu
  const {proxyTsetmcRequest}=await api();
  const cases=[
   ['instrument-search',{symbol:'فولاد'},'/Instrument/GetInstrumentSearch/فولاد',{instrumentSearch:[]}],
-  ['closing-price',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceInfo/12345678901234567',{closingPriceInfo:{pClosing:123}}],
+  ['closing-price',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceInfo/12345678901234567',{closingPriceInfo:{insCode:'12345678901234567',pClosing:123}}],
   ['daily-history',{instrumentId:'12345678901234567'},'/ClosingPrice/GetClosingPriceDailyList/12345678901234567/0',{closingPriceDaily:[]}],
   ['codal-prepared-data',{instrumentId:'12345678901234567',top:50},'/Codal/GetPreparedDataByInsCode/50/12345678901234567',{preparedData:[]}]
  ];
@@ -324,6 +324,142 @@ test('TSETMC proxy maps each allowed resource to its fixed upstream URL and retu
   assert.equal(result.status,200);
   assert.deepEqual(result.body,body);
  }
+});
+
+
+
+test('TSETMC quote and daily-history responses require exact string instrument identity',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const id='12345678901234567';
+ for(const insCode of [undefined,'0','12345678901234568',Number(id),null]){
+  const body={closingPriceInfo:{pClosing:123}};
+  if(insCode!==undefined)body.closingPriceInfo.insCode=insCode;
+  const result=await proxyTsetmcRequest('closing-price',{instrumentId:id},async()=>new Response(JSON.stringify(body),{
+   status:200,headers:{'Content-Type':'application/json'}
+  }));
+  assert.equal(result.status,502);
+  assert.equal(result.body.error,'UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED');
+ }
+ const valid=await proxyTsetmcRequest('closing-price',{instrumentId:id},async()=>new Response(
+  JSON.stringify({closingPriceInfo:{insCode:id,pClosing:123}}),{
+   status:200,headers:{'Content-Type':'application/json'}
+  }));
+ assert.equal(valid.status,200);
+ const dailyCases=[
+  [{insCode:id,dEven:20261220,pClosing:123}],
+  [{dEven:20261220,pClosing:123}],
+  [{insCode:'0',dEven:20261220,pClosing:123}],
+  [{insCode:Number(id),dEven:20261220,pClosing:123}],
+  [{insCode:'12345678901234568',dEven:20261220,pClosing:123}]
+ ];
+ for(const rows of dailyCases.slice(1)){
+  const result=await proxyTsetmcRequest('daily-history',{instrumentId:id},async()=>new Response(
+   JSON.stringify({closingPriceDaily:rows}),{status:200,headers:{'Content-Type':'application/json'}}
+  ));
+  assert.equal(result.status,502);
+  assert.equal(result.body.error,'UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED');
+ }
+ const daily=await proxyTsetmcRequest('daily-history',{instrumentId:id},async()=>new Response(
+  JSON.stringify({closingPriceDaily:dailyCases[0]}),{status:200,headers:{'Content-Type':'application/json'}}
+ ));
+ assert.equal(daily.status,200);
+});
+
+test('optional Iran relay is server-to-server, allowlisted, authenticated and verifies provenance plus payload hash',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const id='46348559193224090';
+ const token='relay-test-token-0123456789-abcdefghijklmnopqrstuvwxyz';
+ const env={TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token};
+ const raw=JSON.stringify({closingPriceInfo:{insCode:id,dEven:20261222,pClosing:5860,pDrCotVal:5950}});
+ const {createHash}=require('node:crypto');
+ let calls=0;
+ const result=await proxyTsetmcRequest('closing-price',{instrumentId:id},async(url,options)=>{
+  calls++;
+  assert.equal(url,'https://sahamban-codal-relay.liara.run/v1/tsetmc/folad/quote');
+  assert.equal(options.method,'GET');
+  assert.equal(options.cache,'no-store');
+  assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Accept,'application/json');
+  assert.equal(options.headers.Authorization,'Bearer '+token);
+  assert.equal(options.headers.Origin,undefined);
+  return new Response(raw,{status:200,headers:{
+   'content-type':'application/json',
+   'x-sahamban-relay-transport':'iran',
+   'x-sahamban-relay-source':'TSETMC_DIRECT',
+   'x-sahamban-relay-upstream-status':'200',
+   'x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+id,
+   'x-sahamban-relay-payload-sha256':createHash('sha256').update(raw).digest('hex')
+  }});
+ },env);
+ assert.equal(calls,1);
+ assert.equal(result.status,200);
+ assert.equal(result.transport,'IRAN_RELAY');
+ assert.deepEqual(result.body.closingPriceInfo,{insCode:id,dEven:20261222,pClosing:5860,pDrCotVal:5950});
+});
+
+test('Iran relay fails closed for partial/invalid configuration, bad provenance, bad hashes and denied access',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const id='46348559193224090';
+ const token='relay-test-token-0123456789-abcdefghijklmnopqrstuvwxyz';
+ let calls=0;
+ const fetchImpl=async()=>{calls++;throw Error('must not fetch');};
+ for(const env of [
+  {TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run'},
+  {TSETMC_IRAN_RELAY_TOKEN:token},
+  {TSETMC_IRAN_RELAY_URL:'https://evil.example',TSETMC_IRAN_RELAY_TOKEN:token},
+  {TSETMC_IRAN_RELAY_URL:'http://sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token},
+  {TSETMC_IRAN_RELAY_URL:'https://user@sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token},
+  {TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run/path',TSETMC_IRAN_RELAY_TOKEN:token}
+ ]){
+  const result=await proxyTsetmcRequest('closing-price',{instrumentId:id},fetchImpl,env);
+  assert.equal(result.status,503);
+  assert.equal(result.body.error,'IRAN_RELAY_CONFIGURATION_INVALID');
+ }
+ assert.equal(calls,0);
+ const env={TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token};
+ const raw=JSON.stringify({closingPriceInfo:{insCode:id,pClosing:1}});
+ const {createHash}=require('node:crypto');
+ const headers={
+  'content-type':'application/json',
+  'x-sahamban-relay-transport':'iran',
+  'x-sahamban-relay-source':'TSETMC_DIRECT',
+  'x-sahamban-relay-upstream-status':'200',
+  'x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+id,
+  'x-sahamban-relay-payload-sha256':createHash('sha256').update(raw).digest('hex')
+ };
+ for(const [status,extra,expected] of [
+  [200,{'x-sahamban-relay-source':'CODAL_DIRECT'},'IRAN_RELAY_PROVENANCE_UNVERIFIED'],
+  [200,{'x-sahamban-relay-payload-sha256':'0'.repeat(64)},'IRAN_RELAY_PAYLOAD_HASH_MISMATCH'],
+  [200,{'x-sahamban-relay-upstream-url':'https://evil.example/quote'},'IRAN_RELAY_PROVENANCE_UNVERIFIED'],
+  [403,{},'IRAN_RELAY_AUTH_FAILED'],
+  [429,{},'IRAN_RELAY_RATE_LIMITED']
+ ]){
+  const result=await proxyTsetmcRequest('closing-price',{instrumentId:id},async()=>new Response(raw,{status,headers:{...headers,...extra}}),env);
+  assert.equal(result.body.error,expected);
+ }
+ assert.equal(calls,0);
+});
+
+test('Iran relay is used only for the fixed Folad symbol/code and never falls back after relay failure',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const token='relay-test-token-0123456789-abcdefghijklmnopqrstuvwxyz';
+ const env={TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token};
+ let calls=[];
+ const other=await proxyTsetmcRequest('closing-price',{instrumentId:'12345678901234567'},async(url)=>{
+  calls.push(String(url));
+  return new Response(JSON.stringify({closingPriceInfo:{insCode:'12345678901234567',pClosing:123}}),{
+   status:200,headers:{'content-type':'application/json'}
+  });
+ },env);
+ assert.equal(other.status,200);
+ assert.deepEqual(calls,['https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/12345678901234567']);
+ calls=[];
+ const denied=await proxyTsetmcRequest('closing-price',{instrumentId:'46348559193224090'},async(url)=>{
+  calls.push(String(url));return new Response('denied',{status:403});
+ },env);
+ assert.equal(denied.status,503);
+ assert.equal(denied.body.error,'IRAN_RELAY_AUTH_FAILED');
+ assert.deepEqual(calls,['https://sahamban-codal-relay.liara.run/v1/tsetmc/folad/quote']);
 });
 
 test('TSETMC proxy rejects redirects in manual mode without following or retrying them',async()=>{
