@@ -257,3 +257,5 @@ jobs:
           path: test-artifacts/cloudflare-worker-upstream-diagnostic-v2.json
           if-no-files-found: warn
           retention-days: 30
+
+# Triggered after pilot deployment to verify the live Worker version and CDN reachability; read-only.
