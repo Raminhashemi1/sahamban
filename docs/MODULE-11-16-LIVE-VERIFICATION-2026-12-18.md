@@ -90,3 +90,46 @@ Artifact: run `50306194717`، artifact `17231775241`.
 - گام بعدی Module 16: تکمیل اسناد رسمی و تاریخ مؤثر هر رویداد، inventory سود نقدی قبل از ۲۰۲۰ و attestation مستقل؛ تا آن زمان هیچ ضریب یا سری تعدیل‌شده‌ای منتشر نشود.
 
 **نتیجه نهایی:** کیفیت و آزمون‌های آفلاین/قطعی هر دو ماژول سبز است؛ پذیرش زنده ماژول ۱۱ و تأیید منشأ/تعدیل ماژول ۱۶ هنوز مسدود است. این دو وضعیت نباید با یکدیگر یا با سبز بودن CI اشتباه گرفته شوند.
+
+
+## Addendum — 2026-12-22: current Module 11 live-market evidence and next gate
+
+All timestamps below are UTC; the reports also record `Asia/Tehran`.
+
+### Latest read-only runs (no repeated manual dispatch)
+
+- **After-close check, run 51108764652**, artifact `17567447577`, checked at `2026-12-22T16:24:26Z`:
+  - TSETMC CDN: `UNVERIFIED_NETWORK`, `UND_ERR_CONNECT_TIMEOUT`.
+  - Official TSE web gateway: `UNVERIFIED_NETWORK`, `UND_ERR_CONNECT_TIMEOUT`.
+  - Summary: `NOT_VERIFIED`. This says nothing about connectivity from the owner's phone.
+- **Deployed Worker probe, run 51107648642**, artifact `17568890348`, checked at `2026-12-22T16:19:48Z`:
+  - Exact public PWA-origin GET reached the existing Worker route.
+  - Worker returned HTTP 502, `UPSTREAM_NETWORK_ERROR`, stage `instrument-search`.
+  - `workerDiagnostics=UNAVAILABLE_OR_LEGACY`; network category and upstream cause are absent. This is not evidence of CORS failure and does not distinguish DNS/TLS/connectivity/redirect.
+- **Alternate broker read-only check, same smoke run**, artifact `17568581878`, checked at `2026-12-22T16:19:50Z`:
+  - Agah base-info and trade-history returned HTTP 200; exact identity matched `فولاد / IRO1FOLD0001`.
+  - Quote and latest daily-history row agree on date `2026-12-21`; last price 5,950 Rial and close 5,860 Rial. Thirty history rows were returned with zero invalid dates and zero duplicate dates.
+  - The published `lastTradeDateTime` is `2026-12-21T00:00:00`; both it and `serverNow=00:00:00` are midnight sentinels. Therefore `lastTradeTimeVerified=false`. The last intraday candle is labelled 12:30, but that is a candle timestamp, **not an independently verified last execution timestamp**.
+  - The diagnostic occurred after close on 2026-12-22 while the newest broker row was 2026-12-21. It is not a current-session quote. The 2026-12-15 TSEDB comparison in this artifact uses a hard-coded previously recorded value, not a fresh workbook read or an independent current reference.
+  - TSE Gateway MarketWatch and MarketDate both timed out with `UND_ERR_CONNECT_TIMEOUT`.
+
+### Current decision
+
+```
+module11SoftwareValidation = PASS
+module11AgahIdentityAndDailyHistoryReconciliation = PARTIAL
+module11CurrentSessionQuote = UNVERIFIED
+module11LastTradeTimestamp = UNVERIFIED_MIDNIGHT_SENTINEL
+module11TSETMCWorkerUpstream = BLOCKED_502_NETWORK
+module11PhysicalDeviceAcceptance = NOT_ACCEPTED
+```
+
+The recent runs confirm that the deterministic validators and diagnostic harness execute. They do **not** close live quote acceptance. Do not treat 12:30 candle time as last trade time, do not treat a green workflow as market-data PASS, and do not infer that the user device is offline from a GitHub-runner timeout.
+
+### Single focused continuation — no duplicate probes
+
+1. **Worker observability:** the current `main` source already contains bounded, sanitized upstream-cause diagnostics in `server/worker-api.mjs`, but the deployed Worker response still reports `UNAVAILABLE_OR_LEGACY`. The next diagnostic must first establish the deployed script version and either inspect existing Cloudflare logs or deploy that already-reviewed diagnostic source through the owner's authorized process. No deployment, credential access, paid resource, or repeated Liara run is authorized by this record.
+2. **One live acceptance run only after network cause/route is understood:** during a regular Tehran trading session, require exact symbol plus ISIN/instrument identity, a non-sentinel actual execution timestamp within 15 minutes, current Tehran market date, and one unique matching daily-history row from an accepted source.
+3. **Physical device:** after the server-side route is known to work, execute the existing read-only diagnostic on the owner's physical Android device and record model, Android/Chrome versions, Tehran timestamp, exact identity, quote time, and same-day history match. A previous page-load test with a 502 is not acceptance.
+
+Existing TSETMC/Agah probes and artifacts above are the baseline. Do not repeat them unless a material diagnostic change or a new authorized network vantage point exists.
