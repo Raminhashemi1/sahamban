@@ -230,7 +230,7 @@ test('CODAL proxy prefers official XML and labels its source accurately',async()
   assert.equal(parsed.hostname,'search.codal.ir');
   assert.equal(parsed.pathname,'/api/search/v2/q');
   assert.equal(parsed.searchParams.get('Symbol'),'ونوین');
-  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'manual');
   assert.equal(options.headers.Accept,'application/json, application/xml, text/xml;q=0.9');
   return new Response(xml,{status:200,headers:{'Content-Type':'application/xml; charset=utf-8'}});
  });
@@ -251,7 +251,7 @@ test('CODAL proxy uses TSETMC only after transient official CODAL failure',async
   const parsed=new URL(url);
   if(parsed.hostname==='search.codal.ir')throw new TypeError('fetch failed',{cause:{code:'EAI_AGAIN'}});
   assert.equal(parsed.hostname,'cdn.tsetmc.com');
-  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'manual');
   assert.equal(options.headers.Accept,'application/json');
   assert.match(options.headers['User-Agent'],/^Mozilla/);
   assert.equal(options.headers.Referer,'https://www.tsetmc.com/');
@@ -315,7 +315,7 @@ test('TSETMC proxy maps each allowed resource to its fixed upstream URL and retu
    assert.equal(decodeURIComponent(parsed.pathname),'/api'+path);
    assert.equal(options.method,'GET');
    assert.equal(options.cache,'no-store');
-   assert.equal(options.redirect,'error');
+   assert.equal(options.redirect,'manual');
    assert.equal(options.headers.Accept,'application/json');
    assert.ok(options.headers['User-Agent'].startsWith('Mozilla/5.0 '));
    assert.equal(options.headers.Referer,'https://www.tsetmc.com/');
@@ -486,7 +486,7 @@ test('historical CODAL event search validates a bounded Jalali window and preser
   assert.equal(parsed.searchParams.get('ToDate'),'1405/03/08');
   assert.equal(parsed.searchParams.get('LetterType'),'-1');
   assert.equal(options.method,'GET');
-  assert.equal(options.redirect,'error');
+  assert.equal(options.redirect,'manual');
   return new Response(JSON.stringify({Total:0,Page:2,Letters:[]}),{
    status:200,headers:{'Content-Type':'application/json; charset=utf-8'}
   });
@@ -579,7 +579,7 @@ test('official CODAL document proxy accepts only fixed HTTPS CODAL hosts and ver
  const pdf=new Uint8Array(Buffer.from('%PDF-1.7\nsynthetic isolated PDF fixture'));
  const result=await proxyOfficialCodalDocument(originalUrl,async(url,options)=>{
   calls++;assert.equal(url,originalUrl);assert.equal(options.method,'GET');
-  assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  assert.equal(options.redirect,'manual');assert.equal(options.credentials,'omit');
   return new Response(pdf,{status:200,headers:{'Content-Type':'application/pdf','Content-Length':String(pdf.length)}});
  });
  assert.equal(calls,1);assert.equal(result.status,200);
@@ -631,7 +631,7 @@ test('official CODAL document route returns bounded verified binary with exact C
  const originalFetch=globalThis.fetch;
  try{
   globalThis.fetch=async(url,options)=>{
-   upstreamCalls++;assert.equal(url,originalUrl);assert.equal(options.redirect,'error');
+   upstreamCalls++;assert.equal(url,originalUrl);assert.equal(options.redirect,'manual');
    return new Response(Buffer.from('%PDF-1.7\nverified bytes'),{
     status:200,headers:{'Content-Type':'application/pdf'}
    });
