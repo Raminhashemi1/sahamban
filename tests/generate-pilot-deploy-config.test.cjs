@@ -42,6 +42,7 @@ test('read-only Worker diagnostic compares both fixed CDNs and captures the depl
  const s=fs.readFileSync('.github/workflows/cloudflare-worker-upstream-diagnostic.yml','utf8');
  assert.match(s,/workflow_dispatch:/);
  assert.match(s,/environment: cloudflare-pilot/);
+ assert.ok(!s.includes('\\${{'));
  assert.match(s,/wrangler tail/);
  assert.match(s,/--sampling-rate 0\.99/);
  assert.match(s,/api\/v1\/health/);
