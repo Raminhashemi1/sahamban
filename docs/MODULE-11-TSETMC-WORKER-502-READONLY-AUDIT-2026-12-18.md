@@ -476,3 +476,29 @@ URL بررسی‌شده:
 - سپس فقط بر مبنای شواهد attempt اول تصمیم گرفته شود که timeout، TLS/egress، DNS یا پاسخ HTTP عامل شکست است. افزودن hostname حدسی یا bypass محدودیت upstream مجاز نیست.
 
 وضعیت پذیرش Module 11 همچنان BLOCKED / UNVERIFIED است؛ دریافت قیمت زنده و پذیرش Android هنوز تأیید نشده‌اند.
+
+
+## ۱۶. ثبت خطای هر دو تلاش upstream و آزمون‌های رگرسیون — ۲۲ دسامبر ۲۰۲۶
+
+پس از تشخیص اینکه خطای تلاش اول در زمان fallback ثبت نمی‌شد، logging محدود و redacted برای هر دو attempt اضافه شد.
+
+تغییر کد:
+- Commit: \`4be0a3b94a7a64758a95b79fb918e7f7ca07a4a6\`
+- هر رویداد شکست شامل hostname ثابت، شماره attempt، مدت درخواست، طبقه‌بندی خطا و پیام‌های کوتاه پاک‌سازی‌شده است.
+- برای AbortError، دسته \`TIMEOUT\` ثبت می‌شود.
+- URL کامل، IP، token، secret و بدنه خام پاسخ upstream ثبت نمی‌شود.
+- رفتار fallback و سیاست منع redirect/bypass تغییر نکرده است.
+
+تست‌ها:
+- تست‌های Worker و بسته‌بندی آفلاین در run \`51144091765\` با نتیجه success کامل شدند.
+- کل smoke suite در run \`51144091714\` با نتیجه success کامل شد.
+- در job مربوط به smoke، تمام 37 تست \`worker-api.test.cjs\` موفق بودند.
+- تست‌های بسته‌بندی و D1 فقط روی محیط محلی/ایزوله اجرا شدند؛ هیچ D1 عملیاتی تغییر نکرد.
+
+وضعیت استقرار:
+- این اصلاح هنوز روی Worker فعال deploy نشده است.
+- نسخه فعال همچنان \`267bf143-aaad-476d-8541-12a24c5605e9\` است.
+- پرداخت و Checkout خاموش‌اند.
+- برای مشاهده log جدید هر دو attempt، باید نسخه تشخیصی با workflow رسمی و تأیید صریح مالک deploy شود؛ پس از deploy، workflow read-only upstream diagnostic دوباره اجرا شود.
+
+این commitها صرفاً کد، تست و مستندات را در مخزن تغییر داده‌اند؛ هیچ D1 write/migration، تغییر Secret، فعال‌سازی پرداخت/Checkout یا deploy عملیاتی انجام نشده است. وضعیت پذیرش live quote و Android همچنان BLOCKED / UNVERIFIED باقی است.
