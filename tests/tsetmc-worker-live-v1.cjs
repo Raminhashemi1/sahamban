@@ -4,6 +4,7 @@
 // order endpoints, deployment, or direct CDN fallback are involved.
 const fs = require('node:fs');
 const quality = require('../market-data-quality-v1.js');
+const { parseExactIdentityJson, exactCode } = require('../tsetmc-exact-identity-v1.js');
 const { classifyTehranQuoteFreshness } = require('./market-freshness-v111.cjs');
 
 const WORKER_BASE = 'https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc';
@@ -59,7 +60,7 @@ async function get(params, stage) {
     }
     let body;
     try {
-      body = JSON.parse(raw);
+      body = parseExactIdentityJson(raw);
     } catch (_) {
       throw Object.assign(new Error('WORKER_INVALID_JSON'), {
         stage, status: response.status, code: 'WORKER_INVALID_JSON'
@@ -117,8 +118,8 @@ async function main() {
     }
     const candidates = [...new Map(search.instrumentSearch
       .filter(item => quality.normalizeSymbol(item?.lVal18AFC ?? '') === quality.normalizeSymbol(SYMBOL) &&
-        /^\d{8,25}$/.test(String(item?.insCode ?? '')))
-      .map(item => [String(item.insCode), item])).values()];
+        exactCode(item?.insCode) !== null)
+      .map(item => [exactCode(item.insCode), item])).values()];
     if (candidates.length === 0) {
       recordOutcome('UNVERIFIED_NO_EXACT_INSTRUMENT', { stage, searchRows: search.instrumentSearch.length });
       return;
@@ -139,7 +140,7 @@ async function main() {
       recordOutcome('UNVERIFIED_QUOTE_SCHEMA', { stage, instrumentId, responseKeys: Object.keys(quotePayload).sort() });
       return;
     }
-    if (quote.insCode !== undefined && String(quote.insCode) !== instrumentId) {
+    if (exactCode(quote.insCode) !== instrumentId) {
       recordOutcome('UNVERIFIED_INSTRUMENT_IDENTITY_MISMATCH', {
         stage, instrumentId, responseInsCode: String(quote.insCode)
       });
@@ -156,6 +157,14 @@ async function main() {
 
     stage = 'daily-history';
     const historyPayload = await get({ resource: 'daily-history', instrumentId }, stage);
+    if (!Array.isArray(historyPayload.closingPriceDaily) ||
+        historyPayload.closingPriceDaily.some(row => exactCode(row?.insCode) !== instrumentId)) {
+      recordOutcome('UNVERIFIED_INSTRUMENT_IDENTITY_MISMATCH', {
+        stage, instrumentId, historyRows: Array.isArray(historyPayload.closingPriceDaily)
+          ? historyPayload.closingPriceDaily.length : null
+      });
+      return;
+    }
     const history = quality.normalizeDailyHistory(historyPayload.closingPriceDaily, {
       expectedInsCode: instrumentId, minRows: 15
     });
