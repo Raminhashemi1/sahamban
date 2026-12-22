@@ -24,6 +24,13 @@ test('bounded metadata and sanitized audit modes remain public-safe', async () =
   }
 });
 
+test('two fixed registration-notice PDFs remain public-safe because only sanitized facts are persisted', async () => {
+  const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
+  assert.deepEqual(guard.evaluateCodalArtifactPrivacy({ mode: 'foladregistrationnoticepdfs', repositoryPrivate: false }), {
+    allowed: true, reason: 'PUBLIC_SAFE_MODE'
+  });
+});
+
 test('unknown modes fail closed even on a private repository', async () => {
   const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
   for (const repositoryPrivate of [false, true]) {

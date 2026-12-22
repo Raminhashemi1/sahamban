@@ -69,3 +69,21 @@ Review each REGISTRATION_NOTICE_CANDIDATE against the official search row. Only 
 ### 2026-12-22 privacy hardening
 
 The registration-notice discovery runner previously wrote each raw CODAL search JSON page into its output directory, while the workflow uploaded that directory. This was unnecessary for the audit and wider than the documented metadata-only retention boundary. The runner now hashes and parses each response in memory without persisting the raw page; the workflow uploads only `capture.json`; regression tests assert that it is the only output file and that raw payload/identity-bearing fields are absent. No live CODAL request was made for this code change.
+
+
+## 2026-12-22 — official registration-notice candidates found; targeted PDF audit prepared
+
+The seven-window discovery completed successfully in workflow run 51088094477 (HEAD 3dcfcec28988e3b02f24c3907e8ecb74f6d0f7eb). Artifact sahamban-codal-folad-registration-notice-discovery-v1 (ID 17560241459, ZIP SHA-256 4b2d6f639b02a1be2dc74dc7c925f21d54f0cc93eef357d4cbdd7b190dda6a86) contains only capture.json. All seven official search windows returned HTTP 200; no PDF was requested in that discovery run.
+
+Two exact registration-notice candidates were found:
+- 203229, title آگهی ثبت افزایش سرمایه, published ۱۳۹۳/۱۲/۲۳ ۱۰:۵۹:۰۲, associated with commitment 176310. Search window 1393/10/01–1393/12/29, page SHA-256 830c764928dbfaf053411fedb91daf2764221de0bbeaa35c0f88e98fec4c57a8. Exact official PDF URL: https://codal.ir/DownloadFile.aspx?hs=EOOObOOOjupiefZ0qE8hGGo1fqfQ%3d%3d&ft=1005&let=28.
+- 256562, title آگهی ثبت افزایش سرمایه, published ۱۳۹۵/۰۲/۰۵ ۰۸:۱۷:۴۵, associated with commitment 232739. Search window 1395/01/01–1395/03/31, page SHA-256 753822ff604b26b1f451427143c58f76e87c0ecd1b957980c8c720946fbea5cf. Exact official PDF URL: https://codal.ir/DownloadFile.aspx?hs=qLnvDPUP1UIFepvqzunQ9w%3d%3d&ft=1005&let=28.
+
+A separate fixed-scope operation is prepared to request only these two PDFs. It reuses the established in-memory PDF/OCR extractor, verifies exact URL, PDF signature, byte count, SHA-256 and Iran-relay provenance, and persists only PII-minimized date/amount candidates, flags and OCR diagnostics. It does not persist PDF bytes or extracted text. The new operation is classified public-safe only because its sole artifact is the sanitized capture.json; all legal/effective-date, correction-precedence, price-adjustment and total-return gates remain false.
+
+- Workflow: https://github.com/Raminhashemi1/sahamban/actions/workflows/codal-iran-relay-pilot.yml
+- Branch: feat/modules-11-16-market-data-validation-v1
+- Exact approval input after the new commit and CI pass: RUN_FOLAD_REGISTRATION_NOTICE_PDFS
+- Expected artifact: sahamban-codal-folad-registration-notice-pdf-audit-v1
+
+This operation has NOT been dispatched. Do not reuse the previous seven-window discovery approval; that search is complete.

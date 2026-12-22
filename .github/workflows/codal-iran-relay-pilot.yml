@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs or RUN_FOLAD_RECHECK for three fixed instrument/day/intraday GETs or RUN_FOLAD_TRADE_HISTORY for one fixed dated trade-history GET or RUN_FOLAD_LIVE_20261220 for three current-session GETs on 20 December only or RUN_FOLAD_WATCH_20261220 for two alternative current-session GETs or RUN_FOLAD_FOLLOWUP_20261220 for three fixed diagnostic GETs (recent history, dated detailed trades and old CODAL attachment count; not live acceptance) or RUN_FOLAD_CODAL_13663_ATTACHMENT for one fixed TSETMC CODAL attachment-metadata GET with sanitized output only or RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES for three fixed pending Module 16 CODAL registration attachment indexes with sanitized URL/hash output only or RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS for seven bounded post-commitment CODAL registration-notice search windows (official metadata only; no PDF downloads) or RUN_CODAL_2026 for three known 2026 CODAL filings or RUN_CODAL_ATTACHMENT for two exact pages of the blank 1502445 filing and up to two advertised attachments or RUN_CODAL_HISTORY for eleven known 2020–25 filings or RUN_CODAL_PRE2020 for five bounded historical discovery windows or RUN_CODAL_PRE2020_PDFS for thirteen exact advertised PDFs or RUN_CODAL_OLD_ADJUSTMENT_GAPS for eight bounded uncovered adjustment windows or RUN_CODAL_OLD_ADJUSTMENT_PDFS for nine advertised PDFs or RUN_CODAL_OLD_ATTACHMENTS for three fixed old attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs or RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT for six fixed Module 16 registration PDFs, extracting text in memory and retaining only sanitized metadata; all stop the dedicated app afterward
+        description: Type RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST for CODAL capture or RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST for five fixed public Folad TSETMC GETs or RUN_FOLAD_RECHECK for three fixed instrument/day/intraday GETs or RUN_FOLAD_TRADE_HISTORY for one fixed dated trade-history GET or RUN_FOLAD_LIVE_20261220 for three current-session GETs on 20 December only or RUN_FOLAD_WATCH_20261220 for two alternative current-session GETs or RUN_FOLAD_FOLLOWUP_20261220 for three fixed diagnostic GETs (recent history, dated detailed trades and old CODAL attachment count; not live acceptance) or RUN_FOLAD_CODAL_13663_ATTACHMENT for one fixed TSETMC CODAL attachment-metadata GET with sanitized output only or RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES for three fixed pending Module 16 CODAL registration attachment indexes with sanitized URL/hash output only or RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS for seven bounded post-commitment CODAL registration-notice search windows (official metadata only; no PDF downloads) or RUN_FOLAD_REGISTRATION_NOTICE_PDFS for exactly two discovered official registration-notice PDFs (203229 and 256562), with PDF/OCR bytes processed in memory and only sanitized facts retained or RUN_CODAL_2026 for three known 2026 CODAL filings or RUN_CODAL_ATTACHMENT for two exact pages of the blank 1502445 filing and up to two advertised attachments or RUN_CODAL_HISTORY for eleven known 2020–25 filings or RUN_CODAL_PRE2020 for five bounded historical discovery windows or RUN_CODAL_PRE2020_PDFS for thirteen exact advertised PDFs or RUN_CODAL_OLD_ADJUSTMENT_GAPS for eight bounded uncovered adjustment windows or RUN_CODAL_OLD_ADJUSTMENT_PDFS for nine advertised PDFs or RUN_CODAL_OLD_ATTACHMENTS for three fixed old attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs or RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT for six fixed Module 16 registration PDFs, extracting text in memory and retaining only sanitized metadata; all stop the dedicated app afterward
         required: true
         type: string
 permissions:
@@ -54,6 +54,7 @@ jobs:
             RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES) echo "mode=foladregistrationattachments" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT) echo "mode=foladregistrationaudit" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS) echo "mode=foladregistrationnotices" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_REGISTRATION_NOTICE_PDFS) echo "mode=foladregistrationnoticepdfs" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_2026) echo "mode=codal2026" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_ATTACHMENT) echo "mode=codalattachment" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_HISTORY) echo "mode=codalhistory" >> "$GITHUB_OUTPUT" ;;
@@ -283,11 +284,11 @@ jobs:
             exit 1
           fi
       - name: Verify deployed relay and execute the selected read-only capture
-        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit' || steps.approval.outputs.mode == 'foladregistrationnotices'
+        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit' || steps.approval.outputs.mode == 'foladregistrationnotices' || steps.approval.outputs.mode == 'foladregistrationnoticepdfs'
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" ]]; then
+          if [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" || "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng imagemagick
             command -v pdfinfo >/dev/null
@@ -319,6 +320,7 @@ jobs:
             test -s "$SAHAMBAN_TESSDATA_BEST_DIR/eng.traineddata"
             node -e "if(process.env.SAHAMBAN_TESSDATA_BEST_DIR !== process.argv[1]) throw new Error('TESSDATA_BEST_ENV_NOT_EXPORTED')" "$TESSDATA_BEST_DIR"
             node --check tests/codal-folad-registration-attachment-audit-v1.cjs
+            node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs
           else
             node --check tests/tsetmc-iran-relay-capture-v1.cjs
           fi
@@ -374,6 +376,8 @@ jobs:
             node tests/codal-folad-registration-attachment-audit-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS" ]]; then
             node tests/codal-folad-registration-notice-discovery-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
+            node tests/codal-folad-registration-notice-pdf-audit-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES" ]]; then
             node tests/codal-folad-registration-attachments-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
@@ -564,6 +568,66 @@ jobs:
           walk(report);
           console.log('PASS: six official PDF/JPEG document hashes and PII-minimized fact extraction verified; legal approval gates remain closed.');
           NODE
+      - name: Require two verified Module 16 registration notice PDFs and sanitized extraction
+        if: always() && steps.approval.outputs.mode == 'foladregistrationnoticepdfs' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json';
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const expected = [
+            { tracingNo: '203229', commitment: '176310', searchSha256: '830c764928dbfaf053411fedb91daf2764221de0bbeaa35c0f88e98fec4c57a8' },
+            { tracingNo: '256562', commitment: '232739', searchSha256: '753822ff604b26b1f451427143c58f76e87c0ecd1b957980c8c720946fbea5cf' }
+          ];
+          const actual = (report.requests || []).map(x => x.tracingNo);
+          if (report.status !== 'TWO_REGISTRATION_NOTICE_CANDIDATES_CAPTURED_AND_TEXT_EXTRACTED' ||
+              JSON.stringify(actual) !== JSON.stringify(expected.map(x => x.tracingNo)) ||
+              report.downloadedDocumentCount !== 2 ||
+              report.rawPdfPersisted !== false || report.rawDocumentPersisted !== false ||
+              report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
+              report.legalRegistrationDatesVerified !== false || report.effectiveDatesVerified !== false ||
+              report.correctionPrecedenceVerified !== false ||
+              report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false) {
+            throw new Error('MODULE_16_REGISTRATION_NOTICE_AUDIT_INCOMPLETE_OR_UNSAFE');
+          }
+          for (const item of expected) {
+            const row = report.requests.find(x => x.tracingNo === item.tracingNo);
+            if (!row || row.relatedCommitmentTracingNo !== item.commitment ||
+                row.searchPageSha256 !== item.searchSha256 ||
+                row.status !== 'OFFICIAL_DOCUMENT_CAPTURED_TEXT_EXTRACTED' ||
+                row.documentFormat !== 'PDF' || !(row.byteCount > 0) ||
+                !/^[a-f0-9]{64}$/.test(row.sha256 || '') ||
+                row.pdfBytesPersisted !== false || row.documentBytesPersisted !== false ||
+                row.rawTextPersisted !== false || row.transportProvenanceVerified !== true ||
+                row.pageCount < 1 || row.documentHints?.registrationReference !== true ||
+                row.documentHints?.capitalIncreaseReference !== true ||
+                !Array.isArray(row.dateCandidates) || !Array.isArray(row.amountCandidates) ||
+                (Array.isArray(row.ocrPages) && row.ocrPages.length > 0 &&
+                  (!Number.isFinite(row.ocrMinimumConfidence) || row.ocrMinimumConfidence < 60))) {
+              throw new Error('MODULE_16_REGISTRATION_NOTICE_DOCUMENT_NOT_VERIFIED_' + item.tracingNo);
+            }
+          }
+          const forbidden = new Set(['rawText','extractedText','pdfBytes','pdfBase64','personalName','nationalId']);
+          const walk = value => {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (forbidden.has(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
+              walk(child);
+            }
+          };
+          walk(report);
+          console.log('PASS: both exact CODAL registration-notice PDFs, SHA-256, Iran-relay provenance and PII-minimized extraction verified.');
+          NODE
+      - name: Preserve sanitized Module 16 registration notice PDF audit manifest only
+        if: always() && steps.approval.outputs.mode == 'foladregistrationnoticepdfs' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-codal-folad-registration-notice-pdf-audit-v1
+          path: test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Preserve sanitized Module 16 registration document audit manifest only
         if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
