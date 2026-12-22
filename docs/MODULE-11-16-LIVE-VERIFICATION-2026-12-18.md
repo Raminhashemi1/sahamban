@@ -175,3 +175,15 @@ Read-only diagnostic workflow [51113180558](https://github.com/Raminhashemi1/sah
 - This result does not distinguish DNS, TLS, routing, or another fetch-layer failure.
 
 The deployed catch path currently returns sanitized class/code fields but does not log the bounded error-message hints needed to identify an otherwise unclassified `TypeError`. The next focused change is private, redacted Worker-side error logging plus a short `wrangler tail` capture around the same single read-only probe. That change requires a further owner-authorized manual pilot deployment. No D1 migration, payment activation, or checkout activation is needed. Until then, Module 11 remains BLOCKED / UNVERIFIED.
+
+
+### Addendum — 2026-12-22 16:50 UTC: private diagnostic instrumentation prepared on main (not deployed)
+
+Commit `580da766620332861801ac84e526a13308bf9698` adds:
+- bounded, redacted error-message hints to the private Worker `console.error` log only; the public TSETMC response contract remains unchanged;
+- a short `wrangler tail` capture around the one existing post-deploy read-only TSETMC probe;
+- filtered, sanitized tail evidence as a workflow artifact.
+
+The regression test verifies that URLs, IP addresses, and token-like values are removed from the log hint. Targeted `tests/worker-api.test.cjs` and `tests/generate-pilot-deploy-config.test.cjs` passed in GitHub Actions run [51114810825](https://github.com/Raminhashemi1/sahamban/actions/runs/51114810825).
+
+**Deployment status:** this code is committed to `main` but has not been deployed. The currently active Worker remains version `6b04cbea-8a44-480b-98a3-ff5116c6e1e0` and therefore does not yet emit the new private message hints. A further manual run of `Sahamban approved free pilot deploy (no paid checkout)` with the exact approval input `DEPLOY_PILOT_NO_PAYMENTS` is required to deploy the diagnostic-only change and collect the tail artifact. The workflow still leaves orders and checkout disabled and does not run D1 migrations when the schema is already installed.
