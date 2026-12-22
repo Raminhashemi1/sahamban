@@ -8,6 +8,7 @@ import {prepaidAccountOverview} from './prepaid-account-overview.mjs';
  * enrollment, login or banking.
  * Environment: SAHAMBAN_DB (private D1 binding), AUTH_HMAC_SECRET (secret),
  * PWA_ORIGIN (exact origin, e.g. https://raminhashemi1.github.io).
+ * Optional Folad-only Iran relay: TSETMC_IRAN_RELAY_URL + TSETMC_IRAN_RELAY_TOKEN.
  * The short-lived HMAC token is for a controlled private pilot, not a
  * substitute for a full user login/identity service for commercial launch.
  */
@@ -347,6 +348,9 @@ async function proxyOfficialCodalDocument(rawUrl,fetchImpl=fetch){
  }finally{clearTimeout(timer);}
 }
 const TSETMC_INSTRUMENT_ID=id=>typeof id==='string'&&id.length>=8&&id.length<=25&&/^[0-9]+$/.test(id);
+const TSETMC_FOLAD_INSCODE='46348559193224090';
+const TSETMC_RELAY_HOST=/^sahamban-codal-relay(?:-[a-z0-9]{3,8})?\.liara\.run$/i;
+const TSETMC_MAX_RESPONSE_BYTES=2*1024*1024;
 async function readBoundedUpstreamText(response,maxBytes){
  const reader=response.body?.getReader();
  if(!reader)return '';
@@ -395,7 +399,91 @@ async function tsetmcUpstreamHttpDiagnostic(response,host,attempt){
   errorTitle:titleMatch?tsetmcSafeDiagnosticText(titleMatch[1],160)||null:null
  };
 }
-async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
+
+function tsetmcExactInstrumentId(value){
+ return typeof value==='string'&&/^\d{8,25}$/.test(value)?value:null;
+}
+function tsetmcPayloadError(resource,params,body){
+ if(!body||typeof body!=='object'||Array.isArray(body))return 'UPSTREAM_INVALID_SCHEMA';
+ if(resource==='instrument-search'&&!Array.isArray(body.instrumentSearch))return 'UPSTREAM_INVALID_SCHEMA';
+ if(resource==='closing-price'){
+  const quote=body.closingPriceInfo;
+  if(!quote||typeof quote!=='object'||Array.isArray(quote))return 'UPSTREAM_INVALID_SCHEMA';
+  if(tsetmcExactInstrumentId(quote.insCode)!==params.instrumentId)return 'UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED';
+ }
+ if(resource==='daily-history'){
+  const rows=body.closingPriceDaily;
+  if(!Array.isArray(rows))return 'UPSTREAM_INVALID_SCHEMA';
+  if(rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)||
+    tsetmcExactInstrumentId(row.insCode)!==params.instrumentId))return 'UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED';
+ }
+ if(resource==='codal-prepared-data'&&!Array.isArray(body.preparedData))return 'UPSTREAM_INVALID_SCHEMA';
+ return null;
+}
+function tsetmcRelayConfig(env){
+ const raw=env?.TSETMC_IRAN_RELAY_URL,token=env?.TSETMC_IRAN_RELAY_TOKEN;
+ if(raw===undefined&&token===undefined)return {configured:false};
+ if(typeof raw!=='string'||typeof token!=='string'||!/^[\x21-\x7e]{32,512}$/.test(token))
+  return {configured:true,error:'IRAN_RELAY_CONFIGURATION_INVALID'};
+ let url;
+ try{url=new URL(raw);}catch(_){return {configured:true,error:'IRAN_RELAY_CONFIGURATION_INVALID'};}
+ if(url.protocol!=='https:'||!TSETMC_RELAY_HOST.test(url.hostname)||url.port||
+   url.username||url.password||url.pathname!=='/'||url.search||url.hash)
+  return {configured:true,error:'IRAN_RELAY_CONFIGURATION_INVALID'};
+ return {configured:true,baseUrl:url.origin,token};
+}
+function tsetmcRelayTarget(resource,params,path){
+ if(resource==='instrument-search'&&params?.symbol==='فولاد')return {role:'search',upstreamPath:path};
+ if(resource==='closing-price'&&params?.instrumentId===TSETMC_FOLAD_INSCODE)return {role:'quote',upstreamPath:path};
+ if(resource==='daily-history'&&params?.instrumentId===TSETMC_FOLAD_INSCODE)return {role:'history',upstreamPath:path};
+ return null;
+}
+async function tsetmcSha256Hex(value){
+ const digest=await crypto.subtle.digest('SHA-256',encoder.encode(value));
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function proxyTsetmcViaIranRelay(target,config,fetchImpl,resource,params){
+ const relayUrl=config.baseUrl+'/v1/tsetmc/folad/'+target.role;
+ const expectedUpstreamUrl='https://cdn.tsetmc.com'+target.upstreamPath;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ try{
+  const response=await fetchImpl(relayUrl,{
+   method:'GET',cache:'no-store',redirect:'manual',signal:controller.signal,
+   headers:{Accept:'application/json',Authorization:'Bearer '+config.token}
+  });
+  if(response.status===429)return {status:429,body:{error:'IRAN_RELAY_RATE_LIMITED'}};
+  if(response.status===401||response.status===403)return {status:503,body:{error:'IRAN_RELAY_AUTH_FAILED'}};
+  if(response.status===504)return {status:504,body:{error:'IRAN_RELAY_TIMEOUT'}};
+  if(response.status!==200||response.redirected===true||(response.url&&response.url!==relayUrl))
+   return {status:502,body:{error:'IRAN_RELAY_UPSTREAM_UNVERIFIED',upstreamStatus:response.status}};
+  const headers=response.headers;
+  if(headers.get('x-sahamban-relay-transport')!=='iran'||
+    headers.get('x-sahamban-relay-source')!=='TSETMC_DIRECT'||
+    headers.get('x-sahamban-relay-upstream-status')!=='200'||
+    headers.get('x-sahamban-relay-upstream-url')!==expectedUpstreamUrl)
+   return {status:502,body:{error:'IRAN_RELAY_PROVENANCE_UNVERIFIED'}};
+  if(!/json/i.test(headers.get('content-type')||''))
+   return {status:502,body:{error:'IRAN_RELAY_CONTENT_TYPE_UNVERIFIED'}};
+  const declared=headers.get('content-length');
+  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>TSETMC_MAX_RESPONSE_BYTES))
+   return {status:502,body:{error:'IRAN_RELAY_RESPONSE_SIZE_INVALID'}};
+  const raw=await readBoundedUpstreamText(response,TSETMC_MAX_RESPONSE_BYTES);
+  if(raw===null)return {status:502,body:{error:'IRAN_RELAY_RESPONSE_TOO_LARGE'}};
+  if(!raw)return {status:502,body:{error:'IRAN_RELAY_RESPONSE_EMPTY'}};
+  const expectedHash=headers.get('x-sahamban-relay-payload-sha256')||'';
+  if(!/^[a-f0-9]{64}$/.test(expectedHash)||await tsetmcSha256Hex(raw)!==expectedHash)
+   return {status:502,body:{error:'IRAN_RELAY_PAYLOAD_HASH_MISMATCH'}};
+  let body;
+  try{body=JSON.parse(raw);}catch(_){return {status:502,body:{error:'IRAN_RELAY_INVALID_JSON'}};}
+  const invalid=tsetmcPayloadError(resource,params,body);
+  if(invalid)return {status:502,body:{error:invalid}};
+  return {status:200,body,transport:'IRAN_RELAY'};
+ }catch(error){
+  const timedOut=error?.name==='AbortError'||error?.name==='TimeoutError';
+  return {status:timedOut?504:502,body:{error:timedOut?'IRAN_RELAY_TIMEOUT':'IRAN_RELAY_NETWORK_ERROR'}};
+ }finally{clearTimeout(timer);}
+}
+async function proxyTsetmcRequest(resource,params,fetchImpl=fetch,env={}){
  let path;
  if(resource==='instrument-search'&&params&&typeof params.symbol==='string'&&CODAL_SYMBOL.test(params.symbol)){
   path='/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(params.symbol);
@@ -407,7 +495,21 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
      Number.isSafeInteger(params.top)&&params.top>=1&&params.top<=50){
   path='/api/Codal/GetPreparedDataByInsCode/'+params.top+'/'+params.instrumentId;
  }else return {status:400,body:{error:'INVALID_TSETMC_REQUEST'}};
- // Fixed, reviewed public mirrors only; never accept a caller-supplied host or URL.
+
+ // Optional private pilot path: only the pre-approved Folad targets may use
+ // the Iran relay. No caller-supplied host, path, symbol or instrument code is
+ // forwarded, and relay failures never fall back to another network path.
+ const relayTarget=tsetmcRelayTarget(resource,params,path);
+ if(relayTarget){
+  const config=tsetmcRelayConfig(env);
+  if(config.configured){
+   if(config.error)return {status:503,body:{error:config.error}};
+   return proxyTsetmcViaIranRelay(relayTarget,config,fetchImpl,resource,params);
+  }
+ }
+
+ // Direct Cloudflare egress remains the default until the owner provisions
+ // both private relay bindings. The two fixed TSETMC hosts are the only origins.
  const upstreams=['https://cdn.tsetmc.com','https://cdn10.tsetmc.com'];
  for(let attempt=0;attempt<upstreams.length;attempt++){
   const endpoint=new URL(path,upstreams[attempt]);
@@ -424,8 +526,9 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
     }
    });
    if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
+   if(upstream.status===401||upstream.status===403)
+    return {status:502,body:{error:'UPSTREAM_ACCESS_DENIED',upstreamStatus:upstream.status}};
    if(!upstream.ok){
-    // Only bounded, sanitized metadata is exposed; the upstream body is never returned.
     let upstreamDiagnostics=null;
     try{
      upstreamDiagnostics=await tsetmcUpstreamHttpDiagnostic(upstream,endpoint.hostname,attempt+1);
@@ -441,8 +544,6 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
       errorName:typeof error?.name==='string'?error.name:'UNKNOWN'
      }));}catch(_){}
     }
-    // Do not route around an explicit upstream rate limit or access denial.
-    // Retry the fixed mirror only for transient server-side failures.
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
     return {status:502,body:{
      error:'UPSTREAM_HTTP_ERROR',upstreamStatus:upstream.status,attempts:attempt+1,
@@ -451,13 +552,16 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
    }
    const contentType=upstream.headers.get('content-type')||'';
    if(!/json/i.test(contentType))return {status:502,body:{error:'UPSTREAM_CONTENT_TYPE_UNVERIFIED'}};
-   const length=Number(upstream.headers.get('content-length')||0);
-   if(length>2097152)return {status:502,body:{error:'UPSTREAM_RESPONSE_TOO_LARGE'}};
-   const raw=await readBoundedUpstreamText(upstream,2097152);
+   const lengthHeader=upstream.headers.get('content-length');
+   if(lengthHeader!==null&&(!/^\d+$/.test(lengthHeader)||Number(lengthHeader)>TSETMC_MAX_RESPONSE_BYTES))
+    return {status:502,body:{error:'UPSTREAM_RESPONSE_SIZE_INVALID'}};
+   const raw=await readBoundedUpstreamText(upstream,TSETMC_MAX_RESPONSE_BYTES);
    if(raw===null)return {status:502,body:{error:'UPSTREAM_RESPONSE_TOO_LARGE'}};
    if(!raw)return {status:502,body:{error:'UPSTREAM_RESPONSE_INVALID_SIZE'}};
    let body;
    try{body=JSON.parse(raw);}catch(_){return {status:502,body:{error:'UPSTREAM_INVALID_JSON'}};}
+   const invalid=tsetmcPayloadError(resource,params,body);
+   if(invalid)return {status:502,body:{error:invalid}};
    return {status:200,body};
   }catch(error){
    const networkDiagnostics=codalNetworkDiagnostics(error);
@@ -478,7 +582,6 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  }
  return {status:502,body:{error:'UPSTREAM_NETWORK_ERROR',attempts:upstreams.length}};
 }
-
 function send(body,status=200,origin=null){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','Vary':'Origin'};
  if(origin)headers['Access-Control-Allow-Origin']=origin;
@@ -564,7 +667,7 @@ export default {
     allowance=await limiter.limit({key:'tsetmc:'+clientKey});
    }catch(_){return send({error:'RATE_LIMITER_UNAVAILABLE'},503,cors);}
    if(!allowance||allowance.success!==true)return send({error:'RATE_LIMITED'},429,cors);
-   const result=await proxyTsetmcRequest(resource,params);
+   const result=await proxyTsetmcRequest(resource,params,fetch,env);
    return send(result.body,result.status,cors);
   }
   if(url.pathname==='/api/v1/public/codal-search'){

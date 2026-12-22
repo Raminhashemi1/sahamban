@@ -7,6 +7,13 @@ on:
       - 'tests/tsetmc-official-rest-discovery-v1.cjs'
       - 'tests/tsetmc-official-rest-discovery-v1.test.cjs'
       - '.github/workflows/tsetmc-official-rest-discovery-v1.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'tests/tsetmc-official-rest-discovery-v1.cjs'
+      - 'tests/tsetmc-official-rest-discovery-v1.test.cjs'
+      - '.github/workflows/tsetmc-official-rest-discovery-v1.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -45,3 +45,35 @@
 - `proxyTsetmcRequest` دو hostname ثابت TSETMC را با timeout هفت‌ثانیه‌ای و fallback محدود امتحان می‌کند. علت دقیق TypeError هنوز معلوم نیست؛ DNS/TLS/connect/redirect از artifact فعلی قابل تفکیک نیست.
 - شاخه فعلی diagnosticهای `codalNetworkDiagnostics` را به catch اضافه کرده است؛ این تغییر صرفاً observability است و Worker مستقر آن را ندارد. هیچ کد یا config تغییر نکرده و deploy جدید انجام نشده است.
 - Module 11 همچنان BLOCKED/UNVERIFIED؛ گام بعدی فقط پس از merge و تأیید صریح مالک برای workflow دستی Cloudflare روی main و یک read-only probe محدود مجاز است.
+
+
+## بازبینی سخت‌گیرانه هویت و Relay ایران — ۲۲ دسامبر ۲۰۲۶
+
+این تغییر در شاخه `fix/module11-tsetmc-relay-identity-20261222` آماده بازبینی است؛ هنوز به Worker مستقر یا مسیر اصلی قیمت‌گذاری منتشر نشده است.
+
+### کنترل هویت پاسخ
+- `closing-price` فقط وقتی HTTP 200 داخلی می‌گیرد که `closingPriceInfo.insCode` یک رشته عددی ۸ تا ۲۵ رقمی و دقیقاً برابر شناسه درخواست باشد.
+- `insCode=0`، شناسه مفقود، مقدار عددی JSON (حتی اگر ظاهراً قابل تبدیل باشد)، یا شناسه متفاوت رد می‌شود.
+- در `daily-history` هر ردیف باید `insCode` رشته‌ای دقیقاً برابر شناسه درخواست داشته باشد؛ آرایه خالی از نظر schema معتبر است، اما برای پذیرش تاریخچه کافی نیست.
+- پاسخ‌های quote/history با schema یا identity نامعتبر به UI تحویل داده نمی‌شوند؛ خطای `UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED` برمی‌گردد.
+- probe زنده نیز JSON خام را با حفظ token عددی `insCode` parse می‌کند و identity تمام ردیف‌های تاریخچه را جداگانه بررسی می‌کند.
+
+### مسیر اختیاری Relay ایران
+Worker اکنون یک مسیر اختیاری و fail-closed برای سه درخواست ثابت فولاد دارد:
+- جست‌وجوی دقیق نماد «فولاد»
+- quote با InsCode ثابت `46348559193224090`
+- تاریخچه روزانه با همان InsCode
+
+فعال‌سازی فقط با دو binding خصوصی ممکن است:
+- `TSETMC_IRAN_RELAY_URL`: فقط HTTPS روی hostname برنامه اختصاصی `sahamban-codal-relay[-suffix].liara.run`، بدون path/query/credentials.
+- `TSETMC_IRAN_RELAY_TOKEN`: Bearer secret حداقل ۳۲ نویسه؛ هرگز در repository یا log قرار نگیرد.
+
+Worker فقط server-to-server GET بدون Origin می‌فرستد، مقصد upstream را با URL ثابت مورد انتظار تطبیق می‌دهد و transport/source/status/hash SHA-256 را قبل از parse پاسخ کنترل می‌کند. پاسخ 401/403/429، redirect، hash نامعتبر، provenance ناقص یا timeout به مسیر مستقیم CDN fallback نمی‌شود. سایر نمادها تا زمان طراحی/ممیزی جداگانه از مسیر مستقیم فعلی استفاده می‌کنند.
+
+**وضعیت واقعی:** این دو binding در این commit تنظیم نشده‌اند، Liara متوقف است و هیچ استقرار یا درخواست زنده جدیدی انجام نشده است. در نبود هر دو binding، رفتار قبلی مستقیم حفظ می‌شود. اگر فقط یکی تنظیم شود یا URL خارج از allowlist باشد، درخواست فولاد با خطای 503 متوقف می‌شود.
+
+### قرارداد API
+`tests/tsetmc-official-rest-discovery-v1.cjs` فقط مستندات عمومی `https://api.tsetmc.com/docs/` و فایل‌های OpenAPI/Swagger هم‌مبدأیی را که خود صفحه معرفی می‌کند بررسی می‌کند. مسیرهای `cdn.tsetmc.com/api/...` مورد استفاده فعلی، endpointهای عمومی/legacy هستند و نباید صرفاً به‌دلیل پاسخ HTTP 200 «قرارداد رسمی، احراز‌شده یا SLA-backed» نامیده شوند. گزارش discovery و نسخه API باید جداگانه از captureهای CDN نگهداری شوند.
+
+### آزمون‌ها
+Workflow رگرسیون اکنون روی Pull Request نیز اجرا می‌شود و تست‌های Worker API، identity probe، Relay security و discovery آفلاین قرارداد را در کنار هم اجرا می‌کند. مرحله live documentation discovery فقط شواهد را جمع می‌کند و شکست شبکه آن به‌عنوان موفقیت قرارداد تفسیر نمی‌شود.

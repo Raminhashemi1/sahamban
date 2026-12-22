@@ -691,3 +691,64 @@ Workflow فقط در تاریخ \`20261226\` و فقط در ساعات رسمی 
 - Workflow زمان‌بندی و artifact اختصاصی \`sahamban-tsetmc-iran-folad-live-20261226-v1\` دارد.
 
 نتیجه آزمون هنوز اجرا نشده است؛ فقط برنامه‌ریزی و پیاده‌سازی ثبت شده‌اند. نتیجه واقعی باید پس از اجرای workflow در تاریخ مقرر از run و Artifact استخراج شود.
+
+
+## ۲۱. تکمیل شش محور توسعه و سخت‌سازی Worker — ۲۲ دسامبر ۲۰۲۶
+
+### ۲۱.۱ شاخه و بازبینی
+- شاخه: \`fix/module11-tsetmc-relay-identity-20261222\`
+- Pull Request پیش‌نویس: \`#311\`
+- لینک: \`https://github.com/Raminhashemi1/sahamban/pull/311\`
+- تغییرات روی شاخه مستقل ثبت شده‌اند؛ main و Worker مستقر تغییر نکرده‌اند.
+
+### ۲۱.۲ کنترل هویت پاسخ
+در \`server/worker-api.mjs\`:
+- quote فقط در صورت وجود \`closingPriceInfo\` و برابری دقیق \`insCode\` رشته‌ای با شناسه درخواست پذیرفته می‌شود.
+- \`insCode=0\`، فیلد مفقود، عدد JSON، مقدار خارج از قالب و شناسه متفاوت با \`UPSTREAM_INSTRUMENT_IDENTITY_UNVERIFIED\` رد می‌شوند.
+- در daily history، تمام ردیف‌ها باید شناسه رشته‌ای دقیقاً برابر شناسه درخواست داشته باشند؛ نبود فیلد یا sentinel باعث رد کل پاسخ می‌شود.
+- schema پاسخ search، quote، history و prepared-data نیز کنترل می‌شود.
+در \`tests/tsetmc-worker-live-v1.cjs\`:
+- JSON با parser هویت‌محور خوانده می‌شود تا عدد ۶۴بیتی \`insCode\` به‌علت تبدیل ناامن JavaScript دچار گردشدگی خاموش نشود.
+- هویت quote و تمام ردیف‌های تاریخچه مستقل کنترل می‌شود.
+
+### ۲۱.۳ Relay خصوصی اختیاری
+مسیر opt-in در Worker فقط برای سه هدف ثابت فولاد نوشته شده است:
+- \`instrument-search: فولاد\`
+- \`closing-price: 46348559193224090\`
+- \`daily-history: 46348559193224090\`
+
+فعال‌سازی نیازمند هر دو binding خصوصی \`TSETMC_IRAN_RELAY_URL\` و \`TSETMC_IRAN_RELAY_TOKEN\` است. URL فقط HTTPS روی hostname allowlist‌شده Liara و بدون path/query/credentials پذیرفته می‌شود. Worker درخواست GET بدون Origin می‌فرستد و transport، source، upstream status، upstream URL دقیق، Content-Type، سقف 2 MiB و SHA-256 را قبل از parse بررسی می‌کند. Timeout سمت Worker چهارده ثانیه است. خطای Relay، 401/403/429، redirect، hash یا provenance نامعتبر هرگز به CDN مستقیم fallback نمی‌شود. سایر نمادها همچنان از مسیر مستقیم فعلی استفاده می‌کنند.
+
+**این adapter فعال نشده است:** هیچ binding یا secret provision نشده، برنامه Liara متوقف است و هیچ deploy یا درخواست زنده جدیدی انجام نشده است. در نبود هر دو binding، رفتار مستقیم فعلی حفظ می‌شود؛ پیکربندی ناقص برای سه هدف فولاد fail-closed با 503 متوقف می‌شود.
+
+### ۲۱.۴ Timeout و خطا
+- مسیر مستقیم: timeout هفت‌ثانیه‌ای برای هر تلاش، حداکثر دو hostname ثابت، retry فقط برای خطای شبکه/timeout و HTTP 502/503/504.
+- 401/403 صریحاً access-denied محسوب می‌شوند و به mirror دوم retry نمی‌شوند؛ 429 نیز بدون retry برگردانده می‌شود.
+- Content-Length نامعتبر/بزرگ، JSON نامعتبر، schema نامعتبر و identity نامعتبر خطاهای جداگانه دارند.
+- Relay timeout، auth failure، rate limit، network، provenance و hash mismatch نیز خطاهای مجزا دارند.
+
+### ۲۱.۵ قرارداد API
+Workflow discovery به صفحه عمومی \`https://api.tsetmc.com/docs/\` و فقط لینک‌های same-origin آن درخواست محدود GET فرستاد. نتیجه run \`51155753720 و آخرین run 51156260987\`:
+- \`OFFICIAL_DOCS_NETWORK_ERROR\`
+- \`CONNECT_TIMEOUT\`
+- \`UND_ERR_CONNECT_TIMEOUT\`
+- \`apiContract=null\`
+- \`liveQuoteProbePerformed=false\`
+
+دسترسی مستقیم ابزار وب نیز به همان صفحه موفق نشد. بنابراین OpenAPI رسمی قابل بازیابی نبود و این مورد نباید «تأیید قرارداد رسمی» گزارش شود. endpointهای \`cdn.tsetmc.com/api/...\` فعلی همچنان public/legacy و بدون تضمین SLA مستند می‌شوند؛ مسیرهای آن‌ها به‌عنوان قرارداد رسمی تأیید نشده‌اند.
+
+### ۲۱.۶ آزمون‌ها و CI
+Pull Request \`#311\`، workflow رگرسیون را برای pull_request فعال کرده است. run موفق \`51155753630\`:
+- Relay security/schema: **37/37 PASS**
+- TSETMC capture regression: **17/17 PASS**
+- Worker API + identity probe + official discovery unit tests: **48/48 PASS**
+- JavaScript syntax checks: PASS
+
+همچنین run \`51155754500\` برای build آفلاین Worker موفق شد. smoke/browser در run 51156260894 و WebKit mobile در run 51156260918 نیز موفق شدند. تمام ۱۶ workflow اجراشده برای PR #311 در وضعیت completed/success قرار گرفتند و هیچ check ناموفقی باقی نماند. موفقیت CI به‌معنای موفقیت اتصال زنده TSETMC یا تأیید قرارداد رسمی نیست.
+
+### ۲۱.۷ وضعیت انتشار و پذیرش
+- PR #311 هنوز Draft است؛ merge نشده است.
+- هیچ Worker deployment، Liara start/deploy، secret change، D1 migration، پرداخت یا Checkout انجام نشده است.
+- هیچ داده زنده جدیدی از TSETMC در این مرحله دریافت نشده است.
+- quote با \`insCode=0\` همچنان رد می‌شود؛ live quote و Android acceptance همچنان BLOCKED / UNVERIFIED هستند.
+- آزمون زمان‌بندی‌شده ۲۶ دسامبر ۲۰۲۶ همچنان جداگانه و فقط برای داده زنده جلسه بازار در نظر گرفته شده است.
