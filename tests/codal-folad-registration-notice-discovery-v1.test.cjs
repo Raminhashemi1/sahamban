@@ -108,7 +108,20 @@ test('seven exact windows capture official search metadata without downloading P
   const { report, calls, files } = await scenario('ok');
   assert.equal(report.status, 'SEVEN_BOUNDED_REGISTRATION_WINDOWS_COMPLETE');
   assert.equal(calls.length, 7);
-  assert.equal(files.length, 8);
+  assert.deepEqual(files, ['capture.json']);
+  assert.ok(report.windows.every(window => window.pages.every(page => !Object.hasOwn(page, 'file'))));
+  const forbiddenKeys = new Set([
+    'Letters', 'rawLetter', 'rawPayload', 'rawResponse', 'responseBody',
+    'responseBytes', 'rawBytes', 'pdfBytes', 'extractedText', 'personalName', 'nationalId'
+  ]);
+  const assertSanitized = value => {
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value)) {
+      assert.equal(forbiddenKeys.has(key), false, 'forbidden persisted field: ' + key);
+      assertSanitized(child);
+    }
+  };
+  assertSanitized(report);
   assert.equal(report.registrationNoticeCandidates.length, 7);
   assert.equal(report.issuerCommitmentCandidates.length, 0);
   assert.equal(report.registrationNoticeCandidates.every(x =>
