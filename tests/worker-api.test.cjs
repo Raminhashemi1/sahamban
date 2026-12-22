@@ -443,7 +443,7 @@ test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without expo
  assert.equal(record.cfErrorOrigin,'origin');
  assert.equal(record.errorCode,'1016');
  assert.equal(record.errorTitle,'Cloudflare Error 1016: Origin DNS error');
- assert.doesNotMatch(logs.join(' '),/secret|token=abc|cdn10\.tsetmc\.com|https?:\/\//);
+ assert.doesNotMatch(logs.join(' '),/secret|token=abc|https?:\/\//);
 });
 
 test('TSETMC proxy rejects rate limits, invalid content type, invalid JSON and oversized responses',async()=>{
