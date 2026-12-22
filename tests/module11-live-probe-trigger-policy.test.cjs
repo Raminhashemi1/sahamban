@@ -1,0 +1,41 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+
+const root=path.resolve(__dirname,'..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+
+test('push and PR smoke retain deterministic market tests but do not execute live probes',()=>{
+ const smoke=read('.github/workflows/smoke-tests.yml');
+ for(const script of [
+  'live-market-connectivity.cjs',
+  'tsetmc-worker-live-v1.cjs',
+  'live-broker-market-connectivity.cjs'
+ ]){
+  assert.equal(smoke.includes('run: node tests/'+script),false,script+' must not run in push/PR smoke');
+ }
+ assert.ok(smoke.includes('node --test tests/tsetmc-worker-live-v1.test.cjs'));
+ assert.ok(smoke.includes('node --test tests/live-broker-market-connectivity.test.cjs'));
+});
+
+test('after-close live market probe is manual-only while the scheduled monitor remains available',()=>{
+ const after=read('.github/workflows/live-market-after-close.yml');
+ const afterTriggers=after.split(/\r?\n/).slice(0,10).join('\n');
+ assert.ok(afterTriggers.includes('workflow_dispatch:'));
+ assert.equal(afterTriggers.includes('push:'),false);
+ const monitor=read('.github/workflows/live-market-monitor-v135.yml');
+ const monitorTriggers=monitor.split(/\r?\n/).slice(0,18).join('\n');
+ assert.ok(monitorTriggers.includes('workflow_dispatch:'));
+ assert.ok(monitorTriggers.includes('schedule:'));
+});
+
+test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{
+ const worker=read('.github/workflows/cloudflare-worker-upstream-diagnostic.yml');
+ const workerTriggers=worker.split(/\r?\n/).slice(0,14).join('\n');
+ assert.ok(workerTriggers.includes('workflow_dispatch:'));
+ const pilot=read('.github/workflows/cloudflare-pilot-deploy.yml');
+ assert.ok(pilot.includes('DEPLOY_PILOT_NO_PAYMENTS'));
+ assert.ok(pilot.includes('workflow_dispatch:'));
+});

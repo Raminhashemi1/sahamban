@@ -132,7 +132,7 @@ jobs:
           set -uo pipefail
           mkdir -p test-artifacts
           tail_log="$RUNNER_TEMP/sahamban-worker-tail.jsonl"
-          timeout --signal=INT --kill-after=3s 30s npx wrangler tail sahamban-pro-pilot --config server/wrangler.deploy.toml --format json --sampling-rate 1 > "$tail_log" 2>&1 &
+          timeout --signal=INT --kill-after=3s 30s npx wrangler tail sahamban-pro-pilot --config server/wrangler.deploy.toml --format json --sampling-rate 0.99 > "$tail_log" 2>&1 &
           tail_pid=$!
           sleep 5
           set +e
