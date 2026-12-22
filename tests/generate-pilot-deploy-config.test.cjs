@@ -43,7 +43,7 @@ test('read-only Worker diagnostic compares both fixed CDNs and captures the depl
  assert.match(s,/workflow_dispatch:/);
  assert.match(s,/environment: cloudflare-pilot/);
  assert.match(s,/wrangler tail/);
- assert.match(s,/--sampling-rate 1\.0/);
+ assert.match(s,/--sampling-rate 0\.99/);
  assert.match(s,/api\/v1\/health/);
  assert.match(s,/cdn\.tsetmc\.com/);
  assert.match(s,/cdn10\.tsetmc\.com/);
