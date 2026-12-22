@@ -728,7 +728,7 @@ Workflow فقط در تاریخ \`20261226\` و فقط در ساعات رسمی 
 - Relay timeout، auth failure، rate limit، network، provenance و hash mismatch نیز خطاهای مجزا دارند.
 
 ### ۲۱.۵ قرارداد API
-Workflow discovery به صفحه عمومی \`https://api.tsetmc.com/docs/\` و فقط لینک‌های same-origin آن درخواست محدود GET فرستاد. نتیجه run \`51155753720\`:
+Workflow discovery به صفحه عمومی \`https://api.tsetmc.com/docs/\` و فقط لینک‌های same-origin آن درخواست محدود GET فرستاد. نتیجه run \`51155753720 و آخرین run 51156260987\`:
 - \`OFFICIAL_DOCS_NETWORK_ERROR\`
 - \`CONNECT_TIMEOUT\`
 - \`UND_ERR_CONNECT_TIMEOUT\`
@@ -744,7 +744,7 @@ Pull Request \`#311\`، workflow رگرسیون را برای pull_request فع�
 - Worker API + identity probe + official discovery unit tests: **48/48 PASS**
 - JavaScript syntax checks: PASS
 
-همچنین run \`51155754500\` برای build آفلاین Worker موفق شد. runهای smoke/browser و WebKit در زمان ثبت این گزارش هنوز در حال اجرا بودند و نتیجه آن‌ها در این بخش ادعا نشده است.
+همچنین run \`51155754500\` برای build آفلاین Worker موفق شد. smoke/browser در run 51156260894 و WebKit mobile در run 51156260918 نیز موفق شدند. تمام ۱۶ workflow اجراشده برای PR #311 در وضعیت completed/success قرار گرفتند و هیچ check ناموفقی باقی نماند. موفقیت CI به‌معنای موفقیت اتصال زنده TSETMC یا تأیید قرارداد رسمی نیست.
 
 ### ۲۱.۷ وضعیت انتشار و پذیرش
 - PR #311 هنوز Draft است؛ merge نشده است.
