@@ -448,7 +448,7 @@ async function proxyTsetmcViaIranRelay(target,config,fetchImpl,resource,params){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
  try{
   const response=await fetchImpl(relayUrl,{
-   method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+   method:'GET',cache:'no-store',redirect:'manual',signal:controller.signal,
    headers:{Accept:'application/json',Authorization:'Bearer '+config.token}
   });
   if(response.status===429)return {status:429,body:{error:'IRAN_RELAY_RATE_LIMITED'}};
