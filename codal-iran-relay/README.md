@@ -105,3 +105,16 @@ The 1401/07/30 publication date is not itself the legal registration date. The e
 ### Bounded TSETMC reuse after successful CODAL capture
 
 Use the same manual Workflow on the development branch with approval `RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST`. It reuses the already provisioned dedicated Iran Docker app, existing secrets and scale-zero checks. It does not repeat CODAL PDF downloads. Five authenticated fixed GET routes target only Folad (46348559193224090) on cdn.tsetmc.com: search, quote, daily history, price adjustments and share changes. No caller-supplied URL, code or symbol; no redirects, no public browser access, no retries, 2 MiB response cap per request. Artifacts retain original JSON bytes, SHA-256, source URL and separate freshness/reconciliation verdict. A transport pass is not module acceptance. The workbook baseline is a previously recorded value, not a reread. The same stop and scale-zero verification run even on failure. No permanent deployment, no adjustment or trading authorization.
+
+
+## Optional Cloudflare Worker integration (Folad-only pilot)
+
+The Worker source contains an opt-in server-to-server adapter for exactly three fixed Folad requests: instrument search for `فولاد`, closing-price info for InsCode `46348559193224090`, and daily history for that same code. It does not expose a caller-controlled URL, path, host, symbol, or instrument ID to the relay.
+
+The adapter is disabled unless both Worker bindings are provisioned:
+- `TSETMC_IRAN_RELAY_URL`: HTTPS origin on the dedicated `sahamban-codal-relay[-suffix].liara.run` host; origin only, no path, query, credentials, or port.
+- `TSETMC_IRAN_RELAY_TOKEN`: private bearer secret of at least 32 characters.
+
+The Worker sends GET without a browser Origin header, verifies relay transport/source/upstream URL/status and SHA-256 before parsing, and fails closed on auth denial, rate limiting, timeout, redirect, provenance mismatch, or hash mismatch. It never falls back to direct CDN after a configured relay failure. Other instruments continue to use the existing direct Worker egress path.
+
+**Current deployment state:** these bindings are not configured by this change; the Liara app remains stopped. This is source-code preparation only. Do not start the app, add secrets, or deploy the Worker without separate owner approval. The relay is not an official TSETMC API and does not grant live-quote acceptance.
