@@ -432,6 +432,12 @@ test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without expo
  assert.equal(result.body.error,'UPSTREAM_HTTP_ERROR');
  assert.equal(result.body.upstreamStatus,530);
  assert.equal(result.body.attempts,2);
+ assert.deepEqual(result.body.upstreamDiagnostics,{
+  host:'cdn10.tsetmc.com',attempt:2,upstreamStatus:530,
+  server:'cloudflare',contentType:'text/html; charset=UTF-8',
+  cfRay:'abc123-FRA',cfErrorType:'1xxx',cfErrorOrigin:'origin',
+  errorCode:'1016',errorTitle:'Cloudflare Error 1016: Origin DNS error'
+ });
  assert.equal(logs.length,1);
  const record=logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_HTTP_FAILURE');
  assert.equal(record.host,'cdn10.tsetmc.com');
