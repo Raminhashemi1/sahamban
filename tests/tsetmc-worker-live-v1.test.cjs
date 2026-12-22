@@ -6,6 +6,7 @@ const fs = require('node:fs');
 
 const probe = fs.readFileSync('tests/tsetmc-worker-live-v1.cjs', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/smoke-tests.yml', 'utf8');
+const diagnosticWorkflow = fs.readFileSync('.github/workflows/cloudflare-worker-upstream-diagnostic.yml', 'utf8');
 
 test('TSETMC Worker probe uses only the deployed fixed public read-only route', () => {
   assert.match(probe, /https:\/\/sahamban-pro-pilot\.rhashemi284\.workers\.dev\/api\/v1\/public\/tsetmc/);
@@ -41,10 +42,11 @@ test('TSETMC Worker probe requires exact instrument identity, unique dated histo
   assert.match(probe, /UNAVAILABLE_OR_LEGACY/);
 });
 
-test('smoke workflow executes the Worker probe and preserves its outcome artifact', () => {
+test('push/PR smoke keeps the Worker contract test offline and leaves live probing explicit', () => {
   assert.match(workflow, /node --check tests\/tsetmc-worker-live-v1\.cjs/);
   assert.match(workflow, /node --test tests\/tsetmc-worker-live-v1\.test\.cjs/);
-  assert.match(workflow, /node tests\/tsetmc-worker-live-v1\.cjs/);
-  assert.match(workflow, /sahamban-tsetmc-worker-live-v1-outcome/);
-  assert.match(workflow, /test-artifacts\/tsetmc-worker-live-v1\.json/);
+  assert.doesNotMatch(workflow, /node tests\/tsetmc-worker-live-v1\.cjs/);
+  assert.doesNotMatch(workflow, /sahamban-tsetmc-worker-live-v1-outcome/);
+  assert.doesNotMatch(workflow, /test-artifacts\/tsetmc-worker-live-v1\.json/);
+  assert.match(diagnosticWorkflow, /workflow_dispatch:/);
 });
