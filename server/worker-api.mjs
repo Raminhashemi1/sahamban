@@ -156,7 +156,7 @@ async function proxyOfficialCodalSearch(symbol,fetchImpl=fetch,searchOptions={})
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
   const response=await fetchImpl(endpoint.toString(),{
-   method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal,
+   method:'GET',cache:'no-store',redirect:'manual',credentials:'omit',signal:controller.signal,
    headers:{Accept:'application/json, application/xml, text/xml;q=0.9'}
   });
   if(response.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED'}};
@@ -317,7 +317,7 @@ async function proxyOfficialCodalDocument(rawUrl,fetchImpl=fetch){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
  try{
   const response=await fetchImpl(originalUrl,{
-   method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal,
+   method:'GET',cache:'no-store',redirect:'manual',credentials:'omit',signal:controller.signal,
    headers:{Accept:'application/pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'}
   });
   if(response.status===429)return {status:429,body:{error:'CODAL_RATE_LIMITED'}};
@@ -385,7 +385,7 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
   try{
    const upstream=await fetchImpl(endpoint.toString(),{
-    method:'GET',cache:'no-store',redirect:'error',signal:controller.signal,
+    method:'GET',cache:'no-store',redirect:'manual',signal:controller.signal,
     headers:{
      Accept:'application/json',
      'Accept-Language':'fa-IR,fa;q=0.9,en;q=0.8',
