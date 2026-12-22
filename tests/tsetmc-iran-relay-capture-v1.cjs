@@ -243,8 +243,7 @@ function assessRecheck(payloads) {
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
   fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='nextsession26'?'tsetmc-iran-folad-live-20261226-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
   if(!['initial','recheck','trades','session20','watch20','nextsession26','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
-  if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
-       if(mode==='nextsession26'&&!nextSessionWindowOpen(clock()))throw Error('OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION');
+   if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
    if(mode==='nextsession26'&&!nextSessionWindowOpen(clock()))throw Error('OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION');
   const targets=mode==='attachment13663'?attachment13663Targets:mode==='followup20'?followupTargets:mode==='nextsession26'?nextSessionTargets:mode==='watch20'?watchTargets:mode==='session20'?sessionTargets:mode==='trades'?tradeTargets:mode==='recheck'?recheckTargets:initialTargets;
   const root = buildRelayRoot(appName);
@@ -260,6 +259,7 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
     report.requests.push(record);
     try {
       if((mode==='session20'||mode==='watch20')&&!sessionOpen(clock()))throw Error('OUTSIDE_FIXED_TEHRAN_SESSION');
+       if(mode==='nextsession26'&&!nextSessionWindowOpen(clock()))throw Error('OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION');
       const response=await fetchImpl(root+'/v1/tsetmc/folad/'+role,{
         method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),
         headers:{Authorization:'Bearer '+token,Accept:'application/json'}
