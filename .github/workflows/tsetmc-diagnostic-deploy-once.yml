@@ -118,6 +118,7 @@ jobs:
               error:typeof body?.error==='string'?body.error:null,
               upstreamStatus:Number.isInteger(body?.upstreamStatus)?body.upstreamStatus:null,
               attempts:Number.isInteger(body?.attempts)?body.attempts:null,
+              upstreamDiagnostics:body?.upstreamDiagnostics&&typeof body.upstreamDiagnostics==='object'?body.upstreamDiagnostics:null,
               instrumentCount:Array.isArray(body?.instrumentSearch)?body.instrumentSearch.length:null
             };
             fs.writeFileSync('test-artifacts/tsetmc-worker-response.json',JSON.stringify(report,null,2)+'\n');
