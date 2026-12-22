@@ -1,0 +1,66 @@
+# Module 16 — bounded CODAL registration-notice discovery (2026-12-22)
+
+## Purpose
+
+Find the original official CODAL registration notices for the two pre-2020 Folad capital increases associated with issuer commitments 176310 and 232739. The commitments are not proof of completed registration, and the fiscal-year-end dates in their titles are not legal registration dates or ex-dates.
+
+## Evidence already present — do not repeat
+
+- **176171** is the official extraordinary-meeting decision for the 1393/05/12 capital increase from 36,000,000,000 to 50,000,000,000 shares. The prior bounded search window **1393/04/01–1393/06/31** has already been captured.
+- **230402** is the official extraordinary-meeting decision for the 1394/07/20 capital increase from 50,000,000,000 to 75,000,000,000 shares. The prior bounded search window **1394/05/01–1394/08/30** has already been captured.
+- **176310:1** and **232739:1** are one-page issuer-commitment attachments. Their OCR results contain no registration-date candidates or effective-date language. They are not registration certificates.
+- The six-document attachment audit was already dispatched as workflow run **50992014943**. Its sanitized artifact is **sahamban-codal-folad-registration-pdf-audit-v1** (artifact ID **17518887910**). The run failed closed because the OCR confidence for two table-heavy PDF pages was below threshold; the source documents were captured, but no legal date was established. See **MODULE-16-REGISTRATION-PDF-AUDIT-REPAIR-2026-12-21.md** for the byte-exact manual reviews and the 176310/232739 attachment dispositions.
+- The previous search windows and attachment downloads are not to be repeated.
+
+## Bounded follow-up windows
+
+The new discovery code searches only the seven non-overlapping windows below. They begin strictly after the previously captured windows.
+
+| Follow-up commitment | From | To | Purpose |
+|---|---|---|---|
+| 176310 | 1393/07/01 | 1393/09/30 | Search for a subsequent official registration notice |
+| 176310 | 1393/10/01 | 1393/12/29 | Same |
+| 176310 | 1394/01/01 | 1394/03/31 | Same |
+| 176310 | 1394/04/01 | 1394/04/30 | End at the FY1393 annual meeting date |
+| 232739 | 1394/09/01 | 1394/12/29 | Search after the already-captured 1394/08/30 boundary |
+| 232739 | 1395/01/01 | 1395/03/31 | Includes the secondary-source date lead 1395/02/04 |
+| 232739 | 1395/04/01 | 1395/04/29 | End at the FY1394 annual meeting date |
+
+The FY1393 annual decision is tracing **221500** (meeting date 1394/04/30); the FY1394 annual decision is tracing **286638** (meeting date 1395/04/29). These dates bound the issuer's stated "before the annual meeting" commitments; they do not prove that the registration obligation was fulfilled.
+
+## Search and privacy contract
+
+- Workflow mode: seven fixed, bounded official CODAL search windows; three-page cap per window.
+- Search identity: issuer symbol **فولاد**, official CODAL search API, exact date windows above.
+- The search stores response hashes and public filing metadata only. Candidate rows include the official tracing number, title, publication time, and available LetterSerial / LetterType / PDF-flag fields.
+- Registration notices and issuer commitments are classified separately. A commitment is never promoted to a registration notice.
+- No tracing number, LetterSerial, LetterType, PDF URL, or registry date is guessed.
+- This operation makes **no PDF/document requests** and persists no raw PDF, scanned attachment, or OCR text.
+- A complete bounded search is not proof of complete corporate-action history. allHistoryCovered, legalEffectiveDatesVerified, priceAdjustmentAllowed, and totalReturnApproved remain false.
+
+## Secondary search lead — not primary evidence
+
+A third-party broker channel reports that the 50bn-to-75bn increase was registered on 1395/02/04. This is a useful date lead for the sixth window only. It is not an official CODAL filing and cannot close the legal-date gate: https://telegram.me/s/edbibroker?q=%23%D8%B3%DA%A9%D8%A7%D8%B1%D9%88%D9%86
+
+## Owner-triggered operation
+
+The GitHub connection can inspect repository contents and workflow runs but cannot dispatch this manual workflow. After the branch checks pass, the owner must start exactly one read-only run:
+
+- Workflow: https://github.com/Raminhashemi1/sahamban/actions/workflows/codal-iran-relay-pilot.yml
+- Branch: feat/modules-11-16-market-data-validation-v1
+- Approval input: RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS
+- Expected artifact: sahamban-codal-folad-registration-notice-discovery-v1
+
+The workflow uses the existing dedicated Iran CODAL relay, verifies deployed source SHA, and stops the app with scale-zero verification. It does not create an app, provision a paid resource, change Cloudflare, download PDFs, or alter production data.
+
+## Next step after discovery
+
+Review each REGISTRATION_NOTICE_CANDIDATE against the official search row. Only then construct an exact official PDF URL from that row's returned metadata and capture the specific notice. Compare its capital amounts and date with the 176171/230402 decisions and the 176310/232739 commitments. If no notice appears in a complete bounded window, record the result as "not found in the searched windows", not as proof that no registration occurred.
+
+## Current status
+
+- Discovery implementation and offline tests: added on the Module 16 branch; awaiting CI.
+- Live seven-window search: not yet dispatched.
+- Official registration notices for the 1393 and 1394 capital increases: not yet independently located.
+- Legal registration/effective dates and ex-dates: unverified.
+- Price adjustment and total return: not approved.
