@@ -51,4 +51,8 @@ test('read-only Worker diagnostic compares both fixed CDNs and captures the depl
  assert.match(s,/redirect:'manual'/);
  assert.match(s,/cloudflare-worker-upstream-diagnostic-v2/);
  assert.doesNotMatch(s,/wrangler deploy|wrangler d1 execute|wrangler secret put/);
+ const deploy=fs.readFileSync('.github/workflows/cloudflare-pilot-deploy.yml','utf8');
+ assert.match(deploy,/const chunks=\[\]/);
+ assert.match(deploy,/parsedEvents/);
+ assert.match(deploy,/scriptVersionId/);
 });
