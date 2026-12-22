@@ -126,25 +126,92 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --retry 3 --max-time 15 https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/health | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.status!=="prototype"||v.paymentsEnabled!==false||v.checkoutEnabled!==false)process.exit(1);console.log("Verified: no payments or checkout")})'
 
-      - name: Verify live TSETMC data through the proxy (one public read)
+      - name: Verify live TSETMC data through the proxy and capture private Worker diagnostics
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          mkdir -p test-artifacts
+          tail_log="$RUNNER_TEMP/sahamban-worker-tail.jsonl"
+          timeout --signal=INT --kill-after=3s 30s npx wrangler tail sahamban-pro-pilot --config server/wrangler.deploy.toml --format json --sampling-rate 1 > "$tail_log" 2>&1 &
+          tail_pid=$!
+          sleep 5
+          set +e
           node <<'NODE'
+          const fs=require('node:fs');
           (async()=>{
-            const endpoint='https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc?resource=instrument-search&symbol=%D9%81%D9%88%D9%84%D8%A7%D8%AF';
+            const endpoint='https://sahamban-pro-pilot.rhashemi284.workers.dev/api/v1/public/tsetmc?resource=instrument-search&symbol='+encodeURIComponent('فولاد');
             const response=await fetch(endpoint,{
-              headers:{Origin:'https://raminhashemi1.github.io'},
+              headers:{Origin:'https://raminhashemi1.github.io',Accept:'application/json'},
               signal:AbortSignal.timeout(18000)
             });
             const body=await response.json().catch(()=>null);
-            if(response.status!==200)
-              throw Error('TSETMC live read failed: HTTP '+response.status+' '+String(body?.error||'invalid response'));
-            if(!Array.isArray(body?.instrumentSearch)||body.instrumentSearch.length===0)
-              throw Error('TSETMC returned no usable فولاد instrument records');
-            console.log('PASS: live TSETMC search returned '+body.instrumentSearch.length+' instrument record(s)');
-          })().catch(err=>{console.error('FAIL '+String(err.message));process.exitCode=1;});
+            const report={
+              httpStatus:response.status,
+              error:typeof body?.error==='string'?body.error:null,
+              networkCategory:typeof body?.networkCategory==='string'?body.networkCategory:null,
+              errorName:typeof body?.errorName==='string'?body.errorName:null,
+              errorCode:typeof body?.errorCode==='string'?body.errorCode:null,
+              causeName:typeof body?.causeName==='string'?body.causeName:null,
+              causeCode:typeof body?.causeCode==='string'?body.causeCode:null,
+              attempts:Number.isInteger(body?.attempts)?body.attempts:null,
+              instrumentCount:Array.isArray(body?.instrumentSearch)?body.instrumentSearch.length:null
+            };
+            fs.writeFileSync('test-artifacts/cloudflare-worker-upstream-response.json',JSON.stringify(report,null,2)+'\n');
+            console.log('TSETMC_DIAGNOSTIC '+JSON.stringify(report));
+            if(response.status!==200||!Array.isArray(body?.instrumentSearch)||body.instrumentSearch.length===0)process.exitCode=1;
+          })().catch(error=>{
+            const report={httpStatus:null,errorName:typeof error?.name==='string'?error.name:'UNKNOWN',outcome:'WORKER_REQUEST_FAILED'};
+            fs.writeFileSync('test-artifacts/cloudflare-worker-upstream-response.json',JSON.stringify(report,null,2)+'\n');
+            console.error('TSETMC_DIAGNOSTIC '+JSON.stringify(report));
+            process.exitCode=1;
+          });
           NODE
+          probe_status=$?
+          sleep 2
+          kill -INT "$tail_pid" 2>/dev/null || true
+          wait "$tail_pid" 2>/dev/null || true
+          node - "$tail_log" <<'NODE'
+          const fs=require('node:fs');
+          const safe=value=>String(value??'')
+            .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
+            .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
+            .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
+            .replace(/[\u0000-\u001f\u007f]/g,' ')
+            .replace(/\s+/g,' ').trim().slice(0,240);
+          const raw=fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):'';
+          const events=[],tailOutput=[];
+          for(const line of raw.split(/\r?\n/)){
+            const clean=line.replace(/\u001b\[[0-9;]*m/g,'').trim();
+            if(!clean)continue;
+            try{
+              const event=JSON.parse(clean);
+              const requestUrl=event?.event?.request?.url||event?.request?.url||'';
+              if(typeof requestUrl==='string'&&requestUrl.includes('/api/v1/public/tsetmc')){
+                events.push({
+                  outcome:event.outcome||null,
+                  responseStatus:event?.event?.response?.status??null,
+                  logs:Array.isArray(event.logs)?event.logs.map(item=>safe(typeof item?.message==='string'?item.message:JSON.stringify(item?.message??item))).slice(0,8):[],
+                  exceptions:Array.isArray(event.exceptions)?event.exceptions.map(item=>safe((item?.name||'Error')+': '+(item?.message||''))).slice(0,4):[]
+                });
+              }
+            }catch(_){tailOutput.push(safe(clean));}
+          }
+          const report={schema:'sahamban.cloudflare-worker-tail-diagnostic.v1',capturedAt:new Date().toISOString(),matchingEvents:events.length,events,tailOutput:tailOutput.slice(-6)};
+          fs.writeFileSync('test-artifacts/cloudflare-worker-tail-diagnostic.json',JSON.stringify(report,null,2)+'\n');
+          console.log('WORKER_TAIL_DIAGNOSTIC '+JSON.stringify(report));
+          NODE
+          exit "$probe_status"
+
+      - name: Preserve sanitized Worker tail and response evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-cloudflare-worker-tail-diagnostic
+          path: |
+            test-artifacts/cloudflare-worker-upstream-response.json
+            test-artifacts/cloudflare-worker-tail-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Verify live CODAL disclosure discovery through TSETMC mirror
         shell: bash
         run: |

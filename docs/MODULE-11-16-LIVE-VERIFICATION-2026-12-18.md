@@ -162,3 +162,16 @@ module11LiveQuoteAcceptance = BLOCKED
 ```
 
 **Next action:** collect the sanitized diagnostic fields from the already-deployed Worker using one read-only probe. Do not rerun the deployment workflow merely to clear the red badge, do not rotate secrets, and do not modify D1. No further owner action is required until that diagnostic probe is prepared.
+
+
+### Addendum — 2026-12-22 16:43 UTC: one-shot deployed Worker diagnostic
+
+Read-only diagnostic workflow [51113180558](https://github.com/Raminhashemi1/sahamban/actions/runs/51113180558), branch `main`, commit `71b09db841c0d642592ada875136037d87e9b3fb`, completed successfully and preserved artifact `17569567724`.
+
+- Public Worker response: HTTP 502 / `UPSTREAM_NETWORK_ERROR`.
+- `networkCategory=UNKNOWN`, `errorName=TypeError`, `errorCode=null`, `causeName=null`, `causeCode=null`.
+- Two fixed upstream attempts were made.
+- The diagnostic job itself succeeded; market-data acceptance did not.
+- This result does not distinguish DNS, TLS, routing, or another fetch-layer failure.
+
+The deployed catch path currently returns sanitized class/code fields but does not log the bounded error-message hints needed to identify an otherwise unclassified `TypeError`. The next focused change is private, redacted Worker-side error logging plus a short `wrangler tail` capture around the same single read-only probe. That change requires a further owner-authorized manual pilot deployment. No D1 migration, payment activation, or checkout activation is needed. Until then, Module 11 remains BLOCKED / UNVERIFIED.

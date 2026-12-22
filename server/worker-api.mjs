@@ -43,6 +43,28 @@ function codalNetworkCategory(error){
  }
  visit(error);return found;
 }
+function codalSanitizedErrorMessages(error){
+ const messages=[],visited=new Set();
+ function visit(value,depth=0){
+  if(!value||typeof value!=='object'||depth>4||visited.has(value)||messages.length>=4)return;
+  visited.add(value);
+  const raw=typeof value.message==='string'?value.message:'';
+  if(raw){
+   const safe=raw
+    .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]')
+    .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
+    .replace(/[\u0000-\u001f\u007f]/g,' ')
+    .replace(/\s+/g,' ')
+    .trim()
+    .slice(0,160);
+   if(safe)messages.push(safe);
+  }
+  visit(value.cause,depth+1);
+  if(Array.isArray(value.errors))for(const nested of value.errors.slice(0,8))visit(nested,depth+1);
+ }
+ visit(error);return messages;
+}
 function codalNetworkDiagnostics(error){
  const entries=[],visited=new Set();
  function visit(value,depth=0){
@@ -391,6 +413,13 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
   }catch(error){
    if(attempt===0&&(error?.name==='AbortError'||error instanceof TypeError))continue;
    const networkDiagnostics=codalNetworkDiagnostics(error);
+   try{
+    console.error(JSON.stringify({
+     event:'TSETMC_UPSTREAM_NETWORK_FAILURE',
+     ...networkDiagnostics,
+     messageHints:codalSanitizedErrorMessages(error)
+    }));
+   }catch(_){}
    return {status:error?.name==='AbortError'?504:502,
     body:{error:error?.name==='AbortError'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK_ERROR',attempts:attempt+1,...networkDiagnostics}};
   }finally{clearTimeout(timer);}

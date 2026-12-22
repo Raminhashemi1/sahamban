@@ -371,6 +371,29 @@ test('TSETMC proxy falls back to the fixed CDN mirror after transient network or
  assert.equal(unclassified.body.causeCode,null);
 });
 
+test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const originalConsoleError=console.error,logs=[];
+ console.error=(...args)=>logs.push(args.join(' '));
+ let result;
+ try{
+  result=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>{
+   throw new TypeError('fetch failed',{cause:Object.assign(
+    new Error('connect timeout for https://cdn.tsetmc.com/api?token=secret 192.0.2.1'),
+    {code:'UND_ERR_CONNECT_TIMEOUT'}
+   )});
+  });
+ }finally{console.error=originalConsoleError;}
+ assert.equal(result.status,502);
+ assert.equal(result.body.networkCategory,'CONNECT_TIMEOUT');
+ assert.equal(result.body.messageHints,undefined);
+ assert.equal(logs.length,1);
+ const record=JSON.parse(logs[0]);
+ assert.equal(record.event,'TSETMC_UPSTREAM_NETWORK_FAILURE');
+ assert.deepEqual(record.messageHints,['fetch failed','connect timeout for [url] [ip]']);
+ assert.doesNotMatch(logs[0],/secret|192\.0\.2\.1|cdn\.tsetmc\.com/);
+});
+
 test('TSETMC proxy rejects rate limits, invalid content type, invalid JSON and oversized responses',async()=>{
  const {proxyTsetmcRequest}=await api();
  const limited=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>new Response('',{status:429}));
