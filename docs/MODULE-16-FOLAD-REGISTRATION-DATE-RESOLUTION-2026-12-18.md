@@ -198,3 +198,35 @@ The previously known swapped labels recur in the official downloads. Use body tr
 ### Acceptance boundary
 
 For this specific 1401 registration notice, official-origin transport and issuer-declared legal registration date evidence are now obtained and reviewed. Do not edit the historical capture-time flags in the original manifests, and do not promote project-wide verification gates from a single filing. The full correction chain, independent registry-origin evidence if required, precise effective ex-date, earlier corporate actions, 1502666 official capture, independent adjustment/total-return methodology, and Module 11 official live market acceptance remain open. No price adjustment, attestation, trading or production authorization is granted. Do not repeat this successful seven-document pilot merely to obtain the same bytes. Retain the owner ZIP outside the expiring Actions artifact; this commit records evidence, not PDF binaries or credentials. No further Liara deployment in this turn.
+
+
+## 13. دو آگهی ثبت قدیمی فولاد — capture رسمی و حل تفکیکی تاریخ‌ها (۲۲ دسامبر ۲۰۲۶)
+
+این بخش وضعیت دو رویداد قدیمی را از «نامزد PDF» به «PDF رسمی دریافت و متن‌خوانی ماشینی‌شده» ارتقا می‌دهد؛ اما بازبینی بصری اصل فایل‌ها و تأیید مستقل تاریخ‌های حقوقی هنوز انجام نشده است.
+
+| رهگیری CODAL | رویداد مرتبط | تاریخ انتشار | بایت PDF | SHA-256 | تاریخ‌های استخراج‌شده از متن |
+|---|---|---|---:|---|---|
+| 203229 | تعهد 176310؛ افزایش سرمایه 36 به 50 میلیارد سهم | 1393/12/23 10:59:02 | 31,070 | `66f1b8473e3eccec4d25a3a09ee658b64ab0384bcc0d0a65e57ecbdb205d36a3` | فقط 1393/05/12، تاریخ جلسه مجمع؛ تاریخ ثبت/اثر در خروجی پالایش‌شده شناسایی نشد. |
+| 256562 | تعهد 232739؛ افزایش سرمایه 50 به 75 میلیارد سهم | 1395/02/05 08:17:45 | 31,422 | `86ab49029658f67f706f16a37e531932553135474aca3e326b01ad16d2cad2cc` | فقط 1394/07/20، تاریخ جلسه مجمع؛ تاریخ ثبت/اثر در خروجی پالایش‌شده شناسایی نشد. |
+
+منبع capture: workflow run `51094723815`، artifact `17561912681`. هر دو PDF از URL رسمی CODAL دریافت شده‌اند؛ منشأ relay، PDF signature، byte count و SHA-256 تأیید شده است. هر دو یک صفحه و دارای لایه متن بوده‌اند؛ OCR لازم نشده است. Artifact فقط `capture.json` پالایش‌شده را نگه می‌دارد و PDF خام/متن کامل در آن موجود نیست.
+
+### تاریخ 256562 — قرینه ثانویه
+
+بازنشر عمومی متن آگهی ثبت افزایش سرمایه فولاد، سرمایه را از 50,000,000 به 75,000,000 میلیون ریال و تاریخ ثبت در مرجع ثبت شرکت‌ها را **1395/02/04** اعلام می‌کند. این قرینه با انتشار CODAL در روز بعد (1395/02/05) سازگار است. منبع، بازنشر کانال کارگزاری است، نه فایل اصلی گواهی اداره ثبت؛ بنابراین در این پرونده فقط `SECONDARY_ISSUER_NOTICE_CORROBORATION` محسوب می‌شود و به `legalRegistrationDatesVerified=true` ارتقا نمی‌یابد.
+
+منبع: https://telegram.me/s/edbibroker?q=%23%D8%B3%DA%A9%D8%A7%D8%B1%D9%88%D9%86
+
+### تاریخ 203229 — حل‌نشده
+
+برای 203229، جست‌وجوی عمومی تکمیلی در این نوبت منبع ثانویه قابل اتکایی برای تاریخ ثبت پیدا نکرد. تاریخ 1393/05/12 صرفاً تاریخ جلسه مجمع است؛ تاریخ انتشار CODAL در 1393/12/23 نیز تاریخ ثبت حقوقی محسوب نمی‌شود. تاریخ ثبت و تاریخ مؤثر/بدون‌سود همچنان باز هستند.
+
+### حکم نهایی این دو رویداد
+
+- 203229: `OFFICIAL_PDF_CAPTURED`; `REGISTRATION_DATE_UNRESOLVED`.
+- 256562: `OFFICIAL_PDF_CAPTURED`; `SECONDARY_REGISTRATION_DATE_CANDIDATE=1395/02/04`; تأیید حقوقی مستقل همچنان باز.
+- تاریخ‌های جلسه، انتشار CODAL، ثبت شرکت و ex-date باید در فیلدهای جدا نگه داشته شوند.
+- بازدانلود همان دو PDF لازم نیست. اگر بازبینی بصری اصل سند لازم باشد، فایل‌های خام باید از آرشیو خصوصی مالک یا بارگذاری مستقیم در گفتگو فراهم شوند؛ artifact عمومی عمداً بایت PDF را نگه نمی‌دارد.
+- هیچ‌یک از این دو سند، به‌تنهایی تاریخ ex-date، روش تعدیل، بازده کل یا مجوز بازنویسی سری قیمت را اثبات نمی‌کند.
+
+گیت‌های `legalEffectiveDatesVerified`، `effectiveExDateVerified`، `priceAdjustmentAllowed` و `totalReturnApproved` بسته می‌مانند.
