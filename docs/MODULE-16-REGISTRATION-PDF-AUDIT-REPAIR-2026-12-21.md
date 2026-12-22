@@ -163,3 +163,23 @@ The 176310:1 and 232739:1 files are issuer commitments, not registration notices
 The next distinct task is the bounded official CODAL search described in **MODULE-16-REGISTRATION-NOTICE-DISCOVERY-2026-12-22.md**. It searches only the seven date windows after the two already-captured historical search windows, distinguishes registration notices from issuer commitments, and stores public filing metadata only. It does not download PDFs or change any acceptance gate.
 
 Owner-triggered workflow details are recorded in that discovery plan. Until an official registration notice and its contents are independently reviewed, legal registration/effective dates and ex-dates remain unverified; price adjustment and total return remain unapproved.
+
+
+## 2026-12-22 — وضعیت نهایی فایل‌های باقیمانده پس از تکمیل آگهی‌های 203229 و 256562
+
+این یادداشت برای جلوگیری از درخواست فایل اشتباه اضافه می‌شود:
+
+- فایل‌های PDF رهگیری‌های **203229** و **256562** قبلاً در run `51094723815` از CODAL رسمی دریافت، SHA-256 و متن‌خوانی شده‌اند. بازدانلود آن‌ها لازم نیست. خروجی پالایش‌شده در artifact `17561912681` است.
+- دو فایل دستیِ باقی‌مانده در این شاخه **PDF نیستند**؛ دو پیوست تصویری JPEG هستند: **176310:1** و **232739:1**. manifest قبلی به‌ترتیب 255,414 و 252,421 بایت و SHA-256 آن‌ها را ثبت کرده و OCR با اطمینان 69.5 و 72.0 اجرا شده است. در OCR هیچ تاریخ حقوقی/مؤثر استخراج نشده است.
+- متن و عنوان پیوست‌ها آن‌ها را «تعهد ثبت افزایش سرمایه پیش از مجمع عادی» معرفی می‌کند، نه گواهی ثبت نهایی. تصویر خام و متن کامل در artifact عمومی نگه‌داری نشده‌اند؛ بنابراین بازبینی بصری مستقل این دو JPEG در این گفتگو انجام‌پذیر نیست.
+- 32977:2 (123.pdf) و 32977:4 (345.pdf) قبلاً با SHA-256 تطبیق داده و دستی بررسی شده‌اند؛ درخواست مجدد آن دو لازم نیست.
+
+### وضعیت دقیق بستن کار
+
+1. **حمل‌ونقل و capture دو آگهی رسمی 203229/256562:** کامل.
+2. **تأیید ثانویه تاریخ ثبت 256562:** نامزد 1395/02/04؛ هنوز گواهی مستقل اداره ثبت نیست.
+3. **تاریخ ثبت 203229:** حل‌نشده.
+4. **بازبینی بصری JPEGهای 176310:1 و 232739:1:** فقط با ارائه دو تصویر اصل توسط مالک قابل تکمیل است؛ هیچ OCR یا تاریخ حدسی جایگزین آن نمی‌شود.
+5. **قیمت تعدیل‌شده، total return و attestation:** همچنان مسدود.
+
+درخواست فایل برای ادامه این بررسی فقط باید به دو تصویر **176310:1** و **232739:1** محدود شود؛ از کاربر PDFهای 203229/256562 یا 123.pdf/345.pdf دوباره درخواست نشود.
