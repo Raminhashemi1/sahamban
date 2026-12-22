@@ -87,3 +87,28 @@ A separate fixed-scope operation is prepared to request only these two PDFs. It 
 - Expected artifact: sahamban-codal-folad-registration-notice-pdf-audit-v1
 
 This operation has NOT been dispatched. Do not reuse the previous seven-window discovery approval; that search is complete.
+
+
+## 2026-12-22 — targeted official registration-notice PDF capture completed
+
+The two exact official PDFs identified above were captured through the Iran CODAL relay in workflow run **51094723815** (run number **61**, conclusion **success**, HEAD **6828f9436a5cf569f40739107ea3403c148d339f**) using approval input `RUN_FOLAD_REGISTRATION_NOTICE_PDFS`. The deployed relay source SHA matched the checked-out source. Both documents passed exact-source, PDF-format, byte-count, SHA-256 and relay-provenance checks.
+
+| TracingNo | Related commitment | Published | PDF bytes | PDF SHA-256 | Extracted date candidate |
+|---|---|---|---:|---|---|
+| 203229 | 176310 | 1393/12/23 10:59:02 | 31,070 | `66f1b8473e3eccec4d25a3a09ee658b64ab0384bcc0d0a65e57ecbdb205d36a3` | 1393/05/12 — meeting/capital-increase reference only |
+| 256562 | 232739 | 1395/02/05 08:17:45 | 31,422 | `86ab49029658f67f706f16a37e531932553135474aca3e326b01ad16d2cad2cc` | 1394/07/20 — meeting/capital-increase reference only |
+
+Both PDFs are one page and were read through their text layer; OCR was not needed. The sanitized extractor found capital-increase and registration references, plus AGM/meeting references, in both documents. It did **not** find a date explicitly attributable to legal registration or an effective-date clause: `effectiveDateLanguagePresent=false` for both. The only extracted date candidates are the respective extraordinary-meeting dates already known from decisions 176171 and 230402. Do not promote those meeting dates, the CODAL publication dates, or the fiscal-year-end dates in the commitment titles to legal registration dates or ex-dates.
+
+The audit artifact is `sahamban-codal-folad-registration-notice-pdf-audit-v1` (ID **17561912681**; ZIP SHA-256 `7d1b5e1f6cb296362372ac29d34634e5e85768d3a3030ac552660d4dff5656e3`). It contains only the sanitized `capture.json` manifest. PDF bytes and extracted raw text were processed in memory and were not persisted. The manifest status is `TWO_REGISTRATION_NOTICE_CANDIDATES_CAPTURED_AND_TEXT_EXTRACTED`; it explicitly keeps `legalRegistrationDatesVerified=false`, `effectiveDatesVerified=false`, `correctionPrecedenceVerified=false`, `priceAdjustmentAllowed=false`, and `totalReturnApproved=false`.
+
+The temporary Liara app was stopped after capture and the follow-up check confirmed `scale=0`. No production, main-branch, price-series or trading-signal changes were made.
+
+### Current disposition and next evidence
+
+- The discovery and targeted PDF transport/capture stages are complete; do not repeat the seven-window search or recapture these same two PDFs just to reproduce the hashes.
+- The two notices are now captured official documents, but their legal date fields are **not yet manually verified**. The public artifact intentionally does not contain the source PDFs or raw text.
+- The remaining step is a manual review of the two exact PDF pages against their hashes above. Supply the original PDFs from CODAL for visual/text review, or perform the review in a private owner-controlled archive. Record the date exactly as printed and distinguish registry date, notice/publication date and any separate effective date.
+- Until that review and cross-check against the corresponding decisions/commitments is complete, legal registration dates, effective dates and ex-dates remain unresolved; price adjustment and total return remain unapproved.
+
+This section supersedes the earlier preparation note above that said the targeted PDF operation had not yet been dispatched.
