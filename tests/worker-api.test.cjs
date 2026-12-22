@@ -521,6 +521,36 @@ test('TSETMC proxy falls back to the fixed CDN mirror after transient network or
  assert.equal(unclassified.body.causeCode,null);
 });
 
+
+
+test('TSETMC access denial never retries the secondary CDN mirror',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ for(const status of [401,403]){
+  let calls=0;
+  const result=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async url=>{
+   calls++;assert.equal(new URL(url).hostname,'cdn.tsetmc.com');
+   return new Response('private denial body',{status});
+  });
+  assert.equal(calls,1);
+  assert.equal(result.status,502);
+  assert.equal(result.body.error,'UPSTREAM_ACCESS_DENIED');
+  assert.equal(result.body.upstreamStatus,status);
+ }
+});
+
+test('Iran relay timeout is bounded and returned without direct-CDN fallback',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const env={TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run',
+  TSETMC_IRAN_RELAY_TOKEN:'relay-test-token-0123456789-abcdefghijklmnopqrstuvwxyz'};
+ let calls=0;
+ const result=await proxyTsetmcRequest('closing-price',{instrumentId:'46348559193224090'},async()=>{
+  calls++;throw new DOMException('relay timeout','AbortError');
+ },env);
+ assert.equal(calls,1);
+ assert.equal(result.status,504);
+ assert.equal(result.body.error,'IRAN_RELAY_TIMEOUT');
+});
+
 test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',async()=>{
  const {proxyTsetmcRequest}=await api();
  const originalConsoleError=console.error,logs=[];
@@ -645,6 +675,36 @@ test('TSETMC public route is GET-only, exact-origin, strict-query and read-only'
   assert.equal(good.headers.get('Access-Control-Allow-Origin'),origin);
   assert.match(good.headers.get('Cache-Control'),/no-store/);
   assert.deepEqual(await good.json(),{instrumentSearch:[{insCode:'12345678'}]});
+ }finally{globalThis.fetch=original;}
+});
+
+
+
+test('TSETMC public route forwards Folad only through the private relay when both bindings are present',async()=>{
+ const worker=(await api()).default;
+ const id='46348559193224090',token='relay-test-token-0123456789-abcdefghijklmnopqrstuvwxyz';
+ const raw=JSON.stringify({closingPriceInfo:{insCode:id,pClosing:5860,pDrCotVal:5950}});
+ const {createHash}=require('node:crypto');
+ const original=globalThis.fetch;let calls=0;
+ try{
+  globalThis.fetch=async(url,options)=>{
+   calls++;assert.equal(url,'https://sahamban-codal-relay.liara.run/v1/tsetmc/folad/quote');
+   assert.equal(options.headers.Authorization,'Bearer '+token);
+   assert.equal(options.headers.Origin,undefined);
+   return new Response(raw,{status:200,headers:{
+    'content-type':'application/json','x-sahamban-relay-transport':'iran',
+    'x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200',
+    'x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+id,
+    'x-sahamban-relay-payload-sha256':createHash('sha256').update(raw).digest('hex')
+   }});
+  };
+  const response=await worker.fetch(new Request('https://worker.example/api/v1/public/tsetmc?resource=closing-price&instrumentId='+id,{
+   headers:{Origin:origin}
+  }),{...env(),TSETMC_IRAN_RELAY_URL:'https://sahamban-codal-relay.liara.run',TSETMC_IRAN_RELAY_TOKEN:token});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.deepEqual(await response.json(),JSON.parse(raw));
+  assert.equal(calls,1);
  }finally{globalThis.fetch=original;}
 });
 
