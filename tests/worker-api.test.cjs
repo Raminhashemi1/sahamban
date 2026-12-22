@@ -401,11 +401,17 @@ test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',
  assert.equal(result.status,502);
  assert.equal(result.body.networkCategory,'CONNECT_TIMEOUT');
  assert.equal(result.body.messageHints,undefined);
- assert.equal(logs.length,1);
- const record=JSON.parse(logs[0]);
- assert.equal(record.event,'TSETMC_UPSTREAM_NETWORK_FAILURE');
- assert.deepEqual(record.messageHints,['fetch failed','connect timeout for [url] [ip]']);
- assert.doesNotMatch(logs[0],/secret|192\.0\.2\.1|cdn\.tsetmc\.com/);
+ assert.equal(logs.length,2);
+ const first=JSON.parse(logs[0]),second=JSON.parse(logs[1]);
+ assert.equal(first.event,'TSETMC_UPSTREAM_NETWORK_FAILURE');
+ assert.equal(first.host,'cdn.tsetmc.com');
+ assert.equal(first.attempt,1);
+ assert.equal(first.networkCategory,'FETCH_FAILED_UNCLASSIFIED');
+ assert.deepEqual(first.messageHints,['fetch failed','connect timeout for [url] [ip]']);
+ assert.equal(second.host,'cdn10.tsetmc.com');
+ assert.equal(second.attempt,2);
+ assert.deepEqual(second.messageHints,['fetch failed','connect timeout for [url] [ip]']);
+ assert.doesNotMatch(logs.join(' '),/secret|192\.0\.2\.1|cdn\.tsetmc\.com/);
 });
 
 test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without exposing response bodies',async()=>{
@@ -438,7 +444,10 @@ test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without expo
   cfRay:'abc123-FRA',cfErrorType:'1xxx',cfErrorOrigin:'origin',
   errorCode:'1016',errorTitle:'Cloudflare Error 1016: Origin DNS error'
  });
- assert.equal(logs.length,1);
+ assert.equal(logs.length,2);
+ const networkRecord=logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_NETWORK_FAILURE');
+ assert.equal(networkRecord.host,'cdn.tsetmc.com');
+ assert.equal(networkRecord.attempt,1);
  const record=logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_HTTP_FAILURE');
  assert.equal(record.host,'cdn10.tsetmc.com');
  assert.equal(record.attempt,2);
