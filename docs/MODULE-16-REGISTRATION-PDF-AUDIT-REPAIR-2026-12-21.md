@@ -226,3 +226,17 @@ Owner-triggered workflow details are recorded in that discovery plan. Until an o
 Commit فعلی شاخه `8367e2a46b20e486ff950a4225b9acf6319aa54f` فقط مستندات را پس از آن نتایج به‌روزرسانی می‌کند و کد اجرایی را تغییر نداده است. این 19/19 نتیجه، CI نرم‌افزاری PR را سبز می‌کند؛ **به معنی پذیرش فیزیکی Android، احراز تاریخ‌های حقوقی، تأیید روش تعدیل یا مجوز Total Return نیست.**
 
 PR شماره 304 همچنان Draft و باز است؛ به‌دلیل اینکه شاخه ترکیبی 11/16 است و نباید بدون بستن reviewهای باقیمانده ماژول 11 ادغام شود، merge انجام نشد.
+
+
+## 2026-12-22 — بستن مرحله نرم‌افزاری ماژول ۱۶ و ادغام در main
+
+- PR `#304` با عنوان «feat(market-data): complete offline history integrity for Modules 11 and 16» در وضعیت Ready for review قرار گرفت و با موفقیت در `main` ادغام شد.
+- Merge commit: `34dee5db9b75a458f809028f5747a050eddf9834`.
+- تأیید پس از ادغام: HEAD شاخه `main` دقیقاً برابر همین merge commit است؛ PR در GitHub بسته و `merged=true` است.
+- CI مربوط به PR: **19/19 موفق** روی commit کد `a94ce34269de484db761bcf8d5acff33d5087bbb`. دو commit بعدی تا head پیش از ادغام فقط همین گزارش ممیزی را تغییر داده‌اند و هیچ فایل اجرایی/Workflow را تغییر نداده‌اند.
+- بنابراین **پذیرش نرم‌افزاری ماژول ۱۶ برای صحت‌سنجی آفلاین تاریخچه، ورود CSV/XLSX، تحلیل سری، کنترل provenance و نگهداری شواهد تکمیل و در main ادغام شد.**
+- این بسته‌شدن، مجوز تولید سری قیمت تعدیل‌شده یا Total Return نیست. به علت باقی‌ماندن شکاف تاریخ‌های حقوقی/ex-date و روش رسمی تعدیل، کنترل‌های `legalEffectiveDatesVerified`، `methodologyVerified`، `priceAdjustmentAllowed`، `totalReturnApproved` و `independentAttestationIssued` همچنان `false` هستند.
+- هیچ Worker، Liara یا Production در این ادغام deploy نشد؛ هیچ سری مالی بازنویسی و هیچ سیگنال معاملاتی فعال نشد.
+- هیچ فایل تازه‌ای از مالک لازم نیست؛ `123.pdf` و `345.pdf` همان دو PDF قبلاً بررسی‌شده‌اند و درخواست بارگذاری JPEGهای ناموجود لغو است.
+
+**وضعیت خاتمه:** `MODULE_16_OFFLINE_SOFTWARE_ACCEPTANCE=COMPLETE`; `ADJUSTED_PRICE_AND_TOTAL_RETURN_AUTHORIZATION=NOT_APPROVED`.
