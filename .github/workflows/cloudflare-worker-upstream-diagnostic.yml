@@ -272,3 +272,4 @@ jobs:
           retention-days: 30
 
 # Triggered after pilot deployment to verify the live Worker version and CDN reachability; read-only.
+# Re-run read-only after mobile verification of TSETMC REST and Worker health endpoints — 2026-12-22.
