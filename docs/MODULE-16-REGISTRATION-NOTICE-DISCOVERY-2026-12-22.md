@@ -32,7 +32,7 @@ The FY1393 annual decision is tracing **221500** (meeting date 1394/04/30); the 
 
 - Workflow mode: seven fixed, bounded official CODAL search windows; three-page cap per window.
 - Search identity: issuer symbol **فولاد**, official CODAL search API, exact date windows above.
-- The search stores response hashes and public filing metadata only. Candidate rows include the official tracing number, title, publication time, and available LetterSerial / LetterType / PDF-flag fields.
+- Raw CODAL search JSON is parsed and hashed in memory only. The runner persists and uploads exactly one file, `capture.json`, containing per-page byte counts/SHA-256 and PII-minimized public filing metadata. Raw search-page JSON is not written to disk or included in the public artifact. Candidate rows include the official tracing number, title, publication time, and validated LetterSerial / LetterType / PDF metadata.
 - Registration notices and issuer commitments are classified separately. A commitment is never promoted to a registration notice.
 - No tracing number, LetterSerial, LetterType, PDF URL, or registry date is guessed.
 - This operation makes **no PDF/document requests** and persists no raw PDF, scanned attachment, or OCR text.
@@ -64,3 +64,8 @@ Review each REGISTRATION_NOTICE_CANDIDATE against the official search row. Only 
 - Official registration notices for the 1393 and 1394 capital increases: not yet independently located.
 - Legal registration/effective dates and ex-dates: unverified.
 - Price adjustment and total return: not approved.
+
+
+### 2026-12-22 privacy hardening
+
+The registration-notice discovery runner previously wrote each raw CODAL search JSON page into its output directory, while the workflow uploaded that directory. This was unnecessary for the audit and wider than the documented metadata-only retention boundary. The runner now hashes and parses each response in memory without persisting the raw page; the workflow uploads only `capture.json`; regression tests assert that it is the only output file and that raw payload/identity-bearing fields are absent. No live CODAL request was made for this code change.
