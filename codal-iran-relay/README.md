@@ -1,6 +1,6 @@
 # Sahamban CODAL Iran Relay (pilot)
 
-This is an isolated, read-only relay intended for a short egress feasibility test from an Iran-region runtime. It is not yet wired into the production Cloudflare Worker and it must not be treated as deployed.
+This is an isolated, read-only relay intended for a short egress feasibility test from an Iran-region runtime. The Worker source has an optional, fail-closed Folad-only adapter behind private bindings, but those bindings are not configured and no production Worker integration is deployed.
 
 ## Why this exists
 
