@@ -45,7 +45,7 @@ async function scenario(mode = 'ok') {
           TracingNo: mode === 'duplicate' ? '100000' : id,
           Symbol: mode === 'wrong' ? 'دیگر' : 'فولاد',
           Title: title,
-          LetterSerial: 'serial-' + id,
+          LetterSerial: Buffer.from('serial-' + id).toString('base64'),
           LetterType: 28,
           PublishDateTime: '1395/02/04 10:00:00',
           HasPdf: true,
@@ -116,6 +116,9 @@ test('seven exact windows capture official search metadata without downloading P
     x.pdfMetadataReady === true &&
     x.letterSerial &&
     x.letterType === 28 &&
+    x.officialPdfUrl.startsWith('https://codal.ir/DownloadFile.aspx?') &&
+    x.officialPdfUrl.includes('ft=1005') &&
+    x.officialPdfUrl.includes('let=28') &&
     !Object.hasOwn(x, 'rawLetter')), true);
   assert.equal(report.pdfRequestsMade, false);
   assert.equal(report.downloadedDocumentCount, 0);
