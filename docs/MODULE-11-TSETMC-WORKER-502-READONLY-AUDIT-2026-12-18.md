@@ -588,3 +588,70 @@ URL بررسی‌شده:
 - نتیجه relay فقط transport و payload را برای همان پنج endpoint ثابت نشان می‌دهد؛ قیمت زنده همچنان نیازمند هویت دقیق، زمان معامله معتبر، تاریخ جاری تهران و تطبیق مستقل تاریخچه است.
 
 **وضعیت فعلی:** آماده‌سازی کد و آزمون موجود است؛ اجرای relay نیازمند تأیید صریح مالک برای استفاده موقت از Liara و پذیرش هزینه احتمالی است. تا آن زمان Worker، D1، Secretها، پرداخت و Checkout بدون تغییر می‌مانند و Module 11 همچنان BLOCKED / UNVERIFIED است.
+
+
+## ۱۹. نتیجه موفق آزمون Relay ایران و بررسی محتوای واقعی پاسخ‌ها — ۲۲ دسامبر ۲۰۲۶
+
+### ۱۹.۱ اجرای workflow و پاک‌سازی منابع
+
+- Workflow run: \`51149065930\`
+- لینک: \`https://github.com/Raminhashemi1/sahamban/actions/runs/51149065930\`
+- ورودی تأییدشده در log: \`RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST\`
+- نتیجه نهایی GitHub Actions: \`success\`
+- Artifact: \`17586710157\` — \`sahamban-tsetmc-iran-folad-evidence-v1\`
+- پنج درخواست ثابت به API اصلی TSETMC از Relay ایران انجام شد؛ هیچ مرحله CODAL capture اجرا نشد (گام‌های اختصاصی CODAL در این mode به حالت skipped رفتند).
+- مرحله توقف اجرا شد: \`App sahamban-codal-relay stopped.\`
+- بررسی مستقل فهرست برنامه‌های Liara: \`PASS: Liara reports app scale=0; compute is stopped.\`
+
+### ۱۹.۲ نتایج transport و صحت manifest
+
+پنج endpoint ثابت همگی HTTP 200 و payload قابل‌خواندن JSON دادند:
+
+| نقش | وضعیت | تعداد رکورد |
+|---|---:|---:|
+| جست‌وجوی نماد | 200 | 41 |
+| قیمت پایانی / quote | 200 | 1 |
+| تاریخچه روزانه | 200 | 4,710 |
+| تعدیلات قیمت | 200 | 23 |
+| تغییرات تعداد سهام | 200 | 12 |
+
+تمام پنج فایل محلی با SHA-256 ثبت‌شده در \`capture.json\` تطبیق داده شدند و هر پنج hash معتبرند.
+
+جست‌وجوی دقیق، شناسه \`46348559193224090\` را به نماد «فولاد» و نام «فولاد مبارکه اصفهان» متصل می‌کند. ردیف اول تاریخچه روزانه نیز همان InsCode را دارد.
+
+### ۱۹.۳ مانع داده‌ای باقیمانده در quote
+
+پاسخ \`GetClosingPriceInfo/46348559193224090\` در فایل \`quote.json\` چنین وضعی دارد:
+
+- \`insCode = "0"\`
+- \`instrument = null\`
+- \`dEven = 20261222\`
+- \`hEven = 71032\`
+- \`pClosing = 5860\`
+- \`pDrCotVal = 5950\`
+
+در مقابل، اولین ردیف \`history.json\` دارای:
+- \`insCode = "46348559193224090"\`
+- همان تاریخ و زمان: \`20261222 / 71032\`
+- همان دو مقدار: \`pClosing = 5860\` و \`pDrCotVal = 5950\`
+
+این تطبیق عددی/زمانی قرینه مفیدی است، اما جایگزین شناسه صریح quote نیست. validator عمداً به دلیل \`QUOTE_IDENTITY_MISMATCH\`، پذیرش خودکار را متوقف کرده است. وضعیت نهایی capture:
+- \`transportStatus = ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED\`
+- \`quoteAcceptance = UNVERIFIED\`
+- \`physicalDeviceAccepted = false\`
+- \`priceAdjustmentAllowed = false\`
+- \`totalReturnApproved = false\`
+
+آزمون در ساعت \`19:28 UTC\` (حدود \`22:58\` تهران) انجام شده و timestamp آخرین داده quote برابر \`07:10:32 UTC\` است؛ بنابراین این نمونه به‌هیچ‌وجه شاهد quote زنده در همان لحظه نیست.
+
+### ۱۹.۴ نتیجه معماری و گام بعد
+
+فرضیه تفاوت مسیر egress تأیید عملی شد: Relay مستقر در منطقه ایران توانست پنج endpoint اصلی را بخواند، درحالی‌که Worker Cloudflare در مسیر قبلی به CDN اصلی Timeout می‌داد و mirror خطای 530 می‌داد.
+
+اما این موفقیت فقط دسترسی transport را ثابت می‌کند، نه آمادگی live quote. گام بعدی باید یک آزمون محدود در زمان باز بودن بازار باشد که دو endpoint ثابت دیگر را با همان InsCode بخواند:
+1. \`Instrument/GetInstrumentInfo/{InsCode}\` برای metadata و تأیید هویت مستقل.
+2. \`ClosingPrice/GetClosingPriceDaily/{InsCode}/{TehranTradingDate}\` برای مقایسه رکورد روزانه با quote و تاریخچه.
+
+در صورت نیاز، MarketWatch/Trade باید فقط با allowlist ثابت و در زمان بازار بررسی شود. تا قبل از این بررسی، validator نباید به‌خاطر تطبیق قیمت/زمان، شرط \`insCode\` را نادیده بگیرد یا \`quoteAcceptance\` را true کند.
+
+هیچ کد production، Worker، D1، Secret، پرداخت یا Checkout در نتیجه این آزمون تغییر نکرد. برنامه موقت Liara در پایان scale=0 و متوقف تأیید شد. Module 11 برای transport موفق است، اما پذیرش live quote و Android همچنان BLOCKED / UNVERIFIED باقی است.
