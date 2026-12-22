@@ -133,3 +133,10 @@ The recent runs confirm that the deterministic validators and diagnostic harness
 3. **Physical device:** after the server-side route is known to work, execute the existing read-only diagnostic on the owner's physical Android device and record model, Android/Chrome versions, Tehran timestamp, exact identity, quote time, and same-day history match. A previous page-load test with a 502 is not acceptance.
 
 Existing TSETMC/Agah probes and artifacts above are the baseline. Do not repeat them unless a material diagnostic change or a new authorized network vantage point exists.
+
+
+### Clarification — smoke-test TSETMC relay records are fixtures, not a new live capture
+
+The `TSETMC_IRAN_CAPTURE` JSON lines printed during smoke run `51108764601` are emitted by the offline regression tests in `tests/tsetmc-iran-relay-recheck-v1.test.cjs` and related suites. Those tests inject mocked `fetchImpl` responses to verify parsing, SHA-256/provenance checks, exact identity and fail-closed acceptance. They do **not** call the live Iran relay or prove a fresh TSETMC quote. No new live relay capture was performed by the smoke workflow.
+
+The actual live outcomes for this run remain the separate Worker/CDN/gateway/Agah artifacts listed above: Worker 502, CDN and gateway timeouts, Agah quote/history match with a midnight last-trade sentinel. The fixture logs must not be counted as live market-data evidence.
