@@ -105,3 +105,27 @@ Manual visual review of key pages establishes the document type and the followin
 - PDF page 44 (printed page 82) contains the board's request that the extraordinary general meeting approve the proposed increase, authorize handling of fractional shares through the Tehran Stock Exchange, and amend the company's articles after implementation.
 
 Disposition: `32977:4` is now byte-identity-confirmed and its document type and key capital-increase terms are manually reviewed. It is an explanatory/justification report, **not** a registry certificate or registration notice. It does not establish the legal registration/effective date. Do not mark the six-document OCR audit complete on this basis: `32977:2` and the separate `176310:1` / `232739:1` legal-date gaps remain open, and all legal-date, correction-precedence, price-adjustment, total-return and independent-attestation gates remain closed.
+
+
+## 2026-12-22 — byte-exact manual review of CODAL 32977 attachment 2
+
+A locally supplied PDF copy (123.pdf) was checked against the sanitized live-capture manifest from workflow run 50899228517 (artifact 17481356353). The match is exact:
+
+- Tracing number / attachment ordinal: 32977:2
+- Official source URL recorded in the manifest: https://codal.ir/Reports/DownloadFile.aspx?id=w8cOOObOOOFplnAcKZQKCmp9RjTw%3d%3d
+- Byte count: 4,027,755
+- SHA-256: 7afda36cca6aefae51157382d65160b20495f322bb56dc59cb16342cab5dbde6
+- PDF pages: 50
+- PDF metadata creation timestamp: 2011-01-18 05:23:52 UTC (metadata only; not a legal or filing date)
+
+The byte count and SHA-256 exactly match the manifest entry, whose transportProvenanceVerified value is true. This confirms that the supplied file is byte-identical to the official response previously captured through the CODAL relay. The raw PDF and OCR text were not added to Git or a public Actions artifact.
+
+Manual review of the registration page and relevant report pages establishes:
+
+- PDF page 1 is a cover/transmittal page dated 1389/10/27, reference DPM-IOP-89A-069.
+- PDF page 2 is headed as a registration statement for shares in issue (form B-2/1). It identifies company registration no. 7841 and date 1369/12/28 at the Isfahan companies registry, and a separate issuer registration no. 10434 with the Securities and Exchange Organization dated 1385/12/06. These are company/issuer registration particulars, not the registration date of the capital increase under review.
+- PDF page 3 states that the company's shares were admitted to the Tehran Stock Exchange on 1385/12/07. This is a listing date, not the legal effective date of the later proposed increase.
+- PDF page 26 (printed page 25 of 49) is a dense comparative balance-sheet table explicitly presented on the assumption that the capital increase is not carried out. This is the page on which the earlier OCR attempt stopped at confidence 55.1%; visual inspection confirms a table-heavy page, not a corrupt or unsupported file.
+- The report describes a proposed capital increase and its funding rationale. The reviewed registration particulars and report pages do not establish that the proposed increase was legally registered or its effective/ex-date.
+
+Disposition: 32977:2 is now byte-identity-confirmed and its document type, registration-page fields, and OCR-failure page are manually reviewed. Its machine-readable capture status remains DOCUMENT_CAPTURED_TEXT_EXTRACTION_FAILED; manual review is not relabelled as successful OCR. Do not infer the capital-increase registration date from 1369/12/28, 1385/12/06, 1385/12/07, the PDF metadata timestamp, or the cover date. The six-document OCR audit remains incomplete, and legal-date, correction-precedence, price-adjustment, total-return and independent-attestation gates remain closed.
