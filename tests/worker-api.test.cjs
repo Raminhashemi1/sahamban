@@ -378,7 +378,7 @@ test('optional Iran relay is server-to-server, allowlisted, authenticated and ve
   assert.equal(url,'https://sahamban-codal-relay.liara.run/v1/tsetmc/folad/quote');
   assert.equal(options.method,'GET');
   assert.equal(options.cache,'no-store');
-  assert.equal(options.redirect,'error');
+  assert.equal(options.redirect,'manual');
   assert.equal(options.headers.Accept,'application/json');
   assert.equal(options.headers.Authorization,'Bearer '+token);
   assert.equal(options.headers.Origin,undefined);
@@ -432,7 +432,8 @@ test('Iran relay fails closed for partial/invalid configuration, bad provenance,
   [200,{'x-sahamban-relay-payload-sha256':'0'.repeat(64)},'IRAN_RELAY_PAYLOAD_HASH_MISMATCH'],
   [200,{'x-sahamban-relay-upstream-url':'https://evil.example/quote'},'IRAN_RELAY_PROVENANCE_UNVERIFIED'],
   [403,{},'IRAN_RELAY_AUTH_FAILED'],
-  [429,{},'IRAN_RELAY_RATE_LIMITED']
+  [429,{},'IRAN_RELAY_RATE_LIMITED'],
+  [302,{},'IRAN_RELAY_UPSTREAM_UNVERIFIED']
  ]){
   const result=await proxyTsetmcRequest('closing-price',{instrumentId:id},async()=>new Response(raw,{status,headers:{...headers,...extra}}),env);
   assert.equal(result.body.error,expected);
