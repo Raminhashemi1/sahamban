@@ -83,3 +83,25 @@ Physical-device acceptance for Module 11 is also unaffected by this Module 16 re
 Commit `bb9e22954911c0c4a87d8400e151558c53aef2c6` نگاشت ورودی workflow را سخت‌گیرانه‌تر کرد: فقط چهار حالت تعریف‌شده پذیرفته می‌شوند و هر ورودی ناشناخته به `UNCLASSIFIED` تبدیل و توسط guard رد می‌شود.
 
 Run `50910125268` (1534) روی همین commit موفق شد. کنترل حریم خصوصی 6/6، ممیزی آفلاین پیوست‌ها 19/19 و یکپارچگی ماژول 16 برابر 55/55 موفق شدند. هیچ اجرای زنده OCR انجام نشد؛ وضعیت قبلی دو PDF کم‌اعتماد و دو تصویر بدون تاریخ حقوقی باز باقی می‌ماند.
+
+
+## 2026-12-22 — byte-exact manual review of CODAL 32977 attachment 4
+
+A locally supplied PDF copy was checked against the sanitized live-capture manifest from workflow run `50899228517` (artifact `17481356353`). The match is exact:
+
+- Tracing number / attachment ordinal: `32977:4`
+- Official source URL recorded in the manifest: `https://codal.ir/Reports/DownloadFile.aspx?id=QQQaQQQDwBefYLpcXOiDCoW9f3rQ%3d%3d`
+- Byte count: `3,482,261`
+- SHA-256: `7d6432a832d33953073f161a5b0dc5561f072575545cf4b94fe0cd4b1dbbafd3`
+- PDF pages: `44`
+- PDF metadata creation timestamp: `2011-01-18 05:37:16 UTC` (metadata only; not a legal or filing date)
+
+The byte count and SHA-256 exactly match the manifest entry, whose `transportProvenanceVerified` value is `true`. This confirms that the supplied file is byte-identical to the official response previously captured through the CODAL relay. The raw PDF and OCR text were not added to Git or a public Actions artifact.
+
+Manual visual review of key pages establishes the document type and the following facts:
+
+- PDF page 1 (printed page 39) is part of the board's explanatory report to the extraordinary general meeting concerning a proposed capital increase. It states a proposed increase of 10,000,000 million rial (10,000 billion rial), split between 7,900,000 million rial from shareholder receivables/cash contributions and 2,100,000 million rial from retained earnings; the proposed post-increase capital is 25,080,000 million rial.
+- PDF page 19 (printed page 57) is a dense comparative balance-sheet table. This is the page on which the earlier OCR attempt failed its confidence threshold (58.5%); visual inspection confirms a table-heavy page, not a corrupt or unsupported file.
+- PDF page 44 (printed page 82) contains the board's request that the extraordinary general meeting approve the proposed increase, authorize handling of fractional shares through the Tehran Stock Exchange, and amend the company's articles after implementation.
+
+Disposition: `32977:4` is now byte-identity-confirmed and its document type and key capital-increase terms are manually reviewed. It is an explanatory/justification report, **not** a registry certificate or registration notice. It does not establish the legal registration/effective date. Do not mark the six-document OCR audit complete on this basis: `32977:2` and the separate `176310:1` / `232739:1` legal-date gaps remain open, and all legal-date, correction-precedence, price-adjustment, total-return and independent-attestation gates remain closed.
