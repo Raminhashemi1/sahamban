@@ -36,3 +36,18 @@ test('manual release never triggers from push, requires approval and locked vari
   'response.status!==200','instrumentSearch.length===0',
   'wrangler deploy --config server/wrangler.deploy.toml'])assert.ok(s.includes(required),required);
 });
+
+
+test('read-only Worker diagnostic compares both fixed CDNs and captures the deployed Worker tail without deployment',()=>{
+ const s=fs.readFileSync('.github/workflows/cloudflare-worker-upstream-diagnostic.yml','utf8');
+ assert.match(s,/workflow_dispatch:/);
+ assert.match(s,/environment: cloudflare-pilot/);
+ assert.match(s,/wrangler tail/);
+ assert.match(s,/--sampling-rate 1\.0/);
+ assert.match(s,/api\/v1\/health/);
+ assert.match(s,/cdn\.tsetmc\.com/);
+ assert.match(s,/cdn10\.tsetmc\.com/);
+ assert.match(s,/redirect:'manual'/);
+ assert.match(s,/cloudflare-worker-upstream-diagnostic-v2/);
+ assert.doesNotMatch(s,/wrangler deploy|wrangler d1 execute|wrangler secret put/);
+});
