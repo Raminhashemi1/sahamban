@@ -154,3 +154,12 @@ Both records have `transportProvenanceVerified=true` in the capture manifest. Th
 Privacy boundary: the two original image responses and extracted raw text were processed in memory and were not persisted in the ZIP, Git, or public Actions artifacts. This turn reuses the already-uploaded sanitized capture manifest; it does not claim a fresh visual review of those two image files. OCR confidence and absence of extracted date candidates are insufficient to establish the actual registration/effective date.
 
 Disposition: `176310:1` and `232739:1` are now accounted for in the evidence ledger as official one-page issuer-commitment attachments with byte hashes and OCR diagnostics. They do not close the legal-date gap. Do not convert the promised-before-AGM wording or the fiscal-year-end dates into a completed registration date. Legal registration/effective date, ex-date, correction precedence, price-adjustment, total-return and independent-attestation gates remain closed.
+
+
+## 2026-12-22 — next distinct operation: find official registration notices
+
+The 176310:1 and 232739:1 files are issuer commitments, not registration notices. Their OCR outputs contain no legal registration-date candidates, and the original JPEG responses were not persisted for independent visual review. Re-downloading these same attachments is not the next step.
+
+The next distinct task is the bounded official CODAL search described in **MODULE-16-REGISTRATION-NOTICE-DISCOVERY-2026-12-22.md**. It searches only the seven date windows after the two already-captured historical search windows, distinguishes registration notices from issuer commitments, and stores public filing metadata only. It does not download PDFs or change any acceptance gate.
+
+Owner-triggered workflow details are recorded in that discovery plan. Until an official registration notice and its contents are independently reviewed, legal registration/effective dates and ex-dates remain unverified; price adjustment and total return remain unapproved.
