@@ -312,3 +312,22 @@ https://developers.cloudflare.com/support/troubleshooting/http-status-codes/clou
 - independentAttestationIssued = false
 
 استقرار تشخیصی موفق بوده، اما دریافت قیمت زنده و پذیرش واقعی محصول هنوز تأیید نشده‌اند.
+
+
+### ۱۰.۴ تأیید نهایی فقط‌خواندنی پس از deploy
+
+Workflow مستقل read-only در run 51137176633 با نتیجه success اجرا شد و Artifact 17579787409 را ساخت.
+
+این اجرا تأیید کرد:
+- Health Worker برابر HTTP 200 است.
+- پرداخت و Checkout هر دو false هستند.
+- Tail درخواست health و درخواست TSETMC را روی نسخه 267bf143-aaad-476d-8541-12a24c5605e9 ثبت کرد.
+- اجرای Worker outcome=ok داشت و exception/runtime error ثبت نشد.
+- درخواست TSETMC به‌صورت کنترل‌شده HTTP 502 با upstreamStatus=530 و attempts=2 برگرداند.
+- جزئیات upstream: host=cdn10.tsetmc.com، server=cloudflare، errorCode=1016، Ray ID=a6e137361e172ea8-LAX.
+
+مقایسه مستقیم runner در همان Artifact:
+- cdn.tsetmc.com: پنج رکورد DNS resolve شدند، اما HTTPS با TimeoutError پایان یافت.
+- cdn10.tsetmc.com: DNS با ENOTFOUND شکست خورد.
+
+این شواهد، تشخیص 1016 را از مسیر واقعی Worker و Tail تأیید می‌کنند؛ خطای فعلی در دسترسی به origin/DNS بالادستی است، نه exception یا خطای runtime در Worker. با این حال، دریافت داده معتبر بازار هنوز انجام نشده و وضعیت پذیرش ماژول تغییر نمی‌کند.
