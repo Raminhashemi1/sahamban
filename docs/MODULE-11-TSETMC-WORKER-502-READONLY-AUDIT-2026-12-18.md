@@ -198,9 +198,9 @@ Workflow فعال:
 4. ثبت رویدادهای Tail و `scriptVersionId` نسخه واقعاً مستقر؛
 5. ذخیره Artifact تشخیصی پاک‌سازی‌شده.
 
-این workflow دستور deploy، migration، تغییر secret یا تغییر تنظیمات Worker ندارد. در زمان این بازبینی، برای SHA فعلی اجرای `workflow_dispatch` از این workflow پیدا نشد.
+این workflow دستور deploy، migration، تغییر secret یا تغییر تنظیمات Worker ندارد. اجرای قبلی آن با run `51125900425` روی SHA `2205e6a00e2977807fe6143388b4e9246343656d` و رویداد `push` انجام شد و علت خطای redirect را آشکار کرد؛ برای SHA اصلاح‌شده `de4d6effd99121565b0f285f720a1e03ceea7ca2` هنوز اجرای تازه‌ای از این workflow وجود ندارد.
 
-**اقدام بعدی:** فقط همین workflow خواندنی را از branch `main` اجرا و Artifact آن را بررسی کن. workflow استقرار `cloudflare-pilot-deploy.yml` را دوباره اجرا نکن. بعد از دریافت نتیجه، درباره نیاز به deploy مجدد و فقط با تأیید صریح مالک تصمیم گرفته شود.
+**اقدام بعدی:** چون کد Worker پس از اجرای deploy قبلی اصلاح شده ولی هنوز روی Cloudflare مستقر نشده است، ابتدا به تأیید صریح مالک برای یک deploy جدید از workflow دستی نیاز است. پس از deploy، همین workflow خواندنی باید یک‌بار روی `main` اجرا شود تا نسخه جدید Worker، DNS/HTTP دو CDN و رویداد Tail بررسی شوند. اجرای deploy بدون تأیید مالک یا تکرار آن صرفاً برای retry ممنوع است.
 
 ### ۸.۵ وضعیت پذیرش ماژول ۱۱
 
@@ -213,3 +213,49 @@ Workflow فعال:
 - `independentAttestationIssued = false`
 
 **نتیجه:** ماژول ۱۱ هنوز `BLOCKED / UNVERIFIED` است. سبز بودن CI آفلاین یا WebKit proxy جایگزین اتصال زنده TSETMC، دریافت تاریخچه/قیمت معتبر و پذیرش واقعی Android نیست.
+
+## ۹. نتیجه تکمیلی از Artifact تشخیصی ۲۲ دسامبر
+
+### ۹.۱ علت واقعی 502 تأیید شد
+
+Workflow خواندنی `51125900425` روی commit `2205e6a00e2977807fe6143388b4e9246343656d` اجرا شد و Artifact زیر را تولید کرد:
+
+- Artifact ID: `17576235990`
+- نام: `sahamban-cloudflare-worker-upstream-diagnostic-v2`
+- SHA-256: `fedf264a370d7f3708640419c1c85b060f1faf799dccae0847e796095706a13e`
+
+Artifact، Health را با HTTP 200 و هر دو پرچم پرداخت/checkout را `false` ثبت کرد. مهم‌تر از آن، Tail واقعی درخواست Worker را ثبت کرد:
+
+- Worker version: `f962a661-c1ff-43af-b35a-fc414d0af54d`
+- رویداد: `TSETMC_UPSTREAM_NETWORK_FAILURE`
+- message hint: `Invalid redirect value`
+
+بنابراین علت 502 آن نسخه مشخص است: Cloudflare Workers مقدار `redirect:'error'` را برای fetch بالادستی نپذیرفته است. این علت از لاگ اجرای واقعی Worker به‌دست آمده، نه از سناریوی تست واحد.
+
+### ۹.۲ اصلاح و پوشش regression
+
+- کامیت `dccf96ee1995e27f23cc8c016b04da9ca84388da` هر سه fetch مربوط به مسیرهای TSETMC/CODAL را به `redirect:'manual'` تغییر داد.
+- حالت manual هیچ redirectی را دنبال نمی‌کند؛ پاسخ 3xx به‌عنوان پاسخ غیرموفق رد می‌شود.
+- کامیت `0e37a0a4eab3def8f52037b5708acb9dd506315b` آزمون regression برای رد پاسخ 302 بدون follow یا retry اضافه کرد.
+- اجرای build آفلاین Worker در run `51126369905` موفق شد؛ اما این run نسخه اصلاح‌شده را به Cloudflare deploy نکرد.
+- آخرین smoke run `51127121714` نیز موفق بود، ولی Artifact تشخیصی Module 3 با شناسه `17575418626` وضعیت `INSUFFICIENT_EVIDENCE` و خطای fetch برای هر دو CDN را ثبت کرد. این مشاهده مربوط به مسیر مستقیم runner است و به‌تنهایی دسترسی egress خود Worker را تعیین نمی‌کند.
+
+### ۹.۳ وضعیت دسترسی CDN و نسخه مستقر
+
+در Artifact run `51125900425`، از runner:
+- `cdn.tsetmc.com`: DNS با پنج رکورد resolve شد، اما HTTPS در مهلت آزمون timeout شد.
+- `cdn10.tsetmc.com`: DNS با `ENOTFOUND` شکست خورد.
+
+این دو مشاهده، مستقل از خطای redirect نسخه مستقر هستند. پس از اصلاح redirect هنوز باید از Cloudflare Worker یک آزمون زنده انجام شود تا مشخص شود CDN اصلی از egress خود Cloudflare قابل دسترسی است یا خیر.
+
+آخرین نسخه‌ای که در سوابق deploy مشاهده می‌شود همان `f962a661-c1ff-43af-b35a-fc414d0af54d` است. کامیت‌های اصلاحی `dccf96ee` و `0e37a0a4` و HEAD بعدی `de4d6eff` روی GitHub قرار دارند، اما deploy راه دور پس از آن‌ها ثبت نشده است.
+
+### ۹.۴ ترتیب اقدام با مجوز مالک
+
+۱. تأیید صریح مالک و اجرای یک‌باره workflow `cloudflare-pilot-deploy.yml` از branch `main` با ورودی دقیق `DEPLOY_PILOT_NO_PAYMENTS`. این workflow یک استقرار واقعی است؛ در صورت تشخیص D1 خالی، منطق نصب اولیه schema را دارد. آخرین preflight مشاهده‌شده D1 را کامل تشخیص داده و migrationها را رد کرده بود، ولی preflight در اجرای بعدی دوباره بررسی می‌شود.
+
+۲. پس از deploy، اجرای یک‌باره workflow `cloudflare-worker-upstream-diagnostic.yml` از branch `main` برای تأیید version ID جدید، درخواست Worker و Tail.
+
+۳. اگر پس از اصلاح redirect، دسترسی CDN همچنان از مسیر Cloudflare شکست خورد، هیچ hostname جدید یا redirect-follow اضافه نشود. Relay ایران/Liara در مخزن موجود است، اما راه‌اندازی آن نیازمند تأیید جداگانه مالک و پذیرش هزینه/منبع موقت است؛ خودکار آغاز نشود.
+
+تا تکمیل این دو گام، `physicalDeviceAccepted` و `liveQuoteVerified` تغییر نمی‌کنند.
