@@ -129,3 +129,28 @@ Manual review of the registration page and relevant report pages establishes:
 - The report describes a proposed capital increase and its funding rationale. The reviewed registration particulars and report pages do not establish that the proposed increase was legally registered or its effective/ex-date.
 
 Disposition: 32977:2 is now byte-identity-confirmed and its document type, registration-page fields, and OCR-failure page are manually reviewed. Its machine-readable capture status remains DOCUMENT_CAPTURED_TEXT_EXTRACTION_FAILED; manual review is not relabelled as successful OCR. Do not infer the capital-increase registration date from 1369/12/28, 1385/12/06, 1385/12/07, the PDF metadata timestamp, or the cover date. The six-document OCR audit remains incomplete, and legal-date, correction-precedence, price-adjustment, total-return and independent-attestation gates remain closed.
+
+
+## 2026-12-22 — review of CODAL 176310:1 and 232739:1 attachment evidence
+
+The existing sanitized capture artifact `module16-registration-audit-50992014943.zip` was re-read; no re-upload was requested. Its `capture.json` records two additional official CODAL attachment responses:
+
+### 176310:1
+- CODAL attachment-index title: «ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی عادی سالیانه سال مالی منتهی به ۲۹/۱۲/۱۳۹۳ (به پیوست)».
+- Official DownloadFile URL: https://codal.ir/Reports/DownloadFile.aspx?id=BAJQQQaQQQ5zrQUbGepDUmOqiY2A%3d%3d
+- Captured response: one-page JPEG, 255,414 bytes; SHA-256 `fc446c22853ee25b829995109f7605fca4a9f2e5369835fb129bea7ce9d84692`.
+- OCR: Persian OCR, confidence 69.5, 952 extracted characters.
+- PII-minimized result: capital-increase and AGM references present; no date candidates; no effective-date language detected.
+
+### 232739:1
+- CODAL attachment-index title: «تعهد ثبت افزایش سرمایه تا قبل از برگزاری مجمع عمومی سالیانه سال مالی منتهی به ۱۳۹۴/۱۲/۲۹ (به پیوست)».
+- Official DownloadFile URL: https://codal.ir/Reports/DownloadFile.aspx?id=RzQQQaQQQpvaA6AVrbIPSQQQaQQQPb9Cdw%3d%3d
+- Captured response: one-page JPEG, 252,421 bytes; SHA-256 `a83ac11e95aacb18a3ef5ff2042da5994d4fad14f86ad08e9ccd9b0224efe46e`.
+- OCR: Persian OCR, confidence 72.0, 1,008 extracted characters.
+- PII-minimized result: capital-increase and AGM references present; no date candidates; no effective-date language detected.
+
+Both records have `transportProvenanceVerified=true` in the capture manifest. The source index identifies them as issuer commitments to register the capital increase before the respective annual general meeting, not as registration certificates or proof that registration was completed. The fiscal-year-end dates embedded in the index titles (1393/12/29 and 1394/12/29) are not registration dates or ex-dates.
+
+Privacy boundary: the two original image responses and extracted raw text were processed in memory and were not persisted in the ZIP, Git, or public Actions artifacts. This turn reuses the already-uploaded sanitized capture manifest; it does not claim a fresh visual review of those two image files. OCR confidence and absence of extracted date candidates are insufficient to establish the actual registration/effective date.
+
+Disposition: `176310:1` and `232739:1` are now accounted for in the evidence ledger as official one-page issuer-commitment attachments with byte hashes and OCR diagnostics. They do not close the legal-date gap. Do not convert the promised-before-AGM wording or the fiscal-year-end dates into a completed registration date. Legal registration/effective date, ex-date, correction precedence, price-adjustment, total-return and independent-attestation gates remain closed.
