@@ -85,6 +85,8 @@ jobs:
         run: npm --prefix codal-iran-relay test
       - name: Test exact official CODAL registration-notice capture
         run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
+      - name: Test fixed-scope Module 16 registration notice PDF audit
+        run: node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs && node --test tests/codal-folad-registration-notice-pdf-audit-v1.test.cjs
       - name: Test targeted historical recheck fail-closed rules
         run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs
       - name: Test targeted 2026 CODAL capture
