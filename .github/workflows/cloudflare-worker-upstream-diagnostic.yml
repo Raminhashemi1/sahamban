@@ -170,12 +170,32 @@ jobs:
           const stdout=fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):'';
           const stderr=fs.existsSync(process.argv[3])?fs.readFileSync(process.argv[3],'utf8'):'';
           const events=[],stdoutDiagnostics=[],stderrDiagnostics=[];
-          let parsedJsonLines=0,unmatchedJsonEvents=0;
-          for(const line of stdout.split(/\r?\n/)){
-            const clean=line.replace(/\u001b\[[0-9;]*m/g,'').trim();
-            if(!clean)continue;
+          const cleanStdout=stdout.replace(/\u001b\[[0-9;]*m/g,'');
+          const chunks=[];
+          let start=-1,depth=0,inString=false,escaped=false;
+          for(let i=0;i<cleanStdout.length;i++){
+            const ch=cleanStdout[i];
+            if(start<0){
+              if(ch==='{'){start=i;depth=1;inString=false;escaped=false;}
+              continue;
+            }
+            if(inString){
+              if(escaped)escaped=false;
+              else if(ch==='\\')escaped=true;
+              else if(ch==='"')inString=false;
+              continue;
+            }
+            if(ch==='"')inString=true;
+            else if(ch==='{')depth++;
+            else if(ch==='}'){
+              depth--;
+              if(depth===0){chunks.push(cleanStdout.slice(start,i+1));start=-1;}
+            }
+          }
+          let parsedJsonEvents=0,unmatchedJsonEvents=0;
+          for(const chunk of chunks){
             try{
-              const event=JSON.parse(clean);parsedJsonLines++;
+              const event=JSON.parse(chunk);parsedJsonEvents++;
               const requestUrl=event?.event?.request?.url||'';
               let pathname='';
               try{pathname=new URL(requestUrl).pathname;}catch(_){}
@@ -189,17 +209,23 @@ jobs:
                 const exceptions=Array.isArray(event.exceptions)?event.exceptions.map(item=>
                   safe((item?.name||'Error')+': '+(item?.message||''))).slice(0,4):[];
                 events.push({requestPath:pathname,outcome:event.outcome||null,
-                  responseStatus:event?.event?.response?.status??null,logs,exceptions});
+                  responseStatus:event?.event?.response?.status??null,
+                  scriptName:safe(event.scriptName),
+                  scriptVersionId:safe(event.scriptVersion?.id),
+                  logs,exceptions});
               }else unmatchedJsonEvents++;
-            }catch(_){if(stdoutDiagnostics.length<12)stdoutDiagnostics.push(safe(clean));}
+            }catch(_){if(stdoutDiagnostics.length<12)stdoutDiagnostics.push(safe(chunk.slice(0,200)));}
           }
+          if(!chunks.length&&cleanStdout.trim())stdoutDiagnostics.push(safe(cleanStdout.slice(0,2000)));
+          const residue=cleanStdout.replace(/\\{[\\s\\S]*\\}/g,'').trim();
+          if(residue&&stdoutDiagnostics.length<12)stdoutDiagnostics.push(safe(residue));
           for(const line of stderr.split(/\r?\n/)){
             const clean=line.trim();
             if(clean&&stderrDiagnostics.length<12)stderrDiagnostics.push(safe(clean));
           }
           report.tail={
             stdoutBytes:Buffer.byteLength(stdout),stderrBytes:Buffer.byteLength(stderr),
-            parsedJsonLines,unmatchedJsonEvents,
+            parsedJsonEvents,unmatchedJsonEvents,
             healthCanaryCaptured:events.some(event=>event.requestPath==='/api/v1/health'),
             workerProbeCaptured:events.some(event=>event.requestPath==='/api/v1/public/tsetmc'),
             events,stdoutDiagnostics,stderrDiagnostics,
