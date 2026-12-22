@@ -408,6 +408,44 @@ test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',
  assert.doesNotMatch(logs[0],/secret|192\.0\.2\.1|cdn\.tsetmc\.com/);
 });
 
+test('TSETMC upstream HTTP failures log bounded Cloudflare metadata without exposing response bodies',async()=>{
+ const {proxyTsetmcRequest}=await api();
+ const originalConsoleError=console.error,logs=[];
+ console.error=(...args)=>logs.push(args.join(' '));
+ let result,calls=0;
+ try{
+  result=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>{
+   calls++;
+   if(calls===1)throw new TypeError('fetch failed');
+   return new Response('<html><head><title>Cloudflare Error 1016: Origin DNS error</title></head><body>secret token=abc</body></html>',{
+    status:530,headers:{
+     'Content-Type':'text/html; charset=UTF-8',
+     'Server':'cloudflare',
+     'CF-Ray':'abc123-FRA',
+     'CF-Error-Type':'1xxx',
+     'CF-Error-Origin':'origin'
+    }
+   });
+  });
+ }finally{console.error=originalConsoleError;}
+ assert.equal(result.status,502);
+ assert.equal(result.body.error,'UPSTREAM_HTTP_ERROR');
+ assert.equal(result.body.upstreamStatus,530);
+ assert.equal(result.body.attempts,2);
+ assert.equal(logs.length,2);
+ const record=JSON.parse(logs.map(line=>JSON.parse(line)).find(item=>item.event==='TSETMC_UPSTREAM_HTTP_FAILURE'));
+ assert.equal(record.host,'cdn10.tsetmc.com');
+ assert.equal(record.attempt,2);
+ assert.equal(record.upstreamStatus,530);
+ assert.equal(record.server,'cloudflare');
+ assert.equal(record.cfRay,'abc123-FRA');
+ assert.equal(record.cfErrorType,'1xxx');
+ assert.equal(record.cfErrorOrigin,'origin');
+ assert.equal(record.errorCode,'1016');
+ assert.equal(record.errorTitle,'Cloudflare Error 1016: Origin DNS error');
+ assert.doesNotMatch(logs.join(' '),/secret|token=abc|cdn10\.tsetmc\.com|https?:\/\//);
+});
+
 test('TSETMC proxy rejects rate limits, invalid content type, invalid JSON and oversized responses',async()=>{
  const {proxyTsetmcRequest}=await api();
  const limited=await proxyTsetmcRequest('instrument-search',{symbol:'فولاد'},async()=>new Response('',{status:429}));
