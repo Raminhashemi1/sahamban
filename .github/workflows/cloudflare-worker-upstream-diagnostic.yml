@@ -134,6 +134,18 @@ jobs:
             report.worker={
               status:worker.status,error:validCode(body?.error),
               upstreamStatus:Number.isInteger(body?.upstreamStatus)?body.upstreamStatus:null,
+              upstreamDiagnostics:body?.upstreamDiagnostics&&typeof body.upstreamDiagnostics==='object'?{
+                host:safe(body.upstreamDiagnostics.host),
+                attempt:Number.isInteger(body.upstreamDiagnostics.attempt)?body.upstreamDiagnostics.attempt:null,
+                upstreamStatus:Number.isInteger(body.upstreamDiagnostics.upstreamStatus)?body.upstreamDiagnostics.upstreamStatus:null,
+                server:safe(body.upstreamDiagnostics.server),
+                contentType:safe(body.upstreamDiagnostics.contentType),
+                cfRay:safe(body.upstreamDiagnostics.cfRay),
+                cfErrorType:safe(body.upstreamDiagnostics.cfErrorType),
+                cfErrorOrigin:safe(body.upstreamDiagnostics.cfErrorOrigin),
+                errorCode:validCode(body.upstreamDiagnostics.errorCode),
+                errorTitle:safe(body.upstreamDiagnostics.errorTitle)
+              }:null,
               networkCategory:validCode(body?.networkCategory),
               errorName:safe(body?.errorName),errorCode:validCode(body?.errorCode),
               causeName:safe(body?.causeName),causeCode:validCode(body?.causeCode),
@@ -165,7 +177,7 @@ jobs:
             .replace(/\b(?:bearer|token|secret|password)\b\s*[:=]?\s*[^\s,;]+/gi,'[redacted]')
             .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[ip]')
             .replace(/[\u0000-\u001f\u007f]/g,' ')
-            .replace(/\s+/g,' ').trim().slice(0,200);
+            .replace(/\s+/g,' ').trim().slice(0,700);
           const probePath='test-artifacts/cloudflare-worker-upstream-probe-v2.json';
           const report=JSON.parse(fs.readFileSync(probePath,'utf8'));
           const stdout=fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):'';
