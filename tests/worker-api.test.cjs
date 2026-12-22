@@ -406,7 +406,7 @@ test('TSETMC upstream diagnostic logs expose only bounded redacted error hints',
  assert.equal(first.event,'TSETMC_UPSTREAM_NETWORK_FAILURE');
  assert.equal(first.host,'cdn.tsetmc.com');
  assert.equal(first.attempt,1);
- assert.equal(first.networkCategory,'FETCH_FAILED_UNCLASSIFIED');
+ assert.equal(first.networkCategory,'CONNECT_TIMEOUT');
  assert.deepEqual(first.messageHints,['fetch failed','connect timeout for [url] [ip]']);
  assert.equal(second.host,'cdn10.tsetmc.com');
  assert.equal(second.attempt,2);
