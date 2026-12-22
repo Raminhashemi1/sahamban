@@ -82,8 +82,25 @@ jobs:
             console.log("PASS: existing D1 schema verified read-only; no D1 writes will run");
           '
 
-      - name: Deploy Worker only; no D1 or secret writes
-        run: npx wrangler deploy --config server/wrangler.deploy.toml
+      - name: Inspect active Worker deployment and traffic percentages (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/sahamban-pro-pilot/deployments?per_page=5" > /tmp/worker-deployments.json
+          node -e '
+            const fs=require("node:fs");
+            const data=JSON.parse(fs.readFileSync("/tmp/worker-deployments.json","utf8"));
+            if(data.success!==true||!Array.isArray(data.result?.deployments))throw Error("Cannot read active Worker deployments");
+            const rows=data.result.deployments.slice(0,5).map(item=>({
+              id:item.id,created_on:item.created_on,source:item.source,
+              versions:Array.isArray(item.versions)?item.versions.map(v=>({
+                version_id:v.version_id,percentage:v.percentage
+              })):[]
+            }));
+            console.log("ACTIVE_WORKER_DEPLOYMENTS "+JSON.stringify(rows));
+          '
 
       - name: Verify payments and checkout remain disabled
         shell: bash
