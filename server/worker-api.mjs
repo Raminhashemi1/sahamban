@@ -366,6 +366,35 @@ async function readBoundedUpstreamText(response,maxBytes){
   return text+decoder.decode();
  }finally{try{reader.releaseLock();}catch(_){}}
 }
+function tsetmcSafeDiagnosticText(value,maxLength=160){
+ return String(value??'')
+  .replace(/<[^>]*>/g,' ')
+  .replace(/https?:\\/\\/[^\\s"'<>]+/gi,'[url]')
+  .replace(/\\b(?:bearer|token|secret|password)\\b\\s*[:=]?\\s*[^\\s,;]+/gi,'[redacted]')
+  .replace(/\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b/g,'[ip]')
+  .replace(/[\\u0000-\\u001f\\u007f]/g,' ')
+  .replace(/\\s+/g,' ')
+  .trim()
+  .slice(0,maxLength);
+}
+async function tsetmcUpstreamHttpDiagnostic(response,host,attempt){
+ let html='';
+ try{html=await readBoundedUpstreamText(response.clone(),8192)||'';}catch(_){}
+ const titleMatch=html.match(/<title[^>]*>([\\s\\S]{0,512}?)<\\/title>/i);
+ const errorMatch=html.match(/\\b(?:cloudflare\\s+)?error(?:\\s+code)?\\s*[:#]?\\s*(1\\d{3})\\b/i);
+ const header=name=>{
+  const value=response.headers?.get?.(name);
+  return typeof value==='string'?tsetmcSafeDiagnosticText(value,120)||null:null;
+ };
+ return {
+  host,attempt,upstreamStatus:response.status,
+  server:header('server'),contentType:header('content-type'),
+  cfRay:header('cf-ray'),cfErrorType:header('cf-error-type'),
+  cfErrorOrigin:header('cf-error-origin'),
+  errorCode:errorMatch?.[1]||null,
+  errorTitle:titleMatch?tsetmcSafeDiagnosticText(titleMatch[1],160)||null:null
+ };
+}
 async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
  let path;
  if(resource==='instrument-search'&&params&&typeof params.symbol==='string'&&CODAL_SYMBOL.test(params.symbol)){
@@ -395,6 +424,13 @@ async function proxyTsetmcRequest(resource,params,fetchImpl=fetch){
    });
    if(upstream.status===429)return {status:429,body:{error:'UPSTREAM_RATE_LIMIT'}};
    if(!upstream.ok){
+    // Record bounded edge diagnostics only; never expose or persist the upstream body.
+    try{
+     console.error(JSON.stringify({
+      event:'TSETMC_UPSTREAM_HTTP_FAILURE',
+      ...await tsetmcUpstreamHttpDiagnostic(upstream,endpoint.hostname,attempt+1)
+     }));
+    }catch(_){}
     // Do not route around an explicit upstream rate limit or access denial.
     // Retry the fixed mirror only for transient server-side failures.
     if(attempt===0&&[502,503,504].includes(upstream.status))continue;
