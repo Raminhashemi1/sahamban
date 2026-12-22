@@ -130,3 +130,86 @@ D1 در مسیر عمومی TSETMC خوانده نمی‌شود. پاسخ 502 ب
 گام تشخیصی بعدی، فقط پس از merge و تأیید صریح مالک برای اجرای workflow دستی Cloudflare روی `main` است. workflow به عبارت تأیید `DEPLOY_PILOT_NO_PAYMENTS` و محیط `cloudflare-pilot` نیاز دارد. پس از آن می‌توان یک درخواست read-only محدود برای `instrument-search` اجرا و category/cause واقعی را ثبت کرد؛ تا پیش از آن deploy یا probe تازه‌ای انجام نمی‌شود.
 
 هیچ قیمت زنده‌ای تأیید نشده و هیچ سیگنال معاملاتی مجاز نیست.
+
+## ۸. بازبینی مجدد مخزن و اجرای ۲۲ دسامبر ۲۰۲۶
+
+این بخش وضعیت قدیمی ۱۸ دسامبر را بازنویسی نمی‌کند؛ شواهد جدیدتر را به‌عنوان الحاقیه ثبت می‌کند.
+
+### ۸.۱ اجرای دستی deploy در ۲۲ دسامبر
+
+- GitHub Actions run: `51122814537`
+- workflow: `Sahamban approved free pilot deploy (no paid checkout)`
+- branch: `main`
+- SHA اجراشده: `3c045eb5e103cab340efff65239ca29309977d94`
+- زمان شروع: `2026-12-22T17:26:34Z`
+- نتیجه نهایی: `failure`
+- گام deploy و بررسی Health موفق بودند؛ پرداخت و checkout همچنان غیرفعال تأیید شدند.
+- گام ۱۳، یعنی درخواست زنده `instrument-search` از Worker، با HTTP 502 و `UPSTREAM_NETWORK_ERROR` شکست خورد.
+- پاسخ Worker در آن اجرا: `attempts=2`، `errorName=TypeError`، `networkCategory=UNKNOWN` و بدون `causeCode`.
+
+### ۸.۲ Artifact و تفسیر دقیق
+
+Artifact: `sahamban-cloudflare-worker-tail-diagnostic`  
+Artifact ID: `17573689848`  
+SHA-256: `3fc96f9aeeb46d13ba194b1b03a20193dfa47fbf4479b8f590536d060abcab04`
+
+دو فایل داخل Artifact ثبت شده‌اند:
+
+- `cloudflare-worker-upstream-response.json`: پاسخ HTTP 502، خطای `UPSTREAM_NETWORK_ERROR`، دسته `UNKNOWN`، نوع `TypeError` و دو تلاش.
+- `cloudflare-worker-tail-diagnostic.json`: مقدار `matchingEvents=0`، آرایه `events` خالی و `tailOutput` خالی.
+
+بنابراین Artifact قدیمی علت شبکه را مشخص نمی‌کند؛ parser آن اجرا، رویدادهای Tail را استخراج نکرده است. در لاگ همان اجرا، عبارت `CONNECT_TIMEOUT / UND_ERR_CONNECT_TIMEOUT` در خروجی یکی از آزمون‌های واحد دیده می‌شود؛ این یک سناریوی تست‌شده است و **شاهد خطای واقعی همان درخواست Worker نیست**. نباید آن را علت قطعی live failure تلقی کرد.
+
+### ۸.۳ تفاوت SHA اجراشده با کد فعلی
+
+HEAD شاخه `main` اکنون:
+
+`de4d6effd99121565b0f285f720a1e03ceea7ca2`
+
+این SHA نسبت به SHA اجرای ناموفق، ۱۲ کامیت جلوتر است. تغییرات مرتبط در این فاصله شامل موارد زیرند:
+
+- `server/worker-api.mjs`: استفاده از `redirect:'manual'` به‌جای `redirect:'error'` و ثبت محدود و پاک‌سازی‌شده `networkCategory/errorName/errorCode/causeName/causeCode`.
+- `.github/workflows/cloudflare-pilot-deploy.yml`: بهبود parser چندخطی Cloudflare Tail و ثبت `scriptVersionId`.
+- `.github/workflows/cloudflare-worker-upstream-diagnostic.yml`: تکمیل workflow تشخیصی مستقل و فقط‌خواندنی برای مقایسه دسترسی مستقیم دو CDN و مسیر Worker.
+- آزمون‌های regression برای حالت Redirect، تشخیص خطای شبکه و parser گزارش Tail.
+
+اعتبارسنجی کد Worker در workflow آفلاین `pilot-worker-build` با run `51126369905` روی SHA `0e37a0a4eab3def8f52037b5708acb9dd506315b` موفق شد؛ این اجرا Bundle و D1 محلی را آزمایش کرده و **deploy راه دور نبوده است**.
+
+روی HEAD فعلی نیز:
+- Smoke tests: run `51127121714`، موفق.
+- آزمون `module11-live-probe-trigger-policy` و قرارداد آفلاین Worker: موفق.
+- WebKit mobile acceptance proxy: run `51127121812`، موفق؛ این آزمون پذیرش فیزیکی روی دستگاه Android نیست.
+
+در بررسی Actions، اجرای deploy جدیدی پس از run `51122814537` پیدا نشد. پس اصلاحات جدید منبع هنوز با موفقیت روی Worker راه دور اثبات نشده‌اند.
+
+### ۸.۴ تشخیص بعدیِ آماده و بدون استقرار
+
+Workflow فعال:
+
+`.github/workflows/cloudflare-worker-upstream-diagnostic.yml`
+
+نام: `Sahamban deployed Worker TSETMC upstream diagnostic (read-only)`
+
+این workflow فقط با `workflow_dispatch` قابل اجراست و عملیاتش شامل موارد زیر است:
+
+1. بررسی Health Worker؛
+2. بررسی DNS و HTTP مستقیم `cdn.tsetmc.com` و `cdn10.tsetmc.com` از runner؛
+3. یک درخواست GET به مسیر زنده Worker؛
+4. ثبت رویدادهای Tail و `scriptVersionId` نسخه واقعاً مستقر؛
+5. ذخیره Artifact تشخیصی پاک‌سازی‌شده.
+
+این workflow دستور deploy، migration، تغییر secret یا تغییر تنظیمات Worker ندارد. در زمان این بازبینی، برای SHA فعلی اجرای `workflow_dispatch` از این workflow پیدا نشد.
+
+**اقدام بعدی:** فقط همین workflow خواندنی را از branch `main` اجرا و Artifact آن را بررسی کن. workflow استقرار `cloudflare-pilot-deploy.yml` را دوباره اجرا نکن. بعد از دریافت نتیجه، درباره نیاز به deploy مجدد و فقط با تأیید صریح مالک تصمیم گرفته شود.
+
+### ۸.۵ وضعیت پذیرش ماژول ۱۱
+
+تا زمان دریافت شاهد زنده جدید، وضعیت‌ها بدون تغییر می‌مانند:
+
+- `physicalDeviceAccepted = false`
+- `priceAdjustmentAllowed = false`
+- `totalReturnApproved = false`
+- `legalEffectiveDatesVerified = false`
+- `independentAttestationIssued = false`
+
+**نتیجه:** ماژول ۱۱ هنوز `BLOCKED / UNVERIFIED` است. سبز بودن CI آفلاین یا WebKit proxy جایگزین اتصال زنده TSETMC، دریافت تاریخچه/قیمت معتبر و پذیرش واقعی Android نیست.
