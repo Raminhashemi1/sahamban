@@ -259,3 +259,56 @@ Artifact، Health را با HTTP 200 و هر دو پرچم پرداخت/checkout
 ۳. اگر پس از اصلاح redirect، دسترسی CDN همچنان از مسیر Cloudflare شکست خورد، هیچ hostname جدید یا redirect-follow اضافه نشود. Relay ایران/Liara در مخزن موجود است، اما راه‌اندازی آن نیازمند تأیید جداگانه مالک و پذیرش هزینه/منبع موقت است؛ خودکار آغاز نشود.
 
 تا تکمیل این دو گام، `physicalDeviceAccepted` و `liveQuoteVerified` تغییر نمی‌کنند.
+
+
+## ۱۰. استقرار تشخیصی محدود و تأیید علت 530 — ۲۲ دسامبر ۲۰۲۶
+
+### ۱۰.۱ دامنه و نتیجه استقرار
+
+با تأیید مالک، استقرار تشخیصی فقط برای Worker انجام شد:
+
+- اجرای deploy تشخیصی: 51136213394
+- Worker version مستقر: 267bf143-aaad-476d-8541-12a24c5605e9
+- بررسی read-only deployment list: run 51136637119
+- Deployment فعال: 70198b54-fc0e-4acc-b6a0-6c2298d3944b
+- سهم ترافیک نسخه فعال: 100%
+- Health: HTTP 200
+- paymentsEnabled = false
+- checkoutEnabled = false
+
+پیش از deploy فقط یک query از نوع SELECT برای inventory جدول‌های D1 اجرا شد. Schema کامل بود؛ هیچ دستور D1 write، migration، تغییر Secret یا تغییر داده اجرا نشد. بررسی Secret نیز فقط نام AUTH_HMAC_SECRET را خواند.
+
+### ۱۰.۲ علت دقیق پاسخ 530
+
+Artifact اجرای 51136213394 و Tail همان درخواست نشان داد:
+
+- Worker response: HTTP 502, error=UPSTREAM_HTTP_ERROR
+- Upstream HTTP status: 530
+- Attempts: 2
+- Host: cdn10.tsetmc.com
+- Attempt: 2
+- Server: cloudflare
+- Content-Type: text/plain; charset=UTF-8
+- Cloudflare Ray ID: a6e1331df989ec58-SEA
+- Cloudflare error code: 1016
+- Worker version ثبت‌شده در Tail: 267bf143-aaad-476d-8541-12a24c5605e9
+
+معنای 1016 طبق مستندات رسمی Cloudflare، Origin DNS Error است: Cloudflare نمی‌تواند IP سرور مبدأ را resolve کند. علت‌های متداول شامل A record مفقود/نامعتبر یا CNAME با مقصد غیرقابل‌resolve است. جزئیات رسمی:
+https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1016/
+
+بنابراین علت فعلی دیگر redirect یا کد Worker نیست؛ پاسخ 530/1016 از لایه Cloudflare مربوط به میزبان بالادستی cdn10.tsetmc.com می‌آید. مشاهده قبلی runner مبنی بر ENOTFOUND برای cdn10.tsetmc.com با این تشخیص هم‌راستاست، اما به‌تنهایی جایگزین شاهد Tail از مسیر Worker نیست.
+
+### ۱۰.۳ اقدام بعدی و وضعیت پذیرش
+
+۱. مالک DNS/زیرساخت TSETMC باید رکورد A یا زنجیره CNAME و origin مربوط به cdn10.tsetmc.com را اصلاح کند، یا یک hostname رسمی و پایدار دیگر معرفی کند.
+
+۲. تا دریافت پاسخ معتبر از upstream، هیچ hostname جایگزین حدسی، redirect-follow یا bypass شبکه‌ای اضافه نشود.
+
+۳. پس از اصلاح DNS توسط مالک upstream، فقط یک GET زنده برای تأیید دریافت داده معتبر و سپس پذیرش دستگاه واقعی اجرا شود.
+
+وضعیت ماژول ۱۱ همچنان BLOCKED / UNVERIFIED است:
+- liveQuoteVerified = false
+- physicalDeviceAccepted = false
+- independentAttestationIssued = false
+
+استقرار تشخیصی موفق بوده، اما دریافت قیمت زنده و پذیرش واقعی محصول هنوز تأیید نشده‌اند.
