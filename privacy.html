@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1830">
-<meta name="description" content="سیاست حریم خصوصی سهمینو؛ نحوه نگهداری محلی اطلاعات، درخواست‌های شبکه و راه تماس.">
+<meta name="description" content="سیاست حریم خصوصی سهمینو؛ داده‌های محلی، درخواست‌های بازار، Cloudflare Worker، کتابخانه‌های PDF/OCR و راه تماس.">
 <title>سیاست حریم خصوصی سهمینو</title>
 <style>
 :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#081326;color:#e9f2fa}
@@ -22,8 +22,8 @@ a{color:#9fffe5;overflow-wrap:anywhere}
 <main>
 <header>
 <h1>سیاست حریم خصوصی سهمینو</h1>
-<p class="muted">تاریخ اجرا و آخرین بازبینی: ۴ دسامبر ۲۰۲۶ · نسخه سیاست: ۱.۰ · نسخه برنامه: ۱.۰.۴ (Android versionCode 5)</p>
-<p>این صفحه توضیح می‌دهد سهمینو چه اطلاعاتی را در دستگاه نگه می‌دارد، چه درخواست‌هایی به سرویس‌های بیرونی می‌فرستد و چگونه می‌توانید پرسش یا درخواست حریم خصوصی ثبت کنید.</p>
+<p class="muted">بازبینی فنی: ۲۴ دسامبر ۲۰۲۶ · نسخه سیاست: ۱.۱ (پیش‌نویس نامزد انتشار، نه نسخه نهایی حقوقی) · Android فعلی: ۱.۰.۴ / versionCode 5 · PWA: main با commit 9d34d7f · نامزد ۱.۰.۵ / code6 هنوز ساخته نشده است.</p>
+<p>این صفحه توضیح می‌دهد سهمینو چه اطلاعاتی را در دستگاه نگه می‌دارد، چه درخواست‌هایی به سرویس‌های بیرونی می‌فرستد و چگونه می‌توانید پرسش یا درخواست حریم خصوصی ثبت کنید.</p><p class="notice">این بازبینی فنی بر اساس کد PWA در main انجام شده است. نام حقوقی ناشر، ایمیل اختصاصی حریم خصوصی و بازبینی حقوقی هنوز باید توسط مالک تکمیل شوند؛ این متن تا آن زمان پیش‌نویس است.</p>
 </header>
 
 <section class="card">
@@ -52,13 +52,17 @@ a{color:#9fffe5;overflow-wrap:anywhere}
 <h2>۴. درخواست‌های شبکه و سرویس‌های بیرونی</h2>
 <p>برای دریافت داده عمومی بازار و اطلاعیه‌ها، برنامه ممکن است بر اساس عملیاتی که انتخاب می‌کنید به این سرویس‌ها درخواست بفرستد:</p>
 <ul>
-<li><strong>TSETMC</strong> از دامنه <code>cdn.tsetmc.com</code> برای جست‌وجوی ابزار، قیمت و تاریخچه عمومی بازار؛ درخواست‌ها شامل نام یا شناسه عمومی نماد است.</li>
-<li><strong>CODAL</strong> از دامنه‌های <code>search.codal.ir</code> و <code>codal.ir</code> برای جست‌وجو و بازکردن اطلاعیه‌های عمومی؛ درخواست‌ها شامل نماد و شناسه/فیلتر گزارش است.</li>
+<li><strong>TSETMC</strong> از دامنه‌های <code>cdn.tsetmc.com</code> و <code>cdn10.tsetmc.com</code> برای جست‌وجوی نماد، قیمت و تاریخچه عمومی بازار؛ درخواست‌ها شامل نماد یا شناسه عمومی ابزار (insCode) هستند.</li>
+<li><strong>CODAL</strong> از دامنه‌های <code>search.codal.ir</code>، <code>codal.ir</code>، <code>www.codal.ir</code> و <code>excel.codal.ir</code> برای جست‌وجوی فراداده و بازکردن فایل‌های عمومی اطلاعیه؛ درخواست‌ها ممکن است شامل نماد، شماره رهگیری یا نشانی عمومی فایل باشند.</li>
+<li><strong>Cloudflare Workers</strong> از میزبان <code>sahamban-pro-pilot.rhashemi284.workers.dev</code> برای برخی درخواست‌های واسطِ فقط‌خواندنیِ فراداده عمومی بازار/کدال؛ پارامترهای مشاهده‌شده شامل نماد، insCode، شماره صفحه، بازه تاریخ، شماره رهگیری و شماره ردیف پیوست است. این Worker پایلوت، سامانه حساب تجاری یا پرداخت نیست.</li>
+<li><strong>jsDelivr</strong> از دامنه <code>cdn.jsdelivr.net</code> برای بارگذاری هنگام نیاز کتابخانه PDF.js و منابع Tesseract.js، شامل worker، هسته پردازش و داده زبان فارسی OCR.</li>
 <li><strong>Google Forms</strong> از <code>docs.google.com</code> فقط هنگامی که خودتان پیوند فرم تماس/گزارش مشکل را باز می‌کنید و اطلاعاتی را در آن وارد می‌کنید.</li>
 <li><strong>GitHub Pages</strong> از دامنه <code>raminhashemi1.github.io</code> برای میزبانی صفحه و فایل‌های برنامه.</li>
 </ul>
-<p>در بررسی ایستای کد، درخواست‌های بازار برای داده عمومی نماد طراحی شده‌اند و اطلاعاتی مانند تعداد دارایی، قیمت خرید، ارزش کل سبد و حدود ریسک نباید در آن‌ها ارسال شود. محاسبات سبد در مرورگر انجام می‌شود. این توضیح بر مبنای بازبینی کد است و جایگزین مشاهده کامل ترافیک هر دستگاه، مرورگر یا نسخه آینده نیست.</p>
-<p>میزبان وب و سرویس‌های بیرونی ممکن است اطلاعات فنی معمول درخواست مانند نشانی IP، زمان درخواست، نوع مرورگر و گزارش‌های امنیتی را طبق سیاست‌ها و تنظیمات خود پردازش کنند. سهمینو کنترل مستقیمی بر مدت نگهداری این گزارش‌ها توسط آن سرویس‌ها ندارد.</p>
+<p>در بررسی ایستای کد، درخواست‌های TSETMC و Worker فقط برای داده عمومی نماد طراحی شده‌اند. پارامترهای دیده‌شده شامل نماد/insCode، شماره صفحه و بازه تاریخ، شماره رهگیری و شماره ردیف پیوست هستند؛ تعداد دارایی، قیمت خرید، ارزش کل سبد، حدود ریسک، محتوای localStorage و فایل پشتیبان در این درخواست‌ها قرار نمی‌گیرند. محاسبات سبد در مرورگر انجام می‌شود.</p>
+<p>فایل PDF انتخاب‌شده با File API در همان مرورگر خوانده می‌شود؛ PDF.js داده باینری را به‌صورت محلی پردازش می‌کند و Tesseract.js تصویر صفحه (canvas) را در مرورگر OCR می‌کند. کد بررسی‌شده فایل PDF یا تصویر OCR را به Cloudflare Worker یا jsDelivr بارگذاری نمی‌کند؛ jsDelivr فقط برای دریافت کد کتابخانه‌ها، worker، هسته و داده زبان فارسی درخواست می‌شود. اگر فایل عمومی CODAL را دانلود کنید، مسیر Worker/TSETMC ممکن است بایت‌های سند عمومی را به دستگاه شما برگرداند؛ این دریافت فایل است، نه بارگذاری فایل شخصی شما.</p>
+<p>پیاده‌سازی Worker موجود در مخزن برای محدودسازی نرخ درخواست از شناسه اتصال CF-Connecting-IP استفاده می‌کند. Cloudflare و CDNها ممکن است IP، زمان، مبدأ، headerها و فراداده فنی معمول درخواست را طبق شرایط و تنظیمات خود پردازش کنند؛ مدت نگهداری دقیق این داده‌ها از کد برنامه قابل تعیین نیست و باید از تنظیمات/اسناد ارائه‌دهنده تأیید شود. بعضی routeهای واسط در مستند استقرار هنوز نیازمند تأیید وضعیت deploy هستند؛ ارسال درخواست از کد به معنی موفقیت یا تأیید منبع نیست.</p>
+<p>این توضیح بر مبنای بازبینی ایستای کد است و جایگزین مشاهده ترافیک کامل همان APK نهایی، مرورگر یا نسخه آینده نیست.</p>
 </section>
 
 <section class="card">
@@ -85,7 +89,7 @@ a{color:#9fffe5;overflow-wrap:anywhere}
 
 <section class="card">
 <h2>۹. تغییرات این سیاست</h2>
-<p>در صورت تغییر روش ذخیره‌سازی، افزودن حساب کاربری، تحلیل‌گر، تبلیغات، پرداخت یا ارائه‌دهنده جدید، این صفحه بازبینی و تاریخ آن به‌روزرسانی می‌شود. نسخه فعلی، قابلیت‌های فعال و مقصدهای شبکه‌ای قابل مشاهده در کد نسخه ۱.۰.۴ را توصیف می‌کند.</p>
+<p>این پیش‌نویس، مقصدهای شبکه‌ای قابل مشاهده در PWA روی main به تاریخ ۲۴ دسامبر ۲۰۲۶ را توصیف می‌کند؛ Android امضاشده موجود هنوز ۱.۰.۴ / code5 است و نامزد ۱.۰.۵ / code6 هنوز ساخته و روی دستگاه بازبینی نشده است. پس از ساخت بسته نهایی، مشاهده ترافیک همان APK، تکمیل اطلاعات ناشر و بازبینی حقوقی باید انجام و تاریخ/نسخه سیاست دوباره تثبیت شود. هر تغییر در ذخیره‌سازی، حساب، تحلیل‌گر، تبلیغات، پرداخت یا ارائه‌دهنده جدید نیز نیازمند بازبینی است.</p>
 </section>
 
 <section class="card">
@@ -95,21 +99,23 @@ a{color:#9fffe5;overflow-wrap:anywhere}
 
 <div class="lang" lang="en" dir="ltr">
 <h1>Privacy Policy — Sahmino</h1>
-<p class="muted">Effective and reviewed: 4 December 2026 · Android 1.0.4 (versionCode 5)</p>
+<p class="muted">Technical review: 24 December 2026 · Policy 1.1 candidate draft · Android currently signed: 1.0.4 (versionCode 5) · PWA main: 9d34d7f · 1.0.5 / code6 not yet built</p>
 <h2>Controller and contact</h2>
-<p>This policy describes the Sahmino app and its project-hosted web version. The project/brand name is Sahmino. A registered legal-entity name is not stated here because it cannot be verified from the project records. For privacy questions or requests, use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform">Sahmino support form</a> and select or describe a privacy request. Do not submit passwords, backup files or sensitive portfolio information. Submitting the form does not automatically erase data from your device.</p>
+<p>This policy describes the Sahmino app and its project-hosted web version. The project/brand name is Sahmino. A registered legal-entity name is not stated here because it cannot be verified from the project records; the owner must supply and approve the controller/publisher identity and a privacy contact before store submission. For privacy questions or requests, use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScLtdgbGchTCyV1MKRolf-JVIfiyd2wRnvhgEb4AIvHTlS44w/viewform">Sahmino support form</a> and select or describe a privacy request. The form is a general support route and its suitability as the formal privacy-rights channel still requires owner/legal confirmation. Do not submit passwords, backup files or sensitive portfolio information. Submitting the form does not automatically erase data from your device.</p>
 <h2>Data stored locally</h2>
 <p>Portfolio holdings, symbols, quantities, prices, risk limits, settings, alerts and watchlist data may be stored in the browser's local storage. The Android WebView has its own storage profile and does not automatically share Chrome's local data. The app does not require brokerage credentials and does not place trades.</p>
 <h2>Backups</h2>
 <p>Exported JSON backups may contain sensitive financial information and are not encrypted by the app. Keep them in a secure location. Do not send backup files to support or publish them. Previewing a backup does not replace existing data; restore requires your explicit action.</p>
 <h2>External services</h2>
 <ul>
-<li>TSETMC (<code>cdn.tsetmc.com</code>) for public instrument search, quotes and historical market data.</li>
-<li>CODAL (<code>search.codal.ir</code>, <code>codal.ir</code>) for public disclosure search and documents.</li>
+<li>TSETMC (<code>cdn.tsetmc.com</code> and <code>cdn10.tsetmc.com</code>) for public instrument search, quotes, history and public mirror data.</li>
+<li>CODAL (<code>search.codal.ir</code>, <code>codal.ir</code>, <code>www.codal.ir</code> and <code>excel.codal.ir</code>) for public disclosure metadata and documents.</li>
+<li>Cloudflare Workers (<code>sahamban-pro-pilot.rhashemi284.workers.dev</code>) as a read-only pilot intermediary for selected public market/CODAL metadata requests; observed query values include public symbol/instrument ID, page/date filters, tracing number and attachment row order. It is not the commercial Pro account or payment service.</li>
+<li>jsDelivr (<code>cdn.jsdelivr.net</code>) to load PDF.js and Tesseract.js runtime, worker, core and Persian language data on demand.</li>
 <li>Google Forms (<code>docs.google.com</code>) only when you open and submit the support form.</li>
 <li>GitHub Pages (<code>raminhashemi1.github.io</code>) to host the app and its assets.</li>
 </ul>
-<p>Static source review indicates market requests use public instrument symbols/identifiers; portfolio quantities, purchase prices, totals and risk limits are intended to remain local. Calculations take place in the browser. This is a source-based description, not a guarantee about every device, browser extension or future release. Hosting and external providers may process ordinary technical request logs such as IP address, request time and browser information under their own policies; Sahmino does not control their retention periods.</p>
+<p>Static source review indicates Worker/TSETMC requests carry public symbols or instrument IDs, date/page filters, tracing numbers and attachment row order; portfolio quantities, purchase prices, totals, risk limits, local storage and backup files are not included in the reviewed requests. Selected PDF bytes are passed to PDF.js locally and rendered canvases to Tesseract.js in the browser; the inspected code does not upload those user-selected file bytes to Cloudflare or jsDelivr. Cloudflare Worker code in the repository uses the connection IP for rate limiting. Providers may process IP address, request time, origin and technical headers under their own policies; exact retention must be confirmed with each provider and is not controlled by Sahmino. These are source-review findings, not a substitute for network capture on the final signed APK.</p>
 <h2>Credentials and sensitive data</h2>
 <p>Never enter brokerage passwords, one-time codes, session cookies or API keys. Do not submit portfolio backups or sensitive portfolio details through the support form.</p>
 <h2>Retention and deletion</h2>
