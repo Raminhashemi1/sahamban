@@ -31,5 +31,5 @@ test('Module 16 app and offline cache use the shared validator and provenance UI
  assert.match(index,/id="historyFileStatus"/);
  assert.match(index,/market-data-quality-v1\.js\?v=1\.5/);
  assert.match(sw,/market-data-quality-v1\.js\?v=1\.5/);
- assert.match(sw,/app\.js\?v=152\.13/);
+ assert.match(sw,/app\.js\?v=152\.14/);
 });
