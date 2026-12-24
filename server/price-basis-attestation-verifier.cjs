@@ -16,7 +16,7 @@ function createPriceBasisVerifier({ trustRegistry = productionTrustRegistry } = 
   return async function verifyPriceBasis({
     marketDate, sourceId, universe, snapshots, capturedAt
   } = {}) {
-    if (typeof marketDate !== 'string' || !/^\\d{8}$/.test(marketDate) ||
+    if (typeof marketDate !== 'string' || !/^\d{8}$/.test(marketDate) ||
         typeof sourceId !== 'string' || !Array.isArray(universe) || !universe.length ||
         !Array.isArray(snapshots) || snapshots.length !== universe.length ||
         typeof capturedAt !== 'string') {
