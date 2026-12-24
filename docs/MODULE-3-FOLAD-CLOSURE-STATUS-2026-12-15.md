@@ -423,3 +423,16 @@ The selected 2022 capital-increase chronology candidates 944069 and 948692 there
 در داده discovery آینه TSETMC، رهگیری 944069 با عنوان اطلاعیه علت تأخیر در ثبت افزایش سرمایه در 1401/07/16 و رهگیری 948692 با عنوان آگهی ثبت افزایش سرمایه در 1401/07/30 دیده شد. این توالی با ثبت دیرهنگام افزایش سرمایه 921899 (293 به 530 میلیارد سهم) سازگار است، اما PDF رهگیری 948692 دریافت نشده و تاریخ داخل سند معلوم نیست. probe مجدد 32 نامزد در 2026-12-18 به‌علت NETWORK_ERROR در هر 32 درخواست شکست خورد و هیچ PDF جدیدی تولید نکرد. تاریخ 1401/07/30 فعلاً فقط تاریخ انتشار candidate است، نه تاریخ ثبت قطعی.
 
 حکم: 2026 capital registration document-stated date=1404/12/24 (origin authentication pending); 2022 legal registration date=UNRESOLVED; 2022 candidate=948692 (1401/07/30, PDF missing).
+
+## Final Module 3 engineering disposition — 24 December 2026
+
+The historical evidence findings above remain unchanged. The engineering work item is now closed under a bounded safe-mode acceptance, recorded in [MODULE-3-FINAL-ACCEPTANCE-2026-12-24.md](MODULE-3-FINAL-ACCEPTANCE-2026-12-24.md).
+
+- Engineering/functional status: **COMPLETE_WITH_RESTRICTIONS (SAFE-MODE)**.
+- Accepted implementation basis: merged PR #287 fail-closed gates and merged PR #303 event-window accounting/regression coverage.
+- PR #303 dedicated event-search test: 46/46 PASS. Its post-merge check set had fourteen successful checks and one skipped live three-mode workflow; no live-data success is claimed.
+- PRs #300, #302, #293 and #313 are closed unmerged; their branches remain available for reference. PR #313 was not accepted because its caller-injected verifier/trust-registry path conflicts with the trust policy.
+- Official CODAL origin for the complete fourteen-window dataset, independent legal effective dates, and production trust anchor remain unverified. Accordingly `priceAdjustmentAllowed=false`, `totalReturnCandidate=null`, and `attestationIssued=false` remain unchanged.
+- No production signal activation, D1/user-data change, Worker change, or relay provisioning is part of this closure.
+
+This closes Module 3 engineering in its safe operating mode. Any future production activation is a separate evidence-and-owner-approval gate, not an open feature-development task.
