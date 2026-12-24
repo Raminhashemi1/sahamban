@@ -772,6 +772,6 @@ Pull Request \`#311\`، workflow رگرسیون را برای pull_request فع�
 ### ۲۲.۳ محدوده و وضعیت
 - تغییرات فقط در capture/test و همین گزارش فنی هستند؛ `server/worker-api.mjs`، Worker مستقر، D1، Secretها، پرداخت و Checkout دست‌نخورده‌اند.
 - این اصلاح به پنج GET ثابت و زمان‌بندی ۲۶ دسامبر دست نمی‌زند.
-- Workflow زمان‌بندی‌شده ۲۶ دسامبر از شاخه پیش‌فرض `main` اجرا می‌شود؛ شرط جدید تطبیق زمان quote/MarketWatch فقط در صورتی در آن اجرا می‌شود که این PR پیش از زمان‌بندی در `main` ادغام شده باشد.
+- PR #312 در ۲۴ دسامبر ۲۰۲۶ با Merge commit `cbeffaa26f961204af51327b7a6d5f5ce3e4bc0c` در `main` ادغام شد. چون Workflow زمان‌بندی‌شده از شاخه پیش‌فرض `main` اجرا می‌شود، شرط تطبیق دقیق `quote.lastHEven` با `MarketWatch.lastHEven` در اجرای ۲۶ دسامبر فعال است.
 - تأیید قرارداد رسمی REST، دریافت quote زنده معتبر و آزمون فیزیکی Android همچنان گیت‌های مستقل و باز هستند.
-- CI اختصاصی ماژول ۱۱ در PR #312، run `51616167473`، با موفقیت پایان یافت: Relay security/schema برابر 37/37، capture regression برابر 17/17 و Worker API/identity/official-discovery برابر 48/48؛ Syntax checks نیز موفق شدند. این‌ها تست‌های کنترل‌شده‌اند و اتصال زنده یا قرارداد رسمی را تأیید نمی‌کنند.
+- رگرسیون پس از ادغام روی `main` در run `51619522954` با موفقیت پایان یافت: Relay security/schema برابر 37/37، capture regression برابر 17/17 و Worker API/identity/official-discovery برابر 48/48؛ Syntax checks نیز موفق شدند. لاگ همان اجرا صفر شکست را نشان می‌دهد. این‌ها تست‌های کنترل‌شده‌اند و اتصال زنده یا قرارداد رسمی را تأیید نمی‌کنند.
