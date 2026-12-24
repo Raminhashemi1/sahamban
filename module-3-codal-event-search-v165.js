@@ -628,7 +628,20 @@
     const eventCandidates = [...candidates.values()].sort((a, b) =>
       String(a.published ?? '').localeCompare(String(b.published ?? '')) ||
       String(a.tracingNo).localeCompare(String(b.tracingNo)));
-    const complete = results.length === windows.length && results.every(item => item.complete === true);
+    const notAttemptedWindowCount = results.filter(item =>
+      item.status === 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE').length;
+    const windowCounts = {
+      successful: results.filter(item =>
+        item.status === 'DIRECT_CODAL_WINDOW_COMPLETE' && item.complete === true).length,
+      incomplete: results.filter(item =>
+        item.status === 'DIRECT_CODAL_WINDOW_PARTIAL' ||
+        item.status === 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE').length,
+      failed: results.filter(item => item.status === 'WINDOW_FETCH_FAILED').length,
+      partial: results.filter(item => item.status === 'DIRECT_CODAL_WINDOW_PARTIAL').length,
+      notAttempted: notAttemptedWindowCount
+    };
+    const attemptedWindowCount = results.length - notAttemptedWindowCount;
+    const complete = windowCounts.successful === windows.length;
     const anyDirectResponse = results.some(item => item.pagesFetched > 0);
     return {
       status: complete ? 'DIRECT_CODAL_EVENT_WINDOWS_COMPLETE' :
@@ -648,10 +661,14 @@
         queryFilters: ['Symbol', 'FromDate', 'ToDate', 'PageNumber', 'LetterType=-1', 'Category=-1', 'TracingNo=-1']
       },
       eventWindowCount: windows.length,
-      attemptedWindowCount: results.length,
-      notAttemptedWindowCount: results.filter(item => item.status === 'NOT_ATTEMPTED_AFTER_PREVIOUS_WINDOW_FAILURE').length,
+      attemptedWindowCount,
+      notAttemptedWindowCount,
+      windowCounts,
+      successfulWindowCount: windowCounts.successful,
+      incompleteWindowCount: windowCounts.incomplete,
+      failedWindowCount: windowCounts.failed,
+      partialWindowCount: windowCounts.partial,
       complete,
-      failedWindowCount: results.filter(item => !item.complete).length,
       firstFailure,
       networkCategories: [...new Set(results.map(item => item.networkCategory).filter(Boolean))],
       networkDiagnostics: results.filter(item => item.networkDiagnostic).map(item => ({
