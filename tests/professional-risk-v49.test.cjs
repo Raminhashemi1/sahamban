@@ -74,7 +74,7 @@ test('historical price risk metrics fail closed without an independent basis ver
  const ids=['riskCorrelationV49','riskDrawdownV49','riskScorecardV51','riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53'];
  const els=Object.fromEntries(ids.map(id=>[id,fakeElement(id,'گزارش قدیمی')]));
  const listeners={},win=makeWindow(listeners,false);
- vm.runInNewContext(js,{document:{getElementById:id=>els[id]||null,createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
+ vm.runInNewContext(js,{document:{getElementById:id=>els[id]||(els[id]=fakeElement(id)),createElement:tag=>fakeElement(tag)},window:win,Intl,Number,Math,String,Error});
  const quotes=[{symbol:'الفا',history:[{date:'20261001',close:100},{date:'20261002',close:101}],historyPriceBasis:'RAW',historyPriceBasisEvidence:{status:'INDEPENDENTLY_ATTESTED',source:'untrusted-payload'}}];
  listeners['sahamban:verified-historical-quotes-v50'].forEach(fn=>fn({detail:{quotes}}));
  assert.match(els.riskCorrelationV49.textContent,/مرجع مستقل تأیید نشده/);
