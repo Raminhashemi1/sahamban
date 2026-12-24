@@ -14,7 +14,7 @@
   catch(e){status.textContent=e.message;return;}
   busy=true;button.disabled=true;
   try{
-   const observations=await window.SahambanDiscoveryV130.screen(input.value,{today:dateTehran(),onProgress:(done,total)=>{status.textContent='بررسی نمادهای خارج از سبد: '+fmt(done)+' از '+fmt(total)+' انجام شد.';}});
+   const observations=await window.SahambanDiscoveryV130.screen(input.value,{today:dateTehran(),verifyHistoryPriceBasis:window.SahambanHistoryPriceBasisVerifier,onProgress:(done,total)=>{status.textContent='بررسی نمادهای خارج از سبد: '+fmt(done)+' از '+fmt(total)+' انجام شد.';}});
    const valid=observations.filter(x=>x.ok).sort((a,b)=>b.report.score-a.report.score),invalid=observations.filter(x=>!x.ok);
    const intro=document.createElement('p');intro.textContent='نمادهای دارای مبنای قیمت تأییدشده: '+fmt(valid.length)+' از '+fmt(observations.length)+'. امتیاز فقط انطباق با قواعد است و احتمال سود یا سفارش خرید نیست.';results.append(intro);
    for(const item of valid){

@@ -154,27 +154,74 @@ test('quantity is rounded down and never breaches risk or capital budget', () =>
   assert.equal(numberFrom(h.output(), 'سقف خرید محاسباتی'), 3333);
   assert.equal(numberFrom(h.output(), 'زیان نظری تا حد ضرر'), 9999);
 });
-test('rejects a result whose calculated gain exceeds the safe integer range', () => {
-  const h = calculator({
-    capital: String(Number.MAX_SAFE_INTEGER), risk:'100',
-    entry:'2', stop:'1', target:String(Number.MAX_SAFE_INTEGER),
-    budget:String(Number.MAX_SAFE_INTEGER)
-  });
+test('rejects capital above the approved domain ceiling before sizing', () => {
+  const h = calculator({ ...valid, capital:String(Number.MAX_SAFE_INTEGER) });
   h.run();
-  assert.match(h.output(), /نتیجه خارج از محدوده دقیق/);
+  assert.match(h.output(), /حداکثر سرمایه و بودجه/);
   assert.doesNotMatch(h.output(), /سقف خرید محاسباتی/);
 });
 test('fractional risk budget is floored exactly at safe-integer magnitudes', () => {
-  const capital='7432012066307692';
+  const capital='743201206';
   const h=calculator({
     capital, risk:'35.1', entry:'2', stop:'1', target:'3',
     budget:capital
   });
   h.run();
-  assert.equal(numberFrom(h.output(),'سقف خرید محاسباتی'),2608636235273999);
-  assert.equal(numberFrom(h.output(),'زیان نظری تا حد ضرر'),2608636235273999);
+  assert.equal(numberFrom(h.output(),'سقف خرید محاسباتی'),260863623);
+  assert.equal(numberFrom(h.output(),'زیان نظری تا حد ضرر'),260863623);
 });
 
+test('enforces approved capital, budget and per-share price ceilings', () => {
+  for (const [field,value,pattern] of [
+    ['capital','100000000000001',/حداکثر سرمایه و بودجه/],
+    ['budget','100000000000001',/حداکثر سرمایه و بودجه/],
+    ['entry','9000001',/حداکثر قیمت/],
+    ['stop','9000001',/حداکثر قیمت/],
+    ['target','9000001',/حداکثر قیمت/]
+  ]) {
+    const h=calculator({ ...valid, [field]:value }); h.run();
+    assert.match(h.output(),pattern,field+' must be bounded');
+    assert.doesNotMatch(h.output(),/سقف خرید محاسباتی/);
+  }
+});
+test('accepts the exact capital, budget and price ceilings', () => {
+  const h=calculator({
+    capital:'100000000000000',budget:'100000000000000',
+    risk:'1',entry:'8999999',stop:'8999998',target:'9000000'
+  });
+  h.run();
+  assert.match(h.output(),/سقف خرید محاسباتی/);
+  assert.ok(numberFrom(h.output(),'ارزش خرید')<=100000000000000);
+});
+test('rejects a calculated quantity above one billion shares', () => {
+  const h=calculator({
+    capital:'2000000000',budget:'2000000000',
+    risk:'100',entry:'1',stop:'0',target:'2'
+  });
+  h.run();
+  assert.match(h.output(),/سقف مجاز یک میلیارد سهم/);
+  assert.doesNotMatch(h.output(),/سقف خرید محاسباتی/);
+});
+test('accepts the one-billion-share boundary with the maximum supported target price', () => {
+  const h=calculator({
+    capital:'1000000000',budget:'1000000000',
+    risk:'100',entry:'1',stop:'0',target:'9000000'
+  });
+  h.run();
+  assert.equal(numberFrom(h.output(),'سقف خرید محاسباتی'),1000000000);
+  assert.equal(numberFrom(h.output(),'سود نظری تا حد سود'),8999999000000000);
+});
+test('risk percentage supports four decimal places and rejects finer precision', () => {
+  const accepted=calculator({
+    capital:'10000000000',budget:'10000000000',
+    risk:'0.0001',entry:'2',stop:'1',target:'3'
+  });
+  accepted.run();
+  assert.equal(numberFrom(accepted.output(),'سقف خرید محاسباتی'),10000);
+  const rejected=calculator({ ...valid,risk:'0.00001' });
+  rejected.run();
+  assert.match(rejected.output(),/حداکثر تا چهار رقم اعشار/);
+});
 test('independent reference model matches 100 deterministic position-sizing cases', () => {
   for (let i=1;i<=100;i++) {
     const capital=100000+i*17321;
