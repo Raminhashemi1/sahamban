@@ -19,7 +19,7 @@ const insCodes = {
   BBB: '10000000000000002',
   CCC: '10000000000000003'
 };
-const PDF_BYTES = Buffer.from('%PDF-1.4\\nSYNTHETIC TEST FIXTURE ONLY\\n');
+const PDF_BYTES = Buffer.from('%PDF-1.4\nSYNTHETIC TEST FIXTURE ONLY\n');
 
 function keyFixture() {
   const pair = crypto.generateKeyPairSync('ed25519');
@@ -285,7 +285,8 @@ test('tampered signatures and histories not bound to the signed raw series never
 
 test('production NOT_CONFIGURED trust anchors reject synthetic signatures by default', async () => {
   const h = await harness();
-  const { verifyPriceBasis: _testVerifier, ...productionOptions } = h.options;
+  const productionOptions = { ...h.options };
+  delete productionOptions.verifyPriceBasis;
   await assert.rejects(record(h.db, productionOptions), /PRICE_BASIS_NOT_VERIFIED/);
   assert.equal(h.count('prospective_signal_runs'), 0);
   assert.equal(h.count('prospective_signal_events'), 0);
