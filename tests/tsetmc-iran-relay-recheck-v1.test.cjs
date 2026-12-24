@@ -224,6 +224,7 @@ test('next-session cross-endpoint evidence requires exact identity, date, close,
  assert.equal(good.dailyRecordVerified,true);
  assert.equal(good.quoteIdentityVerified,true);
  assert.equal(good.marketwatch.matchingIdentifiedTrade,true);
+ assert.equal(good.quoteLastTradeTimeMatchesMarketwatch,true);
  assert.equal(good.strictLiveEvidenceMatched,true);
  assert.equal(good.quoteAcceptance,'UNVERIFIED');
  assert.equal(good.liveAcceptance,false);
@@ -237,6 +238,8 @@ test('next-session cross-endpoint evidence requires exact identity, date, close,
   p=>p.quote.dEven=20261225,
   p=>p.quote.pClosing=6001,
   p=>p.quote.pDrCotVal=6011,
+  p=>p.quote.lastHEven=100001,
+  p=>delete p.quote.lastHEven,
   p=>p['marketwatch-session'][0].insCode='0',
   p=>p['marketwatch-session'][0].dEven=20261225,
   p=>delete p['marketwatch-session'][0].lastHEven,
