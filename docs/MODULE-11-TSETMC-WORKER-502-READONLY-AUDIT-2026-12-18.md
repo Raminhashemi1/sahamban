@@ -695,12 +695,13 @@ Workflow فقط در تاریخ \`20261226\` و فقط در ساعات رسمی 
 
 ## ۲۱. تکمیل شش محور توسعه و سخت‌سازی Worker — ۲۲ دسامبر ۲۰۲۶
 
-### ۲۱.۱ شاخه و بازبینی
-- شاخه: \`fix/module11-tsetmc-relay-identity-20261222\`
-- Pull Request پیش‌نویس: \`#311\`
-- لینک: \`https://github.com/Raminhashemi1/sahamban/pull/311\`
-- تغییرات روی شاخه مستقل ثبت شده‌اند؛ main و Worker مستقر تغییر نکرده‌اند.
-
+### ۲۱.۱ شاخه، بازبینی و ادغام
+- شاخه: `fix/module11-tsetmc-relay-identity-20261222`
+- Pull Request: `#311`
+- لینک: `https://github.com/Raminhashemi1/sahamban/pull/311`
+- PR با تأیید مالک در ۲۲ دسامبر ۲۰۲۶ در `main` ادغام شد.
+- Merge commit: `3e8757b8498016fa917c245635ec121c60548afc`
+- ادغام، تغییرات source/tests/docs را وارد `main` کرد؛ به‌معنی deploy کردن Worker یا فعال‌سازی Relay نبود.
 ### ۲۱.۲ کنترل هویت پاسخ
 در \`server/worker-api.mjs\`:
 - quote فقط در صورت وجود \`closingPriceInfo\` و برابری دقیق \`insCode\` رشته‌ای با شناسه درخواست پذیرفته می‌شود.
@@ -746,9 +747,31 @@ Pull Request \`#311\`، workflow رگرسیون را برای pull_request فع�
 
 همچنین run \`51155754500\` برای build آفلاین Worker موفق شد. smoke/browser در run 51156260894 و WebKit mobile در run 51156260918 نیز موفق شدند. تمام ۱۶ workflow اجراشده برای PR #311 در وضعیت completed/success قرار گرفتند و هیچ check ناموفقی باقی نماند. موفقیت CI به‌معنای موفقیت اتصال زنده TSETMC یا تأیید قرارداد رسمی نیست.
 
-### ۲۱.۷ وضعیت انتشار و پذیرش
-- PR #311 هنوز Draft است؛ merge نشده است.
-- هیچ Worker deployment، Liara start/deploy، secret change، D1 migration، پرداخت یا Checkout انجام نشده است.
-- هیچ داده زنده جدیدی از TSETMC در این مرحله دریافت نشده است.
-- quote با \`insCode=0\` همچنان رد می‌شود؛ live quote و Android acceptance همچنان BLOCKED / UNVERIFIED هستند.
-- آزمون زمان‌بندی‌شده ۲۶ دسامبر ۲۰۲۶ همچنان جداگانه و فقط برای داده زنده جلسه بازار در نظر گرفته شده است.
+### ۲۱.۷ وضعیت انتشار و پذیرش پس از ادغام
+- PR #311 در ۲۲ دسامبر با Merge commit `3e8757b8498016fa917c245635ec121c60548afc` در `main` ادغام شده است.
+- رگرسیون Relay/TSETMC روی `main` در run `51159552080` موفق شد؛ این نتیجه فقط تست‌های محلی/ساختگی و قراردادهای قطعی را پوشش می‌دهد.
+- ادغام PR به‌معنی deploy جدید Worker نیست. هیچ binding یا secret مربوط به Relay provision نشده است.
+- هیچ D1 migration/write، فعال‌سازی پرداخت یا Checkout انجام نشده است.
+- آخرین capture زنده ثبت‌شده همان run `51149065930` است؛ پنج payload با HTTP 200 و hash معتبر دریافت شدند، اما quote به‌علت `insCode=0` تأیید نشد.
+- در پایان همان run، برنامه موقت Liara متوقف و `scale=0` از API تأیید شد.
+- آزمون پنج‌درخواستی جلسه بعد برای ۲۶ دسامبر ۲۰۲۶، ساعت ۱۰:۰۰ تهران زمان‌بندی شده است؛ تا اجرای آن هیچ ادعای live quote یا Android acceptance مطرح نمی‌شود.
+- وضعیت‌های `liveAcceptance`، `physicalDeviceAccepted`، `priceAdjustmentAllowed` و `totalReturnApproved` همچنان `false` یا `UNVERIFIED` باقی می‌مانند.
+
+## ۲۲. سخت‌گیری تکمیلی در تطبیق زمان معامله — ۲۴ دسامبر ۲۰۲۶
+
+### ۲۲.۱ شکاف شناسایی‌شده
+در بازبینی مسیر `nextsession26` مشخص شد شرط قبلی، آخرین قیمت quote را با MarketWatch تطبیق می‌داد و MarketWatch را نیز با یک معامله غیرلغوشده هم‌زمان می‌کرد؛ اما زمان آخرین معامله داخل خود quote به‌صورت مستقل با زمان MarketWatch مقایسه نمی‌شد. در نتیجه، دو snapshot با قیمت یکسان ولی زمان معامله متفاوت می‌توانستند از این بخش از کنترل عبور کنند.
+
+### ۲۲.۲ اصلاح
+- شرط جدید `quoteLastTradeTimeMatchesMarketwatch` زمان `quote.lastHEven` را با `marketwatch.lastTradeTime` به‌صورت دقیق مقایسه می‌کند.
+- `strictLiveEvidenceMatched` بدون تطبیق زمان quote/MarketWatch دیگر `true` نمی‌شود.
+- زمان quote در manifest تشخیصی ثبت می‌شود تا اختلاف قابل ممیزی باشد.
+- تست‌های رگرسیون برای زمان متفاوت و زمان مفقود quote اضافه شده‌اند.
+- هیچ شرط هویت، تازگی یا تطبیق قیمت تضعیف نشده است؛ فقط یک شرط مستقل fail-closed به gate اضافه شده است.
+
+### ۲۲.۳ محدوده و وضعیت
+- تغییرات فقط در capture/test و همین گزارش فنی هستند؛ `server/worker-api.mjs`، Worker مستقر، D1، Secretها، پرداخت و Checkout دست‌نخورده‌اند.
+- این اصلاح به پنج GET ثابت و زمان‌بندی ۲۶ دسامبر دست نمی‌زند.
+- Workflow زمان‌بندی‌شده ۲۶ دسامبر از شاخه پیش‌فرض `main` اجرا می‌شود؛ شرط جدید تطبیق زمان quote/MarketWatch فقط در صورتی در آن اجرا می‌شود که این PR پیش از زمان‌بندی در `main` ادغام شده باشد.
+- تأیید قرارداد رسمی REST، دریافت quote زنده معتبر و آزمون فیزیکی Android همچنان گیت‌های مستقل و باز هستند.
+- CI اختصاصی ماژول ۱۱ در PR #312، run `51616167473`، با موفقیت پایان یافت: Relay security/schema برابر 37/37، capture regression برابر 17/17 و Worker API/identity/official-discovery برابر 48/48؛ Syntax checks نیز موفق شدند. این‌ها تست‌های کنترل‌شده‌اند و اتصال زنده یا قرارداد رسمی را تأیید نمی‌کنند.

@@ -161,7 +161,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # External TSETMC/CODAL probes must never run as a side effect of PR or push CI.
+  # Keep this diagnostic opt-in so the scheduled Module 11 acceptance remains the only planned live check.
   module-3-live-three-mode:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:

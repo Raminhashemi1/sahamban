@@ -159,17 +159,23 @@ function assessNextSession(payloads,now){
   const quoteClosingMatchesDaily=!!quote&&!!daily&&positive(quote.pClosing)&&quote.pClosing===daily.pClosing;
   const quoteClosingMatchesMarketwatch=!!quote&&positive(quote.pClosing)&&quote.pClosing===watch.closingPriceRial;
   const quoteLastMatchesMarketwatch=!!quote&&positive(quote.pDrCotVal)&&quote.pDrCotVal===watch.lastPriceRial;
+  // A matching last price alone is insufficient if the quote snapshot and
+  // MarketWatch refer to different trades. Require the exact trade timestamp too.
+  const quoteLastTradeTimeMatchesMarketwatch=!!quote&&positive(quote.lastHEven)&&
+    quote.lastHEven===watch.lastTradeTime;
   const dailyClosingMatchesMarketwatch=!!daily&&positive(daily.pClosing)&&daily.pClosing===watch.closingPriceRial;
   const strictLiveEvidenceMatched=nextSessionWindowOpen(now)&&instrumentMetadataVerified&&dailyRecordVerified&&
     quoteIdentityVerified&&quoteClosingMatchesDaily&&quoteClosingMatchesMarketwatch&&
-    quoteLastMatchesMarketwatch&&dailyClosingMatchesMarketwatch&&watch.matchingIdentifiedTrade;
+    quoteLastMatchesMarketwatch&&quoteLastTradeTimeMatchesMarketwatch&&
+    dailyClosingMatchesMarketwatch&&watch.matchingIdentifiedTrade;
   return {marketDate:nextSessionDate,instrumentMetadataVerified,dailyRecordVerified,quoteIdentityVerified,
     quoteDate:quote?.dEven??null,dailyDate:daily?.dEven??null,
     quoteClosingPriceRial:positive(quote?.pClosing)?quote.pClosing:null,
     dailyClosingPriceRial:positive(daily?.pClosing)?daily.pClosing:null,
     quoteLastPriceRial:positive(quote?.pDrCotVal)?quote.pDrCotVal:null,
+    quoteLastTradeTime:quote?.lastHEven??null,
     quoteClosingMatchesDaily,quoteClosingMatchesMarketwatch,quoteLastMatchesMarketwatch,
-    dailyClosingMatchesMarketwatch,marketwatch:watch,strictLiveEvidenceMatched,
+    quoteLastTradeTimeMatchesMarketwatch,dailyClosingMatchesMarketwatch,marketwatch:watch,strictLiveEvidenceMatched,
     quoteAcceptance:'UNVERIFIED',liveAcceptance:false,completeTradeSequenceVerified:false,
     physicalDeviceAccepted:false,priceAdjustmentAllowed:false,totalReturnApproved:false};
 }
