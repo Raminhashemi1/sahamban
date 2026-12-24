@@ -5,6 +5,8 @@
  */
 const {createHash,randomUUID}=require('node:crypto');
 const fixed=require('./fixed-rule-evaluator.cjs');
+const {createPriceBasisVerifier}=require('./price-basis-attestation-verifier.cjs');
+const verifyConfiguredPriceBasis=createPriceBasisVerifier();
 const VERSION='decision-support-v129-fixed';
 const CODES=new Set(['ENTRY_CANDIDATE','WAIT','AVOID','EXIT_REVIEW','RISK_EXIT']);
 const SYMBOL=/^[\p{L}\p{N}_ .-]{1,35}$/u;
@@ -31,7 +33,7 @@ function historyOf(q,day){
  return last===day?h.map(x=>[x.date,x.close]):null;
 }
 async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,capturedAt,
- verifyMarketData,verifyPriceBasis,makeId=randomUUID}={}){
+ verifyMarketData,verifyPriceBasis=verifyConfiguredPriceBasis,makeId=randomUUID}={}){
  if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw Error('DB_UNAVAILABLE');
  if(!realDay(marketDate)||localDate(time(capturedAt))!==marketDate)throw Error('NOT_CAPTURED_ON_MARKET_DAY');
  if(typeof sourceId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(sourceId))throw Error('INVALID_SOURCE');
@@ -49,9 +51,9 @@ async function recordProspectiveRun(db,{marketDate,sourceId,universe,snapshots,c
  if(await verifyMarketData({marketDate,sourceId,universe:[...universe],snapshots})!==true)
   throw Error('MARKET_SOURCE_NOT_VERIFIED');
  if(typeof verifyPriceBasis!=='function')throw Error('PRICE_BASIS_VERIFIER_REQUIRED');
- if(await verifyPriceBasis({marketDate,sourceId,universe:[...universe],snapshots})!==true)
+ if(await verifyPriceBasis({marketDate,sourceId,universe:[...universe],snapshots,capturedAt})!==true)
   throw Error('PRICE_BASIS_NOT_VERIFIED');
- // The asynchronous owner-approved verifier has accepted this exact snapshot set.
+ // The configured Ed25519 attestor has accepted this exact snapshot set.
  // Only these object identities receive the synchronous, one-run analysis capability.
  const verifiedQuotes=new WeakSet(snapshots);
  const runId=makeId();
