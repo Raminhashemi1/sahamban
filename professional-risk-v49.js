@@ -304,7 +304,7 @@
   }catch(e){panel.textContent='تحلیل تاریخی جریان پول انجام نشد: '+e.message+'؛ داده ناقص به هشدار تبدیل نمی‌شود.';}
  });
 
- const scoreState={quotes:null,flows:null,sector:null};
+ const scoreState={quotes:null,flows:null,sectors:null};
  const scorecardPanelIds=['riskScorecardV51','riskDailyReportV52','riskStressV54','riskAllocationV55','riskAlertsV53'];
  const historyPanelIds=['riskCorrelationV49','riskDrawdownV49',...scorecardPanelIds];
  function clearPanels(ids){for(const id of ids){const panel=$(id);if(!panel)continue;panel.replaceChildren();panel.textContent='';}}
@@ -313,7 +313,7 @@
  window.addEventListener('sahamban:portfolio-refresh-status-v76',event=>{
   const status=event?.detail?.status;
   if(status==='started'||status==='failed'){
-   scoreState.quotes=null;scoreState.flows=null;scoreState.sector=null;
+   scoreState.quotes=null;scoreState.flows=null;scoreState.sectors=null;
    clearHistoryPanels();
   }
  });
