@@ -43,7 +43,7 @@ test('explicit transfer only fills the unverified draft form and never adds a ro
  let extractedFile=null;
  const context={
   document:{getElementById:id=>elements[id]??null},
-  SahambanCodalXlsxV141:{extract:async file=>{extractedFile=file;return source();}},
+  SahambanCodalXlsxV141:{extract:async file=>{extractedFile=file;return source();},normalize:value=>String(value??'').trim().normalize('NFC')},
   SahambanCodalIntakeV138:{getSelectedFile:()=>originalFile}
  };
  context.globalThis=context;
@@ -55,7 +55,7 @@ test('explicit transfer only fills the unverified draft form and never adds a ro
  elements.codalXlsxExpectedAmountV142.value='123456.50';
  await elements.codalXlsxCompareV142.dispatch('click');
  assert.equal(extractedFile,originalFile,'preview must use the fingerprinted intake file');
- assert.equal(elements.codalXlsxTransferV142.disabled,false);
+ assert.equal(elements.codalXlsxTransferV142.disabled,false,elements.codalXlsxCompareStatusV142.textContent);
  assert.equal(elements.codalRowsAddV139.clickCount,0);
  await elements.codalXlsxTransferV142.dispatch('click');
  assert.equal(elements.codalRowsAmountV139.value,'123456.50');
