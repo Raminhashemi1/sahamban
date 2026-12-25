@@ -295,3 +295,35 @@ test('opening assets require a positive amount and exact period-start measuremen
   assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
  }
 });
+
+ 
+test('local CODAL intake and export preserve four expanded balance-sheet rows as unverified evidence',()=>{
+ const x=sample();
+ x.rows=[
+  {metric:'non_current_assets',amount:'۵۰۰',page:'۳',sourceRow:'دارایی‌های غیرجاری'},
+  {metric:'non_current_liabilities',amount:'۲۰۰',page:'۳',sourceRow:'بدهی‌های غیرجاری'},
+  {metric:'current_trade_receivables',amount:'۱۵۰',page:'۳',sourceRow:'دریافتنی‌های تجاری و سایر دریافتنی‌های جاری'},
+  {metric:'current_trade_payables',amount:'۷۵',page:'۳',sourceRow:'پرداختنی‌های تجاری و سایر پرداختنی‌های جاری'}
+ ];
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.deepEqual(reviewed.evidence.fields.map(row=>row.metric),[
+  'non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables'
+ ]);
+ assert.ok(reviewed.evidence.fields.every(row=>row.unit==='MILLION_IRR'&&row.sourcePage===3));
+ const packet=rows.auditPacket(x).packet;
+ assert.deepEqual(packet.fields.map(row=>row.metric),[
+  'non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables'
+ ]);
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(packet.document.originVerified,false);
+ assert.equal(packet.tradingSignalsEnabled,false);
+});
+test('expanded balance-sheet intake rejects negative balance amounts and exposes all four selector options',()=>{
+ const negative=sample();
+ negative.rows=[{metric:'current_trade_receivables',amount:'-۱',page:'۳',sourceRow:'دریافتنی جاری'}];
+ assert.equal(rows.review(negative).status,'INSUFFICIENT_EVIDENCE');
+ const html=fs.readFileSync('index.html','utf8');
+ for(const metric of ['non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables'])
+  assert.ok(html.includes('<option value="'+metric+'">'),metric);
+});
