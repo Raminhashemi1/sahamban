@@ -49,8 +49,8 @@ test('Broker import is local-only with separate storage and offline Excel parser
 test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
- assert.ok(sw.includes('fundamental-evidence.js?v=150.6'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.26'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.27'));
   assert.ok(html.includes('external-screener-ui-v130.js?v=130.2'));
   assert.ok(sw.includes('external-screener-ui-v130.js?v=130.2'));
   assert.ok(html.includes('external-screener-v130.js?v=133.2'));
