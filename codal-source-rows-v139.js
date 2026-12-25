@@ -1,5 +1,5 @@
 'use strict';
-/* v139.13: Local unverified row intake also captures cost-of-revenue and finance-cost sign provenance. */
+/* v139.14: Browser intake now enforces the shared 28-row evidence packet limit. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -171,7 +171,7 @@
    render();return true;
   }
   controls.add.addEventListener('click',()=>{
-   if(!fingerprint||rows.length>=24){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۴ ردیف رعایت شود.';return;}
+   if(!fingerprint||rows.length>=28){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۸ ردیف رعایت شود.';return;}
    const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
