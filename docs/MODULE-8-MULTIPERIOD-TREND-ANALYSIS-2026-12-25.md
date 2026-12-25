@@ -91,3 +91,6 @@ The analyzer runs locally in the PWA. The selected file is read in the browser; 
 ## Related peer-group research
 
 See [Module 8 peer-group classification source research](./MODULE-8-PEER-GROUP-CLASSIFICATION-SOURCE-RESEARCH-2026-12-25.md).
+## Browser UI integration correction
+
+The review-only trend engine is wired to the Module 8 panel through `fundamental-trend-ui-v151.js`, loaded after the evidence and trend engines and included in the Service Worker pre-cache. The panel requires the explicit original-document attestation, accepts either a 2–12 document JSON array (symbol derived from the first report) or the versioned `sahamban.fundamental.period-series.v1` envelope, and enforces the existing 512 KiB file limit before reading. It uses the browser's local `File.text()` API, writes output with `textContent`, clears stale results on file changes/errors, and does not use network, localStorage or sessionStorage. The result remains descriptive and review-only; this UI does not authenticate CODAL origin or create a trading signal.
