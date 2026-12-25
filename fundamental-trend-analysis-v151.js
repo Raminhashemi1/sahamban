@@ -159,7 +159,7 @@
    for(const name of new Set([...Object.keys(currentRatios),...Object.keys(priorRatios)])){
     const c=Number.isFinite(currentRatios[name])?currentRatios[name]:null;
     const p=Number.isFinite(priorRatios[name])?priorRatios[name]:null;
-    const unit=name.includes('DaysOutstanding')?'DAYS':name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
+    const unit=name.toLowerCase().includes('days')?'DAYS':name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
     ratioChanges[name]=c===null||p===null?{status:'INSUFFICIENT_EVIDENCE',current:c,prior:p,change:null,unit,reason:'RATIO_MISSING_IN_ONE_OR_BOTH_PERIODS'}:
      {status:'READY_FOR_REVIEW',current:c,prior:p,change:c-p,unit};
    }
