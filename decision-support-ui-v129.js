@@ -236,6 +236,7 @@
     trendDetail.textContent='هیچ مقدار مفقودی صفر فرض نشده و هیچ نتیجه‌ای برای تصمیم معامله تولید نشده است.';return;
    }
    const labels={revenue:'درآمد',operating_profit:'سود عملیاتی',net_income:'سود خالص',net_income_attributable_to_parent:'سود قابل انتساب به مالکان شرکت اصلی',operating_cash_flow:'جریان نقد عملیاتی',weighted_average_shares:'میانگین موزون سهام'};
+   const stockLabels={total_assets:'دارایی کل',total_liabilities:'بدهی کل',equity:'حقوق مالکانه',current_assets:'دارایی جاری',current_liabilities:'بدهی جاری',inventories:'موجودی کالا',prepaid_expenses:'پیش‌پرداخت‌ها',cash_and_cash_equivalents:'نقد و معادل نقد'};
    const lines=['نماد: '+result.symbol+' | مبنا: '+result.statementBasis+' | واحد ورودی: '+result.unit,
     'گزارش‌های معتبر از نظر ساختار و ردیابی: '+fmt(result.periods.length),
     'مقایسه فقط با دوره متناظر سال قبل و طول دوره مشابه انجام می‌شود؛ مقایسه فصلی متوالی از داده‌های تجمعی ساخته نمی‌شود.'];
@@ -243,9 +244,11 @@
     if(comparison.status==='YEAR_OVER_YEAR_MATCHED_PERIODS'){
      const changes=Object.entries(comparison.flowChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>labels[k]+' '+(v.changePct===null?'درصد تغییر نامعتبر؛ تغییر ریالی '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
+     const stocks=Object.entries(comparison.balanceSheetChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
+      .map(([k,v])=>stockLabels[k]+' '+(v.changePct===null?'تغییر مطلق '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
      const ratios=Object.entries(comparison.ratioChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>k+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
-     lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
+     lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(stocks?' | تغییر ترازنامه: '+stocks:'')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
     }else lines.push(comparison.periodStart+' تا '+comparison.periodEnd+': مقایسه سال‌به‌سال انجام نشد ('+comparison.status+').');
    }
    lines.push('محدودیت: نتیجه صرفاً محاسبه توصیفی بر پایه ورودی کاربر است؛ اصالت کدال یا صحت ارقام مستقل احراز نشده و هیچ رتبه‌بندی، ارزش‌گذاری یا سیگنال خرید/فروش تولید نمی‌شود.');
