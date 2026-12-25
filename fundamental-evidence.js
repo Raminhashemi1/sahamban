@@ -141,8 +141,11 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(name==='capital_expenditures_ppe'&&(row.sign_convention!=='OUTFLOW_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
     errors.push('INVALID_CAPEX_SIGN_NORMALIZATION');continue;
    }
-   if(['cost_of_revenue','finance_costs'].includes(name)&&(row.sign_convention!=='EXPENSE_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
-    errors.push('INVALID_EXPENSE_SIGN_NORMALIZATION');continue;
+   if(name==='cost_of_revenue'&&(row.sign_convention!=='EXPENSE_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
+    errors.push('INVALID_COST_OF_REVENUE_SIGN_NORMALIZATION');continue;
+   }
+   if(name==='finance_costs'&&(row.sign_convention!=='EXPENSE_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
+    errors.push('INVALID_FINANCE_COST_SIGN_NORMALIZATION');continue;
    }
   if(name==='cash_dividend_approved_total'&&row.amount<0){
    errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
