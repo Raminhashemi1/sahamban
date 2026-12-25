@@ -264,7 +264,7 @@
  $('fundamentalCapitalActionsV150')?.addEventListener('input',()=>invalidateFundamentalReview('آرایه رویدادهای سرمایه تغییر کرد؛ بررسی قبلی باطل شد و اجرای مجدد لازم است.'));
   $('fundamentalValuationSharesV150')?.addEventListener('input',()=>invalidateFundamentalReview('مبنای تاریخ‌دار تعداد سهام تغییر کرد؛ بررسی قبلی باطل شد.'));
  attestation?.addEventListener('change',()=>{if(!attestation.checked)invalidateFundamentalReview('تأیید اصل اسناد برداشته شد؛ دروازه بنیادی مسدود است.');});
- trendFile?.addEventListener('change',()=>invalidateFundamentalTrend('فایل گزارش‌های چنددوره‌ای تغییر کرد؛ تحلیل قبلی باطل شد.'));
+ trendFile?.addEventListener('change',()=>{if(trendAttestation)trendAttestation.checked=false;invalidateFundamentalTrend('فایل گزارش‌های چنددوره‌ای تغییر کرد؛ تأیید اصل گزارش‌ها برداشته شد و تحلیل قبلی باطل شد.');});
  trendAttestation?.addEventListener('change',()=>{if(!trendAttestation.checked)invalidateFundamentalTrend('تأیید اصل همه گزارش‌ها برداشته شد؛ تحلیل روند باطل است.');});
  $('fundamentalTrendReviewRunV151')?.addEventListener('click',runFundamentalTrendReview);
  select?.addEventListener('change',()=>invalidateFundamentalTrend('نماد انتخابی تغییر کرد؛ برای جلوگیری از نمایش نتیجه نماد قبلی، تحلیل روند پاک شد.'));
