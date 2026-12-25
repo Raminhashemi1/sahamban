@@ -102,6 +102,7 @@
     tracingNo:doc.tracing_no,letterSerial:doc.letter_serial??null,reportUrl:doc.report_url,documentSha256:doc.document_sha256,
     unit:doc.unit,statementBasis:doc.statement_basis,auditStatus:doc.audit_status,
     assuranceConclusion:doc.assurance_conclusion??'UNKNOWN',fields,
+    incomeStatementCheck:checked.incomeStatementCheck??null,
     ratioSnapshot:ratios.status==='FINANCIAL_RATIOS_READY_FOR_REVIEW'?ratios:null
    });
   });
@@ -124,7 +125,8 @@
     publicationDate:row.publicationDate,statementBasis:row.statementBasis,auditStatus:row.auditStatus,
     assuranceConclusion:row.assuranceConclusion,tracingNo:row.tracingNo,letterSerial:row.letterSerial,
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
-    ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
+    ratios:row.ratioSnapshot?.ratios??{},incomeStatementCheck:row.incomeStatementCheck,
+    liquidity:row.ratioSnapshot?.liquidity??null,
     cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,cashFlowReconciliation:row.ratioSnapshot?.cashFlowReconciliation??null,
     workingCapital:row.ratioSnapshot?.workingCapital??null,
     earningsQuality:row.ratioSnapshot?.earningsQuality??null,
