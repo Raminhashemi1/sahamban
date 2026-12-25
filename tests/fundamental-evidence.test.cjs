@@ -660,3 +660,23 @@ test('working-capital evidence fails closed on date mismatches and invalid expen
  assert.ok(goodSignBadDate.errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
  assert.equal(goodSignBadDate.status,'INSUFFICIENT_EVIDENCE');
 });
+
+test('working-capital day proxies are withheld for non-positive denominators and closing-date mismatches',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
+ a.fields={
+  revenue:{amount:0,source_row:'درآمد',source_page:4},
+  cost_of_revenue:{amount:0,reported_amount:0,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی ابتدای دوره',source_page:3},
+  trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی پایان دوره',source_page:3},
+  beginning_trade_payables:{amount:80,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی ابتدای دوره',source_page:3},
+  trade_payables:{amount:120,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'پرداختنی پایان دوره',source_page:3}
+ };
+ const result=calculateFinancialRatios(a,'ونوين');
+ assert.equal(result.workingCapital.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(result.ratios.daysSalesOutstandingRevenueProxy,undefined);
+ assert.equal(result.ratios.daysPayablesOutstandingCostOfRevenueProxy,undefined);
+ assert.ok(result.flags.includes('DAYS_SALES_OUTSTANDING_NON_POSITIVE_BALANCE_OR_REVENUE'));
+ assert.ok(result.flags.includes('DAYS_PAYABLES_OUTSTANDING_NON_POSITIVE_BALANCE_OR_COST_OF_REVENUE'));
+ a.fields.trade_receivables.measurement_date='۱۴۰۵/۰۳/۳۰';
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('CLOSING_WORKING_CAPITAL_DATE_MISMATCH'));
+});
