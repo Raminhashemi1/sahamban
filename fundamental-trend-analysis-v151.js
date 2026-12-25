@@ -114,7 +114,9 @@
    for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets']){
     if(row.fields[name]){
      const unit=row.fields[name].unit==='SHARES'?'SHARES':'IRR';
-     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name])};
+     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name]),
+      ...(row.fields[name].reported_amount!==undefined?{reportedAmount:row.fields[name].reported_amount,reportedAmountUnit:row.fields[name].unit,signConvention:row.fields[name].sign_convention}:{}),
+      ...(row.fields[name].measurement_date?{measurementDate:row.fields[name].measurement_date}:{})};
     }
    }
    return {symbol:row.symbol,periodStart:row.periodStart,periodEnd:row.periodEnd,durationDays:row.durationDays,
