@@ -709,3 +709,40 @@ test('finance-cost coverage is withheld when finance costs are zero or sign meta
  a.fields.finance_costs.sign_convention='OUTFLOW_POSITIVE';
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_FINANCE_COST_SIGN_NORMALIZATION'));
 });
+
+test('effective tax rate normalizes expense and benefit signs explicitly',()=>{
+ const expense=sample();
+ expense.fields={
+  profit_before_tax:{amount:750,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:150,reported_amount:-150,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',
+   reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:5}
+ };
+ const checked=checkFinancialEvidence(expense,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const tax=checked.fields.find(x=>x.name==='income_tax_expense');
+ assert.equal(tax.amount,150);
+ assert.equal(tax.reported_amount,-150);
+ assert.equal(tax.reported_sign_convention,'EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ assert.equal(calculateFinancialRatios(expense,'ونوین').ratios.effectiveTaxRatePct,20);
+ const benefit=sample();
+ benefit.fields={
+  profit_before_tax:{amount:500,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:-100,reported_amount:100,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',
+   reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'منفعت مالیات بر درآمد',source_page:5}
+ };
+ assert.equal(checkFinancialEvidence(benefit,'ونوین').status,'READY_FOR_REVIEW');
+ assert.equal(calculateFinancialRatios(benefit,'ونوین').ratios.effectiveTaxRatePct,-20);
+});
+test('effective tax rate fails closed on invalid source sign and non-positive pre-tax profit',()=>{
+ const a=sample();
+ a.fields={
+  profit_before_tax:{amount:0,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:100,reported_amount:-100,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',
+   reported_sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',source_row:'هزینه مالیات',source_page:5}
+ };
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_TAX_EFFECT_SIGN_NORMALIZATION'));
+ a.fields.income_tax_expense.reported_amount=100;
+ const valid=calculateFinancialRatios(a,'ونوین');
+ assert.equal(valid.ratios.effectiveTaxRatePct,undefined);
+ assert.ok(valid.flags.includes('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PRE_TAX_PROFIT'));
+});
