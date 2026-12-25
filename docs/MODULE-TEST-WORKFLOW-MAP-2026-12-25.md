@@ -3,8 +3,8 @@
 ## مبنا و قاعده تفسیر
 
 - مخزن: Raminhashemi1/sahamban
-- main: 3c68aceb41eff39170d3601aa319e90bcb64655a
-- PR331، PR332 و PR334 با روش merge در main ادغام شده‌اند؛ تحلیل روند، نسبت‌های نقدینگی، حفظ provenance سلول‌های XLSX و اصلاح assertion نسخه asset در Smoke اکنون در main هستند. پذیرش کامل ماژول تحلیل بنیادی و احراز اصل سند CODAL همچنان باز است.
+- main: 073f186f5d8e393ae8c06d9a765403a511d7b2b1
+- PR331، PR332 و PR334 با روش merge و PR333 به‌صورت مستندات-only در main ادغام شده‌اند؛ تحلیل روند، نسبت‌های نقدینگی، حفظ provenance سلول‌های XLSX، اصلاح assertion نسخه asset در Smoke و snapshot ماتریس ۱۶ ماژول اکنون ثبت شده‌اند. پذیرش کامل ماژول تحلیل بنیادی و احراز اصل سند CODAL همچنان باز است.
 - این سند وضعیت فعلی main را ثبت می‌کند و snapshot قدیمی MODULE-TEST-WORKFLOW-MAP-2026-12-14.md را برای تصمیم‌های جاری supersede می‌کند.
 - وضعیت هر ماژول بر اساس کد و آزمون‌های قابل ردیابی، اسناد پذیرش، CI همان commit و گیت‌های بیرونی تعیین شده است.
 - وجود فایل آزمون به معنی اجرای آن نیست؛ اجرای path-filtered/manual-only باید از run مشخص اثبات شود.
@@ -86,12 +86,12 @@ PR334 فقط یک assertion در `tests/codal-audit-findings-v157.test.cjs` را
 | #330 | MERGED | documentation-only | ماتریس قبلی و snapshotهای پروژه؛ اکنون با این snapshot جدیدتر جایگزین می‌شود. |
 | #331 | MERGED | merge commit `8c36e80c...` در main | تحلیل روند هم‌مدت و نسبت‌های review-only؛ CI پس از merge موفق بود؛ هیچ live probe انجام نشد. |
 | #332 | MERGED | merge commit `b336e610...` در main | audit-review با XLSX worksheet/cell provenance؛ focused CI، public deployment smoke و PWA inventory موفق شدند. |
-| #333 | OPEN / DOCS ONLY | ۱ commit جلو، صفر عقب؛ فقط یک فایل مستندات | همین snapshot ماتریس ۱۶ ماژول؛ فقط مستندات تغییر می‌کند و deploy ایجاد نمی‌کند. |
+| #333 | MERGED | merge commit `073f186f...` در main | همین snapshot ماتریس ۱۶ ماژول؛ ادغام شد و در main موجود است. |
 | #334 | MERGED | merge commit `3c68aceb...` در main | اصلاح test-only assertion نسخه asset؛ CI پیش از merge برابر ۱۲/۱۲ موفق و Smoke پس از merge موفق شد. |
 | #326 | MERGED | documentation-only | snapshot قبلی؛ وضعیت جاری با این سند supersede شده است. |
 | #328 | MERGED | squash merge در main | انتخاب دستی دقیق بین TSE DB و TSETMC CORS؛ پیش‌فرض TSE DB؛ live probeها فقط با انتخاب صریح اجرا می‌شوند. |
 | #329 | MERGED | در main | guard اجرای یکتای Module 11 فعال است. |
-| #327 | OPEN / DRAFT | ۵۶ commit جلو، ۲۶ عقب؛ diverged و mergeable=false | توسعه Module 8 (نسبت‌های نقدینگی، روند چنددوره‌ای، کیفیت سود) هنوز خارج از main است؛ تا تعیین‌تکلیف فاز A و بازبینی هم‌پوشانی‌ها ادغام نشود. |
+| #327 | OPEN / DRAFT | ۵۶ commit جلو، ۲۸ عقب؛ diverged و mergeable=false | توسعه Module 8 (نسبت‌های نقدینگی، روند چنددوره‌ای، کیفیت سود) هنوز خارج از main است؛ قابلیت‌های هم‌پوشان با main دوباره‌کاری نشوند و PR تا بازبینی شکاف واقعی ادغام نشود. |
 | #267 | OPEN / DRAFT | ۲۸ جلو، ۱۰۰۲ عقب؛ branch بسیار قدیمی | ابزار تشخیصی Android/CODAL با تغییرات Worker؛ پذیرش محصول نیست و نباید مستقیم ادغام شود. |
 | #264 | OPEN / DRAFT | ۱۳۹ جلو، ۱۰۱۲ عقب؛ diverged و mergeable=false | attachment API شاخه در main موجود نیست؛ کد قدیمی را بدون rebase و بازبینی امنیت/منشأ رسمی ادغام نکن. |
 | #262 | OPEN / DRAFT | ۷۲ جلو، ۱۰۱۴ عقب؛ diverged و mergeable=false | مسیر TSETMC mirror/fallback؛ منبع رسمی CODAL نیست و مدرک اصالت سند محسوب نمی‌شود. |
