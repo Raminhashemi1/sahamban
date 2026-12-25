@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -29,6 +29,7 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  if(costOfRevenue!==null)fields.cost_of_revenue={amount:costOfRevenue,reported_amount:-costOfRevenue,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
  if(financeCosts!==null)fields.finance_costs={amount:financeCosts,reported_amount:-financeCosts,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5};
  if(profitBeforeTax!==null)fields.profit_before_tax={amount:profitBeforeTax,source_row:'سود قبل از مالیات',source_page:5};
+ if(incomeTaxExpense!==null)fields.income_tax_expense={amount:incomeTaxExpense,reported_amount:-incomeTaxExpense,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:6};
  if(beginningTradeReceivables!==null)fields.beginning_trade_receivables={amount:beginningTradeReceivables,measurement_date:start,source_row:'دریافتنی تجاری ابتدای دوره',source_page:3};
  if(tradeReceivables!==null)fields.trade_receivables={amount:tradeReceivables,measurement_date:end,source_row:'دریافتنی تجاری پایان دوره',source_page:3};
  if(beginningTradePayables!==null)fields.beginning_trade_payables={amount:beginningTradePayables,measurement_date:start,source_row:'پرداختنی تجاری ابتدای دوره',source_page:3};
@@ -259,4 +260,19 @@ test('matched-period trends compare finance costs and finance-cost coverage mult
  assert.ok(Math.abs(comparison.flowChanges.profit_before_tax.changePct-50)<1e-9);
  assert.equal(comparison.ratioChanges.operatingProfitToFinanceCosts.unit,'MULTIPLE');
  assert.equal(comparison.ratioChanges.operatingProfitToFinanceCosts.change,0);
+});
+
+test('matched-period trends compare effective tax rates in percentage points with source sign retained',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  operatingProfit:100,profitBeforeTax:80,incomeTaxExpense:16});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  operatingProfit:150,profitBeforeTax:120,incomeTaxExpense:30});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.income_tax_expense.reportedAmount,-30);
+ assert.equal(period.metrics.income_tax_expense.reportedSignConvention,'EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.unit,'PERCENTAGE_POINTS');
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.change,5);
+ assert.ok(Math.abs(comparison.flowChanges.income_tax_expense.changePct-87.5)<1e-9);
 });
