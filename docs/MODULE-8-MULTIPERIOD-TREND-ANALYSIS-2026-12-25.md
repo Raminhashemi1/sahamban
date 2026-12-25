@@ -1,0 +1,70 @@
+# Module 8 — matched-period financial trend analysis (2026-12-25)
+
+## Scope
+
+This increment adds a local, review-only multi-period analysis path to the fundamental-analysis module. It accepts 2–12 independently traceable financial evidence documents for one issuer and computes same-duration year-over-year comparisons.
+
+## Input format
+
+The UI accepts either a JSON array of existing financial evidence documents, or this envelope:
+
+```json
+{
+  "schema": "sahamban.fundamental.period-series.v1",
+  "symbol": "نماد",
+  "periods": [
+    {
+      "symbol": "نماد",
+      "tracing_no": "12345",
+      "letter_serial": "12345",
+      "report_url": "https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345",
+      "publication_date": "1404/04/15",
+      "period_start": "1404/01/01",
+      "period_end": "1404/03/31",
+      "unit": "MILLION_IRR",
+      "audit_status": "UNAUDITED",
+      "assurance_conclusion": "UNKNOWN",
+      "statement_basis": "STANDALONE",
+      "document_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "original_document_read": true,
+      "fields": {
+        "revenue": {
+          "amount": 800,
+          "source_row": "درآمدهای عملیاتی",
+          "source_page": 4
+        }
+      }
+    }
+  ]
+}
+```
+
+The example is illustrative only. Each period must independently satisfy the existing `checkFinancialEvidence` schema. The start and end dates must be valid Persian-calendar dates and start must not be after end.
+
+## Comparison rules
+
+- All documents must use the same normalized symbol, currency unit, and standalone/consolidated basis.
+- Duplicate periods are rejected after normalizing Persian and Latin digits.
+- A prior-year pair is accepted only when both start and end dates shift by 364–367 days and covered duration differs by no more than one day.
+- Audit status and assurance conclusion must match within a pair; otherwise the comparison is withheld.
+- Flow metrics (revenue, operating profit, net income, parent-attributable net income, operating cash flow and weighted-average shares) are compared only for matched-duration periods.
+- Balance-sheet metrics are compared as point-in-time values at matched reporting dates.
+- Monetary values are normalized to IRR; share counts remain SHARES.
+- Missing fields are never treated as zero. Percentage changes are withheld when the prior value is zero or negative; absolute changes and an explicit interpretation remain available.
+- Ratio deltas are shown in percentage points for percentage ratios and in multiples for ratio multiples.
+
+## Explicit non-goals and safeguards
+
+- No quarter-on-quarter comparison is made from cumulative interim statements.
+- No subtraction of six-month or nine-month cumulative reports to invent standalone quarters.
+- No annualization of ROE/ROA, seasonality adjustment, peer ranking, forecast, DCF, intrinsic valuation, or buy/sell signal.
+- A valid schema, user attestation or SHA-256 digest does not independently authenticate CODAL origin or the truth of reported amounts.
+- This analysis is a descriptive review aid, not a credit rating, solvency opinion or investment recommendation.
+
+## Tests
+
+Nine regression tests cover matched-period arithmetic, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
+
+## Runtime and privacy
+
+The analyzer runs locally in the PWA. The selected file is read in the browser; this feature adds no network request, Worker route, D1 write, user-data persistence, secret, payment or Checkout path. The Service Worker cache generation is advanced to ensure the new asset is available offline.
