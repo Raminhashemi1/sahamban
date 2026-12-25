@@ -126,6 +126,8 @@ test('fundamental trend review is bounded, local and symbol-bound',()=>{
  assert.match(uiSource,/fundamentalTrendOriginalAttestationV151/);
  assert.match(uiSource,/trendAttestation.checked=false/);
  assert.match(uiSource,/comparison.balanceSheetChanges/);
+ assert.match(uiSource,/cashFlowQuality.freeCashFlowRial/);
+ assert.match(uiSource,/free_cash_flow/);
  assert.match(uiSource,/دارایی کل/);
  assert.match(uiSource,/fundamentalTrendReviewRunV151/);
  assert.match(uiSource,/periods.length>12/);

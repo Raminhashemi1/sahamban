@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,operatingProfit=100,netIncome=100,operatingCashFlow=90,assets=1800,liabilities=900,
+ revenue=800,operatingProfit=100,netIncome=100,operatingCashFlow=90,capexPpe=null,assets=1800,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -24,6 +24,7 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
   weighted_average_shares:{amount:1000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:2}
  };
  if(includeRevenue)fields.revenue={amount:revenue,source_row:'درآمدهای عملیاتی',source_page:4};
+ if(capexPpe!==null)fields.capital_expenditures_ppe={amount:capexPpe,reported_amount:-capexPpe,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
  return {symbol:'ونوين',tracing_no:serial,letter_serial:serial,
   report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial='+serial,
   publication_date:publication,period_start:start,period_end:end,unit,audit_status:audit,
@@ -44,6 +45,17 @@ test('matches same-duration prior-year periods and calculates flow, balance-shee
  assert.ok(Math.abs(comparison.balanceSheetChanges.total_assets.changePct-(200/1800*100))<1e-10);
  assert.equal(comparison.ratioChanges.currentRatio.unit,'MULTIPLE');
  assert.ok(comparison.ratioChanges.currentRatio.change>0);
+});
+test('compares derived free cash flow only when both periods have normalized PPE capex',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',operatingCashFlow:100,capexPpe:80});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',operatingCashFlow:130,capexPpe:100});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.flowChanges.free_cash_flow.status,'READY_FOR_REVIEW');
+ assert.equal(comparison.flowChanges.free_cash_flow.prior,20000000);
+ assert.equal(comparison.flowChanges.free_cash_flow.current,30000000);
+ assert.equal(comparison.flowChanges.free_cash_flow.changePct,50);
+ assert.equal(comparison.ratioChanges.freeCashFlowMarginPct.status,'READY_FOR_REVIEW');
 });
 test('does not compare different-duration cumulative interim reports',()=>{
  const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345'});

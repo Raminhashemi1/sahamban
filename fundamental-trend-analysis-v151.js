@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
- const FLOW_METRICS=['revenue','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','weighted_average_shares'];
+ const FLOW_METRICS=['revenue','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','capital_expenditures_ppe','weighted_average_shares'];
  const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
@@ -113,7 +113,8 @@
    return {symbol:row.symbol,periodStart:row.periodStart,periodEnd:row.periodEnd,durationDays:row.durationDays,
     publicationDate:row.publicationDate,statementBasis:row.statementBasis,auditStatus:row.auditStatus,
     assuranceConclusion:row.assuranceConclusion,metrics,
-    ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null};
+    ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
+    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null};
   });
   const comparisons=rows.map(current=>{
    const matches=rows.filter(prior=>prior!==current&&prior.startOrdinal<current.startOrdinal&&
@@ -138,6 +139,10 @@
     }
     return out;
    };
+   const flowChanges=build(FLOW_METRICS);
+   const currentFcf=current.ratioSnapshot?.cashFlowQuality?.freeCashFlowRial??null;
+   const priorFcf=prior.ratioSnapshot?.cashFlowQuality?.freeCashFlowRial??null;
+   flowChanges.free_cash_flow=changeRecord(currentFcf,priorFcf,'IRR');
    const currentRatios=current.ratioSnapshot?.ratios??{},priorRatios=prior.ratioSnapshot?.ratios??{};
    const ratioChanges={};
    for(const name of new Set([...Object.keys(currentRatios),...Object.keys(priorRatios)])){
@@ -150,7 +155,7 @@
    return {periodStart:current.periodStart,periodEnd:current.periodEnd,status:'YEAR_OVER_YEAR_MATCHED_PERIODS',
     comparedTo:{periodStart:prior.periodStart,periodEnd:prior.periodEnd,durationDays:prior.durationDays},
     durationDays:current.durationDays,
-    flowChanges:build(FLOW_METRICS),balanceSheetChanges:build(STOCK_METRICS),ratioChanges,
+    flowChanges,balanceSheetChanges:build(STOCK_METRICS),ratioChanges,
     flags:[]};
   });
   return {status:'FUNDAMENTAL_TREND_READY_FOR_REVIEW',symbol,statementBasis:[...bases][0],unit:[...units][0],

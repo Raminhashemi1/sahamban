@@ -47,11 +47,15 @@ The example is illustrative only. Each period must independently satisfy the exi
 - Duplicate periods are rejected after normalizing Persian and Latin digits.
 - A prior-year pair is accepted only when both start and end dates shift by 364–367 days and covered duration differs by no more than one day.
 - Audit status and assurance conclusion must match within a pair; otherwise the comparison is withheld.
-- Flow metrics (revenue, operating profit, net income, parent-attributable net income, operating cash flow and weighted-average shares) are compared only for matched-duration periods.
+- Flow metrics (revenue, operating profit, net income, parent-attributable net income, operating cash flow, normalized PPE capital expenditure, derived free cash flow and weighted-average shares) are compared only for matched-duration periods.
 - Balance-sheet metrics are compared as point-in-time values at matched reporting dates.
 - Monetary values are normalized to IRR; share counts remain SHARES.
 - Missing fields are never treated as zero. Percentage changes are withheld when the prior value is zero or negative; absolute changes and an explicit interpretation remain available.
 - Ratio deltas are shown in percentage points for percentage ratios and in multiples for ratio multiples.
+
+## Free-cash-flow definition
+
+The narrow free-cash-flow calculation is operating cash flow minus purchases of tangible property, plant and equipment. The PPE capex row must retain the original signed reported amount and explicitly declare `sign_convention: OUTFLOW_POSITIVE`; the normalized `amount` is the positive outflow magnitude and must equal the absolute reported amount. Missing capex evidence withholds free cash flow rather than treating capex as zero. This narrow definition excludes intangible-asset purchases, acquisitions, lease principal and financial investments; it is not interchangeable with every issuer's published FCF measure.
 
 ## Explicit non-goals and safeguards
 
@@ -63,7 +67,7 @@ The example is illustrative only. Each period must independently satisfy the exi
 
 ## Tests
 
-Nine regression tests cover matched-period arithmetic, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
+Ten trend regression tests cover matched-period arithmetic, derived free cash flow, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
 
 ## Runtime and privacy
 

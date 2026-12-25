@@ -319,6 +319,36 @@ test('all disclosed current-asset components reconcile to current assets',()=>{
  };
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS'));
 });
+test('free cash flow requires explicit positive-outflow normalization and traceable PPE capex',()=>{
+ const {checkFinancialEvidence,calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields.revenue={amount:1000,source_row:'درآمد عملیاتی',source_page:4};
+ a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:6};
+ a.fields.capital_expenditures_ppe={amount:20,reported_amount:-20,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ const checked=checkFinancialEvidence(a,'ونوين');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.cashFlowQuality.status,'READY_FOR_REVIEW');
+ assert.equal(ratios.cashFlowQuality.freeCashFlowRial,80000000);
+ assert.equal(ratios.ratios.freeCashFlowMarginPct,8);
+});
+test('free cash flow is withheld when capex sign normalization is missing or inconsistent',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields.capital_expenditures_ppe={amount:20,reported_amount:-15,source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('INVALID_CAPEX_SIGN_NORMALIZATION'));
+ a.fields.capital_expenditures_ppe={amount:-20,reported_amount:-20,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('NEGATIVE_FINANCIAL_AMOUNT'));
+});
+test('free cash flow is not imputed when the PPE capex row is missing',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:6};
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.cashFlowQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(ratios.cashFlowQuality.freeCashFlowRial,null);
+ assert.deepEqual(ratios.cashFlowQuality.missingInputs,['capital_expenditures_ppe']);
+ assert.equal(ratios.ratios.freeCashFlowMarginPct,undefined);
+});
 test('valuation multiples are withheld for stale, unverified or wrong-symbol market prices',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();a.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:2};
