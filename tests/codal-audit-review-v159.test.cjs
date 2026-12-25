@@ -158,3 +158,60 @@ test('review package never asserts CODAL origin, figure verification or trading 
  assert.equal(pkg.tradingSignalsEnabled,undefined);
  assert.ok(pkg.limitations.some(x=>x.includes('اصالت کدال')));
 });
+
+
+test('financial XLSX row packet preserves worksheet/cell locators and rejects incomplete or mixed locations',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'صورت مالی',sourceLabelCell:'A17',sourceValueCell:'D17',sourceRow:'سود خالص'}]};
+ const valid=review.validateFinancialPacket(packet,f);
+ assert.equal(valid.valid,true);
+ assert.equal(valid.rows[0].sourceSheetIndex,2);
+ assert.equal(valid.rows[0].sourceSheetName,'صورت مالی');
+ assert.equal(valid.rows[0].sourceLabelCell,'A17');
+ assert.equal(valid.rows[0].sourceValueCell,'D17');
+ const incomplete={...packet,fields:[{...packet.fields[0],sourceValueCell:''}]};
+ assert.equal(review.validateFinancialPacket(incomplete,f).valid,false);
+ const mixed={...packet,fields:[{...packet.fields[0],sourcePage:5}]};
+ assert.equal(review.validateFinancialPacket(mixed,f).valid,false);
+});
+
+test('structured finding-to-row links preserve and verify exact XLSX worksheet/cell locators',()=>{
+ const f=current();
+ f.financialRows=[{metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'صورت مالی',sourceLabelCell:'A17',sourceValueCell:'D17',sourceRow:'سود خالص'}];
+ f.findings=[{id:'TAX_CONTINGENCY',candidateMetrics:['net_income'],paragraphReferences:[3],evidence:[{paragraphReference:3,sourcePage:4}]}];
+ const row={metric:'net_income',amount:'1234',unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'صورت مالی',sourceLabelCell:'A17',sourceValueCell:'D17',sourceRow:'سود خالص'};
+ const linked={...entry('TAX_CONTINGENCY'),financialRowLinks:[row]};
+ assert.equal(review.validateEntry(linked,'TAX_CONTINGENCY',f.findings[0],f),true);
+ assert.equal(review.validateEntry({...linked,financialRowLinks:[{...row,sourceValueCell:'E17'}]},'TAX_CONTINGENCY',f.findings[0],f),false);
+ assert.equal(review.validateEntry({...linked,financialRowLinks:[{...row,sourceSheetName:'صورت مالی تلفیقی'}]},'TAX_CONTINGENCY',f.findings[0],f),false);
+});
+test('audit review UI renders PDF page and XLSX worksheet/cell locators without losing either',()=>{
+ const fs=require('node:fs'),source=fs.readFileSync(require('node:path').join(__dirname,'..','codal-audit-review-v159.js'),'utf8');
+ assert.ok(source.includes('sourceLocationText'));
+ assert.ok(source.includes('sourceSheetIndex'));
+ assert.ok(source.includes('sourceValueCell'));
+ assert.ok(source.includes('sameSourceLocation'));
+});
+
+test('financial packet rejects non-canonical page/sheet indices and impossible Excel coordinates',()=>{
+ const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[]};
+ const row={metric:'net_income',amount:1234,unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'صورت مالی',sourceLabelCell:'A17',sourceValueCell:'D17',sourceRow:'سود خالص'};
+ for(const patch of [
+  {sourceSheetIndex:'1e0'},
+  {sourceSheetIndex:'02'},
+  {sourceLabelCell:'XFE1'},
+  {sourceValueCell:'A1048577'},
+  {sourceLabelCell:'ZZZ1'}
+ ]){
+  assert.equal(review.validateFinancialPacket({...base,fields:[{...row,...patch}]},f).valid,false);
+ }
+ for(const sourcePage of ['1e0','01','0','100000']){
+  const pageRow={metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage,sourceRow:'سود خالص'};
+  assert.equal(review.validateFinancialPacket({...base,fields:[pageRow]},f).valid,false);
+ }
+ const boundary={...row,sourceLabelCell:'XFD1048576',sourceValueCell:'A1'};
+ assert.equal(review.validateFinancialPacket({...base,fields:[boundary]},f).valid,true);
+});

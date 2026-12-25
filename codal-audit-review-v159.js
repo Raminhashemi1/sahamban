@@ -31,6 +31,41 @@
    ?{symbol:normalize(filing.symbol),tracingNo:normalize(filing.tracingNo),published:normalize(filing.published||''),
      auditReportSha256:String(findings.documentSha256).toLowerCase()}:null;
  }
+ function validExcelCell(value){
+  const match=String(value??'').trim().toUpperCase().match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
+  if(!match)return false;
+  let column=0;
+  for(const character of match[1])column=column*26+character.charCodeAt(0)-64;
+  const row=Number(match[2]);
+  return Number.isSafeInteger(row)&&row<=1048576&&column<=16384;
+ }
+ function sourceLocation(row){
+  const pageText=normalize(row?.sourcePage),sheetText=normalize(row?.sourceSheetIndex);
+  const sheetName=String(row?.sourceSheetName??'').trim();
+  const labelCell=String(row?.sourceLabelCell??'').trim().toUpperCase();
+  const valueCell=String(row?.sourceValueCell??'').trim().toUpperCase();
+  const hasSheet=Boolean(sheetText||sheetName||labelCell||valueCell);
+  const pageNumber=Number(pageText);
+  const validPage=/^[1-9][0-9]*$/.test(pageText)&&Number.isSafeInteger(pageNumber)&&pageNumber<=99999;
+  if(pageText){
+   if(hasSheet)return null;
+   return validPage?{sourcePage:pageNumber}:null;
+  }
+  const sheetIndex=sheetText?Number(sheetText):NaN;
+  const validSheet=/^[1-9][0-9]*$/.test(sheetText)&&Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
+   sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
+   validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell;
+  return validSheet?{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}:null;
+ }
+ function sameSourceLocation(a,b){
+  const left=sourceLocation(a),right=sourceLocation(b);
+  return Boolean(left&&right&&JSON.stringify(left)===JSON.stringify(right));
+ }
+ function sourceLocationText(row){
+  const source=sourceLocation(row);
+  if(!source)return 'موقعیت منبع نامعتبر';
+  return source.sourcePage?'صفحه '+source.sourcePage:'کاربرگ '+source.sourceSheetIndex+' ('+source.sourceSheetName+')، سلول عنوان '+source.sourceLabelCell+' / مبلغ '+source.sourceValueCell;
+ }
  function validateFinancialPacket(payload,currentFindings){
   const doc=payload?.schema==='sahamban.codal.row-audit.v1'?payload.document:null;
   const filing=currentFindings?.filingIdentity;
@@ -52,13 +87,13 @@
     Number.isFinite(Number(amount))&&Number.isSafeInteger(Math.trunc(Number(amount)));
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
-    !Number.isSafeInteger(Number(row.sourcePage))||Number(row.sourcePage)<1||Number(row.sourcePage)>99999||
+    !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
     (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
-    sourcePage:Number(row.sourcePage),sourceRow:row.sourceRow.trim()});
+    ...sourceLocation(row),sourceRow:row.sourceRow.trim()});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
@@ -91,9 +126,9 @@
    for(const link of entry.financialRowLinks){
     if(!link||typeof link.metric!=='string'||!Array.isArray(currentFinding?.candidateMetrics)||
      !currentFinding.candidateMetrics.includes(link.metric)||typeof link.amount!=='string'||typeof link.unit!=='string'||
-     !Number.isSafeInteger(link.sourcePage)||link.sourcePage<1||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
+     !sourceLocation(link)||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
      !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
-      row.unit===link.unit&&Number(row.sourcePage)===link.sourcePage&&row.sourceRow===link.sourceRow))return false;
+      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow))return false;
    }
   }
   return true;
@@ -213,21 +248,21 @@
    const linkStatus=el('p',{className:'muted'});
    function renderLinkedRows(){
     linkStatus.textContent=financialRowLinks.length
-     ?'ردیف‌های متصل‌شده به این یافته (انتخاب انسانی، همچنان تأییدنشده): '+financialRowLinks.map(x=>x.metric+' | '+x.sourceRow+' | صفحه '+x.sourcePage+' | '+x.amount+' '+x.unit).join('؛ ')
+     ?'ردیف‌های متصل‌شده به این یافته (انتخاب انسانی، همچنان تأییدنشده): '+financialRowLinks.map(x=>x.metric+' | '+x.sourceRow+' | '+sourceLocationText(x)+' | '+x.amount+' '+x.unit).join('؛ ')
      :'هنوز ردیف مالی به‌صورت ساختاریافته به این یافته متصل نشده است.';
    }
    const suggestions=(current.financialRows||[]).filter(row=>(finding.candidateMetrics||[]).includes(row.metric));
    if(suggestions.length){
     const suggestionBox=el('div',{className:'notice'});suggestionBox.append(el('p',{},'ردیف‌های موجود در بسته Excel که فقط از نظر سرفصل ارزش بررسی دارند:'));
     for(const row of suggestions){
-     const line=el('div',{}),label=el('span',{},row.metric+' | '+row.sourceRow+' | صفحه '+row.sourcePage+' | '+row.amount+' '+row.unit+' ');
+     const line=el('div',{}),label=el('span',{},row.metric+' | '+row.sourceRow+' | '+sourceLocationText(row)+' | '+row.amount+' '+row.unit+' ');
      const add=el('button',{type:'button',className:'secondary'},'افزودن یادداشت متنی');
-     add.addEventListener('click',()=>{const ref=row.metric+' — '+row.sourceRow+' — صفحه '+row.sourcePage+' — '+row.amount+' '+row.unit;financialRowsInput.value=financialRowsInput.value.trim()?financialRowsInput.value.trim()+'\n'+ref:ref;});
+     add.addEventListener('click',()=>{const ref=row.metric+' — '+row.sourceRow+' — '+sourceLocationText(row)+' — '+row.amount+' '+row.unit;financialRowsInput.value=financialRowsInput.value.trim()?financialRowsInput.value.trim()+'\n'+ref:ref;});
      const attach=el('button',{type:'button',className:'secondary'},'اتصال ساختاریافته به این بند');
      attach.addEventListener('click',()=>{
       if(financialRowLinks.some(x=>x.metric===row.metric)){status.textContent='این سرفصل قبلاً به همین یافته متصل شده است.';return;}
       if(financialRowLinks.length>=20){status.textContent='حداکثر ۲۰ ردیف برای هر یافته قابل اتصال است.';return;}
-      financialRowLinks.push({metric:row.metric,amount:String(row.amount),unit:row.unit,sourcePage:Number(row.sourcePage),sourceRow:row.sourceRow});
+      financialRowLinks.push({metric:row.metric,amount:String(row.amount),unit:row.unit,...sourceLocation(row),sourceRow:row.sourceRow});
       renderLinkedRows();
      });
      line.append(label,add,attach);suggestionBox.append(line);
