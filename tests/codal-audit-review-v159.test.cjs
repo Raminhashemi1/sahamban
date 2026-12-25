@@ -328,3 +328,16 @@ test('audit review preserves signed opening-equity amounts and exact period-star
  const wrongDate={...packet,fields:[{...packet.fields[0],measurementDate:'۱۴۰۵/۰۱/۰۲'}]};
  assert.equal(review.validateFinancialPacket(wrongDate,f).valid,false);
 });
+
+test('audit finding links cannot change signed opening-equity amount or period-start source date',()=>{
+ const f=current(),opening={metric:'beginning_equity',amount:'-500',unit:'MILLION_IRR',
+  sourcePage:7,sourceRow:'حقوق صاحبان سهام ابتدای دوره',measurementDate:'1405/01/01'};
+ f.financialRows=[opening];
+ const finding={id:'BALANCE_SHEET',candidateMetrics:['beginning_equity']};
+ const valid={...entry('BALANCE_SHEET'),financialRowLinks:[{...opening}]};
+ assert.equal(review.validateEntry(valid,'BALANCE_SHEET',finding,f),true);
+ assert.equal(review.validateEntry({...valid,financialRowLinks:[{...opening,measurementDate:'1405/01/02'}]},
+  'BALANCE_SHEET',finding,f),false);
+ assert.equal(review.validateEntry({...valid,financialRowLinks:[{...opening,amount:'-400'}]},
+  'BALANCE_SHEET',finding,f),false);
+});
