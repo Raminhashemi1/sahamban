@@ -15,7 +15,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
   original_document_read:true,fields:{
    revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
    operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
-   gross_profit:{amount:2000,source_row:'سود ناخالص',source_page:4},
+   gross_profit:{amount:4000,source_row:'سود ناخالص',source_page:4},
    finance_costs:{amount:100,reported_amount:-100,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5},
    profit_before_tax:{amount:1500,source_row:'سود قبل از مالیات',source_page:5},
    income_tax_expense:{amount:300,reported_amount:-300,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:5},
@@ -50,7 +50,9 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(review.epsRialPerShare,20);
  assert.equal(review.financialRatios.valuation.pe,null);
  assert.equal(review.financialRatios.ratios.operatingMarginPct,20);
- assert.equal(review.financialRatios.ratios.grossMarginPct,25);
+ assert.equal(review.financialRatios.ratios.grossMarginPct,50);
+ assert.equal(review.financialEvidence.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(review.financialRatios.ratios.costOfRevenuePct,50);
  assert.equal(review.financialRatios.ratios.operatingProfitToFinanceCosts,16);
  assert.equal(review.financialRatios.ratios.effectiveTaxRatePct,20);
  assert.equal(review.financialRatios.cashFlowReconciliation.status,'PASS_WITH_ROUNDING_TOLERANCE');
