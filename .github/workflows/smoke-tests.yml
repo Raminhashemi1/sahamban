@@ -74,6 +74,7 @@ jobs:
       - run: node --test tests/portfolio-price-empty-v116.test.cjs
       - run: node --test tests/market-connectivity-page.test.cjs
       - run: node --test tests/market-symbol-lines.test.cjs
+      - run: node --test tests/market-symbol-search-v153.test.cjs
       - run: node --test tests/market-history-v113.test.cjs
       - run: node --check market-data-quality-v1.js && node --check market-history-xlsx-v1.js && node --check codal-xlsx-preview-v141.js && node --check app.js && node --check tests/live-market-connectivity.cjs
       - run: node --test tests/module11-live-probe-trigger-policy.test.cjs
