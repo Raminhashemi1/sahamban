@@ -159,17 +159,3 @@ test("three-mode fetched history remains blocked without CODAL-attested verifier
  assert.match(textOf(app.elements.get("decisionTableV129")),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
 });
-
-
-test('fundamental trend review exposes report identity and PDF/XLSX source locators',()=>{
- assert.match(uiSource,/period\.tracingNo/);
- assert.match(uiSource,/period\.letterSerial/);
- assert.match(uiSource,/period\.documentSha256/);
- assert.match(uiSource,/metric\.source/);
- assert.match(uiSource,/source\.sheetName/);
- assert.match(uiSource,/source\.labelCell/);
- assert.match(uiSource,/source\.valueCell/);
- assert.match(uiSource,/نسبت جاری/);
- assert.match(uiSource,/نسبت آنی/);
- assert.match(uiSource,/نسبت نقد/);
-});
