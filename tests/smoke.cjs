@@ -49,15 +49,15 @@ test('Broker import is local-only with separate storage and offline Excel parser
 test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
- assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.8'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
-  assert.ok(html.includes('codal-audit-review-v159.js?v=159.3'));
-  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.3'));
-  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.0'));
-  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.0'));
+  assert.ok(html.includes('codal-audit-review-v159.js?v=159.4'));
+  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.4'));
+  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.1'));
+  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.1'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-103'));
+  assert.ok(sw.includes('sahamban-static-v150-104'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
