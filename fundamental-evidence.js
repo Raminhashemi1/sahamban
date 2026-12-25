@@ -113,6 +113,9 @@ function checkFinancialEvidence(data,expectedSymbol){
   if(Object.hasOwn(byName,'prepaid_expenses')&&byName.prepaid_expenses>byName.current_assets)errors.push('PREPAID_EXPENSES_EXCEED_CURRENT_ASSETS');
   if(Object.hasOwn(byName,'inventories')&&Object.hasOwn(byName,'prepaid_expenses')&&byName.inventories+byName.prepaid_expenses>byName.current_assets)errors.push('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS');
   if(Object.hasOwn(byName,'cash_and_cash_equivalents')&&byName.cash_and_cash_equivalents>byName.current_assets)errors.push('CASH_EXCEEDS_CURRENT_ASSETS');
+  if(['inventories','prepaid_expenses','cash_and_cash_equivalents'].every(k=>Object.hasOwn(byName,k))&&
+   byName.inventories+byName.prepaid_expenses+byName.cash_and_cash_equivalents>byName.current_assets)
+   errors.push('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS');
  }
  if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&byName.current_liabilities>byName.total_liabilities)
   errors.push('CURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
