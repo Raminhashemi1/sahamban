@@ -122,7 +122,8 @@
     assuranceConclusion:row.assuranceConclusion,tracingNo:row.tracingNo,letterSerial:row.letterSerial,
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
     ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
-    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,earningsQuality:row.ratioSnapshot?.earningsQuality??null};
+    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,earningsQuality:row.ratioSnapshot?.earningsQuality??null,
+    sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
   const comparisons=rows.map(current=>{
    const matches=rows.filter(prior=>prior!==current&&prior.startOrdinal<current.startOrdinal&&
