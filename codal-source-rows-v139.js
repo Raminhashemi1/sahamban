@@ -1,5 +1,5 @@
 'use strict';
-/* v139.8: Local unverified financial row references can cite PDF pages or exact XLSX worksheet cells. */
+/* v139.9: Local unverified financial row references reject lossy decimal-to-Number conversions. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -34,7 +34,8 @@
  function parseAmount(value){
   const raw=ascii(value).trim();
   if(!/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(raw)||raw.length>24)return null;
-  const n=Number(raw);return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))?n:null;
+  const n=Number(raw),places=raw.includes('.')?raw.length-raw.indexOf('.')-1:0;
+  return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))&&n.toFixed(places)===raw?n:null;
  }
  function review({fingerprint,periodStart,periodEnd,unit,auditStatus,assuranceConclusion='UNKNOWN',statementBasis,rows,dividendEvidence}={}){
   const errors=[];

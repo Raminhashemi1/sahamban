@@ -23,6 +23,16 @@ test('unsupported formats and ambiguous numbers fail closed',()=>{
   assert.notEqual(compare(source(),{...claim(),expectedAmount:amount}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
  }
 });
+
+test('decimal values that lose precision during Number conversion fail closed',()=>{
+ const colliding=source();colliding.sheets[0].cells[1].text='9007199254740991.2';
+ assert.notEqual(compare(colliding,{...claim(),expectedAmount:'9007199254740991.1'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
+ const sameUnsafe=source();sameUnsafe.sheets[0].cells[1].text='9007199254740991.1';
+ assert.notEqual(compare(sameUnsafe,{...claim(),expectedAmount:'9007199254740991.1'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
+ const exactInteger=source();exactInteger.sheets[0].cells[1].text='9007199254740991.0';
+ assert.equal(compare(exactInteger,{...claim(),expectedAmount:'9007199254740991.0'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
+});
+
 test('missing source preview never matches',()=>{
  assert.equal(compare(null,claim()).status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
 });
@@ -79,12 +89,12 @@ test('browser UI and local cache available without portfolio or external network
  for(const id of ['codalXlsxCompareV142','codalXlsxTransferV142','codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142','codalXlsxCompareStatusV142'])
  assert.ok(html.includes('id="'+id+'"'),id);
  for(const id of ['codalRowsSheetIndexV139','codalRowsSheetNameV139','codalRowsLabelCellV139','codalRowsValueCellV139'])assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.8'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.8'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.9'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.9'));
  assert.ok(html.includes('fundamental-evidence.js?v=150.7'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.2'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4')<html.indexOf('codal-xlsx-match-v142.js?v=142.2'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.3'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4')<html.indexOf('codal-xlsx-match-v142.js?v=142.3'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
   assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');

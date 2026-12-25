@@ -1,5 +1,5 @@
 'use strict';
-/* v142.2: require explicit user transfer from the fingerprinted XLSX cells into the manual evidence draft. */
+/* v142.3: require exact decimal round-trip before comparing fingerprinted XLSX cells. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -9,6 +9,10 @@
  const fail=reason=>({status:'LOCAL_CELL_MATCH_UNVERIFIED_FAILED',reason,financialEvidence:'INSUFFICIENT_EVIDENCE',originVerified:false,figuresVerified:false,tradingSignalsEnabled:false});
  const digits=s=>String(s??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const norm=s=>parser.normalize(s);
+ const safeDecimal=value=>{
+  const n=Number(value),places=value.includes('.')?value.length-value.indexOf('.')-1:0;
+  return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))&&n.toFixed(places)===value?n:null;
+ };
  function compare(preview,claim){
   if(preview?.status!=='LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED'||!Array.isArray(preview.sheets))
    return fail('NO_EXTRACTED_XLSX');
@@ -24,9 +28,10 @@
   if(!target||target.length>160||String(label.text??'').length>160||!norm(label.text)||norm(label.text)!==norm(target))return fail('LABEL_MISMATCH');
   const amount=digits(claim?.expectedAmount).trim(),source=digits(value.text).trim();
   const numeric=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/;
-  if(!numeric.test(amount)||!numeric.test(source)||
-     !Number.isSafeInteger(Math.trunc(Number(amount)))||!Number.isSafeInteger(Math.trunc(Number(source)))||
-     Number(amount)!==Number(source))return fail('AMOUNT_MISMATCH_OR_UNSUPPORTED_NUMBER_FORMAT');
+  const amountNumber=numeric.test(amount)?safeDecimal(amount):null,
+   sourceNumber=numeric.test(source)?safeDecimal(source):null;
+  if(amountNumber===null||sourceNumber===null||amountNumber!==sourceNumber)
+   return fail('AMOUNT_MISMATCH_OR_UNSUPPORTED_NUMBER_FORMAT');
   return {status:'LOCAL_XLSX_CELL_MATCH_UNVERIFIED',sheet:preview.sheets[sheet-1].name,sheetIndex:sheet,
    labelText:label.text,labelCell:labelRef,valueCell:valueRef,rawAmount:source,
    originVerified:false,figuresVerified:false,tradingSignalsEnabled:false,financialEvidence:'INSUFFICIENT_EVIDENCE'};

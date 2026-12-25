@@ -74,14 +74,23 @@ test('Persian and Arabic digits parse but comma grouped numbers do not',()=>{
  assert.equal(rows.parseAmount('١٠٠'),100);
  for(const invalid of ['1,000','۱٬۰۰۰','12e3','Infinity','  ','.2','--1'])assert.equal(rows.parseAmount(invalid),null);
 });
+
+test('rejects fractional amounts that lose precision during Number conversion',()=>{
+ for(const value of ['9007199254740991.1','9007199254740991.2'])
+  assert.equal(rows.parseAmount(value),null);
+ assert.equal(rows.parseAmount('9007199254740991.0'),9007199254740991);
+ const x=sample();x.rows[0].amount='9007199254740991.1';
+ assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
+});
+
 test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  const js=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.8'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.8')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.9'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.9')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -116,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.8'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.8'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.9'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.9'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
