@@ -26,7 +26,7 @@ const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
-const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax']);
+const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
 function safeReportUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw))return null;
  if(!raw.startsWith('/')&&!/^https:\/\//i.test(raw))return null;
@@ -147,13 +147,23 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(name==='finance_costs'&&(row.sign_convention!=='EXPENSE_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
     errors.push('INVALID_FINANCE_COST_SIGN_NORMALIZATION');continue;
    }
+   if(name==='income_tax_expense'){
+    const sourceConvention=row.reported_sign_convention;
+    const expected=sourceConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-row.reported_amount:
+     sourceConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?row.reported_amount:null;
+    if(row.sign_convention!=='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'||typeof row.reported_amount!=='number'||
+      !Number.isFinite(row.reported_amount)||!Number.isFinite(expected)||expected!==row.amount){
+     errors.push('INVALID_TAX_EFFECT_SIGN_NORMALIZATION');continue;
+    }
+   }
   if(name==='cash_dividend_approved_total'&&row.amount<0){
    errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
   }
   if((name==='shares_outstanding'||name==='weighted_average_shares'||name==='dividend_eligible_shares')&&row.amount<=0){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
   }
-  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)?{measurement_date:day(row.measurement_date)}:{})});
+  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),
+   ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)?{measurement_date:day(row.measurement_date)}:{})});
  }
  const byName=Object.fromEntries(fields.map(x=>[x.name,x.amount]));
  let accountingCheck=null;
@@ -269,7 +279,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const scale={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000}[data.unit];
  const amount=name=>fields[name]?fields[name].amount*scale:null;
  const revenue=amount('revenue'),operatingProfit=amount('operating_profit'),grossProfit=amount('gross_profit');
- const financeCosts=amount('finance_costs');
+ const financeCosts=amount('finance_costs'),incomeTaxExpense=amount('income_tax_expense'),profitBeforeTax=amount('profit_before_tax');
  const netIncome=amount('net_income')??amount('net_income_attributable_to_parent');
  const parentIncome=amount('net_income_attributable_to_parent');
  // Earnings-quality metrics must use total net income, not parent-attributable income.
@@ -333,6 +343,10 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   if(financeCosts>0)ratios.operatingProfitToFinanceCosts=ratio(operatingProfit,financeCosts);
   else flags.push('FINANCE_COST_COVERAGE_REQUIRES_POSITIVE_FINANCE_COSTS');
  }else if(operatingProfit!==null||financeCosts!==null)flags.push('FINANCE_COST_COVERAGE_REQUIRES_OPERATING_PROFIT_AND_FINANCE_COSTS');
+ if(incomeTaxExpense!==null&&profitBeforeTax!==null){
+  if(profitBeforeTax>0)ratios.effectiveTaxRatePct=pct(incomeTaxExpense,profitBeforeTax);
+  else flags.push('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PRE_TAX_PROFIT');
+ }else if(incomeTaxExpense!==null||profitBeforeTax!==null)flags.push('EFFECTIVE_TAX_RATE_REQUIRES_TAX_AND_PRE_TAX_PROFIT');
  if(parentIncome!==null&&returnEquity!==null){
   if(returnEquity>0)ratios.roePct=pct(parentIncome,returnEquity);
   else flags.push('NON_POSITIVE_PARENT_EQUITY_ROE_UNAVAILABLE');
