@@ -194,3 +194,19 @@ test('matches gross-profit margin and preserves signed investing and financing c
  assert.equal(comparison.ratioChanges.grossMarginPct.change,5);
  assert.equal(comparison.ratioChanges.grossMarginPct.unit,'PERCENTAGE_POINTS');
 });
+
+test('matched-period trends retain the cash-flow statement reconciliation evidence',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  operatingCashFlow:100,investingCashFlow:-50,financingCashFlow:20,exchangeRateEffect:-5,netChangeInCash:65});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  operatingCashFlow:130,investingCashFlow:-100,financingCashFlow:30,exchangeRateEffect:-10,netChangeInCash:50});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.cashFlowReconciliation.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(period.cashFlowReconciliation.calculatedNetChangeRial,50000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.flowChanges.net_change_in_cash.current,50000000);
+ assert.equal(comparison.flowChanges.net_change_in_cash.changePct,(50/65-1)*100);
+ assert.equal(comparison.flowChanges.exchange_rate_effect_on_cash.changePct,null);
+ assert.equal(comparison.flowChanges.exchange_rate_effect_on_cash.interpretation,'BOTH_PERIODS_NEGATIVE_PERCENT_CHANGE_NOT_MEANINGFUL');
+});
