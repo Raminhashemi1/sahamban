@@ -127,6 +127,9 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.includes('codalXlsxTransferV142'));
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.7')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.0'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.0')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.0')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
+ assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.0'));
+ assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
 });
