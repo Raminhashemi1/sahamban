@@ -175,6 +175,14 @@ function checkFinancialEvidence(data,expectedSymbol){
    difference,tolerance,formula:'total_assets = total_liabilities + equity'};
   if(accountingCheck.status==='MISMATCH')errors.push('BALANCE_SHEET_EQUATION_MISMATCH');
  }
+  let incomeStatementCheck=null;
+  if(['revenue','cost_of_revenue','gross_profit'].every(k=>Object.hasOwn(byName,k))){
+   const revenue=byName.revenue,costOfRevenue=byName.cost_of_revenue,grossProfit=byName.gross_profit;
+   const difference=grossProfit-(revenue-costOfRevenue),tolerance=Math.max(2,Math.abs(revenue)*0.001);
+   incomeStatementCheck={status:Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',
+    difference,tolerance,formula:'gross_profit = revenue - cost_of_revenue'};
+   if(incomeStatementCheck.status==='MISMATCH')errors.push('GROSS_PROFIT_RECONCILIATION_MISMATCH');
+  }
    if(Object.hasOwn(byName,'current_assets')){
    if(Object.hasOwn(byName,'total_assets')&&byName.current_assets>byName.total_assets)errors.push('CURRENT_ASSETS_EXCEED_TOTAL_ASSETS');
    if(Object.hasOwn(byName,'inventories')&&byName.inventories>byName.current_assets)errors.push('INVENTORIES_EXCEED_CURRENT_ASSETS');
@@ -188,7 +196,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&byName.current_liabilities>byName.total_liabilities)
    errors.push('CURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
 return {status:errors.length?'INSUFFICIENT_EVIDENCE':'READY_FOR_REVIEW',
-   errors,fields:errors.length?[]:fields,accountingCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
+   errors,fields:errors.length?[]:fields,accountingCheck,incomeStatementCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
    note:'READY_FOR_REVIEW does not authenticate the published report or authorize trading signals. Balance-sheet checks are arithmetic consistency checks only.'};
 }
 function sourceReference(field){
@@ -334,18 +342,22 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   note:'DSO uses revenue as a proxy for credit sales. DPO uses cost of revenue as a proxy for credit purchases; inventory movements, non-trade payables, cash sales and credit terms can materially affect both. These are descriptive estimates, not contractual payment-day measures.'};
  if(revenue!==null&&revenue>0){
   if(operatingProfit!==null)ratios.operatingMarginPct=pct(operatingProfit,revenue);
+  if(costOfRevenue!==null)ratios.costOfRevenuePct=pct(costOfRevenue,revenue);
   if(grossProfit!==null)ratios.grossMarginPct=pct(grossProfit,revenue);
   if(netIncome!==null)ratios.netMarginPct=pct(netIncome,revenue);
   if(shares)ratios.salesPerShareRial=ratio(revenue,shares);
  }else if(revenue!==null)flags.push('NON_POSITIVE_REVENUE');
  if(grossProfit!==null&&(revenue===null||revenue<=0))flags.push('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE');
+ if(costOfRevenue!==null&&(revenue===null||revenue<=0))flags.push('COST_OF_REVENUE_RATIO_REQUIRES_POSITIVE_REVENUE');
  if(operatingProfit!==null&&financeCosts!==null){
   if(financeCosts>0)ratios.operatingProfitToFinanceCosts=ratio(operatingProfit,financeCosts);
   else flags.push('FINANCE_COST_COVERAGE_REQUIRES_POSITIVE_FINANCE_COSTS');
  }else if(operatingProfit!==null||financeCosts!==null)flags.push('FINANCE_COST_COVERAGE_REQUIRES_OPERATING_PROFIT_AND_FINANCE_COSTS');
  if(incomeTaxExpense!==null&&profitBeforeTax!==null){
-  if(profitBeforeTax>0)ratios.effectiveTaxRatePct=pct(incomeTaxExpense,profitBeforeTax);
-  else flags.push('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PRE_TAX_PROFIT');
+  if(profitBeforeTax>0){
+   ratios.effectiveTaxRatePct=pct(incomeTaxExpense,profitBeforeTax);
+   if(incomeTaxExpense<0)flags.push('INCOME_TAX_BENEFIT_REPORTED');
+  }else flags.push('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PRE_TAX_PROFIT');
  }else if(incomeTaxExpense!==null||profitBeforeTax!==null)flags.push('EFFECTIVE_TAX_RATE_REQUIRES_TAX_AND_PRE_TAX_PROFIT');
  if(parentIncome!==null&&returnEquity!==null){
   if(returnEquity>0)ratios.roePct=pct(parentIncome,returnEquity);
