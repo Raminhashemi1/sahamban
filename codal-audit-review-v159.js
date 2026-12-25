@@ -74,14 +74,15 @@
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
-   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>24)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
-   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
+   'total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','inventories','prepaid_expenses','cash_and_cash_equivalents',
    'beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
+  const balanceMetrics=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets']);
   for(const row of payload.fields){
    const amount=normalize(row?.amount);
    const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
@@ -100,7 +101,8 @@
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
     !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
-    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!capexMetadataValid||!openingAssetsMetadataValid)
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||
+    (balanceMetrics.has(row.metric)&&Number(amount)<0)||!capexMetadataValid||!openingAssetsMetadataValid)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
