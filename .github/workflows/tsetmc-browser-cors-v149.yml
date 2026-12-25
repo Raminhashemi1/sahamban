@@ -24,6 +24,15 @@ on:
       - 'market-data-quality-v1.js'
       - '.github/workflows/tsetmc-browser-cors-v149.yml'
   workflow_dispatch:
+    inputs:
+      probe:
+        description: "Run exactly one public-source probe; TSE Database is the safe default."
+        required: true
+        type: choice
+        options:
+          - tse-db
+          - tsetmc-cors
+        default: tse-db
 permissions:
   contents: read
 jobs:
@@ -36,10 +45,10 @@ jobs:
         with:
           node-version: '22'
       - name: Install Playwright for manual browser-origin probe
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tsetmc-cors'
         run: npm install --no-save playwright@1.56.1
       - name: Install Chromium for manual browser-origin probe
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tsetmc-cors'
         run: npx playwright install --with-deps chromium
       - name: Check browser-origin probe script syntax
         run: node --check tests/tsetmc-browser-cors-v149.cjs
@@ -48,10 +57,10 @@ jobs:
       - name: Test TSE database probe schema locally
         run: node --test tests/tse-db-public-portal-probe-v1.test.cjs
       - name: Probe official TSE database portal (manual only)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tse-db'
         run: node tests/tse-db-public-portal-probe-v1.cjs
       - name: Preserve official TSE database portal discovery evidence
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tse-db'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-tse-db-public-portal-probe-v1
@@ -59,10 +68,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Probe TSETMC browser-origin CORS (manual only)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tsetmc-cors'
         run: node tests/tsetmc-browser-cors-v149.cjs
       - name: Preserve browser-origin CORS evidence
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.probe == 'tsetmc-cors'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-tsetmc-browser-cors-v149
