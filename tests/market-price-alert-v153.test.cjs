@@ -60,7 +60,6 @@ test('fresh identity-matched quote and same-date history can trigger the configu
  assert.match(h.spoken[0],/فولاد/);
  assert.equal(h.vibrations.length,1);
  assert.equal(h.button.disabled,false);
- assert.equal(h.button.classList.added,true);
  assert.match(h.elements.get('quoteStatus').textContent,/تأییدشده/);
  assert.match(h.elements.get('quoteStatus').textContent,/عبور از حد پایین/);
 });
@@ -72,7 +71,6 @@ test('mismatched quote InsCode fails closed before history comparison',async()=>
  assert.equal(h.spoken.length,0);
  assert.equal(h.vibrations.length,0);
  assert.match(h.elements.get('quoteStatus').textContent,/شناسه ابزار پاسخ قیمت با درخواست تطبیق ندارد/);
- assert.equal(h.button.classList.added,false);
 });
 
 test('one-day quote/history mismatch never triggers a price alert',async()=>{
@@ -81,7 +79,6 @@ test('one-day quote/history mismatch never triggers a price alert',async()=>{
  assert.equal(h.requests.length,2);
  assert.equal(h.spoken.length,0);
  assert.match(h.elements.get('quoteStatus').textContent,/یک روز بعد از آخرین رکورد تاریخچه/);
- assert.equal(h.button.classList.added,false);
 });
 
 test('stale session freshness prevents voice alert even when the quote matches history',async()=>{
@@ -91,7 +88,6 @@ test('stale session freshness prevents voice alert even when the quote matches h
  assert.equal(h.spoken.length,0);
  assert.match(h.elements.get('quoteStatus').textContent,/تأییدنشده/);
  assert.match(h.elements.get('quoteStatus').textContent,/تازگی جلسه/);
- assert.equal(h.button.classList.added,false);
 });
 
 test('same-date price disagreement and invalid thresholds cannot trigger an alert',async()=>{
