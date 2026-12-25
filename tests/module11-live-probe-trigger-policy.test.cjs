@@ -34,7 +34,7 @@ test('recurring monitor skips the one-shot capture date while remaining schedule
  assert.ok(monitor.includes('2026-12-26'));
  const liveAt=monitor.indexOf('- name: Check live public quote (read-only; never reads portfolio)');
  assert.ok(liveAt>=0);
- const nextStep=monitor.indexOf('\\n      - ',liveAt+1);
+ const nextStep=monitor.indexOf('\n      - ',liveAt+1);
  const liveBlock=monitor.slice(liveAt,nextStep<0?monitor.length:nextStep);
  assert.ok(liveBlock.includes("if: steps.one-shot-guard.outputs.skip_live_probe != 'true'"));
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
