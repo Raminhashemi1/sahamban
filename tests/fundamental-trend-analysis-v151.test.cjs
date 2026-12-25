@@ -276,3 +276,18 @@ test('matched-period trends compare effective tax rates in percentage points wit
  assert.equal(comparison.ratioChanges.effectiveTaxRatePct.change,5);
  assert.ok(Math.abs(comparison.flowChanges.income_tax_expense.changePct-87.5)<1e-9);
 });
+
+test('matched-period trends compare effective tax rates in percentage points with source sign retained',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  operatingProfit:100,profitBeforeTax:80,incomeTaxExpense:16});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  operatingProfit:150,profitBeforeTax:120,incomeTaxExpense:30});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.income_tax_expense.reportedAmount,-30);
+ assert.equal(period.metrics.income_tax_expense.reportedSignConvention,'EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.unit,'PERCENTAGE_POINTS');
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.change,5);
+ assert.ok(Math.abs(comparison.flowChanges.income_tax_expense.changePct-87.5)<1e-9);
+});
