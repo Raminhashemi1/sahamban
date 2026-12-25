@@ -169,3 +169,30 @@ test('enforces the 12-period hard limit even if a caller requests a larger limit
  const a=report({serial:'12345'});
  assert.equal(analyzeFinancialTrends(Array(13).fill(a),'ونوين',{maxPeriods:24}).errors[0],'FINANCIAL_PERIOD_LIMIT_EXCEEDED');
 });
+
+ 
+test('matched-period trend analysis includes expanded balance-sheet composition metrics',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345'});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346'});
+ Object.assign(prior.fields,{
+  non_current_assets:{amount:900,source_row:'دارایی‌های غیرجاری',source_page:3},
+  non_current_liabilities:{amount:300,source_row:'بدهی‌های غیرجاری',source_page:3},
+  current_trade_receivables:{amount:100,source_row:'دریافتنی تجاری',source_page:3},
+  current_trade_payables:{amount:80,source_row:'پرداختنی تجاری',source_page:3}
+ });
+ Object.assign(current.fields,{
+  non_current_assets:{amount:1000,source_row:'دارایی‌های غیرجاری',source_page:3},
+  non_current_liabilities:{amount:350,source_row:'بدهی‌های غیرجاری',source_page:3},
+  current_trade_receivables:{amount:150,source_row:'دریافتنی تجاری',source_page:3},
+  current_trade_payables:{amount:100,source_row:'پرداختنی تجاری',source_page:3}
+ });
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.non_current_assets.value,1000000000);
+ assert.equal(period.metrics.current_trade_receivables.value,150000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.balanceSheetChanges.non_current_assets.changePct,100/900*100);
+ assert.equal(comparison.balanceSheetChanges.current_trade_receivables.changePct,50);
+ assert.equal(comparison.balanceSheetChanges.current_trade_payables.changePct,25);
+});
