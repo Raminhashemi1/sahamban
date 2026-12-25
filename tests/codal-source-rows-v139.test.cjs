@@ -90,7 +90,7 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(sw.includes('codal-source-rows-v139.js?v=139.14'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.13')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.14')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.13'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.13'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.14'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.14'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -261,7 +261,7 @@ test('PWA CODAL row selector exposes liquidity, opening-assets and PPE capex inp
  for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','gross_profit','cost_of_revenue','finance_costs','profit_before_tax','income_tax_expense','investing_cash_flow','financing_cash_flow'])
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
  assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.13'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.14'));
 });
 
 
