@@ -32,7 +32,7 @@ No annualization, peer comparison, intrinsic valuation, or industry normalizatio
 
 ## Tests
 
-Regression coverage includes:
+Regression coverage includes five financial-evidence tests plus a UI visibility assertion:
 - exact arithmetic for all three ratios;
 - missing inputs withheld rather than imputed as zero;
 - zero denominator fail-closed behavior;
