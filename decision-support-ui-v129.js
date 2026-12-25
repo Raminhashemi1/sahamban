@@ -2,7 +2,7 @@
 /* v129 read-only decision assistant. Consumes only the separately verified history event. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
- let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0;const exportButton=$('decisionExportV129');
+ let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,fundamentalTrendRevision=0;const exportButton=$('decisionExportV129');
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  const dateTehran=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+p.month+p.day;};
  const pretty=d=>String(d||'').replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3').replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[Number(n)]);
@@ -206,6 +206,54 @@
    if(reports.length&&select.value&&window.SahambanFundamentalEvidenceV150.normalizeSymbol(select.value)===norm)showDetail();
   }catch(e){if(revision!==fundamentalRevision)return;fundamentalStatus.textContent='بررسی انجام نشد: '+e.message;fundamentalDetail.textContent='هیچ سیگنال یا داده‌ای تغییر نکرد.';}
  }
+ async function runFundamentalTrendReview(){
+  const revision=++fundamentalTrendRevision;
+  if(!trendFile?.files?.length){if(trendStatus)trendStatus.textContent='ابتدا فایل JSON آرایه دوره‌های مالی را انتخاب کنید.';return;}
+  if(!trendAttestation?.checked){trendStatus.textContent='برای ادامه، اصل همه گزارش‌ها و تطبیق دوره‌ها را تأیید کنید.';return;}
+  const file=trendFile.files[0];
+  if(file.size<=0||file.size>512*1024){trendStatus.textContent='حجم فایل روند باید بین ۱ بایت تا ۵۱۲ کیلوبایت باشد.';return;}
+  try{
+   const raw=await file.text();if(revision!==fundamentalTrendRevision)return;
+   const payload=JSON.parse(raw);
+   const periods=Array.isArray(payload)?payload:
+    payload?.schema==='sahamban.fundamental.period-series.v1'&&Array.isArray(payload.periods)?payload.periods:null;
+   if(!Array.isArray(periods)||periods.length<2||periods.length>12)throw Error('فایل باید آرایه‌ای از ۲ تا ۱۲ گزارش مالی هم‌نماد باشد.');
+   const declared=String(payload?.symbol||periods[0]?.symbol||'').trim();
+   const selected=String(select?.value||'').trim();
+   const expected=selected||declared;
+   if(!expected)throw Error('نماد مورد انتظار در فایل یا انتخابگر برنامه مشخص نشده است.');
+   if(selected&&declared&&window.SahambanFundamentalEvidenceV150.normalizeSymbol(selected)!==window.SahambanFundamentalEvidenceV150.normalizeSymbol(declared))
+    throw Error('نماد فایل روند با نماد انتخاب‌شده در برنامه یکسان نیست.');
+   if(!window.SahambanFundamentalTrendV151?.analyzeFinancialTrends)throw Error('موتور تحلیل روند چنددوره‌ای بارگذاری نشده است.');
+   const result=window.SahambanFundamentalTrendV151.analyzeFinancialTrends(periods,expected);
+   if(revision!==fundamentalTrendRevision)return;
+   if(result.status!=='FUNDAMENTAL_TREND_READY_FOR_REVIEW'){
+    trendStatus.textContent='تحلیل روند انجام نشد؛ شواهد کافی یا سازگار نیست: '+JSON.stringify(result.errors||[]);
+    trendDetail.textContent='هیچ مقدار مفقودی صفر فرض نشده و هیچ نتیجه‌ای برای تصمیم معامله تولید نشده است.';return;
+   }
+   const labels={revenue:'درآمد',operating_profit:'سود عملیاتی',net_income:'سود خالص',net_income_attributable_to_parent:'سود قابل انتساب به مالکان شرکت اصلی',operating_cash_flow:'جریان نقد عملیاتی'};
+   const lines=['نماد: '+result.symbol+' | مبنا: '+result.statementBasis+' | واحد ورودی: '+result.unit,
+    'گزارش‌های معتبر از نظر ساختار و ردیابی: '+fmt(result.periods.length),
+    'مقایسه فقط با دوره متناظر سال قبل و طول دوره مشابه انجام می‌شود؛ مقایسه فصلی متوالی از داده‌های تجمعی ساخته نمی‌شود.'];
+   for(const comparison of result.comparisons){
+    if(comparison.status==='YEAR_OVER_YEAR_MATCHED_PERIODS'){
+     const changes=Object.entries(comparison.flowChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
+      .map(([k,v])=>labels[k]+' '+(v.changePct===null?'درصد تغییر نامعتبر؛ تغییر ریالی '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
+     const ratios=Object.entries(comparison.ratioChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
+      .map(([k,v])=>k+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
+     lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
+    }else lines.push(comparison.periodStart+' تا '+comparison.periodEnd+': مقایسه سال‌به‌سال انجام نشد ('+comparison.status+').');
+   }
+   lines.push('محدودیت: نتیجه صرفاً محاسبه توصیفی بر پایه ورودی کاربر است؛ اصالت کدال یا صحت ارقام مستقل احراز نشده و هیچ رتبه‌بندی، ارزش‌گذاری یا سیگنال خرید/فروش تولید نمی‌شود.');
+   trendStatus.textContent='تحلیل روند آماده بررسی است؛ '+fmt(result.comparisons.filter(x=>x.status==='YEAR_OVER_YEAR_MATCHED_PERIODS').length)+' مقایسه هم‌دوره سال‌به‌سال معتبر.';
+   trendDetail.textContent=lines.join('\\n');
+  }catch(e){if(revision!==fundamentalTrendRevision)return;trendStatus.textContent='تحلیل روند انجام نشد: '+e.message;trendDetail.textContent='هیچ داده‌ای ذخیره یا ارسال نشد.';}
+ }
+ function invalidateFundamentalTrend(message){
+  fundamentalTrendRevision++;
+  if(trendStatus)trendStatus.textContent=message;
+  if(trendDetail)trendDetail.textContent='';
+ }
  function invalidateFundamentalReview(message){
   fundamentalRevision++;fundamentalReviews.clear();
   if(fundamentalStatus)fundamentalStatus.textContent=message;
@@ -216,6 +264,10 @@
  $('fundamentalCapitalActionsV150')?.addEventListener('input',()=>invalidateFundamentalReview('آرایه رویدادهای سرمایه تغییر کرد؛ بررسی قبلی باطل شد و اجرای مجدد لازم است.'));
   $('fundamentalValuationSharesV150')?.addEventListener('input',()=>invalidateFundamentalReview('مبنای تاریخ‌دار تعداد سهام تغییر کرد؛ بررسی قبلی باطل شد.'));
  attestation?.addEventListener('change',()=>{if(!attestation.checked)invalidateFundamentalReview('تأیید اصل اسناد برداشته شد؛ دروازه بنیادی مسدود است.');});
+ trendFile?.addEventListener('change',()=>invalidateFundamentalTrend('فایل گزارش‌های چنددوره‌ای تغییر کرد؛ تحلیل قبلی باطل شد.'));
+ trendAttestation?.addEventListener('change',()=>{if(!trendAttestation.checked)invalidateFundamentalTrend('تأیید اصل همه گزارش‌ها برداشته شد؛ تحلیل روند باطل است.');});
+ $('fundamentalTrendReviewRunV151')?.addEventListener('click',runFundamentalTrendReview);
+ select?.addEventListener('change',()=>invalidateFundamentalTrend('نماد انتخابی تغییر کرد؛ برای جلوگیری از نمایش نتیجه نماد قبلی، تحلیل روند پاک شد.'));
  $('fundamentalReviewRunV150')?.addEventListener('click',runFundamentalReview);
  $('fundamentalReviewClearV150')?.addEventListener('click',clearFundamentalReview);
  $('decisionRunV129').addEventListener('click',run);select.addEventListener('change',showDetail);$('decisionSizeV129').addEventListener('click',()=>{const r=reports.find(x=>x.symbol===select.value),out=$('decisionSizeResultV129');if(!r||r.code!=='ENTRY_CANDIDATE'||r.stop===null){out.textContent='محاسبه حجم فقط برای نامزد ورود با حد ضرر معتبر فعال است؛ ابتدا شروط ورود را بررسی کنید.';return;}try{const capital=Number($('decisionCapitalV129').value),riskPercent=Number($('decisionRiskV129').value),x=window.SahambanDecisionV129.sizePosition({capital,riskPercent,entry:r.last,stop:r.stop});out.textContent='بودجه ریسک: '+fmt(x.riskBudget)+' ریال | حداکثر تعداد قابل تأمین از سرمایه و بودجه ریسک: '+fmt(x.quantity)+' سهم | ارزش خرید نظری: '+fmt(x.estimatedCost)+' ریال | زیان نظری تا حد ضرر: '+fmt(x.maxLoss)+' ریال | محدودکننده: '+(x.limitedBy==='BOTH_LIMITS'?'سرمایه و بودجه ریسک به‌طور هم‌زمان':x.limitedBy==='AVAILABLE_CASH'?'سرمایه در دسترس':'بودجه ریسک')+'. این محاسبه پیش از کارمزد است و لغزش، صف و محدودیت نقدشوندگی لحاظ نشده‌اند؛ خرید خودکار انجام نمی‌شود.';}catch(e){out.textContent=e.message;}});
