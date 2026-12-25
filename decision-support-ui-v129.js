@@ -231,7 +231,7 @@
     trendStatus.textContent='تحلیل روند انجام نشد؛ شواهد کافی یا سازگار نیست: '+JSON.stringify(result.errors||[]);
     trendDetail.textContent='هیچ مقدار مفقودی صفر فرض نشده و هیچ نتیجه‌ای برای تصمیم معامله تولید نشده است.';return;
    }
-   const labels={revenue:'درآمد',operating_profit:'سود عملیاتی',net_income:'سود خالص',net_income_attributable_to_parent:'سود قابل انتساب به مالکان شرکت اصلی',operating_cash_flow:'جریان نقد عملیاتی'};
+   const labels={revenue:'درآمد',operating_profit:'سود عملیاتی',net_income:'سود خالص',net_income_attributable_to_parent:'سود قابل انتساب به مالکان شرکت اصلی',operating_cash_flow:'جریان نقد عملیاتی',weighted_average_shares:'میانگین موزون سهام'};
    const lines=['نماد: '+result.symbol+' | مبنا: '+result.statementBasis+' | واحد ورودی: '+result.unit,
     'گزارش‌های معتبر از نظر ساختار و ردیابی: '+fmt(result.periods.length),
     'مقایسه فقط با دوره متناظر سال قبل و طول دوره مشابه انجام می‌شود؛ مقایسه فصلی متوالی از داده‌های تجمعی ساخته نمی‌شود.'];
