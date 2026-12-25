@@ -112,6 +112,30 @@ test('module 3 blocks a verifier rejection and never runs the holdout on rejecte
  assert.equal(app.holdoutCalls.length,0);
 });
 
+test('fundamental review UI displays liquidity ratios and missing input coverage',()=>{
+ assert.match(uiSource,/نسبت جاری/);
+ assert.match(uiSource,/نسبت آنی/);
+ assert.match(uiSource,/نسبت نقد/);
+ assert.match(uiSource,/missingInputs/);
+});
+test('fundamental trend review is bounded, local and symbol-bound',()=>{
+ assert.match(uiSource,/fundamentalTrendEvidenceFileV151/);
+ assert.match(uiSource,/const trendFile=/);
+ assert.match(uiSource,/analyzeFinancialTrends\(periods,expected\)/);
+ assert.match(uiSource,/fundamentalTrendRevision/);
+ assert.match(uiSource,/fundamentalTrendOriginalAttestationV151/);
+ assert.match(uiSource,/trendAttestation.checked=false/);
+ assert.match(uiSource,/comparison.balanceSheetChanges/);
+ assert.match(uiSource,/cashFlowQuality.freeCashFlowRial/);
+ assert.match(uiSource,/free_cash_flow/);
+ assert.match(uiSource,/earningsQuality\.accrualQuality/);
+ assert.match(uiSource,/اقلام تعهدی به متوسط دارایی‌ها/);
+ assert.match(uiSource,/freeCashFlowToNetIncomePct/);
+ assert.match(uiSource,/دارایی کل/);
+ assert.match(uiSource,/fundamentalTrendReviewRunV151/);
+ assert.match(uiSource,/periods.length>12/);
+ assert.match(uiSource,/نماد فایل روند با نماد انتخاب‌شده/);
+});
 test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const policy=fs.readFileSync('MODULE-3-ADJUSTED-PRICE-BASIS-POLICY-2026-12-14.md','utf8');
@@ -134,4 +158,18 @@ test("three-mode fetched history remains blocked without CODAL-attested verifier
  assert.equal(app.elements.get("decisionExportV129").disabled,true);
  assert.match(textOf(app.elements.get("decisionTableV129")),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
+});
+
+
+test('fundamental trend review exposes report identity and PDF/XLSX source locators',()=>{
+ assert.match(uiSource,/period\.tracingNo/);
+ assert.match(uiSource,/period\.letterSerial/);
+ assert.match(uiSource,/period\.documentSha256/);
+ assert.match(uiSource,/metric\.source/);
+ assert.match(uiSource,/source\.sheetName/);
+ assert.match(uiSource,/source\.labelCell/);
+ assert.match(uiSource,/source\.valueCell/);
+ assert.match(uiSource,/نسبت جاری/);
+ assert.match(uiSource,/نسبت آنی/);
+ assert.match(uiSource,/نسبت نقد/);
 });
