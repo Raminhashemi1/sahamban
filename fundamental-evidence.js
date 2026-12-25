@@ -234,6 +234,8 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const revenue=amount('revenue'),operatingProfit=amount('operating_profit');
  const netIncome=amount('net_income')??amount('net_income_attributable_to_parent');
  const parentIncome=amount('net_income_attributable_to_parent');
+ // Earnings-quality metrics must use total net income, not parent-attributable income.
+ const earningsNetIncome=amount('net_income');
  const assets=amount('total_assets'),liabilities=amount('total_liabilities'),equity=amount('equity');
  const returnEquity=amount('equity_attributable_to_parent')??(data.statement_basis==='STANDALONE'?equity:null);
  const operatingCashFlow=amount('operating_cash_flow'),capexPpe=amount('capital_expenditures_ppe');
@@ -271,9 +273,9 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   if(currentLiabilities>0)ratios.cashRatio=ratio(cash,currentLiabilities);
   else if(!flags.includes('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES'))flags.push('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES');
  }else flags.push('CASH_RATIO_REQUIRES_CASH_AND_CURRENT_LIABILITIES');
- if(operatingCashFlow!==null&&netIncome!==null){
-  if(netIncome>0){
-   ratios.operatingCashFlowToNetIncome=ratio(operatingCashFlow,netIncome);
+ if(operatingCashFlow!==null&&earningsNetIncome!==null){
+  if(earningsNetIncome>0){
+   ratios.operatingCashFlowToNetIncome=ratio(operatingCashFlow,earningsNetIncome);
    if(ratios.operatingCashFlowToNetIncome<0)flags.push('NEGATIVE_OPERATING_CASH_FLOW_WITH_POSITIVE_EARNINGS');
    else if(ratios.operatingCashFlowToNetIncome<0.8)flags.push('LOW_OPERATING_CASH_FLOW_CONVERSION');
   }else flags.push('CASH_CONVERSION_NOT_INTERPRETABLE_WITH_NON_POSITIVE_EARNINGS');
@@ -295,7 +297,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   }else flags.push('FREE_CASH_FLOW_OUT_OF_RANGE');
  }
  const accrualMissingInputs=[];
- if(netIncome===null)accrualMissingInputs.push('net_income');
+ if(earningsNetIncome===null)accrualMissingInputs.push('net_income');
  if(operatingCashFlow===null)accrualMissingInputs.push('operating_cash_flow');
  if(beginningAssets===null)accrualMissingInputs.push('beginning_total_assets');
  if(assets===null)accrualMissingInputs.push('total_assets');
@@ -305,7 +307,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   formula:'(net_income - operating_cash_flow) / average(beginning_total_assets, ending_total_assets) × 100',
   note:'Descriptive accrual-intensity proxy only. Positive values mean reported net income exceeds operating cash flow; this alone does not establish earnings manipulation or poor quality.'};
  if(!accrualMissingInputs.length&&averageAssets!==null&&averageAssets>0){
-  const accruals=netIncome-operatingCashFlow,accrualPct=pct(accruals,averageAssets);
+  const accruals=earningsNetIncome-operatingCashFlow,accrualPct=pct(accruals,averageAssets);
   if(Number.isFinite(accruals)&&accrualPct!==null){
    ratios.accrualsToAverageAssetsPct=accrualPct;
    accrualQuality={...accrualQuality,status:'READY_FOR_REVIEW',accrualsRial:accruals,
@@ -313,13 +315,13 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
     interpretation:accruals>0?'NET_INCOME_EXCEEDS_OPERATING_CASH_FLOW':accruals<0?'OPERATING_CASH_FLOW_EXCEEDS_NET_INCOME':'NET_INCOME_ALIGNS_WITH_OPERATING_CASH_FLOW'};
   }else flags.push('ACCRUAL_QUALITY_OUT_OF_RANGE');
  }else if(averageAssets!==null&&averageAssets<=0)flags.push('ACCRUAL_QUALITY_REQUIRES_POSITIVE_AVERAGE_ASSETS');
- const cashConversionStatus=netIncome!==null&&netIncome>0&&operatingCashFlow!==null?'READY_FOR_REVIEW':'INSUFFICIENT_EVIDENCE';
+ const cashConversionStatus=earningsNetIncome!==null&&earningsNetIncome>0&&operatingCashFlow!==null?'READY_FOR_REVIEW':'INSUFFICIENT_EVIDENCE';
  const freeCashFlowConversionMissing=[];
- if(netIncome===null||netIncome<=0)freeCashFlowConversionMissing.push('POSITIVE_NET_INCOME');
+ if(earningsNetIncome===null||earningsNetIncome<=0)freeCashFlowConversionMissing.push('POSITIVE_NET_INCOME');
  if(cashFlowQuality.status!=='READY_FOR_REVIEW')freeCashFlowConversionMissing.push('free_cash_flow');
  let freeCashFlowToNetIncomePct=null;
  if(!freeCashFlowConversionMissing.length){
-  freeCashFlowToNetIncomePct=pct(cashFlowQuality.freeCashFlowRial,netIncome);
+  freeCashFlowToNetIncomePct=pct(cashFlowQuality.freeCashFlowRial,earningsNetIncome);
   if(freeCashFlowToNetIncomePct!==null)ratios.freeCashFlowToNetIncomePct=freeCashFlowToNetIncomePct;
  }
  const earningsComponents=[accrualQuality.status==='READY_FOR_REVIEW',cashConversionStatus==='READY_FOR_REVIEW',freeCashFlowToNetIncomePct!==null];

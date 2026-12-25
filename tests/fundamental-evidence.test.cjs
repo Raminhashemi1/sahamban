@@ -526,3 +526,23 @@ test('derived EPS, DPS and ratio outputs preserve exact XLSX source coordinates'
  assert.deepEqual(ratios.sources.find(x=>x.metric==='net_income'),
   {metric:'net_income',row:'سود خالص',page:4});
 });
+
+test('earnings quality does not substitute parent-attributable net income for missing total net income',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.statement_basis='CONSOLIDATED';delete a.fields.net_income;
+ a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields.net_income_attributable_to_parent={amount:1900,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:5};
+ a.fields.operating_cash_flow={amount:1000,source_row:'جریان نقد عملیاتی',source_page:9};
+ a.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ a.fields.beginning_total_assets={amount:9000,measurement_date:a.period_start,source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
+ a.fields.capital_expenditures_ppe={amount:200,reported_amount:-200,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9};
+ const r=calculateFinancialRatios(a,'ونوين');
+ assert.equal(r.earningsQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.earningsQuality.accrualQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(r.earningsQuality.accrualQuality.missingInputs.includes('net_income'));
+ assert.equal(r.earningsQuality.cashConversion.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.earningsQuality.freeCashFlowConversion.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.ratios.operatingCashFlowToNetIncome,undefined);
+ assert.equal(r.ratios.accrualsToAverageAssetsPct,undefined);
+ assert.equal(r.ratios.freeCashFlowToNetIncomePct,undefined);
+});

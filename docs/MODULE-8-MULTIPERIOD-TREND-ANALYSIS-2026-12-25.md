@@ -63,6 +63,8 @@ The descriptive earnings-quality panel adds an accrual-intensity proxy:
 
 `(net_income - operating_cash_flow) / average(beginning_total_assets, ending_total_assets) × 100`.
 
+All earnings-quality calculations require the explicit `net_income` field. `net_income_attributable_to_parent` is not substituted: in consolidated filings it may exclude non-controlling interests while operating cash flow and total assets include them. If `net_income` is absent, accrual intensity, operating-cash-flow conversion and free-cash-flow conversion remain unavailable.
+
 The opening-asset row must carry a traceable source row/page or worksheet/cell locator, positive amount, and `measurement_date` equal to the report's valid `period_start`. The closing asset amount is the traceable `total_assets` row at `period_end`. If either balance or the operating cash flow/net income is missing, accrual intensity is withheld; no opening balance is inferred or imputed. Positive accruals mean accounting net income exceeds operating cash flow; negative accruals mean operating cash flow exceeds net income. This is a descriptive proxy, not a finding of manipulation or fraud.
 
 The panel also reports operating-cash-flow-to-net-income and, when all required rows exist, free-cash-flow-to-net-income. These ratios are only displayed with positive net income. No universal threshold or quality score is assigned; interpretation requires matched periods and industry context.
