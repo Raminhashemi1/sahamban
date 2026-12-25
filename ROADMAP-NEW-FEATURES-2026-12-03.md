@@ -278,7 +278,7 @@
 
 - main: `34b2e2774f551370f811f867eb77feed8eda7a7b`; PR325 با روش Squash ادغام شده است.
 - CI روی head شاخه PR325 پیش از merge: **۲۰/۲۰ موفق، صفر شکست، صفر pending**.
-- CI پس از push به main در snapshot زمان ثبت: **۱۶ workflow؛ ۳ موفق، ۱۳ در حال اجرا، صفر شکست**. تا پایان اجرای تمام workflowها نتیجه نهایی post-merge اعلام نمی‌شود.
+- CI پس از push به main در snapshot زمان ثبت: **۱۷/۱۷ workflow موفق، صفر شکست و صفر pending**. اجرای تمام workflowهای پس از merge با موفقیت پایان یافت.
 - تغییرات PR325 در main شامل انتقال صریح محلی XLSX، حفظ مختصات و fingerprint منبع در خروجی‌های EPS/DPS/نسبت‌ها، schema-safe recheck و رد اعداد اعشاری دارای precision collision است.
 - تمام این شواهد محلی و unverified باقی می‌مانند. هیچ اصالت CODAL، صحت رقم مالی یا پذیرش Module 9 از این تغییرات استنتاج نمی‌شود؛ Module 9 همچنان `INCOMPLETE` است.
 - PR326 همین PR مستندسازی و هنوز باز است؛ این commit آن را بر مبنای main جدید بازپایه‌گذاری می‌کند.
@@ -287,3 +287,8 @@
 - هیچ Worker، D1، secret یا Production deploy در این snapshot تغییر نکرده است.
 
 **مرز شواهد:** CI سبز، زمان‌بندی workflow، OCR محلی یا HTTP 200 به‌تنهایی جایگزین اصالت سند، تأیید ارقام مالی، quote زنده معتبر یا پذیرش فیزیکی Android نیست.
+
+
+### اصلاح snapshot CI پس از پایان اجرا
+
+در بررسی نهایی، تمام workflowهای push مربوط به commit `34b2e2774f551370f811f867eb77feed8eda7a7b` تکمیل شدند: **۱۷/۱۷ موفق، صفر شکست و صفر در انتظار**. آزمون live Module 3 طبق سیاست همچنان skipped است و این نتیجه به معنی پذیرش داده زنده یا دستگاهی نیست.
