@@ -26,7 +26,7 @@ const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
-const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow']);
+const METRICS=new Set(['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','investing_cash_flow','financing_cash_flow']);
 function safeReportUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw))return null;
  if(!raw.startsWith('/')&&!/^https:\/\//i.test(raw))return null;
@@ -70,7 +70,7 @@ function checkFinancialEvidence(data,expectedSymbol){
  if(!/^[a-f0-9]{64}$/i.test(String(data.document_sha256??'')))errors.push('MISSING_OR_INVALID_SHA256');
  if(data.original_document_read!==true)errors.push('ORIGINAL_DOCUMENT_NOT_READ');
  if(!data.fields||typeof data.fields!=='object'||Array.isArray(data.fields)||!Object.keys(data.fields).length)errors.push('MISSING_FIELDS');
- if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>24)errors.push('TOO_MANY_FINANCIAL_FIELDS');
+ if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>28)errors.push('TOO_MANY_FINANCIAL_FIELDS');
  const fields=[];
  for(const [name,row] of Object.entries(data.fields||{})){
   if(!METRICS.has(name)){errors.push('UNSUPPORTED_METRIC');continue;}
@@ -99,7 +99,7 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(['total_assets','total_liabilities','current_assets','current_liabilities','beginning_total_assets'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_BALANCE_SHEET_TOTAL');continue;
    }
-   if(['inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe'].includes(name)&&row.amount<0){
+   if(['inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
    }
    if(name==='beginning_total_assets'){
@@ -108,16 +108,22 @@ function checkFinancialEvidence(data,expectedSymbol){
     if(!periodStart)errors.push('BEGINNING_ASSETS_REQUIRES_VALID_PERIOD_START');
     if(!measurementDate||measurementDate!==periodStart)errors.push('BEGINNING_ASSETS_DATE_MISMATCH');
    }
-   if(name==='capital_expenditures_ppe'&&(row.sign_convention!=='OUTFLOW_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
-    errors.push('INVALID_CAPEX_SIGN_NORMALIZATION');continue;
+   const normalizationConvention=name==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':
+   ['cost_of_revenue','finance_costs'].includes(name)?'EXPENSE_POSITIVE':null;
+  if(normalizationConvention!==null){
+   if(row.sign_convention!==normalizationConvention||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount){
+    errors.push(name==='capital_expenditures_ppe'?'INVALID_CAPEX_SIGN_NORMALIZATION':'INVALID_EXPENSE_SIGN_NORMALIZATION');continue;
    }
+  }else if(row.reported_amount!==undefined||row.sign_convention!==undefined){
+   errors.push('UNEXPECTED_SIGN_NORMALIZATION_METADATA');continue;
+  }
   if(name==='cash_dividend_approved_total'&&row.amount<0){
    errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
   }
   if((name==='shares_outstanding'||name==='weighted_average_shares'||name==='dividend_eligible_shares')&&row.amount<=0){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
   }
-  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(name==='capital_expenditures_ppe'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),...(name==='beginning_total_assets'?{measurement_date:day(row.measurement_date)}:{})});
+  fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),...(name==='beginning_total_assets'?{measurement_date:day(row.measurement_date)}:{})});
  }
  const byName=Object.fromEntries(fields.map(x=>[x.name,x.amount]));
  let accountingCheck=null;
@@ -129,6 +135,14 @@ function checkFinancialEvidence(data,expectedSymbol){
    difference,tolerance,formula:'total_assets = total_liabilities + equity'};
   if(accountingCheck.status==='MISMATCH')errors.push('BALANCE_SHEET_EQUATION_MISMATCH');
  }
+  let incomeStatementCheck=null;
+  if(['revenue','cost_of_revenue','gross_profit'].every(k=>Object.hasOwn(byName,k))){
+   const revenue=byName.revenue,costOfRevenue=byName.cost_of_revenue,grossProfit=byName.gross_profit;
+   const difference=grossProfit-(revenue-costOfRevenue),tolerance=Math.max(2,Math.abs(revenue)*0.001);
+   incomeStatementCheck={status:Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',
+    difference,tolerance,formula:'gross_profit = revenue - cost_of_revenue'};
+   if(incomeStatementCheck.status==='MISMATCH')errors.push('GROSS_PROFIT_RECONCILIATION_MISMATCH');
+  }
    if(Object.hasOwn(byName,'current_assets')){
    if(Object.hasOwn(byName,'total_assets')&&byName.current_assets>byName.total_assets)errors.push('CURRENT_ASSETS_EXCEED_TOTAL_ASSETS');
    if(Object.hasOwn(byName,'inventories')&&byName.inventories>byName.current_assets)errors.push('INVENTORIES_EXCEED_CURRENT_ASSETS');
@@ -142,7 +156,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&byName.current_liabilities>byName.total_liabilities)
    errors.push('CURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
 return {status:errors.length?'INSUFFICIENT_EVIDENCE':'READY_FOR_REVIEW',
-   errors,fields:errors.length?[]:fields,accountingCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
+   errors,fields:errors.length?[]:fields,accountingCheck,incomeStatementCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
    note:'READY_FOR_REVIEW does not authenticate the published report or authorize trading signals. Balance-sheet checks are arithmetic consistency checks only.'};
 }
 function sourceReference(field){
@@ -150,6 +164,7 @@ function sourceReference(field){
  if(field.source_page!==undefined&&field.source_page!==null)reference.page=field.source_page;
  else Object.assign(reference,{sheetIndex:field.source_sheet_index,sheetName:field.source_sheet_name,
   labelCell:field.source_label_cell,valueCell:field.source_value_cell});
+ if(field.reported_amount!==undefined){reference.reportedAmount=field.reported_amount;reference.signConvention=field.sign_convention;}
  return reference;
 }
 function calculateEPS(data,expectedSymbol,adjustedShareBasis){
@@ -232,7 +247,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const fields=Object.fromEntries(checked.fields.map(x=>[x.name,x]));
  const scale={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000}[data.unit];
  const amount=name=>fields[name]?fields[name].amount*scale:null;
- const revenue=amount('revenue'),operatingProfit=amount('operating_profit'),grossProfit=amount('gross_profit');
+ const revenue=amount('revenue'),costOfRevenue=amount('cost_of_revenue'),operatingProfit=amount('operating_profit'),grossProfit=amount('gross_profit');
  const netIncome=amount('net_income')??amount('net_income_attributable_to_parent');
  const parentIncome=amount('net_income_attributable_to_parent');
  // Earnings-quality metrics must use total net income, not parent-attributable income.
@@ -240,6 +255,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const assets=amount('total_assets'),liabilities=amount('total_liabilities'),equity=amount('equity');
  const returnEquity=amount('equity_attributable_to_parent')??(data.statement_basis==='STANDALONE'?equity:null);
  const operatingCashFlow=amount('operating_cash_flow'),capexPpe=amount('capital_expenditures_ppe');
+ const financeCosts=amount('finance_costs'),profitBeforeTax=amount('profit_before_tax'),incomeTaxExpense=amount('income_tax_expense');
  const beginningAssets=amount('beginning_total_assets');
  const currentAssets=amount('current_assets'),currentLiabilities=amount('current_liabilities');
  const inventories=amount('inventories'),prepaids=amount('prepaid_expenses'),cash=amount('cash_and_cash_equivalents');
@@ -249,11 +265,23 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const pct=(n,d)=>{const x=ratio(n,d);return x===null?null:x*100;};
  if(revenue!==null&&revenue>0){
   if(operatingProfit!==null)ratios.operatingMarginPct=pct(operatingProfit,revenue);
+  if(costOfRevenue!==null)ratios.costOfRevenuePct=pct(costOfRevenue,revenue);
   if(grossProfit!==null)ratios.grossMarginPct=pct(grossProfit,revenue);
   if(netIncome!==null)ratios.netMarginPct=pct(netIncome,revenue);
   if(shares)ratios.salesPerShareRial=ratio(revenue,shares);
  }else if(revenue!==null)flags.push('NON_POSITIVE_REVENUE');
  if(grossProfit!==null&&(revenue===null||revenue<=0))flags.push('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE');
+ if(costOfRevenue!==null&&(revenue===null||revenue<=0))flags.push('COST_OF_REVENUE_RATIO_REQUIRES_POSITIVE_REVENUE');
+ if(operatingProfit!==null&&financeCosts!==null){
+  if(financeCosts>0)ratios.operatingProfitToFinanceCosts=ratio(operatingProfit,financeCosts);
+  else flags.push('OPERATING_PROFIT_TO_FINANCE_COSTS_REQUIRES_POSITIVE_FINANCE_COSTS');
+ }else if(operatingProfit!==null||financeCosts!==null)flags.push('OPERATING_PROFIT_TO_FINANCE_COSTS_REQUIRES_BOTH_INPUTS');
+ if(profitBeforeTax!==null&&incomeTaxExpense!==null){
+  if(profitBeforeTax>0){
+   ratios.effectiveTaxRatePct=pct(incomeTaxExpense,profitBeforeTax);
+   if(incomeTaxExpense<0)flags.push('INCOME_TAX_BENEFIT_REPORTED');
+  }else flags.push('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PROFIT_BEFORE_TAX');
+ }else if(profitBeforeTax!==null||incomeTaxExpense!==null)flags.push('EFFECTIVE_TAX_RATE_REQUIRES_BOTH_INPUTS');
  if(parentIncome!==null&&returnEquity!==null){
   if(returnEquity>0)ratios.roePct=pct(parentIncome,returnEquity);
   else flags.push('NON_POSITIVE_PARENT_EQUITY_ROE_UNAVAILABLE');
@@ -418,7 +446,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    currentRatio:ratios.currentRatio??null,quickRatio:ratios.quickRatio??null,cashRatio:ratios.cashRatio??null,
    missingInputs:liquidityMissingInputs,
    note:'Current ratio = current assets/current liabilities; quick ratio = (current assets − inventories − prepaid expenses)/current liabilities; cash ratio = cash and cash equivalents/current liabilities. Missing line items are never treated as zero.'},
-  cashFlowQuality,earningsQuality,valuation,flags,
+  cashFlowQuality,earningsQuality,valuation,accountingCheck:checked.accountingCheck,incomeStatementCheck:checked.incomeStatementCheck,flags,
   sources:checked.fields.map(x=>({metric:x.name,...sourceReference(x)})),
   note:'Ratios are calculated from one supplied reporting period and source rows. Free cash flow is narrowly defined as operating cash flow less disclosed tangible PPE purchases; intangible purchases, acquisitions, lease principal and financial investments are excluded. ROE/ROA are not annualized; ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
 }
