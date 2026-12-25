@@ -208,12 +208,15 @@ test('XLSX row references use exact worksheet and label/value cells instead of a
 
 test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
  for(const patch of [
-  {sourceSheetIndex:'1'},\n  {sourceSheetIndex:'1.0',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},\n  {sourceSheetIndex:'1e0',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {sourceSheetIndex:'1'},
+  {sourceSheetIndex:'1.0',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {sourceSheetIndex:'1e0',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
   {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1'},
   {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'A1'},
   {sourceSheetIndex:'21',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
   {sourceSheetIndex:'1',sourceSheetName:'Sheet'+String.fromCharCode(1),sourceLabelCell:'A1',sourceValueCell:'B1'},
-  {page:'4',sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},\n  {page:'1e0'}
+  {page:'4',sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},,
+  {page:'1e0'}
  ]){
   const x=sample();x.rows[0].page='';x.rows[0]={...x.rows[0],...patch};
   assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
