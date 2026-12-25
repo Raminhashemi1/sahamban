@@ -18,6 +18,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
    gross_profit:{amount:2000,source_row:'سود ناخالص',source_page:4},
    finance_costs:{amount:100,reported_amount:-100,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5},
    profit_before_tax:{amount:1500,source_row:'سود قبل از مالیات',source_page:5},
+   income_tax_expense:{amount:300,reported_amount:-300,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:5},
    cost_of_revenue:{amount:4000,reported_amount:-4000,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
    beginning_trade_receivables:{amount:1000,measurement_date:'1405/01/01',source_row:'دریافتنی تجاری ابتدای دوره',source_page:7},
    trade_receivables:{amount:1200,measurement_date:'1405/06/31',source_row:'دریافتنی تجاری پایان دوره',source_page:7},
@@ -51,6 +52,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(review.financialRatios.ratios.operatingMarginPct,20);
  assert.equal(review.financialRatios.ratios.grossMarginPct,25);
  assert.equal(review.financialRatios.ratios.operatingProfitToFinanceCosts,16);
+ assert.equal(review.financialRatios.ratios.effectiveTaxRatePct,20);
  assert.equal(review.financialRatios.cashFlowReconciliation.status,'PASS_WITH_ROUNDING_TOLERANCE');
  assert.equal(review.financialRatios.workingCapital.status,'READY_FOR_REVIEW');
  assert.equal(review.financialRatios.workingCapital.periodDurationDays,186);
@@ -71,11 +73,11 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.11')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.7')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.13')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.9')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.33'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.11'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.13'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
@@ -84,7 +86,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes("actionInput.value='';"));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(sw.includes('codal-audit-review-v159.js?v=159.7'));
+ assert.ok(sw.includes('codal-audit-review-v159.js?v=159.9'));
  assert.ok(html.includes('codalAuditManualReviewV159'));
  assert.ok(html.includes('codalAuditCrossDocumentNoteV159'));
  assert.ok(html.includes('codalAuditFinancialRowsJsonV159'));
@@ -146,11 +148,11 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
  assert.ok(html.includes('codalRowsSheetIndexV139'));
  assert.ok(html.includes('codalXlsxTransferV142'));
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.11')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.6'));
- assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.6')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.6')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.13')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.8'));
+ assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.8')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.8')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.6'));
+ assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.8'));
  assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
 });
