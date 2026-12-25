@@ -228,6 +228,9 @@ test('matched-period trends expose date-bound receivable and payable day proxies
  const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
  assert.equal(period.metrics.trade_receivables.value,180000000);
  assert.equal(period.metrics.beginning_trade_receivables.value,150000000);
+ assert.equal(period.metrics.cost_of_revenue.reportedAmount,-600);
+ assert.equal(period.metrics.cost_of_revenue.signConvention,'EXPENSE_POSITIVE');
+ assert.equal(period.metrics.trade_receivables.measurementDate,'1405/03/31');
  assert.equal(period.workingCapital.status,'READY_FOR_REVIEW');
  assert.equal(period.workingCapital.periodDurationDays,93);
  const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
