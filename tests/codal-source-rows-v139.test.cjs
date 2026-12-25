@@ -373,5 +373,6 @@ test('browser row-intake UI accepts all 27 supported metrics under the shared 28
   elements.get('codalRowsAddV139').dispatch('click');
  }
  assert.equal(elements.get('codalRowsListV139').children.length,27);
+ elements.get('codalRowsCheckV139').dispatch('click');
  assert.match(elements.get('codalRowsSummaryV139').textContent,/27 ردیف/);
 });
