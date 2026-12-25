@@ -300,6 +300,13 @@ test('liquidity evidence rejects negative components and impossible balance-shee
  assert.ok(result.errors.includes('INVENTORIES_EXCEED_CURRENT_ASSETS'));
  assert.ok(result.errors.includes('CASH_EXCEEDS_CURRENT_ASSETS'));
  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ const overlap=sample();
+ overlap.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:850,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:100,source_row:'پیش‌پرداخت‌ها',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(overlap,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
 });
 test('valuation multiples are withheld for stale, unverified or wrong-symbol market prices',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
