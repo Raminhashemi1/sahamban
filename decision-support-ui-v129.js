@@ -48,6 +48,13 @@
     ' | ROA: '+(ratios.roaPct==null?'ناموجود':fmt(ratios.roaPct)+'٪')+
     ' | تبدیل جریان نقد: '+(ratios.operatingCashFlowToNetIncome==null?'ناموجود':fmt(ratios.operatingCashFlowToNetIncome));
    detail.append(ratioLine);
+   const liquidity=fundamental.financialRatios.liquidity||{};
+   const liquidityLine=document.createElement('p');
+   liquidityLine.textContent='نسبت جاری: '+(liquidity.currentRatio==null?'ناموجود':fmt(liquidity.currentRatio))+
+    ' | نسبت آنی: '+(liquidity.quickRatio==null?'ناموجود':fmt(liquidity.quickRatio))+
+    ' | نسبت نقد: '+(liquidity.cashRatio==null?'ناموجود':fmt(liquidity.cashRatio))+
+    ' | پوشش داده: '+(liquidity.status||'نامشخص');
+   detail.append(liquidityLine);
    const valLine=document.createElement('p');
    valLine.textContent='P/E: '+(valuation.pe==null?'ناموجود':fmt(valuation.pe))+
     ' | P/B: '+(valuation.pb==null?'ناموجود':fmt(valuation.pb))+
@@ -184,6 +191,11 @@
     parts.push('ROA: '+(rr.roaPct==null?'ناموجود':fmt(rr.roaPct)+'٪'));
     parts.push('بدهی به حقوق مالکانه: '+(rr.liabilitiesToEquity==null?'ناموجود':fmt(rr.liabilitiesToEquity)));
     parts.push('جریان نقد عملیاتی/سود خالص: '+(rr.operatingCashFlowToNetIncome==null?'ناموجود':fmt(rr.operatingCashFlowToNetIncome)));
+    const liquidity=review.financialRatios.liquidity||{};
+    parts.push('نسبت جاری: '+(liquidity.currentRatio==null?'ناموجود':fmt(liquidity.currentRatio))+
+     ' | نسبت آنی: '+(liquidity.quickRatio==null?'ناموجود':fmt(liquidity.quickRatio))+
+     ' | نسبت نقد: '+(liquidity.cashRatio==null?'ناموجود':fmt(liquidity.cashRatio)));
+    if(liquidity.missingInputs?.length)parts.push('اقلام نقدینگی ارائه‌نشده: '+liquidity.missingInputs.join('، '));
     parts.push('P/E: '+(v.pe==null?'ناموجود':fmt(v.pe))+' | P/B: '+(v.pb==null?'ناموجود':fmt(v.pb))+' | P/S: '+(v.ps==null?'ناموجود':fmt(v.ps)));
     if(v.valuationSharesAsOfDate)parts.push('مبنای تعداد سهام P/B و P/S: '+v.valuationSharesAsOfDate+' | ردیف سند: '+(v.valuationSharesSource?.row||'ناموجود'));
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
