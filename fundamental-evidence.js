@@ -132,7 +132,12 @@ function checkFinancialEvidence(data,expectedSymbol){
      if(!measurementDate||measurementDate!==periodStart)errors.push('OPENING_BALANCE_DATE_MISMATCH');
     }
    }
-   if(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings'].includes(name)){
+   if(name==='current_borrowings'||name==='non_current_borrowings'){
+    const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
+    if(!periodEnd)errors.push('BORROWINGS_REQUIRE_VALID_PERIOD_END');
+    if(row.amount<0)errors.push('NEGATIVE_BORROWINGS_BALANCE');
+    if(!measurementDate||measurementDate!==periodEnd)errors.push('BORROWINGS_DATE_MISMATCH');
+   }else if(name==='trade_receivables'||name==='trade_payables'){
     const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
     if(!periodEnd)errors.push('CLOSING_WORKING_CAPITAL_REQUIRES_VALID_PERIOD_END');
     if(row.amount<0)errors.push('NEGATIVE_CLOSING_WORKING_CAPITAL_BALANCE');
@@ -347,7 +352,9 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const debtStructureMissingInputs=[];
  if(currentBorrowings===null)debtStructureMissingInputs.push('current_borrowings');
  if(nonCurrentBorrowings===null)debtStructureMissingInputs.push('non_current_borrowings');
- const grossBorrowings=currentBorrowings!==null&&nonCurrentBorrowings!==null?currentBorrowings+nonCurrentBorrowings:null;
+ const grossBorrowingsCandidate=currentBorrowings!==null&&nonCurrentBorrowings!==null?currentBorrowings+nonCurrentBorrowings:null;
+ const grossBorrowings=grossBorrowingsCandidate!==null&&Number.isFinite(grossBorrowingsCandidate)?grossBorrowingsCandidate:null;
+ if(grossBorrowingsCandidate!==null&&grossBorrowings===null)debtStructureMissingInputs.push('GROSS_BORROWINGS_OUT_OF_RANGE');
  const debtStructure={status:grossBorrowings===null?'INSUFFICIENT_EVIDENCE':'READY_FOR_REVIEW',
   currentBorrowingsRial:currentBorrowings,nonCurrentBorrowingsRial:nonCurrentBorrowings,
   grossBorrowingsRial:grossBorrowings,missingInputs:debtStructureMissingInputs,
