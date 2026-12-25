@@ -53,9 +53,9 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.7')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.0')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.32'));
+ assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.33'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.32'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
  assert.ok(ui.includes('assurance_conclusion:doc.assuranceConclusion'));
@@ -128,5 +128,5 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.7')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.0'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.0')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.0'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.32'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
 });
