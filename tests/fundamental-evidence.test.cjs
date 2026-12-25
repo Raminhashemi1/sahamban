@@ -546,3 +546,58 @@ test('earnings quality does not substitute parent-attributable net income for mi
  assert.equal(r.ratios.accrualsToAverageAssetsPct,undefined);
  assert.equal(r.ratios.freeCashFlowToNetIncomePct,undefined);
 });
+
+ 
+test('expanded balance-sheet evidence validates non-current and current trade balances and calculates descriptive composition shares',()=>{
+ const a=sample();
+ a.fields={
+  total_assets:{amount:1000,source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:500,source_row:'جمع بدهی‌ها',source_page:3},
+  equity:{amount:500,source_row:'حقوق صاحبان سهام',source_page:3},
+  current_assets:{amount:600,source_row:'دارایی‌های جاری',source_page:3},
+  non_current_assets:{amount:400,source_row:'دارایی‌های غیرجاری',source_page:3},
+  current_liabilities:{amount:300,source_row:'بدهی‌های جاری',source_page:3},
+  non_current_liabilities:{amount:200,source_row:'بدهی‌های غیرجاری',source_page:3},
+  current_trade_receivables:{amount:150,source_row:'دریافتنی‌های تجاری و سایر دریافتنی‌های جاری',source_page:3},
+  current_trade_payables:{amount:75,source_row:'پرداختنی‌های تجاری و سایر پرداختنی‌های جاری',source_page:3}
+ };
+ const checked=checkFinancialEvidence(a,'ونوين');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.ratios.nonCurrentAssetsSharePct,40);
+ assert.equal(ratios.ratios.nonCurrentLiabilitiesSharePct,40);
+ assert.equal(ratios.ratios.currentTradeReceivablesSharePct,25);
+ assert.equal(ratios.ratios.currentTradePayablesSharePct,25);
+ assert.ok(checked.fields.some(row=>row.name==='current_trade_receivables'));
+});
+test('expanded balance-sheet evidence rejects negative amounts and impossible parent-child balances',()=>{
+ const negative=sample();
+ negative.fields={non_current_assets:{amount:-1,source_row:'دارایی غیرجاری',source_page:3}};
+ assert.ok(checkFinancialEvidence(negative,'ونوين').errors.includes('NEGATIVE_BALANCE_SHEET_TOTAL'));
+ const receivables=sample();
+ receivables.fields={
+  current_assets:{amount:600,source_row:'دارایی جاری',source_page:3},
+  current_trade_receivables:{amount:601,source_row:'دریافتنی تجاری',source_page:3}
+ };
+ assert.ok(checkFinancialEvidence(receivables,'ونوين').errors.includes('CURRENT_TRADE_RECEIVABLES_EXCEED_CURRENT_ASSETS'));
+ const payables=sample();
+ payables.fields={
+  current_liabilities:{amount:300,source_row:'بدهی جاری',source_page:3},
+  current_trade_payables:{amount:301,source_row:'پرداختنی تجاری',source_page:3}
+ };
+ assert.ok(checkFinancialEvidence(payables,'ونوين').errors.includes('CURRENT_TRADE_PAYABLES_EXCEED_CURRENT_LIABILITIES'));
+ const assetComposition=sample();
+ assetComposition.fields={
+  total_assets:{amount:1000,source_row:'جمع دارایی‌ها',source_page:3},
+  current_assets:{amount:600,source_row:'دارایی جاری',source_page:3},
+  non_current_assets:{amount:401,source_row:'دارایی غیرجاری',source_page:3}
+ };
+ assert.ok(checkFinancialEvidence(assetComposition,'ونوين').errors.includes('CURRENT_AND_NONCURRENT_ASSETS_EXCEED_TOTAL_ASSETS'));
+ const liabilityComposition=sample();
+ liabilityComposition.fields={
+  total_liabilities:{amount:500,source_row:'جمع بدهی‌ها',source_page:3},
+  current_liabilities:{amount:300,source_row:'بدهی جاری',source_page:3},
+  non_current_liabilities:{amount:201,source_row:'بدهی غیرجاری',source_page:3}
+ };
+ assert.ok(checkFinancialEvidence(liabilityComposition,'ونوين').errors.includes('CURRENT_AND_NONCURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES'));
+});
