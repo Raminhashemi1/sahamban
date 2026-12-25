@@ -110,9 +110,13 @@
  const fundamentalStatus=$('fundamentalReviewStatusV150');
  const fundamentalDetail=$('fundamentalReviewDetailV150');
  const attestation=$('fundamentalOriginalAttestationV150');
+ const trendFile=$('fundamentalTrendEvidenceFileV151'),trendAttestation=$('fundamentalTrendOriginalAttestationV151');
+ const trendStatus=$('fundamentalTrendStatusV151'),trendDetail=$('fundamentalTrendDetailV151');
  function clearFundamentalReview(){
   fundamentalRevision++;fundamentalReviews.clear();
   if(fundamentalFile)fundamentalFile.value='';
+  fundamentalTrendRevision++;if(trendFile)trendFile.value='';if(trendAttestation)trendAttestation.checked=false;
+  if(trendStatus)trendStatus.textContent='بررسی روند چنددوره‌ای این نشست پاک شد.';if(trendDetail)trendDetail.textContent='';
   if(attestation)attestation.checked=false;
   const actionInput=$('fundamentalCapitalActionsV150');if(actionInput)actionInput.value='';
    const shareInput=$('fundamentalValuationSharesV150');if(shareInput)shareInput.value='';
