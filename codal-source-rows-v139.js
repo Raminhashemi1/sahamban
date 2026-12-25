@@ -1,5 +1,5 @@
 'use strict';
-/* v139.16: Local unverified row intake also captures opening assets and signed PPE capex provenance. */
+/* v139.17: Local unverified row intake captures dated working-capital rows, explicit expense/tax sign conventions and source provenance. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
