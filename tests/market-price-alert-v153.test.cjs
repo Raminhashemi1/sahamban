@@ -17,7 +17,7 @@ function createHarness(options){
   marketCode:options.code??'12345678',liveStop:options.stop??'90',liveTarget:options.target??'120',
   marketSymbol:'فولاد',marketQuote:'',quoteStatus:''
  })){
-  elements.set(id,{value,textContent:'',disabled:false,classList:{added:false,add(){this.added=true;},remove(){this.added=false;}}});
+  elements.set(id,{value,textContent:'',disabled:false,classList:{added:false,add(){this.added=true;},remove(){this.added=false;}},addEventListener(type,fn){if(type==='click')this._click=fn;}});
  }
  const requests=[],spoken=[],vibrations=[],normalizationOptions=[];
  const context={
