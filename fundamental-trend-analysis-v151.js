@@ -97,8 +97,8 @@
     ratioSnapshot:ratios.status==='FINANCIAL_RATIOS_READY_FOR_REVIEW'?ratios:null
    });
   });
-  if(units.size>1)errors.push({code:'MIXED_CURRENCY_UNITS_ACROSS_PERIODS'});
-  if(bases.size>1)errors.push({code:'MIXED_STANDALONE_AND_CONSOLIDATED_BASIS'});
+  if(units.size>1)errors.push('MIXED_CURRENCY_UNITS_ACROSS_PERIODS');
+  if(bases.size>1)errors.push('MIXED_STANDALONE_AND_CONSOLIDATED_BASIS');
   if(errors.length)return {status:'INSUFFICIENT_EVIDENCE',symbol,errors,periods:[],comparisons:[]};
   rows.sort((a,b)=>a.endOrdinal-b.endOrdinal||a.startOrdinal-b.startOrdinal);
   const periods=rows.map(row=>{
