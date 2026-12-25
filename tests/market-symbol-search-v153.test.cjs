@@ -54,7 +54,7 @@ test('exact Persian/Arabic-normalized symbol selects one unique InsCode and dedu
  ]});
  await h.click();
  assert.deepEqual(h.requests,['/Instrument/GetInstrumentSearch/%D9%88%D9%86%D9%88%DB%8C%D9%86']);
- assert.equal(h.els.get('marketMatches').children.length,2);
+ assert.equal(h.els.get('marketMatches').children.length,1);
  assert.equal(h.els.get('marketMatches').value,'12345678');
  assert.equal(h.els.get('marketCode').value,'12345678');
  assert.match(h.els.get('marketStatus').textContent,/یک هویت دقیق و یکتا/);
