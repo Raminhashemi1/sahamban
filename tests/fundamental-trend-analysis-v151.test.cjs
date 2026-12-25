@@ -63,6 +63,8 @@ test('requires a valid period start even though the single-period evidence check
 test('rejects duplicate periods, mixed currency and mixed statement bases',()=>{
  const a=report({serial:'12345'}),b=report({serial:'12346',start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15'});
  assert.ok(analyzeFinancialTrends([a,{...a,tracing_no:'12347',letter_serial:'12347',report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12347'}],'ونوين').errors.some(x=>x.code==='DUPLICATE_FINANCIAL_PERIOD'));
+ const persianDigits={...a,tracing_no:'12348',letter_serial:'12348',report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12348',period_start:'۱۴۰۴/۰۱/۰۱',period_end:'۱۴۰۴/۰۳/۳۱'};
+ assert.ok(analyzeFinancialTrends([a,persianDigits],'ونوين').errors.some(x=>x.code==='DUPLICATE_FINANCIAL_PERIOD'));
  const mixedUnit={...b,unit:'IRR'};
  assert.ok(analyzeFinancialTrends([a,mixedUnit],'ونوين').errors.includes('MIXED_CURRENCY_UNITS_ACROSS_PERIODS'));
  const mixedBasis={...b,statement_basis:'CONSOLIDATED'};
