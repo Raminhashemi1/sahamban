@@ -79,22 +79,34 @@
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
    'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'equity','equity_attributable_to_parent','operating_cash_flow',
+   'beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
    const amount=normalize(row?.amount);
    const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
     Number.isFinite(Number(amount))&&Number.isSafeInteger(Math.trunc(Number(amount)));
+   const reportedAmount=normalize(row?.reportedAmount);
+   const validReportedAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(reportedAmount)&&reportedAmount.length<=24&&
+    Number.isFinite(Number(reportedAmount))&&Number.isSafeInteger(Math.trunc(Number(reportedAmount)));
+   const capexMetadataValid=row?.metric==='capital_expenditures_ppe'
+    ? row.signConvention==='OUTFLOW_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
+    : row?.reportedAmount===undefined&&row?.signConvention===undefined;
+   const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart);
+   const openingAssetsMetadataValid=row?.metric==='beginning_total_assets'
+    ? Number(amount)>0&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
+    : row?.measurementDate===undefined;
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
     !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
-    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount)
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!capexMetadataValid||!openingAssetsMetadataValid)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
-    ...sourceLocation(row),sourceRow:row.sourceRow.trim()});
+    ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
+    ...(row.metric==='capital_expenditures_ppe'?{reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.metric==='beginning_total_assets'?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
@@ -129,7 +141,10 @@
      !currentFinding.candidateMetrics.includes(link.metric)||typeof link.amount!=='string'||typeof link.unit!=='string'||
      !sourceLocation(link)||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
      !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
-      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow))return false;
+      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow&&
+       normalize(row.reportedAmount)===normalize(link.reportedAmount)&&
+       String(row.signConvention??'')===String(link.signConvention??'')&&
+       normalizeDate(row.measurementDate)===normalizeDate(link.measurementDate)))return false;
    }
   }
   return true;

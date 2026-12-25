@@ -245,3 +245,43 @@ test('liquidity rows cannot be mislabeled as share-count units in audit packet r
   fields:[{metric:'current_assets',amount:'8000',unit:'SHARES',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'}]};
  assert.equal(review.validateFinancialPacket(base,f).valid,false);
 });
+
+
+test('financial packet preserves opening-assets dates and signed PPE capex normalization metadata',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodStart:'۱۴۰۵/۰۱/۰۱',
+   sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[
+   {metric:'beginning_total_assets',amount:'10000',unit:'MILLION_IRR',sourcePage:3,sourceRow:'جمع دارایی‌ها ابتدای دوره',measurementDate:'۱۴۰۵/۰۱/۰۱'},
+   {metric:'capital_expenditures_ppe',amount:'2500',unit:'MILLION_IRR',sourcePage:8,sourceRow:'خرید دارایی‌های ثابت مشهود',reportedAmount:-2500,signConvention:'OUTFLOW_POSITIVE'}
+  ]};
+ const result=review.validateFinancialPacket(packet,f);
+ assert.equal(result.valid,true);
+ assert.equal(result.rows[0].measurementDate,'1405/01/01');
+ assert.equal(result.rows[1].reportedAmount,'-2500');
+ assert.equal(result.rows[1].signConvention,'OUTFLOW_POSITIVE');
+ for(const bad of [
+  {...packet,fields:[{...packet.fields[0],measurementDate:'۱۴۰۵/۰۱/۰۲'}]},
+  {...packet,document:{...packet.document,periodStart:'۱۴۰۵/۰۱/۰۲'}},
+  {...packet,fields:[{...packet.fields[0],amount:'0'}]},
+  {...packet,fields:[{...packet.fields[1],reportedAmount:2400}]},
+  {...packet,fields:[{...packet.fields[1],signConvention:'OUTFLOW_NEGATIVE'}]},
+  {...packet,fields:[{...packet.fields[1],reportedAmount:undefined}]}
+ ])assert.equal(review.validateFinancialPacket(bad,f).valid,false);
+});
+
+test('financial row links cannot alter opening-assets dates or PPE capex sign metadata',()=>{
+ const f=current(),opening={metric:'beginning_total_assets',amount:'10000',unit:'MILLION_IRR',
+  sourcePage:3,sourceRow:'جمع دارایی‌ها ابتدای دوره',measurementDate:'1405/01/01'},
+ capex={metric:'capital_expenditures_ppe',amount:'2500',unit:'MILLION_IRR',
+  sourcePage:8,sourceRow:'خرید دارایی‌های ثابت مشهود',reportedAmount:'-2500',signConvention:'OUTFLOW_POSITIVE'};
+ f.financialRows=[opening,capex];
+ const finding={id:'CASH_FLOW_QUALITY',candidateMetrics:['beginning_total_assets','capital_expenditures_ppe']};
+ const valid={...entry('CASH_FLOW_QUALITY'),financialRowLinks:[{...opening},{...capex}]};
+ assert.equal(review.validateEntry(valid,'CASH_FLOW_QUALITY',finding,f),true);
+ for(const changed of [
+  {...valid,financialRowLinks:[{...opening,measurementDate:'1405/01/02'},{...capex}]},
+  {...valid,financialRowLinks:[{...opening},{...capex,reportedAmount:'-2400'}]},
+  {...valid,financialRowLinks:[{...opening},{...capex,signConvention:'OUTFLOW_NEGATIVE'}]}
+ ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
+});

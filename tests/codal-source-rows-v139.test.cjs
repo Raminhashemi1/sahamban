@@ -87,10 +87,10 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  const js=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
- for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
+ for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.10')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.11'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.11')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.11'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.11'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -256,9 +256,42 @@ test('local row intake supports the five liquidity statement lines consumed by t
  assert.equal(packet.tradingSignalsEnabled,false);
  assert.doesNotMatch(JSON.stringify(packet),/currentRatio|quickRatio|cashRatio|entryEligible/);
 });
-test('PWA CODAL row selector exposes the five supported liquidity statement lines',()=>{
+test('PWA CODAL row selector exposes liquidity, opening-assets and PPE capex inputs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'])
+ for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe'])
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.11'));
+});
+
+
+test('local row intake preserves opening-assets date and raw signed PPE capex without asserting origin',()=>{
+ const x={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱',rows:[
+  {metric:'beginning_total_assets',amount:'۱۰۰۰۰',measurementDate:'۱۴۰۵/۰۱/۰۱',page:'۳',sourceRow:'جمع دارایی‌ها ابتدای دوره'},
+  {metric:'capital_expenditures_ppe',amount:'-۲۵۰۰',page:'۸',sourceRow:'خرید دارایی‌های ثابت مشهود'}
+ ]};
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ const opening=reviewed.evidence.fields.find(row=>row.metric==='beginning_total_assets');
+ const capex=reviewed.evidence.fields.find(row=>row.metric==='capital_expenditures_ppe');
+ assert.equal(opening.amount,10000);assert.equal(opening.measurementDate,'1405/01/01');
+ assert.equal(capex.amount,2500);assert.equal(capex.reportedAmount,-2500);assert.equal(capex.signConvention,'OUTFLOW_POSITIVE');
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.fields.find(row=>row.metric==='beginning_total_assets').measurementDate,'1405/01/01');
+ assert.equal(packet.fields.find(row=>row.metric==='capital_expenditures_ppe').reportedAmount,-2500);
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(packet.tradingSignalsEnabled,false);
+});
+
+test('opening assets require a positive amount and exact period-start measurement date',()=>{
+ for(const patch of [
+  {periodStart:undefined,measurementDate:'1405/01/01'},
+  {periodStart:'1405/01/01',measurementDate:'1405/01/02'},
+  {periodStart:'1405/01/01',measurementDate:''},
+  {periodStart:'1405/01/01',measurementDate:'1405/13/01'},
+  {periodStart:'1405/01/01',measurementDate:'1405/01/01',amount:'0'}
+ ]){
+  const x={...sample(),periodStart:patch.periodStart,rows:[{metric:'beginning_total_assets',amount:patch.amount||'10000',
+   measurementDate:patch.measurementDate,page:'3',sourceRow:'جمع دارایی‌ها ابتدای دوره'}]};
+  assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
+ }
 });
