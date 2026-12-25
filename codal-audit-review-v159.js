@@ -103,7 +103,7 @@
    const openingMetrics=new Set(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables']);
    const closingMetrics=new Set(['trade_receivables','trade_payables']);
    const stockDateMetadataValid=openingMetrics.has(row?.metric)
-    ? (row.metric==='beginning_total_assets'?Number(amount)>0:Number(amount)>=0)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
+    ? (row.metric==='beginning_total_assets'?Number(amount)>0:['beginning_trade_receivables','beginning_trade_payables'].includes(row.metric)?Number(amount)>=0:true)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
     : closingMetrics.has(row?.metric)
      ? Number(amount)>=0&&!!measurementDate&&!!periodEnd&&measurementDate===periodEnd
      : row?.measurementDate===undefined;
