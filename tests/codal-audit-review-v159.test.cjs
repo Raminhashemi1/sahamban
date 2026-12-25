@@ -286,10 +286,10 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
-test('audit review accepts expanded income and cash-flow metrics within the 24-row packet bound',()=>{
+test('audit review accepts 27 statement metrics within the 28-row packet bound',()=>{
  const f=current();
  const metrics=[
-  'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
+  'revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent',
   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
   'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity',
   'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
@@ -299,15 +299,18 @@ test('audit review accepts expanded income and cash-flow metrics within the 24-r
   document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',
    periodStart:'۱۴۰۵/۰۱/۰۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
   fields:metrics.map((metric,index)=>({
-   metric,amount:metric==='capital_expenditures_ppe'?'5':'10',
+   metric,amount:['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(metric)?'5':'10',
    unit:['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'SHARES':'MILLION_IRR',
    sourcePage:2,sourceRow:'ردیف '+index,
-   ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:{}),
+   ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:
+    ['cost_of_revenue','finance_costs'].includes(metric)?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
    ...(metric==='beginning_total_assets'?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{})
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
- assert.equal(checked.rows.length,23);
+ assert.equal(checked.rows.length,27);
+ const invalidExpense={...packet,fields:packet.fields.map(row=>row.metric==='finance_costs'?{...row,signConvention:'OUTFLOW_POSITIVE'}:row)};
+ assert.equal(review.validateFinancialPacket(invalidExpense,f).valid,false);
  const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,2)]};
  assert.equal(review.validateFinancialPacket(oversized,f).reason,'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE');
 });
