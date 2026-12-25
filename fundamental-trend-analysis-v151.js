@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
- const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','weighted_average_shares'];
+ const FLOW_METRICS=['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','weighted_average_shares'];
  const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
@@ -114,16 +114,19 @@
    for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets']){
     if(row.fields[name]){
      const unit=row.fields[name].unit==='SHARES'?'SHARES':'IRR';
-     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name])};
+     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name]),
+      ...(row.fields[name].reported_amount!==undefined?{reportedAmount:row.fields[name].reported_amount,signConvention:row.fields[name].sign_convention}:{})};
     }
    }
    return {symbol:row.symbol,periodStart:row.periodStart,periodEnd:row.periodEnd,durationDays:row.durationDays,
     publicationDate:row.publicationDate,statementBasis:row.statementBasis,auditStatus:row.auditStatus,
     assuranceConclusion:row.assuranceConclusion,tracingNo:row.tracingNo,letterSerial:row.letterSerial,
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
-    ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
+    ratios:row.ratioSnapshot?.ratios??{},accountingCheck:row.ratioSnapshot?.accountingCheck??null,
+    incomeStatementCheck:row.ratioSnapshot?.incomeStatementCheck??null,liquidity:row.ratioSnapshot?.liquidity??null,
     cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,earningsQuality:row.ratioSnapshot?.earningsQuality??null,
-    sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
+    sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field),
+     ...(field.reported_amount!==undefined?{reportedAmount:field.reported_amount,signConvention:field.sign_convention}:{})}))};
   });
   const comparisons=rows.map(current=>{
    const matches=rows.filter(prior=>prior!==current&&prior.startOrdinal<current.startOrdinal&&
