@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,costOfRevenue=null,grossProfit=null,operatingProfit=100,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -26,6 +26,10 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  };
  if(includeRevenue)fields.revenue={amount:revenue,source_row:'درآمدهای عملیاتی',source_page:4};
  if(grossProfit!==null)fields.gross_profit={amount:grossProfit,source_row:'سود ناخالص',source_page:4};
+ if(costOfRevenue!==null)fields.cost_of_revenue={amount:costOfRevenue,reported_amount:-costOfRevenue,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
+ if(financeCosts!==null)fields.finance_costs={amount:financeCosts,reported_amount:-financeCosts,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5};
+ if(profitBeforeTax!==null)fields.profit_before_tax={amount:profitBeforeTax,source_row:'سود قبل از مالیات',source_page:5};
+ if(incomeTaxExpense!==null)fields.income_tax_expense={amount:incomeTaxExpense,source_row:'مالیات بر درآمد',source_page:5};
  if(investingCashFlow!==null)fields.investing_cash_flow={amount:investingCashFlow,source_row:'خالص جریان نقد سرمایه‌گذاری',source_page:7};
  if(financingCashFlow!==null)fields.financing_cash_flow={amount:financingCashFlow,source_row:'خالص جریان نقد تأمین مالی',source_page:8};
  if(capexPpe!==null)fields.capital_expenditures_ppe={amount:capexPpe,reported_amount:-capexPpe,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
@@ -191,4 +195,30 @@ test('matches gross-profit margin and preserves signed investing and financing c
  assert.equal(comparison.flowChanges.financing_cash_flow.changePct,50);
  assert.equal(comparison.ratioChanges.grossMarginPct.change,5);
  assert.equal(comparison.ratioChanges.grossMarginPct.unit,'PERCENTAGE_POINTS');
+});
+
+
+test('compares cost structure, finance-cost coverage and effective tax rate on matched periods',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:800,costOfRevenue:600,grossProfit:200,operatingProfit:100,financeCosts:20,profitBeforeTax:80,incomeTaxExpense:16});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:1000,costOfRevenue:700,grossProfit:300,operatingProfit:150,financeCosts:25,profitBeforeTax:125,incomeTaxExpense:25});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.cost_of_revenue.value,700000000);
+ assert.equal(period.metrics.cost_of_revenue.reportedAmount,-700);
+ assert.equal(period.metrics.cost_of_revenue.signConvention,'EXPENSE_POSITIVE');
+ assert.equal(period.metrics.finance_costs.value,25000000);
+ assert.equal(period.metrics.profit_before_tax.value,125000000);
+ assert.equal(period.metrics.income_tax_expense.value,25000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.ok(Math.abs(comparison.flowChanges.cost_of_revenue.changePct-(100/600*100))<1e-10);
+ assert.equal(comparison.flowChanges.finance_costs.changePct,25);
+ assert.equal(comparison.flowChanges.profit_before_tax.changePct,56.25);
+ assert.equal(comparison.flowChanges.income_tax_expense.changePct,56.25);
+ assert.equal(comparison.ratioChanges.costOfRevenuePct.change,-5);
+ assert.equal(comparison.ratioChanges.operatingProfitToFinanceCosts.change,1);
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.change,0);
+ assert.equal(comparison.ratioChanges.effectiveTaxRatePct.unit,'PERCENTAGE_POINTS');
 });
