@@ -46,6 +46,31 @@ test('TSETMC mirror metadata packet rechecks identical local bytes without sourc
  assert.equal(checked.originVerified,false);assert.equal(checked.figuresVerified,false);
  assert.equal(checked.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(checked.tradingSignalsEnabled,false);
 });
+test('XLSX worksheet coordinates survive packet validation and same-byte local recheck',async()=>{
+ const xlsxBytes=Buffer.from([0x50,0x4b,0x03,0x04,0x14,0x00,0x00,0x00,0x00,0x00,0x00,0x00]);
+ const source=file(xlsxBytes,'codal.xlsx');
+ const h=await orig.inspect(source,{symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳',
+  reportUrl:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345'},{subtle:webcrypto.subtle});
+ assert.equal(h.status,'LOCAL_FILE_FINGERPRINT_ONLY');
+ assert.equal(h.format,'XLSX_ZIP_CONTAINER_UNINSPECTED');
+ const result=rows.auditPacket({fingerprint:h,periodEnd:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',
+  auditStatus:'UNAUDITED',statementBasis:'STANDALONE',
+  rows:[{metric:'net_income',amount:'1234',sourceSheetIndex:'2',sourceSheetName:'صورت مالی',
+   sourceLabelCell:'A17',sourceValueCell:'D17',sourceRow:'سود خالص'}]});
+ assert.equal(result.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(result.packet.fields[0].sourceSheetIndex,2);
+ assert.equal(recheck.validate(result.packet).status,'PACKET_STRUCTURE_UNVERIFIED');
+ const checked=await recheck.recheck(result.packet,source,{subtle:webcrypto.subtle});
+ assert.equal(checked.status,'LOCAL_FILE_BYTES_MATCH');
+ assert.equal(checked.originVerified,false);
+ assert.equal(checked.originalDocumentRead,false);
+ assert.equal(checked.figuresVerified,false);
+ assert.equal(checked.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(checked.tradingSignalsEnabled,false);
+ const altered=JSON.parse(JSON.stringify(result.packet));
+ altered.fields[0].sourceValueCell='A17';
+ assert.equal(recheck.validate(altered).status,'UNVERIFIED_RECHECK_FAILED');
+});
 test('modified PDF of same size is rejected',async()=>{
  const {packet}=await fixture();
  const changed=Buffer.from(docBytes);changed[changed.length-1]^=1;
@@ -95,12 +120,12 @@ test('local UI is embedded without storage, network, or scripttag injections',()
  new vm.Script(js);
  for(const id of ['codalAuditJsonV140','codalAuditOriginalV140','codalAuditRecheckV140','codalAuditRecheckStatusV140'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.4'));
+ assert.ok(html.includes('./codal-audit-recheck-v140.js?v=140.5'));
  const from=html.indexOf('<section class="card" id="codalRowsV139"');
  const inner=html.indexOf('<div class="card" id="codalAuditRecheckPanelV140"');
  const next=html.indexOf('<section class="card" id="decisionSupportV129"');
  assert.ok(from>=0 && from<inner && inner<next,'recheck must stay within the visible financial-row module');
- assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.4'));
+ assert.ok(sw.includes('./codal-audit-recheck-v140.js?v=140.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(|innerHTML/);
 });
 

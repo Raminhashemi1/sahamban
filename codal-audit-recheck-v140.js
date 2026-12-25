@@ -41,7 +41,9 @@
    doc.fileSizeBytes<1||doc.fileSizeBytes>intake.MAX_BYTES||
    !['PDF','XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(packet.fields)||packet.fields.length<1||packet.fields.length>20)return fail('INVALID_PACKET_DOCUMENT');
-  if(packet.fields.some(f=>!keys(f,['metric','amount','unit','sourcePage','sourceRow'])))return fail('INVALID_PACKET_FIELDS');
+  const pdfFieldKeys=['metric','amount','unit','sourcePage','sourceRow'];
+  const xlsxFieldKeys=['metric','amount','unit','sourceSheetIndex','sourceSheetName','sourceLabelCell','sourceValueCell','sourceRow'];
+  if(packet.fields.some(f=>!keys(f,pdfFieldKeys)&&!keys(f,xlsxFieldKeys)))return fail('INVALID_PACKET_FIELDS');
   const metadataSource=hasProvenance?doc.metadataSource:(doc.reportUrl?'CODAL_OFFICIAL_REPORT_LINK':null);
   const metadataSourceUrl=hasProvenance?doc.metadataSourceUrl:null;
   if(!['CODAL_OFFICIAL_REPORT_LINK','TSETMC_CODAL_MIRROR'].includes(metadataSource)||
@@ -55,7 +57,7 @@
     metadataSource,metadataSourceUrl}
   },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,assuranceConclusion,
    statementBasis:doc.statementBasis,
-   rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,page:f.sourcePage,sourceRow:f.sourceRow})),
+   rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,...(f.sourcePage!==undefined?{page:f.sourcePage}:{sourceSheetIndex:f.sourceSheetIndex,sourceSheetName:f.sourceSheetName,sourceLabelCell:f.sourceLabelCell,sourceValueCell:f.sourceValueCell}),sourceRow:f.sourceRow})),
    ...(hasDividend?{dividendEvidence:packet.dividendEvidence}:{})});
   if(rebuilt.packet&&!hasProvenance){
    delete rebuilt.packet.document.metadataSource;

@@ -117,3 +117,9 @@ test('rejects traversal and external-style workbook worksheet targets',async()=>
   await assert.rejects(extractor.extract(file(zip(files))),/UNSAFE_WORKSHEET_TARGET/);
  }
 });
+
+ 
+test('fingerprinted CODAL intake file takes precedence over a separately selected XLSX preview file',()=>{
+ const source=fs.readFileSync('codal-xlsx-preview-v141.js','utf8');
+ assert.ok(source.includes('win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]'));
+});
