@@ -230,6 +230,76 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
  assert.ok(r.flags.includes('PB_PS_REQUIRE_DATED_MARKET_SHARE_BASIS'));
  assert.ok(r.flags.includes('LOW_OPERATING_CASH_FLOW_CONVERSION'));
 });
+test('liquidity ratios require traceable same-unit current assets, liabilities, inventory and cash',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
+ assert.equal(r.liquidity.status,'READY_FOR_REVIEW');
+ assert.equal(r.ratios.currentRatio,1.5);
+ assert.equal(r.ratios.quickRatio,1.2);
+ assert.equal(r.ratios.cashRatio,0.2);
+ assert.deepEqual(r.liquidity.missingInputs,[]);
+});
+test('missing inventory or cash is never silently treated as zero in liquidity ratios',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.ratios.currentRatio,1.5);
+ assert.equal(r.ratios.quickRatio,undefined);
+ assert.equal(r.ratios.cashRatio,undefined);
+ assert.deepEqual(r.liquidity.missingInputs,['inventories','cash_and_cash_equivalents']);
+ assert.ok(r.flags.includes('QUICK_RATIO_REQUIRES_CURRENT_ASSETS_INVENTORIES_AND_LIABILITIES'));
+ assert.ok(r.flags.includes('CASH_RATIO_REQUIRES_CASH_AND_CURRENT_LIABILITIES'));
+});
+test('liquidity ratios fail closed when current liabilities are zero',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:0,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.liquidity.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.liquidity.currentRatio,null);
+ assert.equal(r.liquidity.quickRatio,null);
+ assert.equal(r.liquidity.cashRatio,null);
+ assert.ok(r.flags.includes('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES'));
+});
+test('liquidity evidence rejects negative components and impossible balance-sheet subsets',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const negative=sample();
+ negative.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:-1,source_row:'موجودی مواد و کالا',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(negative,'ونوین').errors.includes('NEGATIVE_FINANCIAL_AMOUNT'));
+ const impossible=sample();
+ impossible.fields={
+  total_assets:{amount:1000,source_row:'جمع دارایی‌ها',source_page:7},
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:950,source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const result=checkFinancialEvidence(impossible,'ونوین');
+ assert.ok(result.errors.includes('INVENTORIES_EXCEED_CURRENT_ASSETS'));
+ assert.ok(result.errors.includes('CASH_EXCEEDS_CURRENT_ASSETS'));
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+});
 test('valuation multiples are withheld for stale, unverified or wrong-symbol market prices',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();a.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:2};
