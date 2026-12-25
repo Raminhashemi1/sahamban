@@ -9,7 +9,7 @@ This draft extends the manual, review-only CODAL evidence path with four income-
 - `profit_before_tax`: signed period flow; the reported sign is preserved.
 - `income_tax_expense`: signed period flow; a negative amount remains a tax benefit and is not converted into an expense.
 
-The local intake, evidence validator, audit-review importer, and matched-period trend engine share the same metric allowlist and metadata contract. The coordinated packet limit is 28 rows; 27 distinct metrics are currently supported.
+The local intake, evidence validator, audit-review importer, and matched-period trend engine share the same metric allowlist and metadata contract. The coordinated packet limit is 30 rows; 29 distinct metrics are currently supported.
 
 ## Reconciliation and calculations
 
@@ -26,6 +26,14 @@ Conditional ratios:
 - Effective tax rate: `income_tax_expense / profit_before_tax × 100`, only when both inputs exist and profit before tax is positive. Tax benefits remain negative and are flagged.
 
 The matched-period engine compares all four new rows only for same-symbol prior-year periods with compatible period duration, unit, statement basis, audit status and assurance conclusion. Ratio deltas remain descriptive percentage-point or multiple changes.
+
+Return-on-assets and return-on-equity methodology:
+
+- ROA uses total net income divided by average opening and closing total assets.
+- Standalone ROE uses net income divided by average opening and closing total equity.
+- Consolidated ROE uses parent-attributable net income divided by average opening and closing parent-attributable equity.
+- Opening equity rows (`beginning_equity`, `beginning_equity_attributable_to_parent`) and opening total assets must carry a traceable source locator and `measurementDate` equal to `period_start`.
+- Missing opening balances or a mismatched numerator/denominator scope withhold the return ratio. Parent-attributable income is never substituted for total net income in ROA or net margin. Period returns are not annualized.
 
 ## Provenance and safety
 
