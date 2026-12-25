@@ -82,6 +82,7 @@
 
 | PR | وضعیت در GitHub | اختلاف با main فعلی | تصمیم اجرایی |
 |---|---|---|---|
+| #319 | CLOSED / SUPERSEDED | unmerged؛ جایگزین‌شده با #326 | سند اولویت مالک برای تکمیل ۱۶ ماژول؛ PR #326 snapshot تازه‌تر را روی main ساخت و merge شد؛ PR319 نباید دوباره merge شود. |
 | #325 | MERGED | در main | intake و انتقال XLSX/provenance وارد main شده؛ Module 9 همچنان INCOMPLETE است. |
 | #330 | MERGED | documentation-only | ماتریس قبلی و snapshotهای پروژه؛ اکنون با این snapshot جدیدتر جایگزین می‌شود. |
 | #331 | MERGED | merge commit `8c36e80c...` در main | تحلیل روند هم‌مدت و نسبت‌های review-only؛ CI پس از merge موفق بود؛ هیچ live probe انجام نشد. |
