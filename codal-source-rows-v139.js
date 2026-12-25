@@ -1,5 +1,5 @@
 'use strict';
-/* v139.17: Local unverified row intake captures dated working-capital rows, explicit expense/tax sign conventions and source provenance. */
+/* v139.18: Local unverified row intake captures dated working-capital rows, explicit expense/tax sign conventions and source provenance. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -9,7 +9,7 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
+ const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','current_borrowings','non_current_borrowings']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
@@ -49,9 +49,9 @@
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
   if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
-  if(!Array.isArray(rows)||rows.length===0||rows.length>34)errors.push('INVALID_ROWS_COUNT');
+  if(!Array.isArray(rows)||rows.length===0||rows.length>36)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
-  if(Array.isArray(rows))for(const r of rows.slice(0,35)){
+  if(Array.isArray(rows))for(const r of rows.slice(0,37)){
    const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),taxSignConvention=String(r?.taxSignConvention||''),
     amount=name==='income_tax_expense'&&reportedAmount!==null
      ?taxSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-reportedAmount:taxSignConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?reportedAmount:null
@@ -72,7 +72,7 @@
      ? reportedAmount!==null&&!measurementDateRaw
     : ['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables'].includes(name)
      ? !!start&&!!measurementDate&&measurementDate===start&&(name==='beginning_total_assets'?amount>0:amount>=0)
-     : ['trade_receivables','trade_payables'].includes(name)
+     : ['trade_receivables','trade_payables','current_borrowings','non_current_borrowings'].includes(name)
       ? !!end&&!!measurementDate&&measurementDate===end&&amount>=0
       : !measurementDateRaw;
    if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||!metricMetadataValid||
@@ -82,7 +82,7 @@
    seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit,
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reportedAmount,signConvention:name==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':'EXPENSE_POSITIVE'}:{}),
     ...(name==='income_tax_expense'?{reportedAmount,signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:taxSignConvention}:{}),
-    ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)?{measurementDate}:{})});
+    ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings'].includes(name)?{measurementDate}:{})});
   }
   let dividend=null;
   if(dividendEvidence!==undefined&&dividendEvidence!==null){
@@ -179,7 +179,7 @@
    render();return true;
   }
   controls.add.addEventListener('click',()=>{
-   if(!fingerprint||rows.length>=34){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۳۴ ردیف رعایت شود.';return;}
+   if(!fingerprint||rows.length>=36){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۳۶ ردیف رعایت شود.';return;}
    const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,taxSignConvention:controls.taxSignConvention.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
