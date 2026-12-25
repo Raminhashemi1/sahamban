@@ -294,7 +294,7 @@ test('liquidity evidence rejects negative components and impossible balance-shee
   current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
   current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
   inventories:{amount:950,source_row:'موجودی مواد و کالا',source_page:7},
-  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+  cash_and_cash_equivalents:{amount:920,source_row:'موجودی نقد و بانک',source_page:7}
  };
  const result=checkFinancialEvidence(impossible,'ونوین');
  assert.ok(result.errors.includes('INVENTORIES_EXCEED_CURRENT_ASSETS'));
