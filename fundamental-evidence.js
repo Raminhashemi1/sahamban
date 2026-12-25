@@ -88,7 +88,7 @@ function checkFinancialEvidence(data,expectedSymbol){
  if(!/^[a-f0-9]{64}$/i.test(String(data.document_sha256??'')))errors.push('MISSING_OR_INVALID_SHA256');
  if(data.original_document_read!==true)errors.push('ORIGINAL_DOCUMENT_NOT_READ');
  if(!data.fields||typeof data.fields!=='object'||Array.isArray(data.fields)||!Object.keys(data.fields).length)errors.push('MISSING_FIELDS');
- if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>34)errors.push('TOO_MANY_FINANCIAL_FIELDS');
+ if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>35)errors.push('TOO_MANY_FINANCIAL_FIELDS');
  const fields=[];
  for(const [name,row] of Object.entries(data.fields||{})){
   if(!METRICS.has(name)){errors.push('UNSUPPORTED_METRIC');continue;}
