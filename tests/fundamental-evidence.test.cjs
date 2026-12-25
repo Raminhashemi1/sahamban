@@ -614,6 +614,37 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
+test('all 35 supported CODAL metrics fit the evidence contract with dated opening balances',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۶/۳۱';
+ const rows={
+  revenue:1000,operating_profit:100,net_income:70,net_income_attributable_to_parent:60,
+  total_assets:1000,total_liabilities:400,current_assets:300,current_liabilities:100,inventories:50,
+  prepaid_expenses:20,cash_and_cash_equivalents:100,capital_expenditures_ppe:30,
+  beginning_total_assets:900,beginning_equity:500,beginning_equity_attributable_to_parent:400,
+  equity:600,equity_attributable_to_parent:450,operating_cash_flow:80,shares_outstanding:100000,
+  weighted_average_shares:100000,cash_dividend_approved_total:10,dividend_eligible_shares:100000,
+  gross_profit:300,investing_cash_flow:-20,financing_cash_flow:10,net_change_in_cash:65,
+  exchange_rate_effect_on_cash:-5,cost_of_revenue:700,trade_receivables:20,
+  beginning_trade_receivables:10,trade_payables:30,beginning_trade_payables:20,
+  finance_costs:5,profit_before_tax:90,income_tax_expense:20
+ };
+ a.fields=Object.fromEntries(Object.entries(rows).map(([name,amount])=>[name,{
+  amount,source_row:'ردیف '+name,source_page:3,
+  ...(['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(name)?{unit:'SHARES'}:{}),
+  ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۱/۰۱'}:{}),
+  ...(['trade_receivables','trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
+  ...(name==='capital_expenditures_ppe'?{reported_amount:-30,sign_convention:'OUTFLOW_POSITIVE'}:{}),
+  ...(name==='cost_of_revenue'?{reported_amount:-700,sign_convention:'EXPENSE_POSITIVE'}:{}),
+  ...(name==='finance_costs'?{reported_amount:-5,sign_convention:'EXPENSE_POSITIVE'}:{}),
+  ...(name==='income_tax_expense'?{reported_amount:-20,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{})
+ }]));
+ assert.equal(Object.keys(a.fields).length,35);
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW',JSON.stringify(checked.errors));
+ assert.equal(checked.fields.length,35);
+ assert.equal(checked.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(checked.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+});
 test('fundamental evidence bounds accepted financial fields to the 35-row intake contract',()=>{
  const a=sample();
  for(let i=0;i<36;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
