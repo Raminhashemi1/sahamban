@@ -41,7 +41,9 @@
    doc.fileSizeBytes<1||doc.fileSizeBytes>intake.MAX_BYTES||
    !['PDF','XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(packet.fields)||packet.fields.length<1||packet.fields.length>20)return fail('INVALID_PACKET_DOCUMENT');
-  if(packet.fields.some(f=>!keys(f,['metric','amount','unit','sourcePage','sourceRow'])))return fail('INVALID_PACKET_FIELDS');
+  const pdfFieldKeys=['metric','amount','unit','sourcePage','sourceRow'];
+  const xlsxFieldKeys=['metric','amount','unit','sourceSheetIndex','sourceSheetName','sourceLabelCell','sourceValueCell','sourceRow'];
+  if(packet.fields.some(f=>!keys(f,pdfFieldKeys)&&!keys(f,xlsxFieldKeys)))return fail('INVALID_PACKET_FIELDS');
   const metadataSource=hasProvenance?doc.metadataSource:(doc.reportUrl?'CODAL_OFFICIAL_REPORT_LINK':null);
   const metadataSourceUrl=hasProvenance?doc.metadataSourceUrl:null;
   if(!['CODAL_OFFICIAL_REPORT_LINK','TSETMC_CODAL_MIRROR'].includes(metadataSource)||
