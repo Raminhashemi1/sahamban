@@ -75,9 +75,9 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.14')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.14')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.9')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.6')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.33'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.14'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
@@ -86,7 +86,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('assurance_conclusion:doc.assuranceConclusion'));
  assert.ok(ui.includes("review.assuranceConclusion||'نامشخص'"));
  assert.ok(ui.includes("actionInput.value='';"));
- assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.9'));
  assert.ok(html.includes('codalAuditManualReviewV159'));
@@ -151,9 +151,9 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.includes('codalRowsSheetIndexV139'));
  assert.ok(html.includes('codalXlsxTransferV142'));
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.14')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.9'));
- assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.9')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.9')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.9')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
- assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
+ assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.9'));
  assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
