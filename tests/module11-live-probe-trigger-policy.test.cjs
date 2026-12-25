@@ -40,8 +40,7 @@ test('recurring monitor skips the one-shot capture date while remaining schedule
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
  assert.ok(pilot.includes("cron: '30 6 26 12 *'"));
  assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261226'));
- assert.ok(pilot.includes('[[ "$GITHUB_EVENT_NAME" == "schedule" ]]'));
- assert.ok(pilot.includes('The 26 Dec Module 11 capture is schedule-only; manual dispatch is disabled.'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261226) [[ "$GITHUB_EVENT_NAME" == "schedule" ]] || { echo "The 26 Dec Module 11 capture is schedule-only; manual dispatch is disabled."; exit 1; };'));
 });
 
 test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{
