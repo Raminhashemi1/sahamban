@@ -102,11 +102,15 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(['inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
    }
-   if(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(name)){
+   if(name==='beginning_total_assets'){
     const periodStart=day(data.period_start),measurementDate=day(row.measurement_date);
-    if(name==='beginning_total_assets'&&row.amount<=0)errors.push('INVALID_BEGINNING_TOTAL_ASSETS');
-    if(!periodStart)errors.push('OPENING_BALANCE_REQUIRES_VALID_PERIOD_START');
-    if(!measurementDate||measurementDate!==periodStart)errors.push('OPENING_BALANCE_DATE_MISMATCH');
+    if(row.amount<=0)errors.push('INVALID_BEGINNING_TOTAL_ASSETS');
+    if(!periodStart)errors.push('BEGINNING_ASSETS_REQUIRES_VALID_PERIOD_START');
+    if(!measurementDate||measurementDate!==periodStart)errors.push('BEGINNING_ASSETS_DATE_MISMATCH');
+   }else if(['beginning_equity','beginning_equity_attributable_to_parent'].includes(name)){
+    const periodStart=day(data.period_start),measurementDate=day(row.measurement_date);
+    if(!periodStart)errors.push('BEGINNING_EQUITY_REQUIRES_VALID_PERIOD_START');
+    if(!measurementDate||measurementDate!==periodStart)errors.push('BEGINNING_EQUITY_DATE_MISMATCH');
    }
    const normalizationConvention=name==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':
    ['cost_of_revenue','finance_costs'].includes(name)?'EXPENSE_POSITIVE':null;

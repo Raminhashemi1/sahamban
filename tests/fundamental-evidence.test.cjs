@@ -661,6 +661,6 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
  assert.equal(withheld.ratios.roePct,undefined);
  assert.ok(withheld.flags.includes('ROE_REQUIRES_NET_INCOME_AND_BEGINNING_AND_ENDING_EQUITY'));
  a.fields.beginning_equity.measurement_date='۱۴۰۵/۰۱/۰۲';
- assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('BEGINNING_EQUITY_DATE_MISMATCH'));
 });
 
