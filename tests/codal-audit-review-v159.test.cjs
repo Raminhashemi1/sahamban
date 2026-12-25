@@ -293,7 +293,7 @@ test('audit review accepts expanded income and cash-flow metrics within the 24-r
   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
   'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity',
   'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
-  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares'
+  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','net_change_in_cash','exchange_rate_effect_on_cash'
  ];
  const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
   document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',
@@ -307,7 +307,7 @@ test('audit review accepts expanded income and cash-flow metrics within the 24-r
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
- assert.equal(checked.rows.length,23);
+ assert.equal(checked.rows.length,25);
  const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,2)]};
  assert.equal(review.validateFinancialPacket(oversized,f).reason,'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE');
 });
