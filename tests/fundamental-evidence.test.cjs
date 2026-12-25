@@ -707,5 +707,5 @@ test('finance-cost coverage is withheld when finance costs are zero or sign meta
  assert.equal(zero.ratios.operatingProfitToFinanceCosts,undefined);
  assert.ok(zero.flags.includes('FINANCE_COST_COVERAGE_REQUIRES_POSITIVE_FINANCE_COSTS'));
  a.fields.finance_costs.sign_convention='OUTFLOW_POSITIVE';
- assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_EXPENSE_SIGN_NORMALIZATION'));
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_FINANCE_COST_SIGN_NORMALIZATION'));
 });
