@@ -159,6 +159,11 @@ test('retains worksheet and cell provenance for opening assets and report identi
  assert.equal(period.metrics.revenue.source.sheetName,'صورت مالی');
  assert.equal(period.metrics.beginning_total_assets.source.labelCell,'A2');
  assert.equal(period.metrics.beginning_total_assets.source.valueCell,'B2');
+  assert.deepEqual(period.sources.find(x=>x.metric==='revenue'),
+   {metric:'revenue',row:'درآمدهای عملیاتی',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A1',valueCell:'B1'});
+  assert.deepEqual(period.sources.find(x=>x.metric==='beginning_total_assets'),
+   {metric:'beginning_total_assets',row:'جمع دارایی‌ها ابتدای دوره',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A2',valueCell:'B2'});
+  assert.ok(period.earningsQuality);
 });
 test('enforces the 12-period hard limit even if a caller requests a larger limit',()=>{
  const a=report({serial:'12345'});
