@@ -89,7 +89,7 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.13'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.14'));
  assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.13')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
@@ -324,4 +324,54 @@ test('local CODAL row intake accepts the 27 supported metrics within the expande
  assert.equal(packet.fields.length,27);
  assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(packet.tradingSignalsEnabled,false);
+});
+
+
+test('browser row-intake UI accepts all 27 supported metrics under the shared 28-row cap',()=>{
+ const ids=['codalRowsV139','codalRowsPeriodStartV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139',
+  'codalRowsConclusionV139','codalRowsBasisV139','codalRowsMetricV139','codalRowsAmountV139','codalRowsMeasurementDateV139',
+  'codalRowsPageV139','codalRowsLabelV139','codalRowsSheetIndexV139','codalRowsSheetNameV139','codalRowsLabelCellV139',
+  'codalRowsValueCellV139','codalRowsAddV139','codalRowsCheckV139','codalRowsExportV139','codalRowsSummaryV139',
+  'codalRowsListV139','codalRowsDividendStatusV139','codalRowsDividendDateV139','codalRowsDividendApprovalRowV139',
+  'codalRowsDividendApprovalPageV139','codalRowsDividendRecordRowV139','codalRowsDividendRecordPageV139'];
+ class Element{
+  constructor(id){this.id=id;this.value='';this.disabled=false;this.selectedIndex=0;this.children=[];this.listeners={};this.textContent='';}
+  addEventListener(type,fn){this.listeners[type]=fn;}
+  dispatch(type){return this.listeners[type]?.({target:this});}
+  append(...items){this.children.push(...items);}
+  replaceChildren(...items){this.children=[...items];}
+ }
+ const elements=new Map(ids.map(id=>[id,new Element(id)]));
+ const document={getElementById:id=>elements.get(id)||null,createElement:tag=>new Element(tag)};
+ const context={document,Intl,Date,console};context.globalThis=context;
+ vm.runInNewContext(fs.readFileSync('codal-source-rows-v139.js','utf8'),context);
+ const fingerprint={status:'LOCAL_FILE_FINGERPRINT_ONLY',sha256:'a'.repeat(64),
+  filing:{symbol:'ونوین',tracingNo:'12345',published:'۱۴۰۵/۰۸/۱۳ ۱۰:۳۰:۰۰',
+   reportUrl:'https://www.codal.ir/Reports/X.aspx?a=1'},
+  format:'PDF',fileSizeBytes:100,originVerified:false,originalDocumentRead:false};
+ assert.equal(context.SahambanCodalRowsV139.accept(fingerprint),true);
+ const values={
+  codalRowsPeriodStartV139:'۱۴۰۵/۰۱/۰۱',codalRowsPeriodV139:'۱۴۰۵/۰۶/۳۱',
+  codalRowsUnitV139:'MILLION_IRR',codalRowsAuditV139:'UNAUDITED',
+  codalRowsConclusionV139:'UNKNOWN',codalRowsBasisV139:'STANDALONE'
+ };
+ for(const [id,value] of Object.entries(values))elements.get(id).value=value;
+ const metrics=[
+  'revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense',
+  'net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities',
+  'inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe',
+  'equity','equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
+  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares'
+ ];
+ for(const metric of metrics){
+  elements.get('codalRowsMetricV139').value=metric;
+  elements.get('codalRowsAmountV139').value=['cost_of_revenue','finance_costs','capital_expenditures_ppe'].includes(metric)?'-5':
+   ['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'100':'10';
+  elements.get('codalRowsMeasurementDateV139').value=metric==='beginning_total_assets'?'۱۴۰۵/۰۱/۰۱':'';
+  elements.get('codalRowsPageV139').value='1';
+  elements.get('codalRowsLabelV139').value='ردیف '+metric;
+  elements.get('codalRowsAddV139').dispatch('click');
+ }
+ assert.equal(elements.get('codalRowsListV139').children.length,27);
+ assert.match(elements.get('codalRowsSummaryV139').textContent,/27 ردیف/);
 });
