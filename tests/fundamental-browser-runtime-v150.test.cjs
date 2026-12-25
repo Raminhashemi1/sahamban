@@ -51,7 +51,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(review.financialRatios.valuation.pe,null);
  assert.equal(review.financialRatios.ratios.operatingMarginPct,20);
  assert.equal(review.financialRatios.ratios.grossMarginPct,50);
- assert.equal(review.financialEvidence.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(review.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
  assert.equal(review.financialRatios.ratios.costOfRevenuePct,50);
  assert.equal(review.financialRatios.ratios.operatingProfitToFinanceCosts,16);
  assert.equal(review.financialRatios.ratios.effectiveTaxRatePct,20);
