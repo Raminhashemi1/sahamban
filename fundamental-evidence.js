@@ -26,7 +26,7 @@ const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
-const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
+const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
 function safeReportUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw))return null;
  if(!raw.startsWith('/')&&!/^https:\/\//i.test(raw))return null;
@@ -95,7 +95,7 @@ function checkFinancialEvidence(data,expectedSymbol){
   if(isShareMetric?!SHARE_UNITS.has(fieldUnit):fieldUnit!==data.unit){
    errors.push('INVALID_FIELD_UNIT');continue;
   }
-   if(['total_assets','total_liabilities','current_assets','current_liabilities','beginning_total_assets'].includes(name)&&row.amount<0){
+   if(['total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','beginning_total_assets'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_BALANCE_SHEET_TOTAL');continue;
    }
    if(['inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe'].includes(name)&&row.amount<0){
@@ -130,6 +130,10 @@ function checkFinancialEvidence(data,expectedSymbol){
  }
    if(Object.hasOwn(byName,'current_assets')){
    if(Object.hasOwn(byName,'total_assets')&&byName.current_assets>byName.total_assets)errors.push('CURRENT_ASSETS_EXCEED_TOTAL_ASSETS');
+   if(Object.hasOwn(byName,'current_trade_receivables')&&byName.current_trade_receivables>byName.current_assets)errors.push('CURRENT_TRADE_RECEIVABLES_EXCEED_CURRENT_ASSETS');
+   if(Object.hasOwn(byName,'non_current_assets')&&Object.hasOwn(byName,'total_assets')&&
+    byName.current_assets+byName.non_current_assets>byName.total_assets+Math.max(2,Math.abs(byName.total_assets)*0.001))
+    errors.push('CURRENT_AND_NONCURRENT_ASSETS_EXCEED_TOTAL_ASSETS');
    if(Object.hasOwn(byName,'inventories')&&byName.inventories>byName.current_assets)errors.push('INVENTORIES_EXCEED_CURRENT_ASSETS');
    if(Object.hasOwn(byName,'prepaid_expenses')&&byName.prepaid_expenses>byName.current_assets)errors.push('PREPAID_EXPENSES_EXCEED_CURRENT_ASSETS');
    if(Object.hasOwn(byName,'inventories')&&Object.hasOwn(byName,'prepaid_expenses')&&byName.inventories+byName.prepaid_expenses>byName.current_assets)errors.push('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS');
@@ -137,9 +141,21 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(['inventories','prepaid_expenses','cash_and_cash_equivalents'].every(k=>Object.hasOwn(byName,k))&&
     byName.inventories+byName.prepaid_expenses+byName.cash_and_cash_equivalents>byName.current_assets)
     errors.push('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS');
+   if(['inventories','prepaid_expenses','cash_and_cash_equivalents','current_trade_receivables'].every(k=>Object.hasOwn(byName,k))&&
+    byName.inventories+byName.prepaid_expenses+byName.cash_and_cash_equivalents+byName.current_trade_receivables>byName.current_assets)
+    errors.push('DISCLOSED_CURRENT_ASSET_COMPONENTS_WITH_RECEIVABLES_EXCEED_CURRENT_ASSETS');
   }
+  if(Object.hasOwn(byName,'non_current_assets')&&Object.hasOwn(byName,'total_assets')&&byName.non_current_assets>byName.total_assets)
+   errors.push('NONCURRENT_ASSETS_EXCEED_TOTAL_ASSETS');
   if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&byName.current_liabilities>byName.total_liabilities)
    errors.push('CURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
+  if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'current_trade_payables')&&byName.current_trade_payables>byName.current_liabilities)
+   errors.push('CURRENT_TRADE_PAYABLES_EXCEED_CURRENT_LIABILITIES');
+  if(Object.hasOwn(byName,'non_current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&byName.non_current_liabilities>byName.total_liabilities)
+   errors.push('NONCURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
+  if(Object.hasOwn(byName,'current_liabilities')&&Object.hasOwn(byName,'non_current_liabilities')&&Object.hasOwn(byName,'total_liabilities')&&
+   byName.current_liabilities+byName.non_current_liabilities>byName.total_liabilities+Math.max(2,Math.abs(byName.total_liabilities)*0.001))
+   errors.push('CURRENT_AND_NONCURRENT_LIABILITIES_EXCEED_TOTAL_LIABILITIES');
 return {status:errors.length?'INSUFFICIENT_EVIDENCE':'READY_FOR_REVIEW',
    errors,fields:errors.length?[]:fields,accountingCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
    note:'READY_FOR_REVIEW does not authenticate the published report or authorize trading signals. Balance-sheet checks are arithmetic consistency checks only.'};
@@ -241,6 +257,8 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const operatingCashFlow=amount('operating_cash_flow'),capexPpe=amount('capital_expenditures_ppe');
  const beginningAssets=amount('beginning_total_assets');
  const currentAssets=amount('current_assets'),currentLiabilities=amount('current_liabilities');
+ const nonCurrentAssets=amount('non_current_assets'),nonCurrentLiabilities=amount('non_current_liabilities');
+ const currentTradeReceivables=amount('current_trade_receivables'),currentTradePayables=amount('current_trade_payables');
  const inventories=amount('inventories'),prepaids=amount('prepaid_expenses'),cash=amount('cash_and_cash_equivalents');
  const shares=fields.shares_outstanding?.amount??null;
  const ratios={},flags=[];
@@ -265,6 +283,22 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   if(currentLiabilities>0)ratios.currentRatio=ratio(currentAssets,currentLiabilities);
   else flags.push('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES');
  }else flags.push('CURRENT_RATIO_REQUIRES_CURRENT_ASSETS_AND_LIABILITIES');
+ if(nonCurrentAssets!==null&&assets!==null){
+  if(assets>0)ratios.nonCurrentAssetsSharePct=pct(nonCurrentAssets,assets);
+  else flags.push('NONCURRENT_ASSET_SHARE_REQUIRES_POSITIVE_TOTAL_ASSETS');
+ }
+ if(nonCurrentLiabilities!==null&&liabilities!==null){
+  if(liabilities>0)ratios.nonCurrentLiabilitiesSharePct=pct(nonCurrentLiabilities,liabilities);
+  else flags.push('NONCURRENT_LIABILITY_SHARE_REQUIRES_POSITIVE_TOTAL_LIABILITIES');
+ }
+ if(currentTradeReceivables!==null&&currentAssets!==null){
+  if(currentAssets>0)ratios.currentTradeReceivablesSharePct=pct(currentTradeReceivables,currentAssets);
+  else flags.push('CURRENT_RECEIVABLES_SHARE_REQUIRES_POSITIVE_CURRENT_ASSETS');
+ }
+ if(currentTradePayables!==null&&currentLiabilities!==null){
+  if(currentLiabilities>0)ratios.currentTradePayablesSharePct=pct(currentTradePayables,currentLiabilities);
+  else flags.push('CURRENT_PAYABLES_SHARE_REQUIRES_POSITIVE_CURRENT_LIABILITIES');
+ }
  if(currentAssets!==null&&inventories!==null&&prepaids!==null&&currentLiabilities!==null){
   if(currentLiabilities>0)ratios.quickRatio=ratio(currentAssets-inventories-prepaids,currentLiabilities);
   else if(!flags.includes('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES'))flags.push('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES');
