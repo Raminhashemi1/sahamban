@@ -573,9 +573,9 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('fundamental evidence bounds accepted financial fields to the 32-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 34-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<33;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<35;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
@@ -679,4 +679,33 @@ test('working-capital day proxies are withheld for non-positive denominators and
  assert.ok(result.flags.includes('DAYS_PAYABLES_OUTSTANDING_NON_POSITIVE_BALANCE_OR_COST_OF_REVENUE'));
  a.fields.trade_receivables.measurement_date='۱۴۰۵/۰۳/۳۰';
  assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('CLOSING_WORKING_CAPITAL_DATE_MISMATCH'));
+});
+
+test('finance-cost coverage uses explicit positive expense magnitude and preserves reported sign',()=>{
+ const a=sample();
+ a.fields={
+  operating_profit:{amount:1000,source_row:'سود عملیاتی',source_page:4},
+  finance_costs:{amount:250,reported_amount:-250,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5},
+  profit_before_tax:{amount:750,source_row:'سود قبل از مالیات',source_page:5}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const finance=checked.fields.find(x=>x.name==='finance_costs');
+ assert.equal(finance.amount,250);
+ assert.equal(finance.reported_amount,-250);
+ assert.equal(finance.sign_convention,'EXPENSE_POSITIVE');
+ const result=calculateFinancialRatios(a,'ونوین');
+ assert.equal(result.ratios.operatingProfitToFinanceCosts,4);
+});
+test('finance-cost coverage is withheld when finance costs are zero or sign metadata is invalid',()=>{
+ const a=sample();
+ a.fields={
+  operating_profit:{amount:1000,source_row:'سود عملیاتی',source_page:4},
+  finance_costs:{amount:0,reported_amount:0,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5}
+ };
+ const zero=calculateFinancialRatios(a,'ونوین');
+ assert.equal(zero.ratios.operatingProfitToFinanceCosts,undefined);
+ assert.ok(zero.flags.includes('FINANCE_COST_COVERAGE_REQUIRES_POSITIVE_FINANCE_COSTS'));
+ a.fields.finance_costs.sign_convention='OUTFLOW_POSITIVE';
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('INVALID_EXPENSE_SIGN_NORMALIZATION'));
 });
