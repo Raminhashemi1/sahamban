@@ -172,3 +172,23 @@ test('enforces the 12-period hard limit even if a caller requests a larger limit
  const a=report({serial:'12345'});
  assert.equal(analyzeFinancialTrends(Array(13).fill(a),'ونوين',{maxPeriods:24}).errors[0],'FINANCIAL_PERIOD_LIMIT_EXCEEDED');
 });
+
+test('matches gross-profit margin and preserves signed investing and financing cash-flow trends',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:800,grossProfit:200,investingCashFlow:-50,financingCashFlow:20});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:1000,grossProfit:300,investingCashFlow:-100,financingCashFlow:30});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.gross_profit.value,300000000);
+ assert.equal(period.metrics.investing_cash_flow.value,-100000000);
+ assert.equal(period.metrics.financing_cash_flow.value,30000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.flowChanges.gross_profit.changePct,50);
+ assert.equal(comparison.flowChanges.investing_cash_flow.changePct,null);
+ assert.equal(comparison.flowChanges.investing_cash_flow.interpretation,'BOTH_PERIODS_NEGATIVE_PERCENT_CHANGE_NOT_MEANINGFUL');
+ assert.equal(comparison.flowChanges.financing_cash_flow.changePct,50);
+ assert.equal(comparison.ratioChanges.grossMarginPct.change,5);
+ assert.equal(comparison.ratioChanges.grossMarginPct.unit,'PERCENTAGE_POINTS');
+});
