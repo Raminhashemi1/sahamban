@@ -1,5 +1,5 @@
 'use strict';
-/* v139.12: Local unverified row intake also captures opening assets and signed PPE capex provenance. */
+/* v139.13: Local unverified row intake also captures cost-of-revenue and finance-cost sign provenance. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -9,7 +9,7 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow']);
+ const METRICS=new Set(['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','investing_cash_flow','financing_cash_flow']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
@@ -49,11 +49,11 @@
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
   if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
-  if(!Array.isArray(rows)||rows.length===0||rows.length>24)errors.push('INVALID_ROWS_COUNT');
+  if(!Array.isArray(rows)||rows.length===0||rows.length>28)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
-  if(Array.isArray(rows))for(const r of rows.slice(0,25)){
+  if(Array.isArray(rows))for(const r of rows.slice(0,29)){
    const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),
-    amount=name==='capital_expenditures_ppe'&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
+    amount=['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
     pageRaw=ascii(r?.page).trim(),page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
     sheetIndexRaw=ascii(r?.sourceSheetIndex).trim(),sheetIndex=sheetIndexRaw?Number(sheetIndexRaw):null,
     sheetName=String(r?.sourceSheetName||'').trim(),labelCell=String(r?.sourceLabelCell||'').trim().toUpperCase(),
@@ -64,7 +64,7 @@
     validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&/^[1-9][0-9]*$/.test(sheetIndexRaw)&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
      /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
-   const metricMetadataValid=name==='capital_expenditures_ppe'
+   const metricMetadataValid=['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)
     ? reportedAmount!==null&&!measurementDateRaw
     : name==='beginning_total_assets'
      ? !!start&&!!measurementDate&&measurementDate===start&&amount>0
@@ -74,7 +74,8 @@
     errors.push('INVALID_OR_DUPLICATE_ROW');continue;
    }
    seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit,
-    ...(name==='capital_expenditures_ppe'?{reportedAmount,signConvention:'OUTFLOW_POSITIVE'}:{}),
+    ...(name==='capital_expenditures_ppe'?{reportedAmount,signConvention:'OUTFLOW_POSITIVE'}:
+     ['cost_of_revenue','finance_costs'].includes(name)?{reportedAmount,signConvention:'EXPENSE_POSITIVE'}:{}),
     ...(name==='beginning_total_assets'?{measurementDate}:{})});
   }
   let dividend=null;
