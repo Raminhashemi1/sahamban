@@ -286,7 +286,7 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
-test('audit review accepts expanded income and cash-flow metrics within the 24-row packet bound',()=>{
+test('audit review accepts expanded income and cash-flow metrics within the 26-row packet bound',()=>{
  const f=current();
  const metrics=[
   'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
