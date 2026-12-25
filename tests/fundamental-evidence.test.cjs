@@ -237,13 +237,14 @@ test('liquidity ratios require traceable same-unit current assets, liabilities, 
   current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
   current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
   inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:60,source_row:'پیش‌پرداخت‌ها',source_page:7},
   cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
  assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
  assert.equal(r.liquidity.status,'READY_FOR_REVIEW');
  assert.equal(r.ratios.currentRatio,1.5);
- assert.equal(r.ratios.quickRatio,1.2);
+ assert.equal(r.ratios.quickRatio,1.1);
  assert.equal(r.ratios.cashRatio,0.2);
  assert.deepEqual(r.liquidity.missingInputs,[]);
 });
@@ -258,8 +259,8 @@ test('missing inventory or cash is never silently treated as zero in liquidity r
  assert.equal(r.ratios.currentRatio,1.5);
  assert.equal(r.ratios.quickRatio,undefined);
  assert.equal(r.ratios.cashRatio,undefined);
- assert.deepEqual(r.liquidity.missingInputs,['inventories','cash_and_cash_equivalents']);
- assert.ok(r.flags.includes('QUICK_RATIO_REQUIRES_CURRENT_ASSETS_INVENTORIES_AND_LIABILITIES'));
+ assert.deepEqual(r.liquidity.missingInputs,['inventories','prepaid_expenses','cash_and_cash_equivalents']);
+ assert.ok(r.flags.includes('QUICK_RATIO_REQUIRES_CURRENT_ASSETS_INVENTORIES_PREPAIDS_AND_LIABILITIES'));
  assert.ok(r.flags.includes('CASH_RATIO_REQUIRES_CASH_AND_CURRENT_LIABILITIES'));
 });
 test('liquidity ratios fail closed when current liabilities are zero',()=>{
