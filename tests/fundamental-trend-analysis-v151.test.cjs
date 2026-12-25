@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,operatingProfit=100,netIncome=100,operatingCashFlow=90,capexPpe=null,assets=1800,liabilities=900,
+ revenue=800,operatingProfit=100,netIncome=100,operatingCashFlow=90,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -12,6 +12,7 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
   net_income_attributable_to_parent:{amount:netIncome,source_row:'سود خالص متعلق به مالکان شرکت اصلی',source_page:4},
   operating_cash_flow:{amount:operatingCashFlow,source_row:'جریان نقد عملیاتی',source_page:6},
   total_assets:{amount:assets,source_row:'جمع دارایی‌ها',source_page:3},
+  ...(beginningAssets===null?{}:{beginning_total_assets:{amount:beginningAssets,measurement_date:start,source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3}}),
   total_liabilities:{amount:liabilities,source_row:'جمع بدهی‌ها',source_page:3},
   equity:{amount:equity,source_row:'حقوق مالکانه',source_page:3},
   equity_attributable_to_parent:{amount:equity,source_row:'حقوق مالکانه متعلق به مالکان شرکت اصلی',source_page:3},
@@ -56,6 +57,16 @@ test('compares derived free cash flow only when both periods have normalized PPE
  assert.equal(comparison.flowChanges.free_cash_flow.current,30000000);
  assert.equal(comparison.flowChanges.free_cash_flow.changePct,50);
  assert.equal(comparison.ratioChanges.freeCashFlowMarginPct.status,'READY_FOR_REVIEW');
+});
+test('compares accrual-intensity and free-cash-flow conversion ratio changes for matched periods',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',netIncome:100,operatingCashFlow:90,assets:1800,beginningAssets:1700,capexPpe:80});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',netIncome:120,operatingCashFlow:60,assets:2000,beginningAssets:1900,capexPpe:100});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.ratioChanges.accrualsToAverageAssetsPct.status,'READY_FOR_REVIEW');
+ assert.equal(comparison.ratioChanges.accrualsToAverageAssetsPct.unit,'PERCENTAGE_POINTS');
+ assert.ok(comparison.ratioChanges.accrualsToAverageAssetsPct.change>0);
+ assert.equal(comparison.ratioChanges.freeCashFlowToNetIncomePct.status,'READY_FOR_REVIEW');
 });
 test('does not compare different-duration cumulative interim reports',()=>{
  const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345'});

@@ -199,6 +199,10 @@
     parts.push('جریان نقد آزاد پس از مخارج سرمایه‌ای مشهود: '+(cashFlowQuality.freeCashFlowRial==null?'ناموجود':fmt(cashFlowQuality.freeCashFlowRial)+' ریال')+
      ' | حاشیه جریان نقد آزاد: '+(rr.freeCashFlowMarginPct==null?'ناموجود':fmt(rr.freeCashFlowMarginPct)+'٪'));
     if(cashFlowQuality.missingInputs?.length)parts.push('اقلام لازم برای جریان نقد آزاد: '+cashFlowQuality.missingInputs.join('، '));
+    const earningsQuality=review.financialRatios.earningsQuality||{},accrualQuality=earningsQuality.accrualQuality||{},fcfConversion=earningsQuality.freeCashFlowConversion||{};
+    parts.push('اقلام تعهدی به متوسط دارایی‌ها: '+(accrualQuality.accrualsToAverageAssetsPct==null?'ناموجود':fmt(accrualQuality.accrualsToAverageAssetsPct)+'٪')+
+     ' | جریان نقد آزاد به سود خالص: '+(fcfConversion.freeCashFlowToNetIncomePct==null?'ناموجود':fmt(fcfConversion.freeCashFlowToNetIncomePct)+'٪'));
+    if(accrualQuality.missingInputs?.length)parts.push('اقلام لازم برای سنجش اقلام تعهدی: '+accrualQuality.missingInputs.join('، '));
     const liquidity=review.financialRatios.liquidity||{};
     parts.push('نسبت جاری: '+(liquidity.currentRatio==null?'ناموجود':fmt(liquidity.currentRatio))+
      ' | نسبت آنی: '+(liquidity.quickRatio==null?'ناموجود':fmt(liquidity.quickRatio))+
@@ -250,8 +254,9 @@
       .map(([k,v])=>labels[k]+' '+(v.changePct===null?'درصد تغییر نامعتبر؛ تغییر ریالی '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
      const stocks=Object.entries(comparison.balanceSheetChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>stockLabels[k]+' '+(v.changePct===null?'تغییر مطلق '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
+     const ratioLabels={accrualsToAverageAssetsPct:'اقلام تعهدی به متوسط دارایی‌ها',freeCashFlowToNetIncomePct:'جریان نقد آزاد به سود خالص',freeCashFlowMarginPct:'حاشیه جریان نقد آزاد',operatingMarginPct:'حاشیه عملیاتی',netMarginPct:'حاشیه خالص',roePct:'بازده حقوق مالکانه',roaPct:'بازده دارایی‌ها'};
      const ratios=Object.entries(comparison.ratioChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
-      .map(([k,v])=>k+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
+      .map(([k,v])=>(ratioLabels[k]||k)+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
      lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(stocks?' | تغییر ترازنامه: '+stocks:'')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
     }else lines.push(comparison.periodStart+' تا '+comparison.periodEnd+': مقایسه سال‌به‌سال انجام نشد ('+comparison.status+').');
    }

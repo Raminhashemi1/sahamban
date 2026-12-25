@@ -57,6 +57,18 @@ The example is illustrative only. Each period must independently satisfy the exi
 
 The narrow free-cash-flow calculation is operating cash flow minus purchases of tangible property, plant and equipment. The PPE capex row must retain the original signed reported amount and explicitly declare `sign_convention: OUTFLOW_POSITIVE`; the normalized `amount` is the positive outflow magnitude and must equal the absolute reported amount. Missing capex evidence withholds free cash flow rather than treating capex as zero. This narrow definition excludes intangible-asset purchases, acquisitions, lease principal and financial investments; it is not interchangeable with every issuer's published FCF measure.
 
+## Earnings-quality indicators
+
+The descriptive earnings-quality panel adds an accrual-intensity proxy:
+
+`(net_income - operating_cash_flow) / average(beginning_total_assets, ending_total_assets) × 100`.
+
+The opening-asset row must carry a traceable source row/page, positive amount, and `measurement_date` equal to the report's valid `period_start`. The closing asset amount is the traceable `total_assets` row at `period_end`. If either balance or the operating cash flow/net income is missing, accrual intensity is withheld; no opening balance is inferred or imputed. Positive accruals mean accounting net income exceeds operating cash flow; negative accruals mean operating cash flow exceeds net income. This is a descriptive proxy, not a finding of manipulation or fraud.
+
+The panel also reports operating-cash-flow-to-net-income and, when all required rows exist, free-cash-flow-to-net-income. These ratios are only displayed with positive net income. No universal threshold or quality score is assigned; interpretation requires matched periods and industry context.
+
+Peer comparison remains withheld until a versioned, authoritative issuer-to-industry classification source and a reviewable mapping policy are identified. Industry membership must not be inferred from ticker text, names, or financial similarity.
+
 ## Explicit non-goals and safeguards
 
 - No quarter-on-quarter comparison is made from cumulative interim statements.
@@ -67,7 +79,7 @@ The narrow free-cash-flow calculation is operating cash flow minus purchases of 
 
 ## Tests
 
-Ten trend regression tests cover matched-period arithmetic, derived free cash flow, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
+Eleven trend regression tests cover matched-period arithmetic, derived free cash flow, accrual-intensity and FCF-conversion trend changes, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
 
 ## Runtime and privacy
 
