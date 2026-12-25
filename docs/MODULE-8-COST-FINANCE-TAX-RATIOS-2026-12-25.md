@@ -36,7 +36,7 @@ The matched-period engine compares all four new rows only for same-symbol prior-
 - User-entered packets remain `LOCAL_ROW_REFERENCES_UNVERIFIED`; hashes and row locators do not authenticate CODAL origin or the underlying amounts.
 - No peer ranking, fair-value target, forecast, buy/sell signal, Worker/D1 mutation, live-market request, payment change or Production deployment is included.
 
-## Remaining restrictions
+## Intake UI consistency correction\n\nThe local Module 9 row-entry control enforces the same 28-row ceiling as the evidence validator and audit-review importer. A browser-level regression enters all 27 currently supported unique metrics through the actual add-button handler; this prevents a UI-only 24-row ceiling from silently blocking otherwise valid packets. The values remain user-entered and unverified.\n\n## Remaining restrictions
 
 Peer comparison remains blocked pending an owner-approved, time-aware official issuer classification source. Intrinsic/fair valuation remains blocked pending an explicit owner-approved methodology and assumptions. Broader working-capital turnover, debt composition and full cash-flow free-cash-flow definitions remain outside this tranche.
 
