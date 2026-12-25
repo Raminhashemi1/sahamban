@@ -573,9 +573,9 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('fundamental evidence bounds accepted financial fields to the 26-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 32-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<27;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<33;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
@@ -618,4 +618,45 @@ test('cash-flow reconciliation mismatch is surfaced and missing components fail 
  assert.equal(missing.cashFlowReconciliation.status,'INSUFFICIENT_EVIDENCE');
  assert.ok(missing.cashFlowReconciliation.missingInputs.includes('exchange_rate_effect_on_cash'));
  assert.equal(missing.cashFlowReconciliation.calculatedNetChangeRial,null);
+});
+
+test('working-capital ratios require dated opening and closing balances and positive denominators',()=>{
+ const a=sample();
+ a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
+ a.fields={
+  revenue:{amount:1000,source_row:'درآمدهای عملیاتی',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی تجاری ابتدای دوره',source_page:3},
+  trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی تجاری پایان دوره',source_page:3},
+  beginning_trade_payables:{amount:80,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی تجاری ابتدای دوره',source_page:3},
+  trade_payables:{amount:120,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'پرداختنی تجاری پایان دوره',source_page:3}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ assert.equal(checked.fields.find(x=>x.name==='cost_of_revenue').amount,600);
+ assert.equal(checked.fields.find(x=>x.name==='cost_of_revenue').reported_amount,-600);
+ const result=calculateFinancialRatios(a,'ونوین');
+ assert.equal(result.workingCapital.status,'READY_FOR_REVIEW');
+ assert.equal(result.workingCapital.periodDurationDays,93);
+ assert.equal(result.workingCapital.averageTradeReceivablesRial,125000000);
+ assert.equal(result.workingCapital.averageTradePayablesRial,100000000);
+ assert.equal(result.ratios.daysSalesOutstandingRevenueProxy,11.625);
+ assert.equal(result.ratios.daysPayablesOutstandingCostOfRevenueProxy,15.5);
+ assert.match(result.workingCapital.note,/proxy/);
+});
+test('working-capital evidence fails closed on date mismatches and invalid expense sign metadata',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
+ a.fields={
+  revenue:{amount:1000,source_row:'درآمد',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'OUTFLOW_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۲',source_row:'دریافتنی ابتدای دوره',source_page:3},
+  trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی پایان دوره',source_page:3}
+ };
+ const badSign=checkFinancialEvidence(a,'ونوین');
+ assert.ok(badSign.errors.includes('INVALID_COST_OF_REVENUE_SIGN_NORMALIZATION'));
+ assert.ok(badSign.errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
+ a.fields.cost_of_revenue.sign_convention='EXPENSE_POSITIVE';
+ const goodSignBadDate=checkFinancialEvidence(a,'ونوین');
+ assert.ok(goodSignBadDate.errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
+ assert.equal(goodSignBadDate.status,'INSUFFICIENT_EVIDENCE');
 });
