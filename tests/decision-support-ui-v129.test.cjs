@@ -118,6 +118,15 @@ test('fundamental review UI displays liquidity ratios and missing input coverage
  assert.match(uiSource,/نسبت نقد/);
  assert.match(uiSource,/missingInputs/);
 });
+test('fundamental trend review is bounded, local and symbol-bound',()=>{
+ assert.match(uiSource,/fundamentalTrendEvidenceFileV151/);
+ assert.match(uiSource,/analyzeFinancialTrends\(periods,expected\)/);
+ assert.match(uiSource,/fundamentalTrendRevision/);
+ assert.match(uiSource,/fundamentalTrendOriginalAttestationV151/);
+ assert.match(uiSource,/fundamentalTrendReviewRunV151/);
+ assert.match(uiSource,/periods.length>12/);
+ assert.match(uiSource,/نماد فایل روند با نماد انتخاب‌شده/);
+});
 test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const policy=fs.readFileSync('MODULE-3-ADJUSTED-PRICE-BASIS-POLICY-2026-12-14.md','utf8');
