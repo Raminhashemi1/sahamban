@@ -308,6 +308,17 @@ test('liquidity evidence rejects negative components and impossible balance-shee
  };
  assert.ok(checkFinancialEvidence(overlap,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
 });
+test('all disclosed current-asset components reconcile to current assets',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:400,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:200,source_row:'پیش‌پرداخت‌ها',source_page:7},
+  cash_and_cash_equivalents:{amount:400,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS'));
+});
 test('valuation multiples are withheld for stale, unverified or wrong-symbol market prices',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();a.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:2};
