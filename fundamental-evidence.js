@@ -120,6 +120,13 @@ function checkFinancialEvidence(data,expectedSymbol){
    errors,fields:errors.length?[]:fields,accountingCheck,assuranceConclusion:data.assurance_conclusion??'UNKNOWN',
    note:'READY_FOR_REVIEW does not authenticate the published report or authorize trading signals. Balance-sheet checks are arithmetic consistency checks only.'};
 }
+function sourceReference(field){
+ const reference={row:field.source_row};
+ if(field.source_page!==undefined&&field.source_page!==null)reference.page=field.source_page;
+ else Object.assign(reference,{sheetIndex:field.source_sheet_index,sheetName:field.source_sheet_name,
+  labelCell:field.source_label_cell,valueCell:field.source_value_cell});
+ return reference;
+}
 function calculateEPS(data,expectedSymbol,adjustedShareBasis){
  const checked=checkFinancialEvidence(data,expectedSymbol);
  if(checked.status!=='READY_FOR_REVIEW')return {status:'INSUFFICIENT_EVIDENCE',errors:checked.errors,eps:null};
@@ -152,8 +159,8 @@ function calculateEPS(data,expectedSymbol,adjustedShareBasis){
  const eps=numerator/shares.amount;
  if(!Number.isFinite(eps))return {status:'INSUFFICIENT_EVIDENCE',errors:['EPS_RESULT_OUT_OF_RANGE'],eps:null};
  return {status:'EPS_READY_FOR_REVIEW',eps:{valueRialPerShare:eps,currency:'IRR',periodEnd:data.period_end,
-  statementBasis:data.statement_basis,netIncomeSource:{row:income.source_row,page:income.source_page},
-  weightedAverageSharesSource:{row:shares.source_row,page:shares.source_page},
+  statementBasis:data.statement_basis,netIncomeSource:sourceReference(income),
+  weightedAverageSharesSource:sourceReference(shares),
   shareBasisType,
   capitalAdjustmentPeriodEnd:adjustedShareBasis?.periodEnd??null,
   capitalAdjustmentCount:Array.isArray(adjustedShareBasis?.actions)?adjustedShareBasis.actions.length:(adjustedShareBasis?1:0),
@@ -188,8 +195,8 @@ function calculateDPS(data,expectedSymbol){
   dividendStatus:data.dividend_status,
   approvalSource:{row:data.dividend_approval_source_row,page:data.dividend_approval_source_page},
   recordDateSource:{row:data.dividend_record_date_source_row,page:data.dividend_record_date_source_page},
-  totalDividendSource:{row:total.source_row,page:total.source_page},
-  eligibleSharesSource:{row:shares.source_row,page:shares.source_page},
+  totalDividendSource:sourceReference(total),
+  eligibleSharesSource:sourceReference(shares),
   formula:'AGM_approved_cash_dividend_total_in_IRR / shares_entitled_on_record_date'},
   note:'DPS is a gross arithmetic derivation from AGM-approved total cash dividends and record-date eligible shares. It is not independently verified against CODAL, does not include investor-specific tax or withholding, and is not a trading signal.'};
 }
@@ -306,7 +313,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  return {status:'FINANCIAL_RATIOS_READY_FOR_REVIEW',symbol:normalizeSymbol(expectedSymbol),
   periodEnd:data.period_end,statementBasis:data.statement_basis,unit:'PERCENT_OR_MULTIPLE',
   ratios,valuation,flags,
-  sources:checked.fields.map(x=>({metric:x.name,row:x.source_row,page:x.source_page})),
+  sources:checked.fields.map(x=>({metric:x.name,...sourceReference(x)})),
   note:'Ratios are calculated from one supplied reporting period and source rows. ROE/ROA are not annualized; ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
 }
  
