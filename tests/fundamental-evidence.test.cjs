@@ -573,9 +573,9 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('fundamental evidence bounds accepted financial fields to the 24-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 26-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<25;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<27;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
