@@ -39,3 +39,24 @@ test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{
  assert.ok(pilot.includes('DEPLOY_PILOT_NO_PAYMENTS'));
  assert.ok(pilot.includes('workflow_dispatch:'));
 });
+
+test('TSETMC browser-origin live probes are manual-only while local schema tests remain automatic',()=>{
+ const cors=read('.github/workflows/tsetmc-browser-cors-v149.yml');
+ for(const step of [
+  'Install Playwright for manual browser-origin probe',
+  'Install Chromium for manual browser-origin probe',
+  'Probe official TSE database portal (manual only)',
+  'Probe TSETMC browser-origin CORS (manual only)'
+ ]){
+  const at=cors.indexOf('- name: '+step);
+  assert.ok(at>=0,step);
+  const nextStep=cors.indexOf('\n      - ',at+1);
+  const block=cors.slice(at,nextStep<0?cors.length:nextStep);
+  assert.ok(block.includes("if: github.event_name == 'workflow_dispatch'"),step+' must be manual-only');
+ }
+ assert.ok(cors.includes('run: node --test tests/tse-db-public-portal-probe-v1.test.cjs'));
+ assert.ok(cors.includes("on:\n  pull_request:"));
+ assert.ok(cors.includes("workflow_dispatch:"));
+ assert.match(cors,/run: node tests\/tse-db-public-portal-probe-v1\.cjs/);
+ assert.match(cors,/run: node tests\/tsetmc-browser-cors-v149\.cjs/);
+});
