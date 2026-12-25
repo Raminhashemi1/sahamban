@@ -300,7 +300,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const earningsNetIncome=netIncome;
  const assets=amount('total_assets'),liabilities=amount('total_liabilities'),equity=amount('equity');
  const parentEquity=amount('equity_attributable_to_parent');
- const bookEquity=parentEquity??(data.statement_basis==='STANDALONE'?equity:null);
+ const bookEquity=data.statement_basis==='STANDALONE'?equity:data.statement_basis==='CONSOLIDATED'?parentEquity:null;
  const operatingCashFlow=amount('operating_cash_flow'),investingCashFlow=amount('investing_cash_flow'),
   financingCashFlow=amount('financing_cash_flow'),exchangeRateEffect=amount('exchange_rate_effect_on_cash'),
   netChangeInCash=amount('net_change_in_cash'),capexPpe=amount('capital_expenditures_ppe');
