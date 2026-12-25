@@ -246,7 +246,7 @@
    }
    lines.push('محدودیت: نتیجه صرفاً محاسبه توصیفی بر پایه ورودی کاربر است؛ اصالت کدال یا صحت ارقام مستقل احراز نشده و هیچ رتبه‌بندی، ارزش‌گذاری یا سیگنال خرید/فروش تولید نمی‌شود.');
    trendStatus.textContent='تحلیل روند آماده بررسی است؛ '+fmt(result.comparisons.filter(x=>x.status==='YEAR_OVER_YEAR_MATCHED_PERIODS').length)+' مقایسه هم‌دوره سال‌به‌سال معتبر.';
-   trendDetail.textContent=lines.join('\\n');
+   trendDetail.textContent=lines.join('\n');
   }catch(e){if(revision!==fundamentalTrendRevision)return;trendStatus.textContent='تحلیل روند انجام نشد: '+e.message;trendDetail.textContent='هیچ داده‌ای ذخیره یا ارسال نشد.';}
  }
  function invalidateFundamentalTrend(message){
