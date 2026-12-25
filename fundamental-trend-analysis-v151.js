@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
- const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','weighted_average_shares'];
+ const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','net_change_in_cash','exchange_rate_effect_on_cash','weighted_average_shares'];
  const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
@@ -122,7 +122,8 @@
     assuranceConclusion:row.assuranceConclusion,tracingNo:row.tracingNo,letterSerial:row.letterSerial,
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
     ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
-    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,earningsQuality:row.ratioSnapshot?.earningsQuality??null,
+    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,cashFlowReconciliation:row.ratioSnapshot?.cashFlowReconciliation??null,
+    earningsQuality:row.ratioSnapshot?.earningsQuality??null,
     sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
   const comparisons=rows.map(current=>{
