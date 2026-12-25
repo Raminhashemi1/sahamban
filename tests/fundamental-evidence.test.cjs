@@ -305,3 +305,31 @@ test('limited review remains distinct from full audit and validates assurance co
  const r=checkFinancialEvidence(x,'ونوین');assert.equal(r.status,'READY_FOR_REVIEW');assert.equal(r.assuranceConclusion,'QUALIFIED');
  x.assurance_conclusion='FULL_AUDIT';assert.ok(checkFinancialEvidence(x,'ونوین').errors.includes('INVALID_ASSURANCE_CONCLUSION'));
 });
+
+ 
+test('exact XLSX worksheet/cell traceability is accepted only for review',()=>{
+ const a=sample();a.fields.net_income={amount:2000,source_row:'سود خالص',
+  source_sheet_index:2,source_sheet_name:'صورت مالی',source_label_cell:'A17',source_value_cell:'D17'};
+ const r=checkFinancialEvidence(a,'ونوین');
+ assert.equal(r.status,'READY_FOR_REVIEW');
+ assert.equal(r.fields[0].source_page,undefined);
+ assert.equal(r.fields[0].source_sheet_index,2);
+ assert.equal(r.fields[0].source_sheet_name,'صورت مالی');
+ assert.equal(r.fields[0].source_label_cell,'A17');
+ assert.equal(r.fields[0].source_value_cell,'D17');
+ assert.match(r.note,/does not authenticate/);
+});
+
+test('incomplete, conflicting or malformed XLSX cell references remain untraceable',()=>{
+ for(const patch of [
+  {source_sheet_index:1},
+  {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1'},
+  {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'A1'},
+  {source_sheet_index:21,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'},
+  {source_sheet_index:1,source_sheet_name:'Sheet'+String.fromCharCode(1),source_label_cell:'A1',source_value_cell:'B1'},
+  {source_page:4,source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'}
+ ]){
+  const a=sample();a.fields.net_income={amount:2000,source_row:'سود خالص',...patch};
+  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('UNTRACEABLE_FIELD'));
+ }
+});
