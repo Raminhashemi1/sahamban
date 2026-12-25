@@ -266,7 +266,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const scale={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000}[data.unit];
  const amount=name=>fields[name]?fields[name].amount*scale:null;
  const revenue=amount('revenue'),operatingProfit=amount('operating_profit'),grossProfit=amount('gross_profit');
- const financeCosts=amount('finance_costs'),profitBeforeTax=amount('profit_before_tax');
+ const financeCosts=amount('finance_costs');
  const netIncome=amount('net_income')??amount('net_income_attributable_to_parent');
  const parentIncome=amount('net_income_attributable_to_parent');
  // Earnings-quality metrics must use total net income, not parent-attributable income.
