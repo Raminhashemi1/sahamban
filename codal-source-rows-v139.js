@@ -9,7 +9,7 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax']);
+ const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
@@ -52,8 +52,10 @@
   if(!Array.isArray(rows)||rows.length===0||rows.length>34)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
   if(Array.isArray(rows))for(const r of rows.slice(0,35)){
-   const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),
-    amount=['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
+   const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),taxSignConvention=String(r?.taxSignConvention||''),
+    amount=name==='income_tax_expense'&&reportedAmount!==null
+     ?taxSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-reportedAmount:taxSignConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?reportedAmount:null
+     :['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
     pageRaw=ascii(r?.page).trim(),page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
     sheetIndexRaw=ascii(r?.sourceSheetIndex).trim(),sheetIndex=sheetIndexRaw?Number(sheetIndexRaw):null,
     sheetName=String(r?.sourceSheetName||'').trim(),labelCell=String(r?.sourceLabelCell||'').trim().toUpperCase(),
@@ -64,8 +66,10 @@
     validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&/^[1-9][0-9]*$/.test(sheetIndexRaw)&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
      /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
-   const metricMetadataValid=['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)
-    ? reportedAmount!==null&&!measurementDateRaw
+   const metricMetadataValid=name==='income_tax_expense'
+    ? reportedAmount!==null&&!measurementDateRaw&&['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(taxSignConvention)
+    : ['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)
+     ? reportedAmount!==null&&!measurementDateRaw
     : ['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables'].includes(name)
      ? !!start&&!!measurementDate&&measurementDate===start&&(name==='beginning_total_assets'?amount>0:amount>=0)
      : ['trade_receivables','trade_payables'].includes(name)
@@ -77,6 +81,7 @@
    }
    seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit,
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reportedAmount,signConvention:name==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':'EXPENSE_POSITIVE'}:{}),
+    ...(name==='income_tax_expense'?{reportedAmount,signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:taxSignConvention}:{}),
     ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)?{measurementDate}:{})});
   }
   let dividend=null;
@@ -121,6 +126,7 @@
    fields:e.fields.map(row=>({metric:row.metric,amount:row.amount,unit:row.unit,
     ...(row.sourcePage!==undefined?{sourcePage:row.sourcePage}:{sourceSheetIndex:row.sourceSheetIndex,sourceSheetName:row.sourceSheetName,sourceLabelCell:row.sourceLabelCell,sourceValueCell:row.sourceValueCell}),sourceRow:row.sourceRow,
     ...(row.reportedAmount!==undefined?{reportedAmount:row.reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.reportedSignConvention!==undefined?{reportedSignConvention:row.reportedSignConvention}:{}),
     ...(row.measurementDate?{measurementDate:row.measurementDate}:{})})),
    warning:'UNVERIFIED USER-ENTERED FIGURES. Compare against the original CODAL filing independently. This packet alone does not authenticate figures or authorize financial analysis.'};
   if(e.dividendEvidence)packet.dividendEvidence=e.dividendEvidence;
@@ -132,6 +138,7 @@
   const controls={start:input('codalRowsPeriodStartV139'),end:input('codalRowsPeriodV139'),unit:input('codalRowsUnitV139'),
    audit:input('codalRowsAuditV139'),conclusion:input('codalRowsConclusionV139'),basis:input('codalRowsBasisV139'),
    metric:input('codalRowsMetricV139'),amount:input('codalRowsAmountV139'),measurementDate:input('codalRowsMeasurementDateV139'),
+   taxSignConvention:input('codalRowsTaxSignConventionV139'),
    page:input('codalRowsPageV139'),label:input('codalRowsLabelV139'),
    sheetIndex:input('codalRowsSheetIndexV139'),sheetName:input('codalRowsSheetNameV139'),
    labelCell:input('codalRowsLabelCellV139'),valueCell:input('codalRowsValueCellV139'),
@@ -173,14 +180,14 @@
   }
   controls.add.addEventListener('click',()=>{
    if(!fingerprint||rows.length>=34){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۳۴ ردیف رعایت شود.';return;}
-   const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,page:controls.page.value,sourceRow:controls.label.value,
+   const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,taxSignConvention:controls.taxSignConvention.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
    const r=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows:current});
    if(r.errors.includes('INVALID_OR_DUPLICATE_ROW')||r.errors.includes('INVALID_ROWS_COUNT')){
     controls.summary.textContent='ردیف نامعتبر است. برای PDF شماره صفحه، یا برای XLSX شماره و نام کاربرگ به‌همراه سلول عنوان و مبلغ لازم است؛ مقدار و عنوان نیز باید دقیق باشند.';return;
    }
-   rows=current;controls.amount.value='';controls.measurementDate.value='';controls.page.value='';controls.label.value='';controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
+   rows=current;controls.amount.value='';controls.measurementDate.value='';controls.taxSignConvention.value='';controls.page.value='';controls.label.value='';controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
   });
   controls.run.addEventListener('click',()=>{
    const result=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
