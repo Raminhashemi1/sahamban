@@ -5,8 +5,8 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
- const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','net_change_in_cash','exchange_rate_effect_on_cash','weighted_average_shares'];
- const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','shares_outstanding'];
+ const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','weighted_average_shares'];
+ const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
  const formatter=(()=>{
@@ -123,6 +123,7 @@
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
     ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
     cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,cashFlowReconciliation:row.ratioSnapshot?.cashFlowReconciliation??null,
+    workingCapital:row.ratioSnapshot?.workingCapital??null,
     earningsQuality:row.ratioSnapshot?.earningsQuality??null,
     sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
@@ -158,7 +159,7 @@
    for(const name of new Set([...Object.keys(currentRatios),...Object.keys(priorRatios)])){
     const c=Number.isFinite(currentRatios[name])?currentRatios[name]:null;
     const p=Number.isFinite(priorRatios[name])?priorRatios[name]:null;
-    const unit=name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
+    const unit=name.includes('DaysOutstanding')?'DAYS':name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
     ratioChanges[name]=c===null||p===null?{status:'INSUFFICIENT_EVIDENCE',current:c,prior:p,change:null,unit,reason:'RATIO_MISSING_IN_ONE_OR_BOTH_PERIODS'}:
      {status:'READY_FOR_REVIEW',current:c,prior:p,change:c-p,unit};
    }
