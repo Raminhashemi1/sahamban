@@ -60,7 +60,7 @@ test('compares derived free cash flow only when both periods have normalized PPE
 });
 test('compares accrual-intensity and free-cash-flow conversion ratio changes for matched periods',()=>{
  const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',netIncome:100,operatingCashFlow:90,assets:1800,beginningAssets:1700,capexPpe:80});
- const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',netIncome:120,operatingCashFlow:60,assets:2000,beginningAssets:1900,capexPpe:100});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',netIncome:120,operatingCashFlow:60,assets:2000,equity:1100,beginningAssets:1900,capexPpe:100});
  const result=analyzeFinancialTrends([prior,current],'ونوين');
  const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
  assert.equal(comparison.ratioChanges.accrualsToAverageAssetsPct.status,'READY_FOR_REVIEW');
