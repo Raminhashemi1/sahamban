@@ -580,3 +580,42 @@ test('fundamental evidence bounds accepted financial fields to the 26-row intake
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
 });
+
+test('cash-flow statement reconciliation preserves signed components and checks the reported net change',()=>{
+ const a=sample();
+ a.fields={
+  operating_cash_flow:{amount:100,source_row:'خالص جریان نقد عملیاتی',source_page:7},
+  investing_cash_flow:{amount:-50,source_row:'خالص جریان نقد سرمایه‌گذاری',source_page:8},
+  financing_cash_flow:{amount:20,source_row:'خالص جریان نقد تأمین مالی',source_page:9},
+  exchange_rate_effect_on_cash:{amount:-5,source_row:'اثر تغییر نرخ ارز بر وجه نقد',source_page:9},
+  net_change_in_cash:{amount:65,source_row:'خالص افزایش وجه نقد',source_page:9}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const result=calculateFinancialRatios(a,'ونوین');
+ assert.equal(result.cashFlowReconciliation.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(result.cashFlowReconciliation.calculatedNetChangeRial,65000000);
+ assert.equal(result.cashFlowReconciliation.differenceRial,0);
+ assert.deepEqual(result.cashFlowReconciliation.missingInputs,[]);
+ assert.equal(checked.fields.find(x=>x.name==='investing_cash_flow').amount,-50);
+ assert.equal(checked.fields.find(x=>x.name==='exchange_rate_effect_on_cash').amount,-5);
+});
+test('cash-flow reconciliation mismatch is surfaced and missing components fail closed',()=>{
+ const a=sample();
+ a.fields={
+  operating_cash_flow:{amount:100,source_row:'جریان نقد عملیاتی',source_page:7},
+  investing_cash_flow:{amount:-50,source_row:'جریان نقد سرمایه‌گذاری',source_page:8},
+  financing_cash_flow:{amount:20,source_row:'جریان نقد تأمین مالی',source_page:9},
+  exchange_rate_effect_on_cash:{amount:-5,source_row:'اثر نرخ ارز',source_page:9},
+  net_change_in_cash:{amount:70,source_row:'خالص تغییر وجه نقد',source_page:9}
+ };
+ const mismatch=calculateFinancialRatios(a,'ونوين');
+ assert.equal(mismatch.cashFlowReconciliation.status,'MISMATCH');
+ assert.equal(mismatch.cashFlowReconciliation.differenceRial,5000000);
+ assert.ok(mismatch.flags.includes('CASH_FLOW_RECONCILIATION_MISMATCH'));
+ delete a.fields.exchange_rate_effect_on_cash;
+ const missing=calculateFinancialRatios(a,'ونوين');
+ assert.equal(missing.cashFlowReconciliation.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(missing.cashFlowReconciliation.missingInputs.includes('exchange_rate_effect_on_cash'));
+ assert.equal(missing.cashFlowReconciliation.calculatedNetChangeRial,null);
+});
