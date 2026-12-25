@@ -95,6 +95,11 @@ test('negative or zero prior earnings do not produce misleading percentage growt
  const change=result.comparisons.find(x=>x.periodEnd==='1405/03/31').flowChanges.net_income;
  assert.equal(change.changePct,null);
  assert.equal(change.interpretation,'TURNED_POSITIVE_FROM_NEGATIVE');
+ const positive=report({serial:'12348',netIncome:50});
+ const loss=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12349',netIncome:-25});
+ const reversed=analyzeFinancialTrends([positive,loss],'ونوين').comparisons.find(x=>x.periodEnd==='1405/03/31').flowChanges.net_income;
+ assert.equal(reversed.changePct,null);
+ assert.equal(reversed.interpretation,'TURNED_NEGATIVE_PERCENT_CHANGE_WITHHELD');
 });
 test('ambiguous prior-year matches are withheld instead of selecting arbitrarily',()=>{
  const a=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345'});
