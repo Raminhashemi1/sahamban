@@ -46,6 +46,7 @@ jobs:
       - run: python tests/d1-prepaid-settlement-sqlite.integration.test.py
       - run: node --test tests/decision-support-v129.test.cjs tests/decision-support-ui-v129.test.cjs tests/decision-support-tsetmc-live-v163.test.cjs tests/tse-client-three-mode-adapter-v161.test.cjs tests/tsetmc-price-basis-fetcher-v162.test.cjs tests/external-screener-v130.test.cjs tests/market-sample-v131.test.cjs tests/signal-audit-v132.test.cjs tests/candidate-ranking-v133.test.cjs tests/temporal-holdout-v134.test.cjs tests/price-basis-attestor-v1.test.cjs
       - run: node --test tests/fundamental-evidence.test.cjs
+      - run: node --test tests/fundamental-trend-analysis-v151.test.cjs
       - run: node --test tests/capital-adjustments.test.cjs
       - run: node --test tests/tse-client-three-mode-adapter-v161.test.cjs
       - run: node --test tests/audit-gheshdab-price-csv.test.cjs
@@ -56,6 +57,7 @@ jobs:
       - run: node --check fundamental-audit-findings-gate-v159.js
       - run: node --test tests/fundamental-browser-runtime-v150.test.cjs
       - run: node --check fundamental-evidence.js
+      - run: node --check fundamental-trend-analysis-v151.js
       - run: node --check fundamental-decision-gate-v150.js
       - run: node --check capital-adjustments.js
       - run: node --check tse-client-three-mode-adapter-v161.js
