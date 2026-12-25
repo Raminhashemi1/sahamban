@@ -20,7 +20,7 @@ test('push and PR smoke retain deterministic market tests but do not execute liv
  assert.ok(smoke.includes('node --test tests/live-broker-market-connectivity.test.cjs'));
 });
 
-test('after-close live market probe is manual-only while the scheduled monitor remains available',()=>{
+test('recurring monitor skips the one-shot capture date while remaining scheduled on other dates',()=>{
  const after=read('.github/workflows/live-market-after-close.yml');
  const afterTriggers=after.split(/\r?\n/).slice(0,10).join('\n');
  assert.ok(afterTriggers.includes('workflow_dispatch:'));
@@ -29,6 +29,18 @@ test('after-close live market probe is manual-only while the scheduled monitor r
  const monitorTriggers=monitor.split(/\r?\n/).slice(0,18).join('\n');
  assert.ok(monitorTriggers.includes('workflow_dispatch:'));
  assert.ok(monitorTriggers.includes('schedule:'));
+ assert.ok(monitor.includes('Guard recurring TSETMC monitor on the one-shot capture date'));
+ assert.ok(monitor.includes('TZ=Asia/Tehran date +%F'));
+ assert.ok(monitor.includes('2026-12-26'));
+ const liveAt=monitor.indexOf('- name: Check live public quote (read-only; never reads portfolio)');
+ assert.ok(liveAt>=0);
+ const nextStep=monitor.indexOf('\n      - ',liveAt+1);
+ const liveBlock=monitor.slice(liveAt,nextStep<0?monitor.length:nextStep);
+ assert.ok(liveBlock.includes("if: steps.one-shot-guard.outputs.skip_live_probe != 'true'"));
+ const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
+ assert.ok(pilot.includes("cron: '30 6 26 12 *'"));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261226'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261226) [[ "$GITHUB_EVENT_NAME" == "schedule" ]] || { echo "The 26 Dec Module 11 capture is schedule-only; manual dispatch is disabled."; exit 1; };'));
 });
 
 test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{

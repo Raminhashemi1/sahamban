@@ -50,7 +50,7 @@ jobs:
             RUN_TEMPORARY_CODAL_IRAN_EGRESS_TEST) echo "mode=codal" >> "$GITHUB_OUTPUT" ;;
             RUN_TEMPORARY_TSETMC_IRAN_EGRESS_TEST) echo "mode=tsetmc" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_RECHECK) echo "mode=recheck" >> "$GITHUB_OUTPUT" ;;
-            RUN_FOLAD_LIVE_NEXT_SESSION_20261226) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').nextSessionWindowOpen())process.exit(1)"; echo "mode=foladnextsession26" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_LIVE_NEXT_SESSION_20261226) [[ "$GITHUB_EVENT_NAME" == "schedule" ]] || { echo "The 26 Dec Module 11 capture is schedule-only; manual dispatch is disabled."; exit 1; }; node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').nextSessionWindowOpen())process.exit(1)"; echo "mode=foladnextsession26" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_TRADE_HISTORY) echo "mode=foladtrades" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_LIVE_20261220) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').sessionOpen())process.exit(1)"; echo "mode=foladsession20" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_WATCH_20261220) node -e "if(!require('./tests/tsetmc-iran-relay-capture-v1.cjs').sessionOpen())process.exit(1)"; echo "mode=foladwatch20" >> "$GITHUB_OUTPUT" ;;

@@ -26,7 +26,20 @@ jobs:
           node-version: '22'
       - name: Validate test scripts
         run: node --check tests/live-market-connectivity.cjs && node --check tests/market-freshness-v111.cjs
+      - name: Guard recurring TSETMC monitor on the one-shot capture date
+        id: one-shot-guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          tehran_date="$(TZ=Asia/Tehran date +%F)"
+          if [[ "$tehran_date" == "2026-12-26" ]]; then
+            echo "skip_live_probe=true" >> "$GITHUB_OUTPUT"
+            echo "SKIP recurring TSETMC monitor: 26 Dec is reserved for the single owner-approved five-GET capture at 10:00 Tehran."
+          else
+            echo "skip_live_probe=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check live public quote (read-only; never reads portfolio)
+        if: steps.one-shot-guard.outputs.skip_live_probe != 'true'
         run: node tests/live-market-connectivity.cjs
       - name: Preserve explicit outcome, including network unavailability
         if: always()
