@@ -75,21 +75,22 @@
    if(checked.status!=='READY_FOR_REVIEW'){
     errors.push({index,code:'FINANCIAL_EVIDENCE_REJECTED',reasons:checked.errors});return;
    }
+   const startParts=parseJalaliDay(doc.period_start),endParts=parseJalaliDay(doc.period_end);
    const start=jalaliOrdinal(doc.period_start),end=jalaliOrdinal(doc.period_end);
-   if(start===null||end===null||start>end){
+   if(!startParts||!endParts||start===null||end===null||start>end){
     errors.push({index,code:'INVALID_OR_MISSING_PERIOD_START_OR_END'});return;
    }
    const durationDays=end-start+1;
    if(durationDays<1||durationDays>400){
     errors.push({index,code:'UNSUPPORTED_FINANCIAL_PERIOD_DURATION'});return;
    }
-   const key=doc.period_start+'|'+doc.period_end;
+   const key=startParts.normalized+'|'+endParts.normalized;
    if(periodKeys.has(key)){errors.push({index,code:'DUPLICATE_FINANCIAL_PERIOD'});return;}
    periodKeys.add(key);units.add(doc.unit);bases.add(doc.statement_basis);
    const fields=Object.fromEntries(checked.fields.map(row=>[row.name,row]));
    const ratios=evidence.calculateFinancialRatios(doc,expectedSymbol);
    rows.push({
-    index,symbol:evidence.normalizeSymbol(doc.symbol),periodStart:doc.period_start,periodEnd:doc.period_end,
+    index,symbol:evidence.normalizeSymbol(doc.symbol),periodStart:startParts.normalized,periodEnd:endParts.normalized,
     startOrdinal:start,endOrdinal:end,durationDays,publicationDate:doc.publication_date,
     unit:doc.unit,statementBasis:doc.statement_basis,auditStatus:doc.audit_status,
     assuranceConclusion:doc.assurance_conclusion??'UNKNOWN',fields,
