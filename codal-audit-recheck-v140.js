@@ -55,7 +55,7 @@
     metadataSource,metadataSourceUrl}
   },periodStart:doc.periodStart,periodEnd:doc.periodEnd,unit:doc.unit,auditStatus:doc.auditStatus,assuranceConclusion,
    statementBasis:doc.statementBasis,
-   rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,page:f.sourcePage,sourceRow:f.sourceRow})),
+   rows:packet.fields.map(f=>({metric:f.metric,amount:f.amount,...(f.sourcePage!==undefined?{page:f.sourcePage}:{sourceSheetIndex:f.sourceSheetIndex,sourceSheetName:f.sourceSheetName,sourceLabelCell:f.sourceLabelCell,sourceValueCell:f.sourceValueCell}),sourceRow:f.sourceRow})),
    ...(hasDividend?{dividendEvidence:packet.dividendEvidence}:{})});
   if(rebuilt.packet&&!hasProvenance){
    delete rebuilt.packet.document.metadataSource;
