@@ -51,7 +51,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.7')<html.indexOf('fundamental-decision-gate-v150.js?v=150.5'));
- assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.1')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
+ assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.2')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.5')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.33'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
@@ -63,7 +63,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes("actionInput.value='';"));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.5'));
  assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(sw.includes('codal-audit-review-v159.js?v=159.1'));
+ assert.ok(sw.includes('codal-audit-review-v159.js?v=159.2'));
  assert.ok(html.includes('codalAuditManualReviewV159'));
  assert.ok(html.includes('codalAuditCrossDocumentNoteV159'));
  assert.ok(html.includes('codalAuditFinancialRowsJsonV159'));
