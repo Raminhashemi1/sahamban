@@ -297,10 +297,14 @@ test('audit review accepts expanded income and cash-flow metrics within the 24-r
  ];
  const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
   document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',
-   sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
-  fields:metrics.map((metric,index)=>({metric,amount:'10',
+   periodStart:'۱۴۰۵/۰۱/۰۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:metrics.map((metric,index)=>({
+   metric,amount:metric==='capital_expenditures_ppe'?'5':'10',
    unit:['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'SHARES':'MILLION_IRR',
-   sourcePage:2,sourceRow:'ردیف '+index}))};
+   sourcePage:2,sourceRow:'ردیف '+index,
+   ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:{}),
+   ...(metric==='beginning_total_assets'?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{})
+  }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
  assert.equal(checked.rows.length,23);
