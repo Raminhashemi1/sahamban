@@ -89,8 +89,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.9'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.9')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.10')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.9'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.9'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -230,4 +230,35 @@ test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
   const x=sample();x.rows[0].page='';x.rows[0]={...x.rows[0],...patch};
   assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
  }
+});
+
+test('local row intake supports the five liquidity statement lines consumed by the fundamental evidence engine',()=>{
+ const x=sample();
+ x.rows=[
+  {metric:'current_assets',amount:'۸۰۰۰',page:'۳',sourceRow:'دارایی‌های جاری'},
+  {metric:'current_liabilities',amount:'۵۰۰۰',page:'۳',sourceRow:'بدهی‌های جاری'},
+  {metric:'inventories',amount:'۱۲۰۰',page:'۳',sourceRow:'موجودی مواد و کالا'},
+  {metric:'prepaid_expenses',amount:'۳۰۰',page:'۳',sourceRow:'پیش‌پرداخت‌ها'},
+  {metric:'cash_and_cash_equivalents',amount:'۹۰۰',page:'۳',sourceRow:'وجه نقد و معادل وجه نقد'}
+ ];
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.deepEqual(reviewed.evidence.fields.map(row=>row.metric),[
+  'current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'
+ ]);
+ assert.ok(reviewed.evidence.fields.every(row=>row.unit==='MILLION_IRR'&&row.sourcePage===3));
+ const packet=rows.auditPacket(x).packet;
+ assert.deepEqual(packet.fields.map(row=>row.metric),[
+  'current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'
+ ]);
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(packet.document.originVerified,false);
+ assert.equal(packet.tradingSignalsEnabled,false);
+ assert.doesNotMatch(JSON.stringify(packet),/currentRatio|quickRatio|cashRatio|entryEligible/);
+});
+test('PWA CODAL row selector exposes the five supported liquidity statement lines',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'])
+  assert.ok(html.includes('<option value="'+metric+'">'),metric);
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
 });
