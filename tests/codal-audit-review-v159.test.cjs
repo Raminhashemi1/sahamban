@@ -286,13 +286,13 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
-test('audit review accepts 27 statement metrics within the 28-row packet bound',()=>{
+test('audit review accepts 29 statement metrics within the 30-row packet bound',()=>{
  const f=current();
  const metrics=[
   'revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent',
   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
-  'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity',
-  'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
+  'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','beginning_equity',
+  'equity_attributable_to_parent','beginning_equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
   'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares'
  ];
  const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
@@ -304,11 +304,11 @@ test('audit review accepts 27 statement metrics within the 28-row packet bound',
    sourcePage:2,sourceRow:'ردیف '+index,
    ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:
     ['cost_of_revenue','finance_costs'].includes(metric)?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
-   ...(metric==='beginning_total_assets'?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{})
+   ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{})
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
- assert.equal(checked.rows.length,27);
+ assert.equal(checked.rows.length,29);
  const invalidExpense={...packet,fields:packet.fields.map(row=>row.metric==='finance_costs'?{...row,signConvention:'OUTFLOW_POSITIVE'}:row)};
  assert.equal(review.validateFinancialPacket(invalidExpense,f).valid,false);
  const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,2)]};

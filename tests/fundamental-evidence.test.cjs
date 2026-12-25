@@ -198,9 +198,9 @@ test('DPS requires traceable AGM resolution and official record-date rows',()=>{
  assert.equal(r.dps.recordDateSource.page,11);
 });
 
-test('financial ratios disclose margins, returns, leverage and cash conversion from traceable fields',()=>{
+test('financial ratios disclose margins, average-balance returns, leverage and cash conversion from traceable fields',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
- const a=sample();a.audit_status='AUDITED';a.statement_basis='CONSOLIDATED';
+ const a=sample();a.audit_status='AUDITED';a.statement_basis='CONSOLIDATED';a.period_start='۱۴۰۵/۰۱/۰۱';
  a.fields={
   revenue:{amount:8000,source_row:'درآمدهای عملیاتی',source_page:3},
   operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
@@ -210,6 +210,8 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
   total_liabilities:{amount:6000,source_row:'جمع بدهی‌ها',source_page:7},
   equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
   equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب به مالکان شرکت اصلی',source_page:7},
+  beginning_total_assets:{amount:8000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
+  beginning_equity_attributable_to_parent:{amount:3000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7},
   operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد سهام پایان دوره',source_page:2},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:2}
@@ -219,8 +221,13 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
  assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
  assert.equal(r.ratios.operatingMarginPct,20);
  assert.equal(r.ratios.netMarginPct,23.75);
- assert.equal(r.ratios.roePct,50);
- assert.equal(r.ratios.roaPct,19);
+ assert.ok(Math.abs(r.ratios.roePct-(2000/3500*100))<1e-12);
+ assert.ok(Math.abs(r.ratios.roaPct-(1900/9000*100))<1e-12);
+ const parentOnly={...a,fields:{...a.fields}};delete parentOnly.fields.net_income;
+ const parentOnlyRatios=calculateFinancialRatios(parentOnly,'ونوین');
+ assert.equal(parentOnlyRatios.ratios.netMarginPct,undefined);
+ assert.equal(parentOnlyRatios.ratios.roaPct,undefined);
+ assert.ok(parentOnlyRatios.flags.includes('ROA_REQUIRES_TOTAL_NET_INCOME_AND_BEGINNING_AND_ENDING_ASSETS'));
  assert.equal(r.ratios.liabilitiesToAssetsPct,60);
  assert.equal(r.ratios.liabilitiesToEquity,1.5);
  assert.ok(Math.abs(r.ratios.operatingCashFlowToNetIncome-(1000/1900))<1e-12);
@@ -573,9 +580,9 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('fundamental evidence bounds accepted financial fields to the 28-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 30-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<29;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<30;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
@@ -636,3 +643,24 @@ test('tax benefits remain signed and zero finance costs withhold operating-profi
  assert.ok(ratios.flags.includes('OPERATING_PROFIT_TO_FINANCE_COSTS_REQUIRES_POSITIVE_FINANCE_COSTS'));
  assert.ok(ratios.flags.includes('INCOME_TAX_BENEFIT_REPORTED'));
 });
+
+
+test('standalone ROA and ROE use average dated opening and closing balances and fail closed when opening equity is missing',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ Object.assign(a.fields,{
+  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
+  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
+  beginning_equity:{amount:4000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق صاحبان سهام ابتدای دوره',source_page:7}
+ });
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.ratios.roaPct,20);
+ assert.equal(r.ratios.roePct,40);
+ const missing={...a,fields:{...a.fields}};delete missing.fields.beginning_equity;
+ const withheld=calculateFinancialRatios(missing,'ونوین');
+ assert.equal(withheld.ratios.roePct,undefined);
+ assert.ok(withheld.flags.includes('ROE_REQUIRES_NET_INCOME_AND_BEGINNING_AND_ENDING_EQUITY'));
+ a.fields.beginning_equity.measurement_date='۱۴۰۵/۰۱/۰۲';
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
+});
+

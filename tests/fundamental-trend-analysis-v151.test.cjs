@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,costOfRevenue=null,grossProfit=null,operatingProfit=100,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,costOfRevenue=null,grossProfit=null,operatingProfit=100,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,capexPpe=null,assets=1800,beginningAssets=null,beginningEquity=null,beginningParentEquity=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -16,6 +16,8 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
   total_liabilities:{amount:liabilities,source_row:'جمع بدهی‌ها',source_page:3},
   equity:{amount:equity,source_row:'حقوق مالکانه',source_page:3},
   equity_attributable_to_parent:{amount:equity,source_row:'حقوق مالکانه متعلق به مالکان شرکت اصلی',source_page:3},
+  ...(beginningEquity===null?{}:{beginning_equity:{amount:beginningEquity,measurement_date:start,source_row:'حقوق صاحبان سهام ابتدای دوره',source_page:3}}),
+  ...(beginningParentEquity===null?{}:{beginning_equity_attributable_to_parent:{amount:beginningParentEquity,measurement_date:start,source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:3}}),
   current_assets:{amount:currentAssets,source_row:'دارایی‌های جاری',source_page:3},
   current_liabilities:{amount:currentLiabilities,source_row:'بدهی‌های جاری',source_page:3},
   inventories:{amount:inventory,source_row:'موجودی مواد و کالا',source_page:3},
@@ -149,12 +151,12 @@ test('enforces bounded period count and expected symbol',()=>{
 
 
 test('retains worksheet and cell provenance for opening assets and report identity',()=>{
- const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',beginningAssets:1700});
- const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',beginningAssets:1900});
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',beginningAssets:1700,beginningEquity:800});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',beginningAssets:1900,beginningEquity:900});
  for(const doc of [prior,current]){
-  for(const name of ['revenue','beginning_total_assets']){
+  for(const name of ['revenue','beginning_total_assets','beginning_equity']){
    const row=doc.fields[name];delete row.source_page;
-   Object.assign(row,{source_sheet_index:1,source_sheet_name:'صورت مالی',source_label_cell:name==='revenue'?'A1':'A2',source_value_cell:name==='revenue'?'B1':'B2'});
+   Object.assign(row,{source_sheet_index:1,source_sheet_name:'صورت مالی',source_label_cell:name==='revenue'?'A1':name==='beginning_total_assets'?'A2':'A3',source_value_cell:name==='revenue'?'B1':name==='beginning_total_assets'?'B2':'B3'});
   }
  }
  const result=analyzeFinancialTrends([prior,current],'ونوين');
@@ -166,10 +168,15 @@ test('retains worksheet and cell provenance for opening assets and report identi
  assert.equal(period.metrics.revenue.source.sheetName,'صورت مالی');
  assert.equal(period.metrics.beginning_total_assets.source.labelCell,'A2');
  assert.equal(period.metrics.beginning_total_assets.source.valueCell,'B2');
+ assert.equal(period.metrics.beginning_equity.source.measurementDate,'1405/01/01');
+ assert.equal(period.metrics.beginning_equity.source.labelCell,'A3');
+ assert.equal(period.metrics.beginning_equity.source.valueCell,'B3');
   assert.deepEqual(period.sources.find(x=>x.metric==='revenue'),
    {metric:'revenue',row:'درآمدهای عملیاتی',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A1',valueCell:'B1'});
   assert.deepEqual(period.sources.find(x=>x.metric==='beginning_total_assets'),
-   {metric:'beginning_total_assets',row:'جمع دارایی‌ها ابتدای دوره',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A2',valueCell:'B2'});
+   {metric:'beginning_total_assets',row:'جمع دارایی‌ها ابتدای دوره',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A2',valueCell:'B2',measurementDate:'1405/01/01'});
+  assert.deepEqual(period.sources.find(x=>x.metric==='beginning_equity'),
+   {metric:'beginning_equity',row:'حقوق صاحبان سهام ابتدای دوره',sheetIndex:1,sheetName:'صورت مالی',labelCell:'A3',valueCell:'B3',measurementDate:'1405/01/01'});
   assert.ok(period.earningsQuality);
 });
 test('enforces the 12-period hard limit even if a caller requests a larger limit',()=>{
