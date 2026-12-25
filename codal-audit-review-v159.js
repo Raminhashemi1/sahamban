@@ -79,7 +79,7 @@
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
    'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','equity','equity_attributable_to_parent','operating_cash_flow',
+   'beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
@@ -89,11 +89,16 @@
    const reportedAmount=normalize(row?.reportedAmount);
    const validReportedAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(reportedAmount)&&reportedAmount.length<=24&&
     Number.isFinite(Number(reportedAmount))&&Number.isSafeInteger(Math.trunc(Number(reportedAmount)));
+   const reportedSignConvention=String(row?.reportedSignConvention??'');
    const expenseMetadataValid=row?.metric==='capital_expenditures_ppe'
     ? row.signConvention==='OUTFLOW_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
     : ['cost_of_revenue','finance_costs'].includes(row?.metric)
      ? row.signConvention==='EXPENSE_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
-     : row?.reportedAmount===undefined&&row?.signConvention===undefined;
+     : row?.metric==='income_tax_expense'
+      ? row.signConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'&&validReportedAmount&&
+       ['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(reportedSignConvention)&&
+       (reportedSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-Number(reportedAmount):Number(reportedAmount))===Number(amount)
+      : row?.reportedAmount===undefined&&row?.signConvention===undefined&&row?.reportedSignConvention===undefined;
    const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart),periodEnd=normalizeDate(doc.periodEnd);
    const openingMetrics=new Set(['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables']);
    const closingMetrics=new Set(['trade_receivables','trade_payables']);
@@ -112,6 +117,7 @@
    rows.push({metric:row.metric,amount,unit:row.unit,
     ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.metric==='income_tax_expense'?{reportedAmount,signConvention:row.signConvention,reportedSignConvention}:{}),
     ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(row.metric)?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
@@ -150,6 +156,7 @@
       row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow&&
        normalize(row.reportedAmount)===normalize(link.reportedAmount)&&
        String(row.signConvention??'')===String(link.signConvention??'')&&
+       String(row.reportedSignConvention??'')===String(link.reportedSignConvention??'')&&
        normalizeDate(row.measurementDate)===normalizeDate(link.measurementDate)))return false;
    }
   }
