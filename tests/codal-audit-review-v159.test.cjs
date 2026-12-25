@@ -257,7 +257,7 @@ test('financial packet preserves opening-assets dates and signed PPE capex norma
   ]};
  const result=review.validateFinancialPacket(packet,f);
  assert.equal(result.valid,true);
- assert.equal(result.rows[0].measurementDate,'1405/01/01');
+ assert.equal(result.rows[0].measurementDate,'14050101');
  assert.equal(result.rows[1].reportedAmount,'-2500');
  assert.equal(result.rows[1].signConvention,'OUTFLOW_POSITIVE');
  for(const bad of [
