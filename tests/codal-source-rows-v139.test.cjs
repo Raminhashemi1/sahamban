@@ -185,3 +185,37 @@ test('limited review and assurance conclusion are stored separately and remain u
  assert.equal(packet.document.assuranceConclusion,'QUALIFIED');assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
 test('unknown assurance conclusion values are rejected',()=>{const x=sample();x.assuranceConclusion='FULL_AUDIT';assert.ok(rows.review(x).errors.includes('INVALID_ASSURANCE_CONCLUSION'));});
+
+ 
+test('XLSX row references use exact worksheet and label/value cells instead of a fake PDF page',()=>{
+ const x=sample();x.rows[0].page='';
+ x.rows[0].sourceSheetIndex='۲';x.rows[0].sourceSheetName='صورت مالی تلفیقی';
+ x.rows[0].sourceLabelCell='A17';x.rows[0].sourceValueCell='D17';
+ const r=rows.review(x);
+ assert.equal(r.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(r.evidence.fields[0].sourcePage,undefined);
+ assert.equal(r.evidence.fields[0].sourceSheetIndex,2);
+ assert.equal(r.evidence.fields[0].sourceSheetName,'صورت مالی تلفیقی');
+ assert.equal(r.evidence.fields[0].sourceLabelCell,'A17');
+ assert.equal(r.evidence.fields[0].sourceValueCell,'D17');
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.fields[0].sourceSheetIndex,2);
+ assert.equal(packet.fields[0].sourceLabelCell,'A17');
+ assert.equal(packet.fields[0].sourceValueCell,'D17');
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(packet.tradingSignalsEnabled,false);
+});
+
+test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
+ for(const patch of [
+  {sourceSheetIndex:'1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'A1'},
+  {sourceSheetIndex:'21',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {sourceSheetIndex:'1',sourceSheetName:'Sheet'+String.fromCharCode(1),sourceLabelCell:'A1',sourceValueCell:'B1'},
+  {page:'4',sourceSheetIndex:'1',sourceSheetName:'Sheet 1',sourceLabelCell:'A1',sourceValueCell:'B1'}
+ ]){
+  const x=sample();x.rows[0].page='';x.rows[0]={...x.rows[0],...patch};
+  assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
+ }
+});
