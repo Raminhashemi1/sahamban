@@ -573,9 +573,9 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('fundamental evidence bounds accepted financial fields to the 34-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 36-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<35;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<37;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
@@ -745,4 +745,26 @@ test('effective tax rate fails closed on invalid source sign and non-positive pr
  const valid=calculateFinancialRatios(a,'ونوین');
  assert.equal(valid.ratios.effectiveTaxRatePct,undefined);
  assert.ok(valid.flags.includes('EFFECTIVE_TAX_RATE_REQUIRES_POSITIVE_PRE_TAX_PROFIT'));
+});
+
+test('borrowings structure requires dated current and non-current balances',()=>{
+ const a=sample();a.period_end='۱۴۰۵/۰۳/۳۱';
+ a.fields={
+  equity:{amount:250,source_row:'حقوق مالکانه',source_page:7},
+  current_borrowings:{amount:200,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'تسهیلات جاری',source_page:7},
+  non_current_borrowings:{amount:300,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'تسهیلات غیرجاری',source_page:7}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const result=calculateFinancialRatios(a,'ونوین');
+ assert.equal(result.debtStructure.status,'READY_FOR_REVIEW');
+ assert.equal(result.debtStructure.grossBorrowingsRial,500000000);
+ assert.equal(result.ratios.interestBearingBorrowingsToEquity,2);
+ assert.match(result.debtStructure.note,/Lease liabilities/);
+ delete a.fields.non_current_borrowings;
+ const missing=calculateFinancialRatios(a,'ونوین');
+ assert.equal(missing.debtStructure.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(missing.ratios.interestBearingBorrowingsToEquity,undefined);
+ a.fields.non_current_borrowings={amount:300,measurement_date:'۱۴۰۵/۰۳/۳۰',source_row:'تسهیلات غیرجاری',source_page:7};
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('BORROWINGS_DATE_MISMATCH'));
 });
