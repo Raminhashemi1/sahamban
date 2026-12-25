@@ -112,6 +112,12 @@ test('module 3 blocks a verifier rejection and never runs the holdout on rejecte
  assert.equal(app.holdoutCalls.length,0);
 });
 
+test('fundamental review UI displays liquidity ratios and missing input coverage',()=>{
+ assert.match(uiSource,/نسبت جاری/);
+ assert.match(uiSource,/نسبت آنی/);
+ assert.match(uiSource,/نسبت نقد/);
+ assert.match(uiSource,/missingInputs/);
+});
 test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const policy=fs.readFileSync('MODULE-3-ADJUSTED-PRICE-BASIS-POLICY-2026-12-14.md','utf8');
