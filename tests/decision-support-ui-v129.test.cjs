@@ -120,6 +120,7 @@ test('fundamental review UI displays liquidity ratios and missing input coverage
 });
 test('fundamental trend review is bounded, local and symbol-bound',()=>{
  assert.match(uiSource,/fundamentalTrendEvidenceFileV151/);
+ assert.match(uiSource,/const trendFile=/);
  assert.match(uiSource,/analyzeFinancialTrends\(periods,expected\)/);
  assert.match(uiSource,/fundamentalTrendRevision/);
  assert.match(uiSource,/fundamentalTrendOriginalAttestationV151/);
