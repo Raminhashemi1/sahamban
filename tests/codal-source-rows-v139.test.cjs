@@ -89,8 +89,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.12'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.12')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.13'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.13')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.12'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.12'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.13'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.13'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -258,10 +258,10 @@ test('local row intake supports the five liquidity statement lines consumed by t
 });
 test('PWA CODAL row selector exposes liquidity, opening-assets and PPE capex inputs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow'])
+ for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','gross_profit','cost_of_revenue','finance_costs','profit_before_tax','income_tax_expense','investing_cash_flow','financing_cash_flow'])
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
  assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.12'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.13'));
 });
 
 
@@ -296,28 +296,32 @@ test('opening assets require a positive amount and exact period-start measuremen
  }
 });
 
-test('local CODAL row intake accepts the 23 supported metrics within the expanded 24-row contract',()=>{
+test('local CODAL row intake accepts the 27 supported metrics within the expanded 28-row contract',()=>{
  const x=sample();x.periodStart='۱۴۰۵/۰۱/۰۱';
  const metrics=[
-  'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
+  'revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent',
   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
   'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity',
   'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
   'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares'
  ];
- x.rows=metrics.map(metric=>({metric,amount:metric==='capital_expenditures_ppe'?'-5':
+ x.rows=metrics.map(metric=>({metric,amount:['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(metric)?'-5':
   ['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'100':'10',
   page:'۳',sourceRow:'ردیف '+metric}));
  x.rows.find(row=>row.metric==='beginning_total_assets').measurementDate='۱۴۰۵/۰۱/۰۱';
  const reviewed=rows.review(x);
  assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
- assert.equal(reviewed.evidence.fields.length,23);
+ assert.equal(reviewed.evidence.fields.length,27);
  assert.equal(reviewed.evidence.fields.find(row=>row.metric==='capital_expenditures_ppe').amount,5);
+ for(const metric of ['cost_of_revenue','finance_costs']){
+  const row=reviewed.evidence.fields.find(field=>field.metric===metric);
+  assert.equal(row.amount,5);assert.equal(row.reportedAmount,-5);assert.equal(row.signConvention,'EXPENSE_POSITIVE');
+ }
  assert.equal(reviewed.evidence.fields.find(row=>row.metric==='gross_profit').amount,10);
  assert.equal(reviewed.evidence.fields.find(row=>row.metric==='investing_cash_flow').amount,10);
  assert.equal(reviewed.evidence.fields.find(row=>row.metric==='financing_cash_flow').amount,10);
  const packet=rows.auditPacket(x).packet;
- assert.equal(packet.fields.length,23);
+ assert.equal(packet.fields.length,27);
  assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
  assert.equal(packet.tradingSignalsEnabled,false);
 });
