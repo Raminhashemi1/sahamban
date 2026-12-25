@@ -580,3 +580,59 @@ test('fundamental evidence bounds accepted financial fields to the 24-row intake
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
 });
+
+
+test('cost of revenue and finance costs preserve raw signs and reconcile gross profit',()=>{
+ const a=sample();
+ Object.assign(a.fields,{
+  revenue:{amount:1000,source_row:'درآمد عملیاتی',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده درآمدهای عملیاتی',source_page:4},
+  gross_profit:{amount:400,source_row:'سود ناخالص',source_page:4},
+  operating_profit:{amount:120,source_row:'سود عملیاتی',source_page:4},
+  finance_costs:{amount:20,reported_amount:-20,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5},
+  profit_before_tax:{amount:100,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:20,source_row:'مالیات بر درآمد',source_page:5}
+ });
+ const checked=checkFinancialEvidence(a,'ونوين');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ assert.equal(checked.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.ratios.costOfRevenuePct,60);
+ assert.equal(ratios.ratios.grossMarginPct,40);
+ assert.equal(ratios.ratios.operatingProfitToFinanceCosts,6);
+ assert.equal(ratios.ratios.effectiveTaxRatePct,20);
+ assert.equal(ratios.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(ratios.sources.find(x=>x.metric==='finance_costs').reportedAmount,-20);
+ assert.equal(ratios.sources.find(x=>x.metric==='finance_costs').signConvention,'EXPENSE_POSITIVE');
+});
+
+test('gross-profit reconciliation and normalized expense metadata fail closed when inconsistent',()=>{
+ const a=sample();
+ Object.assign(a.fields,{
+  revenue:{amount:1000,source_row:'درآمد عملیاتی',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-590,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  gross_profit:{amount:400,source_row:'سود ناخالص',source_page:4}
+ });
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('INVALID_EXPENSE_SIGN_NORMALIZATION'));
+ a.fields.cost_of_revenue={amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
+ a.fields.gross_profit.amount=450;
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('GROSS_PROFIT_RECONCILIATION_MISMATCH'));
+ a.fields.gross_profit.amount=400;
+ a.fields.net_income.reported_amount=-2000;
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('UNEXPECTED_SIGN_NORMALIZATION_METADATA'));
+});
+
+test('tax benefits remain signed and zero finance costs withhold operating-profit coverage',()=>{
+ const a=sample();
+ Object.assign(a.fields,{
+  operating_profit:{amount:100,source_row:'سود عملیاتی',source_page:4},
+  finance_costs:{amount:0,reported_amount:0,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5},
+  profit_before_tax:{amount:100,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:-10,source_row:'درآمد مالیات',source_page:5}
+ });
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.ratios.operatingProfitToFinanceCosts,undefined);
+ assert.equal(ratios.ratios.effectiveTaxRatePct,-10);
+ assert.ok(ratios.flags.includes('OPERATING_PROFIT_TO_FINANCE_COSTS_REQUIRES_POSITIVE_FINANCE_COSTS'));
+ assert.ok(ratios.flags.includes('INCOME_TAX_BENEFIT_REPORTED'));
+});
