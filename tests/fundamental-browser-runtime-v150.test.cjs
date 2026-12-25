@@ -15,6 +15,9 @@ test('fundamental evidence and decision gate load as browser globals without Com
   original_document_read:true,fields:{
    revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
    operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
+   gross_profit:{amount:2000,source_row:'سود ناخالص',source_page:4},
+   investing_cash_flow:{amount:-300,source_row:'جریان نقد سرمایه‌گذاری',source_page:10},
+   financing_cash_flow:{amount:100,source_row:'جریان نقد تأمین مالی',source_page:11},
    net_income:{amount:1900,source_row:'سود خالص',source_page:5},
    net_income_attributable_to_parent:{amount:2000,source_row:'سود قابل انتساب',source_page:5},
    total_assets:{amount:10000,source_row:'جمع دارایی',source_page:7},
@@ -35,6 +38,7 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(review.epsRialPerShare,20);
  assert.equal(review.financialRatios.valuation.pe,null);
  assert.equal(review.financialRatios.ratios.operatingMarginPct,20);
+ assert.equal(review.financialRatios.ratios.grossMarginPct,25);
 });
 test('browser global validation still rejects non-leap Esfand 30 and invalid CODAL host',()=>{
  const context=vm.createContext({URL});
