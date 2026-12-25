@@ -298,7 +298,7 @@ test('trend periods preserve gross-profit reconciliation and cost structure rati
 
 test('matched-period trend output retains average-balance ROA and ROE with dated opening equity',()=>{
  const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
-  assets:1700,beginningAssets:1500,equity:900,beginningEquity:700,netIncome:80});
+  assets:1800,beginningAssets:1600,equity:900,beginningEquity:700,netIncome:80});
  const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
   assets:1900,beginningAssets:1700,equity:1000,beginningEquity:800,netIncome:100});
  const result=analyzeFinancialTrends([prior,current],'ونوين');
