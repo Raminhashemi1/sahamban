@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,costOfRevenue=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -27,6 +27,8 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  if(includeRevenue)fields.revenue={amount:revenue,source_row:'درآمدهای عملیاتی',source_page:4};
  if(grossProfit!==null)fields.gross_profit={amount:grossProfit,source_row:'سود ناخالص',source_page:4};
  if(costOfRevenue!==null)fields.cost_of_revenue={amount:costOfRevenue,reported_amount:-costOfRevenue,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
+ if(financeCosts!==null)fields.finance_costs={amount:financeCosts,reported_amount:-financeCosts,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5};
+ if(profitBeforeTax!==null)fields.profit_before_tax={amount:profitBeforeTax,source_row:'سود قبل از مالیات',source_page:5};
  if(beginningTradeReceivables!==null)fields.beginning_trade_receivables={amount:beginningTradeReceivables,measurement_date:start,source_row:'دریافتنی تجاری ابتدای دوره',source_page:3};
  if(tradeReceivables!==null)fields.trade_receivables={amount:tradeReceivables,measurement_date:end,source_row:'دریافتنی تجاری پایان دوره',source_page:3};
  if(beginningTradePayables!==null)fields.beginning_trade_payables={amount:beginningTradePayables,measurement_date:start,source_row:'پرداختنی تجاری ابتدای دوره',source_page:3};
@@ -239,4 +241,22 @@ test('matched-period trends expose date-bound receivable and payable day proxies
  assert.equal(comparison.ratioChanges.daysPayablesOutstandingCostOfRevenueProxy.unit,'DAYS');
  assert.ok(Math.abs(comparison.ratioChanges.daysSalesOutstandingRevenueProxy.change-((165/1000*93)-(125/800*93)))<1e-9);
  assert.ok(Math.abs(comparison.ratioChanges.daysPayablesOutstandingCostOfRevenueProxy.change-((135/600*93)-(100/500*93)))<1e-9);
+});
+
+test('matched-period trends compare finance costs and finance-cost coverage multiples',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  operatingProfit:100,financeCosts:20,profitBeforeTax:80});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  operatingProfit:150,financeCosts:30,profitBeforeTax:120});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.finance_costs.value,30000000);
+ assert.equal(period.metrics.finance_costs.reportedAmount,-30);
+ assert.equal(period.metrics.profit_before_tax.value,120000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.ok(Math.abs(comparison.flowChanges.finance_costs.changePct-50)<1e-9);
+ assert.ok(Math.abs(comparison.flowChanges.profit_before_tax.changePct-50)<1e-9);
+ assert.equal(comparison.ratioChanges.operatingProfitToFinanceCosts.unit,'MULTIPLE');
+ assert.equal(comparison.ratioChanges.operatingProfitToFinanceCosts.change,0);
 });
