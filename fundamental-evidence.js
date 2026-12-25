@@ -281,6 +281,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const ratio=(n,d)=>Number.isFinite(n)&&Number.isFinite(d)&&d!==0&&Number.isFinite(n/d)?n/d:null;
  const pct=(n,d)=>{const x=ratio(n,d);return x===null?null:x*100;};
  const workingCapitalMissingInputs=[];
+ if(revenue===null)workingCapitalMissingInputs.push('revenue');
  if(tradeReceivables===null)workingCapitalMissingInputs.push('trade_receivables');
  if(beginningTradeReceivables===null)workingCapitalMissingInputs.push('beginning_trade_receivables');
  if(tradePayables===null)workingCapitalMissingInputs.push('trade_payables');
