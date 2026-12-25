@@ -51,8 +51,8 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(review.financialRatios.cashFlowReconciliation.status,'PASS_WITH_ROUNDING_TOLERANCE');
  assert.equal(review.financialRatios.workingCapital.status,'READY_FOR_REVIEW');
  assert.equal(review.financialRatios.workingCapital.periodDurationDays,186);
- assert.equal(review.financialRatios.ratios.daysSalesOutstandingRevenueProxy,25.575);
- assert.equal(review.financialRatios.ratios.daysPayablesOutstandingCostOfRevenueProxy,41.85);
+ assert.ok(Math.abs(review.financialRatios.ratios.daysSalesOutstandingRevenueProxy-25.575)<1e-9);
+ assert.ok(Math.abs(review.financialRatios.ratios.daysPayablesOutstandingCostOfRevenueProxy-41.85)<1e-9);
 });
 test('browser global validation still rejects non-leap Esfand 30 and invalid CODAL host',()=>{
  const context=vm.createContext({URL});
