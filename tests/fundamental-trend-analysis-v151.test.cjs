@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,currentBorrowings=null,nonCurrentBorrowings=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -30,6 +30,8 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  if(financeCosts!==null)fields.finance_costs={amount:financeCosts,reported_amount:-financeCosts,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5};
  if(profitBeforeTax!==null)fields.profit_before_tax={amount:profitBeforeTax,source_row:'سود قبل از مالیات',source_page:5};
  if(incomeTaxExpense!==null)fields.income_tax_expense={amount:incomeTaxExpense,reported_amount:-incomeTaxExpense,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:6};
+ if(currentBorrowings!==null)fields.current_borrowings={amount:currentBorrowings,measurement_date:end,source_row:'تسهیلات جاری',source_page:7};
+ if(nonCurrentBorrowings!==null)fields.non_current_borrowings={amount:nonCurrentBorrowings,measurement_date:end,source_row:'تسهیلات غیرجاری',source_page:7};
  if(beginningTradeReceivables!==null)fields.beginning_trade_receivables={amount:beginningTradeReceivables,measurement_date:start,source_row:'دریافتنی تجاری ابتدای دوره',source_page:3};
  if(tradeReceivables!==null)fields.trade_receivables={amount:tradeReceivables,measurement_date:end,source_row:'دریافتنی تجاری پایان دوره',source_page:3};
  if(beginningTradePayables!==null)fields.beginning_trade_payables={amount:beginningTradePayables,measurement_date:start,source_row:'پرداختنی تجاری ابتدای دوره',source_page:3};
@@ -290,4 +292,19 @@ test('matched-period trends compare effective tax rates in percentage points wit
  assert.equal(comparison.ratioChanges.effectiveTaxRatePct.unit,'PERCENTAGE_POINTS');
  assert.equal(comparison.ratioChanges.effectiveTaxRatePct.change,5);
  assert.ok(Math.abs(comparison.flowChanges.income_tax_expense.changePct-87.5)<1e-9);
+});
+
+test('matched-period trends expose dated borrowings and leverage multiple changes',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  currentBorrowings:100,nonCurrentBorrowings:200,equity:900});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  currentBorrowings:150,nonCurrentBorrowings:350,equity:900});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.debtStructure.grossBorrowingsRial,500000000);
+ assert.equal(period.metrics.current_borrowings.measurementDate,'1405/03/31');
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.balanceSheetChanges.current_borrowings.absoluteChange,50000000);
+ assert.equal(comparison.ratioChanges.interestBearingBorrowingsToEquity.unit,'MULTIPLE');
+ assert.ok(Math.abs(comparison.ratioChanges.interestBearingBorrowingsToEquity.change-(500/900-300/900))<1e-9);
 });
