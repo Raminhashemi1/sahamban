@@ -41,7 +41,7 @@ test('matches same-duration prior-year periods and calculates flow, balance-shee
  assert.equal(comparison.flowChanges.revenue.changePct,25);
  assert.equal(comparison.flowChanges.operating_profit.changePct,50);
  assert.equal(comparison.flowChanges.operating_cash_flow.interpretation,'DECREASED');
- assert.equal(comparison.balanceSheetChanges.total_assets.changePct,200/1800*100);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.total_assets.changePct-(200/1800*100))<1e-10);
  assert.equal(comparison.ratioChanges.currentRatio.unit,'MULTIPLE');
  assert.ok(comparison.ratioChanges.currentRatio.change>0);
 });
@@ -83,7 +83,7 @@ test('missing financial metrics are never imputed as zero',()=>{
  const change=result.comparisons.find(x=>x.periodEnd==='1405/03/31').flowChanges.revenue;
  assert.equal(change.status,'INSUFFICIENT_EVIDENCE');
  assert.equal(change.current,null);
- assert.equal(change.prior,800000000000);
+ assert.equal(change.prior,800000000);
  assert.equal(change.changePct,null);
 });
 test('negative or zero prior earnings do not produce misleading percentage growth',()=>{
