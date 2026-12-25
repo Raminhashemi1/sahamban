@@ -74,12 +74,12 @@
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
-   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>34)
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>36)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
    'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','equity','equity_attributable_to_parent','operating_cash_flow',
+   'beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','current_borrowings','non_current_borrowings','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
@@ -101,7 +101,7 @@
       : row?.reportedAmount===undefined&&row?.signConvention===undefined&&row?.reportedSignConvention===undefined;
    const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart),periodEnd=normalizeDate(doc.periodEnd);
    const openingMetrics=new Set(['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables']);
-   const closingMetrics=new Set(['trade_receivables','trade_payables']);
+   const closingMetrics=new Set(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings']);
    const stockDateMetadataValid=openingMetrics.has(row?.metric)
     ? (row.metric==='beginning_total_assets'?Number(amount)>0:Number(amount)>=0)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
     : closingMetrics.has(row?.metric)
@@ -118,7 +118,7 @@
     ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
     ...(row.metric==='income_tax_expense'?{reportedAmount,signConvention:row.signConvention,reportedSignConvention}:{}),
-    ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(row.metric)?{measurementDate}:{})});
+    ...(['beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings'].includes(row.metric)?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
@@ -145,7 +145,7 @@
     JSON.stringify([...entry.sourceParagraphs].sort((a,b)=>a-b))!==JSON.stringify(paragraphRefsOf(currentFinding)))return false;
   }
   if(entry.financialRowLinks!==undefined){
-   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>34||
+   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>36||
     new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
     !Array.isArray(currentFindings.financialRows))return false;
    for(const link of entry.financialRowLinks){
