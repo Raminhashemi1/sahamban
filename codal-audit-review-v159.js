@@ -1,5 +1,5 @@
 'use strict';
-/* v159: local, source-bound human review ledger for CODAL auditor findings. No cloud sync or automatic clearance. */
+/* v159.6: source-bound human review ledger also preserves dated opening-equity rows. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -74,12 +74,12 @@
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
-   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>28)
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>30)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent',
    'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'beginning_total_assets','capital_expenditures_ppe','investing_cash_flow','financing_cash_flow','equity','equity_attributable_to_parent','operating_cash_flow',
+   'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','investing_cash_flow','financing_cash_flow','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
@@ -95,20 +95,20 @@
      ? row.signConvention==='EXPENSE_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
      : row?.reportedAmount===undefined&&row?.signConvention===undefined;
    const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart);
-   const openingAssetsMetadataValid=row?.metric==='beginning_total_assets'
-    ? Number(amount)>0&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
+   const openingBalanceMetadataValid=['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(row?.metric)
+    ? (row.metric!=='beginning_total_assets'||Number(amount)>0)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
     : row?.measurementDate===undefined;
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
     !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
-    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!normalizationMetadataValid||!openingAssetsMetadataValid)
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!normalizationMetadataValid||!openingBalanceMetadataValid)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
     ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
-    ...(row.metric==='beginning_total_assets'?{measurementDate}:{})});
+    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(row.metric)?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
@@ -135,7 +135,7 @@
     JSON.stringify([...entry.sourceParagraphs].sort((a,b)=>a-b))!==JSON.stringify(paragraphRefsOf(currentFinding)))return false;
   }
   if(entry.financialRowLinks!==undefined){
-   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>28||
+   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>30||
     new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
     !Array.isArray(currentFindings.financialRows))return false;
    for(const link of entry.financialRowLinks){

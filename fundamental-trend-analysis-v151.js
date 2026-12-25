@@ -1,4 +1,5 @@
 'use strict';
+/* v151.3: retain dated opening-equity rows for average-balance return ratios. */
 (function(root,factory){
  const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
  const api=factory(evidence);
@@ -48,6 +49,7 @@
   const source={row:row.source_row};
   if(row.source_page!==undefined&&row.source_page!==null)source.page=row.source_page;
   else Object.assign(source,{sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name,labelCell:row.source_label_cell,valueCell:row.source_value_cell});
+  if(row.measurement_date!==undefined)source.measurementDate=row.measurement_date;
   return source;
  }
  function changeRecord(current,prior,unit){
@@ -111,7 +113,7 @@
   rows.sort((a,b)=>a.endOrdinal-b.endOrdinal||a.startOrdinal-b.startOrdinal);
   const periods=rows.map(row=>{
    const metrics={};
-   for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets']){
+   for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent']){
     if(row.fields[name]){
      const unit=row.fields[name].unit==='SHARES'?'SHARES':'IRR';
      metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name]),

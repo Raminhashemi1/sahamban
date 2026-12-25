@@ -1,5 +1,5 @@
 'use strict';
-/* v139.14: Browser intake now enforces the shared 28-row evidence packet limit. */
+/* v139.15: Intake captures dated opening-equity balances for average-balance ROE. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -9,7 +9,7 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','investing_cash_flow','financing_cash_flow']);
+ const METRICS=new Set(['revenue','cost_of_revenue','gross_profit','operating_profit','finance_costs','profit_before_tax','income_tax_expense','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','investing_cash_flow','financing_cash_flow']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
@@ -49,9 +49,9 @@
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
   if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
-  if(!Array.isArray(rows)||rows.length===0||rows.length>28)errors.push('INVALID_ROWS_COUNT');
+  if(!Array.isArray(rows)||rows.length===0||rows.length>30)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
-  if(Array.isArray(rows))for(const r of rows.slice(0,29)){
+  if(Array.isArray(rows))for(const r of rows.slice(0,31)){
    const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),
     amount=['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
     pageRaw=ascii(r?.page).trim(),page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
@@ -68,7 +68,9 @@
     ? reportedAmount!==null&&!measurementDateRaw
     : name==='beginning_total_assets'
      ? !!start&&!!measurementDate&&measurementDate===start&&amount>0
-     : !measurementDateRaw;
+     : ['beginning_equity','beginning_equity_attributable_to_parent'].includes(name)
+      ? !!start&&!!measurementDate&&measurementDate===start
+      : !measurementDateRaw;
    if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||!metricMetadataValid||
       !label||label.length>160||/[\u0000-\u001f\u007f]/.test(label)){
     errors.push('INVALID_OR_DUPLICATE_ROW');continue;
@@ -76,7 +78,7 @@
    seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit,
     ...(name==='capital_expenditures_ppe'?{reportedAmount,signConvention:'OUTFLOW_POSITIVE'}:
      ['cost_of_revenue','finance_costs'].includes(name)?{reportedAmount,signConvention:'EXPENSE_POSITIVE'}:{}),
-    ...(name==='beginning_total_assets'?{measurementDate}:{})});
+    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(name)?{measurementDate}:{})});
   }
   let dividend=null;
   if(dividendEvidence!==undefined&&dividendEvidence!==null){
@@ -145,7 +147,7 @@
    controls.rows.replaceChildren();
    rows.forEach((r,i)=>{const li=doc.createElement('li');
     const location=String(r.page??'').trim()?'صفحه '+r.page:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
-    const detail=r.metric==='capital_expenditures_ppe'?' | مبلغ خام '+r.reportedAmount+' ('+r.signConvention+')':r.metric==='beginning_total_assets'?' | تاریخ مبنا '+r.measurementDate:'';
+    const detail=r.metric==='capital_expenditures_ppe'?' | مبلغ خام '+r.reportedAmount+' ('+r.signConvention+')':['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(r.metric)?' | تاریخ مبنا '+r.measurementDate:'';
     li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+detail+' ';
     const del=doc.createElement('button');del.type='button';del.textContent='حذف';
     del.addEventListener('click',()=>{rows.splice(i,1);render();});li.append(del);controls.rows.append(li);});
@@ -171,7 +173,7 @@
    render();return true;
   }
   controls.add.addEventListener('click',()=>{
-   if(!fingerprint||rows.length>=28){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۸ ردیف رعایت شود.';return;}
+   if(!fingerprint||rows.length>=30){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۳۰ ردیف رعایت شود.';return;}
    const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
