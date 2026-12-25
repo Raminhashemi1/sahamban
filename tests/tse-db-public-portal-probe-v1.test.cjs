@@ -20,3 +20,14 @@ test('portal timeouts and access/network failures remain unverified, never marke
  assert.match(probe,/UNVERIFIED_HTTP_RESPONSE/);
  assert.doesNotMatch(probe,/PASS_MARKET|VERIFIED_MARKET/);
 });
+
+test('manual dispatch selects exactly one probe and defaults to TSE Database',()=>{
+ const workflow=fs.readFileSync('.github/workflows/tsetmc-browser-cors-v149.yml','utf8');
+ assert.match(workflow,/workflow_dispatch:\s*\n\s+inputs:\s*\n\s+probe:\s*\n\s+description:.*\n\s+required: true\n\s+type: choice\n\s+options:\s*\n\s+- tse-db\s*\n\s+- tsetmc-cors\s*\n\s+default: tse-db/);
+ assert.match(workflow,/Probe official TSE database portal \(manual only\)\s*\n\s+if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tse-db'/);
+ assert.match(workflow,/Probe TSETMC browser-origin CORS \(manual only\)\s*\n\s+if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tsetmc-cors'/);
+ assert.match(workflow,/Install Playwright for manual browser-origin probe\s*\n\s+if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tsetmc-cors'/);
+ assert.match(workflow,/Install Chromium for manual browser-origin probe\s*\n\s+if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tsetmc-cors'/);
+ assert.match(workflow,/Preserve official TSE database portal discovery evidence\s*\n\s+if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tse-db'/);
+ assert.match(workflow,/Preserve browser-origin CORS evidence\s*\n\s+if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.probe == 'tsetmc-cors'/);
+});
