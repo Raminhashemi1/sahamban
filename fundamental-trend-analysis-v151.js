@@ -49,10 +49,11 @@
   const absoluteChange=current-prior;
   if(!Number.isFinite(absoluteChange))return {status:'INSUFFICIENT_EVIDENCE',current,prior,absoluteChange:null,changePct:null,unit,reason:'CHANGE_OUT_OF_RANGE'};
   let changePct=null,interpretation='PERCENT_CHANGE_WITHHELD_NON_POSITIVE_BASE';
-  if(prior>0){
+  if(prior>0&&current>=0){
    changePct=(current/prior-1)*100;
-   interpretation=current<0?'TURNED_NEGATIVE':current===0?'FELL_TO_ZERO':changePct>0?'INCREASED':changePct<0?'DECREASED':'UNCHANGED';
-  }else if(prior<0&&current>0)interpretation='TURNED_POSITIVE_FROM_NEGATIVE';
+   interpretation=current===0?'FELL_TO_ZERO':changePct>0?'INCREASED':changePct<0?'DECREASED':'UNCHANGED';
+  }else if(prior>0&&current<0)interpretation='TURNED_NEGATIVE_PERCENT_CHANGE_WITHHELD';
+  else if(prior<0&&current>0)interpretation='TURNED_POSITIVE_FROM_NEGATIVE';
   else if(prior<0&&current<0)interpretation='BOTH_PERIODS_NEGATIVE_PERCENT_CHANGE_NOT_MEANINGFUL';
   else if(prior===0&&current>0)interpretation='TURNED_POSITIVE_FROM_ZERO';
   else if(prior===0&&current<0)interpretation='TURNED_NEGATIVE_FROM_ZERO';
