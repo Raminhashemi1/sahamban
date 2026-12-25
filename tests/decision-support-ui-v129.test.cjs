@@ -136,7 +136,8 @@ test('fundamental trend review is bounded, local and symbol-bound',()=>{
  assert.match(uiSource,/periods.length>12/);
  assert.match(uiSource,/نماد فایل روند با نماد انتخاب‌شده/);
  assert.match(uiSource,/period\.sources/);
- assert.match(uiSource,/metric\.source/);
+ assert.match(uiSource,/source\.metric/);
+ assert.match(uiSource,/source\.sheetName/);
  assert.match(uiSource,/ردیابی منابع/);
 });
 test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
