@@ -373,7 +373,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    const averageEquity=(beginningEquity+equity)/2;
    if(averageEquity>0)ratios.roePct=pct(netIncome,averageEquity);
    else flags.push('ROE_REQUIRES_POSITIVE_AVERAGE_EQUITY');
-  }else if(netIncome!==null||beginningEquity!==null||equity!==null)
+  }else if(netIncome!==null||parentIncome!==null||beginningEquity!==null||equity!==null)
    flags.push('ROE_REQUIRES_NET_INCOME_AND_BEGINNING_AND_ENDING_EQUITY');
  }else if(data.statement_basis==='CONSOLIDATED'){
   if(parentIncome!==null&&beginningParentEquity!==null&&parentEquity!==null){
@@ -387,7 +387,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   const averageAssets=(beginningAssets+assets)/2;
   if(averageAssets>0)ratios.roaPct=pct(netIncome,averageAssets);
   else flags.push('ROA_REQUIRES_POSITIVE_AVERAGE_ASSETS');
- }else if(netIncome!==null||beginningAssets!==null||assets!==null)
+ }else if(netIncome!==null||parentIncome!==null||beginningAssets!==null||assets!==null)
   flags.push('ROA_REQUIRES_TOTAL_NET_INCOME_AND_BEGINNING_AND_ENDING_ASSETS');
  if(liabilities!==null&&assets!==null&&assets>0)ratios.liabilitiesToAssetsPct=pct(liabilities,assets);
  if(liabilities!==null&&equity!==null){
