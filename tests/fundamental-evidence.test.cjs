@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+const {checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios}=require('../fundamental-evidence.js');
 const sample=()=>({symbol:'ونوين',tracing_no:'۱۲۳۴۵',report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
  publication_date:'۱۴۰۵/۰۸/۱۲',period_end:'۱۴۰۵/۰۶/۳۱',unit:'MILLION_IRR',audit_status:'UNAUDITED',
  statement_basis:'STANDALONE',document_sha256:'a'.repeat(64),original_document_read:true,
@@ -332,4 +332,39 @@ test('incomplete, conflicting or malformed XLSX cell references remain untraceab
   const a=sample();a.fields.net_income={amount:2000,source_row:'سود خالص',...patch};
   assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('UNTRACEABLE_FIELD'));
  }
+});
+
+test('derived EPS, DPS and ratio outputs preserve exact XLSX source coordinates',()=>{
+ const x=sample();
+ x.fields.net_income_attributable_to_parent={amount:2000,source_row:'سود منتسب',
+  source_sheet_index:2,source_sheet_name:'صورت مالی',source_label_cell:'A17',source_value_cell:'D17'};
+ x.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',
+  source_sheet_index:2,source_sheet_name:'صورت مالی',source_label_cell:'A18',source_value_cell:'D18'};
+ const eps=calculateEPS(x,'ونوین');
+ assert.equal(eps.status,'EPS_READY_FOR_REVIEW');
+ assert.deepEqual(eps.eps.netIncomeSource,{row:'سود منتسب',sheetIndex:2,sheetName:'صورت مالی',labelCell:'A17',valueCell:'D17'});
+ assert.deepEqual(eps.eps.weightedAverageSharesSource,{row:'میانگین موزون سهام',sheetIndex:2,sheetName:'صورت مالی',labelCell:'A18',valueCell:'D18'});
+
+ const d=sample();
+ d.dividend_status='APPROVED_BY_AGM';d.dividend_record_date='۱۴۰۵/۰۷/۱۵';
+ d.dividend_approval_source_row='مصوبه مجمع';d.dividend_approval_source_page=10;
+ d.dividend_record_date_source_row='تاریخ ثبت';d.dividend_record_date_source_page=11;
+ d.fields.cash_dividend_approved_total={amount:1000,source_row:'کل سود نقدی مصوب',
+  source_sheet_index:3,source_sheet_name:'تصمیم مجمع',source_label_cell:'B8',source_value_cell:'F8'};
+ d.fields.dividend_eligible_shares={amount:100000000,unit:'SHARES',source_row:'سهام مشمول سود',
+  source_sheet_index:3,source_sheet_name:'تصمیم مجمع',source_label_cell:'B9',source_value_cell:'F9'};
+ const dps=calculateDPS(d,'ونوین');
+ assert.equal(dps.status,'DPS_READY_FOR_REVIEW');
+ assert.deepEqual(dps.dps.totalDividendSource,{row:'کل سود نقدی مصوب',sheetIndex:3,sheetName:'تصمیم مجمع',labelCell:'B8',valueCell:'F8'});
+ assert.deepEqual(dps.dps.eligibleSharesSource,{row:'سهام مشمول سود',sheetIndex:3,sheetName:'تصمیم مجمع',labelCell:'B9',valueCell:'F9'});
+
+ const ratiosInput=sample();
+ ratiosInput.fields.revenue={amount:8000,source_row:'درآمد',
+  source_sheet_index:1,source_sheet_name:'سود و زیان',source_label_cell:'A2',source_value_cell:'D2'};
+ const ratios=calculateFinancialRatios(ratiosInput,'ونوین');
+ assert.equal(ratios.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
+ assert.deepEqual(ratios.sources.find(x=>x.metric==='revenue'),
+  {metric:'revenue',row:'درآمد',sheetIndex:1,sheetName:'سود و زیان',labelCell:'A2',valueCell:'D2'});
+ assert.deepEqual(ratios.sources.find(x=>x.metric==='net_income'),
+  {metric:'net_income',row:'سود خالص',page:4});
 });
