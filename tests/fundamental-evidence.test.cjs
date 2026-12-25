@@ -546,3 +546,37 @@ test('earnings quality does not substitute parent-attributable net income for mi
  assert.equal(r.ratios.accrualsToAverageAssetsPct,undefined);
  assert.equal(r.ratios.freeCashFlowToNetIncomePct,undefined);
 });
+
+test('gross profit and signed investing/financing cash flows are accepted with traceable provenance',()=>{
+ const a=sample();
+ a.fields={
+  revenue:{amount:10000,source_row:'درآمدهای عملیاتی',source_page:3},
+  gross_profit:{amount:2500,source_row:'سود ناخالص',source_page:4},
+  investing_cash_flow:{amount:-600,source_row:'خالص جریان نقد فعالیت‌های سرمایه‌گذاری',source_page:8},
+  financing_cash_flow:{amount:200,source_row:'خالص جریان نقد فعالیت‌های تأمین مالی',source_page:9}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ assert.equal(checked.fields.find(x=>x.name==='investing_cash_flow').amount,-600);
+ assert.equal(checked.fields.find(x=>x.name==='financing_cash_flow').amount,200);
+ const ratios=calculateFinancialRatios(a,'ونوین');
+ assert.equal(ratios.ratios.grossMarginPct,25);
+});
+test('gross margin is withheld when revenue is absent or non-positive',()=>{
+ const a=sample();
+ a.fields={gross_profit:{amount:50,source_row:'سود ناخالص',source_page:4}};
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.ratios.grossMarginPct,undefined);
+ assert.ok(r.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
+ a.fields.revenue={amount:0,source_row:'درآمد عملیاتی',source_page:3};
+ const zero=calculateFinancialRatios(a,'ونوین');
+ assert.equal(zero.ratios.grossMarginPct,undefined);
+ assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
+});
+test('fundamental evidence bounds accepted financial fields to the 24-row intake contract',()=>{
+ const a=sample();
+ for(let i=0;i<25;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ const r=checkFinancialEvidence(a,'ونوین');
+ assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
+ assert.equal(r.fields.length,0);
+});
