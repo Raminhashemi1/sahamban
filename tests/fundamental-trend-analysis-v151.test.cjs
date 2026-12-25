@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
+const {checkFinancialEvidence}=require('../fundamental-evidence.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
  revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,beginningEquity=null,beginningParentEquity=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
@@ -301,7 +302,10 @@ test('matched-period trend output retains average-balance ROA and ROE with dated
   assets:1800,beginningAssets:1600,equity:900,beginningEquity:700,netIncome:80});
  const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
   assets:1900,beginningAssets:1700,equity:1000,beginningEquity:800,netIncome:100});
+ assert.equal(checkFinancialEvidence(prior,'ونوين').status,'READY_FOR_REVIEW',JSON.stringify(checkFinancialEvidence(prior,'ونوين').errors));
+ assert.equal(checkFinancialEvidence(current,'ونوين').status,'READY_FOR_REVIEW',JSON.stringify(checkFinancialEvidence(current,'ونوين').errors));
  const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW',JSON.stringify(result.errors));
  const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
  assert.ok(Math.abs(period.ratios.roaPct-(100/1800*100))<1e-12);
  assert.ok(Math.abs(period.ratios.roePct-(100/900*100))<1e-12);
