@@ -56,6 +56,40 @@ test('checks balance-sheet equation with a documented rounding tolerance',()=>{
  assert.ok(fail.errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
  assert.equal(fail.fields.length,0);
 });
+test('reconciles gross profit to revenue less cost of revenue with a filing-unit tolerance',()=>{
+ const a=sample();
+ a.fields.revenue={amount:1000,source_row:'درآمد',source_page:4};
+ a.fields.cost_of_revenue={amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
+ a.fields.gross_profit={amount:401,source_row:'سود ناخالص',source_page:4};
+ const pass=checkFinancialEvidence(a,'ونوین');
+ assert.equal(pass.status,'READY_FOR_REVIEW');
+ assert.equal(pass.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(pass.incomeStatementCheck.formula,'gross_profit = revenue - cost_of_revenue');
+ a.fields.gross_profit.amount=450;
+ const fail=checkFinancialEvidence(a,'ونوین');
+ assert.ok(fail.errors.includes('GROSS_PROFIT_RECONCILIATION_MISMATCH'));
+ assert.equal(fail.fields.length,0);
+});
+test('cost-of-revenue ratio requires positive revenue and tax benefits are explicitly flagged',()=>{
+ const a=sample();
+ a.fields={
+  revenue:{amount:1000,source_row:'درآمد',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  profit_before_tax:{amount:500,source_row:'سود قبل از مالیات',source_page:5},
+  income_tax_expense:{amount:-100,reported_amount:100,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',
+   reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'منفعت مالیات بر درآمد',source_page:5}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const ratios=calculateFinancialRatios(a,'ونوین');
+ assert.equal(ratios.ratios.costOfRevenuePct,60);
+ assert.equal(ratios.ratios.effectiveTaxRatePct,-20);
+ assert.ok(ratios.flags.includes('INCOME_TAX_BENEFIT_REPORTED'));
+ a.fields.revenue.amount=0;
+ const noRevenue=calculateFinancialRatios(a,'ونوین');
+ assert.equal(noRevenue.ratios.costOfRevenuePct,undefined);
+ assert.ok(noRevenue.flags.includes('COST_OF_REVENUE_RATIO_REQUIRES_POSITIVE_REVENUE'));
+});
 test('rounding tolerance does not silently accept a material balance-sheet difference',()=>{
  const a=sample();
  a.fields.total_assets={amount:100000,source_row:'جمع دارایی‌ها',source_page:3};
