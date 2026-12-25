@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
+ revenue=800,grossProfit=null,costOfRevenue=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
@@ -26,6 +26,11 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  };
  if(includeRevenue)fields.revenue={amount:revenue,source_row:'درآمدهای عملیاتی',source_page:4};
  if(grossProfit!==null)fields.gross_profit={amount:grossProfit,source_row:'سود ناخالص',source_page:4};
+ if(costOfRevenue!==null)fields.cost_of_revenue={amount:costOfRevenue,reported_amount:-costOfRevenue,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
+ if(beginningTradeReceivables!==null)fields.beginning_trade_receivables={amount:beginningTradeReceivables,measurement_date:start,source_row:'دریافتنی تجاری ابتدای دوره',source_page:3};
+ if(tradeReceivables!==null)fields.trade_receivables={amount:tradeReceivables,measurement_date:end,source_row:'دریافتنی تجاری پایان دوره',source_page:3};
+ if(beginningTradePayables!==null)fields.beginning_trade_payables={amount:beginningTradePayables,measurement_date:start,source_row:'پرداختنی تجاری ابتدای دوره',source_page:3};
+ if(tradePayables!==null)fields.trade_payables={amount:tradePayables,measurement_date:end,source_row:'پرداختنی تجاری پایان دوره',source_page:3};
  if(investingCashFlow!==null)fields.investing_cash_flow={amount:investingCashFlow,source_row:'خالص جریان نقد سرمایه‌گذاری',source_page:7};
  if(financingCashFlow!==null)fields.financing_cash_flow={amount:financingCashFlow,source_row:'خالص جریان نقد تأمین مالی',source_page:8};
  if(netChangeInCash!==null)fields.net_change_in_cash={amount:netChangeInCash,source_row:'خالص تغییر وجه نقد',source_page:8};
@@ -209,4 +214,26 @@ test('matched-period trends retain the cash-flow statement reconciliation eviden
  assert.equal(comparison.flowChanges.net_change_in_cash.changePct,(50/65-1)*100);
  assert.equal(comparison.flowChanges.exchange_rate_effect_on_cash.changePct,null);
  assert.equal(comparison.flowChanges.exchange_rate_effect_on_cash.interpretation,'BOTH_PERIODS_NEGATIVE_PERCENT_CHANGE_NOT_MEANINGFUL');
+});
+
+test('matched-period trends expose date-bound receivable and payable day proxies',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:800,costOfRevenue:500,beginningTradeReceivables:100,tradeReceivables:150,
+  beginningTradePayables:80,tradePayables:120});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:1000,costOfRevenue:600,beginningTradeReceivables:150,tradeReceivables:180,
+  beginningTradePayables:120,tradePayables:150});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.metrics.trade_receivables.value,180000000);
+ assert.equal(period.metrics.beginning_trade_receivables.value,150000000);
+ assert.equal(period.workingCapital.status,'READY_FOR_REVIEW');
+ assert.equal(period.workingCapital.periodDurationDays,93);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.flowChanges.cost_of_revenue.changePct,20);
+ assert.equal(comparison.ratioChanges.daysSalesOutstandingRevenueProxy.unit,'DAYS');
+ assert.equal(comparison.ratioChanges.daysPayablesOutstandingCostOfRevenueProxy.unit,'DAYS');
+ assert.equal(comparison.ratioChanges.daysSalesOutstandingRevenueProxy.change,(165/1000*93)-(125/800*93));
+ assert.equal(comparison.ratioChanges.daysPayablesOutstandingCostOfRevenueProxy.change,(135/600*93)-(100/500*93));
 });
