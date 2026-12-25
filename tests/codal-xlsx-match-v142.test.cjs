@@ -26,6 +26,52 @@ test('unsupported formats and ambiguous numbers fail closed',()=>{
 test('missing source preview never matches',()=>{
  assert.equal(compare(null,claim()).status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
 });
+function fakeElement(id,value=''){
+ return {id,value,disabled:false,textContent:'',files:[],listeners:{},
+  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);},
+  async dispatch(type){for(const fn of this.listeners[type]||[])await fn({target:this});}
+ };
+}
+test('explicit transfer only fills the unverified draft form and never adds a row automatically',async()=>{
+ const ids=['codalXlsxFileV141','codalXlsxCompareV142','codalXlsxTransferV142','codalXlsxCompareStatusV142',
+  'codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142',
+  'codalOriginalFileV138','codalRowsAddV139','codalRowsAmountV139','codalRowsLabelV139','codalRowsPageV139',
+  'codalRowsSheetIndexV139','codalRowsSheetNameV139','codalRowsLabelCellV139','codalRowsValueCellV139'];
+ const elements=Object.fromEntries(ids.map(id=>[id,fakeElement(id)]));
+ elements.codalRowsAddV139.clickCount=0;
+ const originalFile={name:'fingerprinted-codal.xlsx'};
+ let extractedFile=null;
+ const context={
+  document:{getElementById:id=>elements[id]??null},
+  SahambanCodalXlsxV141:{extract:async file=>{extractedFile=file;return source();}},
+  SahambanCodalIntakeV138:{getSelectedFile:()=>originalFile}
+ };
+ context.globalThis=context;
+ vm.runInNewContext(fs.readFileSync('codal-xlsx-match-v142.js','utf8'),context);
+ elements.codalXlsxSheetV142.value='1';
+ elements.codalXlsxLabelCellV142.value='A1';
+ elements.codalXlsxValueCellV142.value='B1';
+ elements.codalXlsxExpectedLabelV142.value='سود خالص';
+ elements.codalXlsxExpectedAmountV142.value='123456.50';
+ await elements.codalXlsxCompareV142.dispatch('click');
+ assert.equal(extractedFile,originalFile,'preview must use the fingerprinted intake file');
+ assert.equal(elements.codalXlsxTransferV142.disabled,false);
+ assert.equal(elements.codalRowsAddV139.clickCount,0);
+ await elements.codalXlsxTransferV142.dispatch('click');
+ assert.equal(elements.codalRowsAmountV139.value,'123456.50');
+ assert.equal(elements.codalRowsLabelV139.value,'سود خالص');
+ assert.equal(elements.codalRowsPageV139.value,'');
+ assert.equal(elements.codalRowsSheetIndexV139.value,'1');
+ assert.equal(elements.codalRowsSheetNameV139.value,'صورت مالی');
+ assert.equal(elements.codalRowsLabelCellV139.value,'A1');
+ assert.equal(elements.codalRowsValueCellV139.value,'B1');
+ assert.equal(elements.codalRowsAddV139.clickCount,0,'transfer must not submit/add the row');
+ assert.equal(elements.codalXlsxTransferV142.disabled,true);
+ await elements.codalXlsxCompareV142.dispatch('click');
+ assert.equal(elements.codalXlsxTransferV142.disabled,false);
+ await elements.codalXlsxExpectedAmountV142.dispatch('input');
+ assert.equal(elements.codalXlsxTransferV142.disabled,true,'changed comparison input invalidates pending transfer');
+});
 test('browser UI and local cache available without portfolio or external network access',()=>{
  const code=fs.readFileSync('codal-xlsx-match-v142.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
