@@ -285,3 +285,26 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
   {...valid,financialRowLinks:[{...opening},{...capex,signConvention:'OUTFLOW_NEGATIVE'}]}
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
+
+ 
+test('audit review accepts expanded balance-sheet rows and preserves their source locators',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',
+   sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[
+   {metric:'non_current_assets',amount:'500',unit:'MILLION_IRR',sourcePage:3,sourceRow:'دارایی‌های غیرجاری'},
+   {metric:'non_current_liabilities',amount:'200',unit:'MILLION_IRR',sourcePage:3,sourceRow:'بدهی‌های غیرجاری'},
+   {metric:'current_trade_receivables',amount:'150',unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'ترازنامه',sourceLabelCell:'A20',sourceValueCell:'D20',sourceRow:'دریافتنی‌های تجاری و سایر دریافتنی‌های جاری'},
+   {metric:'current_trade_payables',amount:'75',unit:'MILLION_IRR',sourcePage:4,sourceRow:'پرداختنی‌های تجاری و سایر پرداختنی‌های جاری'}
+  ]};
+ const result=review.validateFinancialPacket(packet,f);
+ assert.equal(result.valid,true);
+ assert.deepEqual(result.rows.map(row=>row.metric),[
+  'non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables'
+ ]);
+ assert.equal(result.rows[2].sourceSheetName,'ترازنامه');
+ assert.equal(result.rows[2].sourceLabelCell,'A20');
+ assert.equal(result.rows[2].sourceValueCell,'D20');
+ const negative={...packet,fields:[{...packet.fields[0],amount:'-500'}]};
+ assert.equal(review.validateFinancialPacket(negative,f).valid,false);
+});
