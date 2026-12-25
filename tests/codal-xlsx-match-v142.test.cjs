@@ -14,7 +14,7 @@ test('exact worksheet cells match user-entered label and number without certifyi
 });
 test('changed numbers, dates or labels do not match',()=>{
  for(const patch of [{expectedAmount:'123456.40'},{expectedLabel:'دارایی'},
-  {sheetIndex:'2'},{labelCell:'Z20000'},{valueCell:'A1'}]){
+  {sheetIndex:'2'},{sheetIndex:'1.0'},{sheetIndex:'1e0'},{labelCell:'Z20000'},{valueCell:'A1'}]){
   const r=compare(source(),{...claim(),...patch});assert.notEqual(r.status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
  }
 });
