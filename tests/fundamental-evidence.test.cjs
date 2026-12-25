@@ -230,6 +230,164 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
  assert.ok(r.flags.includes('PB_PS_REQUIRE_DATED_MARKET_SHARE_BASIS'));
  assert.ok(r.flags.includes('LOW_OPERATING_CASH_FLOW_CONVERSION'));
 });
+test('liquidity ratios require traceable same-unit current assets, liabilities, inventory and cash',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:60,source_row:'پیش‌پرداخت‌ها',source_page:7},
+  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
+ assert.equal(r.liquidity.status,'READY_FOR_REVIEW');
+ assert.equal(r.ratios.currentRatio,1.5);
+ assert.equal(r.ratios.quickRatio,1.1);
+ assert.equal(r.ratios.cashRatio,0.2);
+ assert.deepEqual(r.liquidity.missingInputs,[]);
+});
+test('missing inventory or cash is never silently treated as zero in liquidity ratios',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.ratios.currentRatio,1.5);
+ assert.equal(r.ratios.quickRatio,undefined);
+ assert.equal(r.ratios.cashRatio,undefined);
+ assert.deepEqual(r.liquidity.missingInputs,['inventories','prepaid_expenses','cash_and_cash_equivalents']);
+ assert.ok(r.flags.includes('QUICK_RATIO_REQUIRES_CURRENT_ASSETS_INVENTORIES_PREPAIDS_AND_LIABILITIES'));
+ assert.ok(r.flags.includes('CASH_RATIO_REQUIRES_CASH_AND_CURRENT_LIABILITIES'));
+});
+test('liquidity ratios fail closed when current liabilities are zero',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:0,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.liquidity.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.liquidity.currentRatio,null);
+ assert.equal(r.liquidity.quickRatio,null);
+ assert.equal(r.liquidity.cashRatio,null);
+ assert.ok(r.flags.includes('LIQUIDITY_RATIOS_UNAVAILABLE_NON_POSITIVE_CURRENT_LIABILITIES'));
+});
+test('liquidity evidence rejects negative components and impossible balance-sheet subsets',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const negative=sample();
+ negative.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:-1,source_row:'موجودی مواد و کالا',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(negative,'ونوین').errors.includes('NEGATIVE_FINANCIAL_AMOUNT'));
+ const impossible=sample();
+ impossible.fields={
+  total_assets:{amount:1000,source_row:'جمع دارایی‌ها',source_page:7},
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:950,source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:920,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ const result=checkFinancialEvidence(impossible,'ونوین');
+ assert.ok(result.errors.includes('INVENTORIES_EXCEED_CURRENT_ASSETS'));
+ assert.ok(result.errors.includes('CASH_EXCEEDS_CURRENT_ASSETS'));
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ const overlap=sample();
+ overlap.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:850,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:100,source_row:'پیش‌پرداخت‌ها',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(overlap,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
+});
+test('all disclosed current-asset components reconcile to current assets',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields={
+  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:400,source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:200,source_row:'پیش‌پرداخت‌ها',source_page:7},
+  cash_and_cash_equivalents:{amount:400,source_row:'موجودی نقد و بانک',source_page:7}
+ };
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS'));
+});
+test('free cash flow requires explicit positive-outflow normalization and traceable PPE capex',()=>{
+ const {checkFinancialEvidence,calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields.revenue={amount:1000,source_row:'درآمد عملیاتی',source_page:4};
+ a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:6};
+ a.fields.capital_expenditures_ppe={amount:20,reported_amount:-20,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ const checked=checkFinancialEvidence(a,'ونوين');
+ assert.equal(checked.status,'READY_FOR_REVIEW');
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.cashFlowQuality.status,'READY_FOR_REVIEW');
+ assert.equal(ratios.cashFlowQuality.freeCashFlowRial,80000000);
+ assert.equal(ratios.ratios.freeCashFlowMarginPct,8);
+});
+test('free cash flow is withheld when capex sign normalization is missing or inconsistent',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const a=sample();
+ a.fields.capital_expenditures_ppe={amount:20,reported_amount:-15,source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('INVALID_CAPEX_SIGN_NORMALIZATION'));
+ a.fields.capital_expenditures_ppe={amount:-20,reported_amount:-20,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6};
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('NEGATIVE_FINANCIAL_AMOUNT'));
+});
+test('free cash flow is not imputed when the PPE capex row is missing',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:6};
+ const ratios=calculateFinancialRatios(a,'ونوين');
+ assert.equal(ratios.cashFlowQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(ratios.cashFlowQuality.freeCashFlowRial,null);
+ assert.deepEqual(ratios.cashFlowQuality.missingInputs,['capital_expenditures_ppe']);
+ assert.equal(ratios.ratios.freeCashFlowMarginPct,undefined);
+});
+test('earnings quality calculates accrual intensity only from dated opening and closing assets',()=>{
+ const {checkFinancialEvidence,calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ Object.assign(a.fields,{
+  net_income:{amount:1900,source_row:'سود خالص',source_page:5},
+  operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
+  total_assets:{amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7},
+  beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
+  capital_expenditures_ppe:{amount:200,reported_amount:-200,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9}
+ });
+ assert.equal(checkFinancialEvidence(a,'ونوين').status,'READY_FOR_REVIEW');
+ const r=calculateFinancialRatios(a,'ونوين');
+ assert.equal(r.earningsQuality.status,'READY_FOR_REVIEW');
+ assert.equal(r.earningsQuality.accrualQuality.accrualsRial,900000000);
+ assert.ok(Math.abs(r.ratios.accrualsToAverageAssetsPct-(900/9500*100))<1e-10);
+ assert.equal(r.ratios.freeCashFlowToNetIncomePct,800/1900*100);
+ assert.equal(r.earningsQuality.accrualQuality.interpretation,'NET_INCOME_EXCEEDS_OPERATING_CASH_FLOW');
+});
+test('earnings quality withholds accrual intensity when opening assets are undated or not at period start',()=>{
+ const {checkFinancialEvidence}=require('../fundamental-evidence.js');
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ a.fields.beginning_total_assets={amount:9000,measurement_date:'۱۴۰۴/۱۲/۲۹',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('BEGINNING_ASSETS_DATE_MISMATCH'));
+ delete a.fields.beginning_total_assets.measurement_date;
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('BEGINNING_ASSETS_DATE_MISMATCH'));
+ delete a.period_start;
+ assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('BEGINNING_ASSETS_REQUIRES_VALID_PERIOD_START'));
+});
+test('earnings quality reports partial evidence and never imputes opening assets',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:9};
+ a.fields.capital_expenditures_ppe={amount:20,reported_amount:-20,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9};
+ const r=calculateFinancialRatios(a,'ونوين');
+ assert.equal(r.earningsQuality.status,'PARTIAL_EVIDENCE');
+ assert.equal(r.earningsQuality.accrualQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.deepEqual(r.earningsQuality.accrualQuality.missingInputs,['beginning_total_assets','total_assets']);
+ assert.equal(r.ratios.accrualsToAverageAssetsPct,undefined);
+});
 test('valuation multiples are withheld for stale, unverified or wrong-symbol market prices',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();a.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:2};
@@ -367,4 +525,24 @@ test('derived EPS, DPS and ratio outputs preserve exact XLSX source coordinates'
   {metric:'revenue',row:'درآمد',sheetIndex:1,sheetName:'سود و زیان',labelCell:'A2',valueCell:'D2'});
  assert.deepEqual(ratios.sources.find(x=>x.metric==='net_income'),
   {metric:'net_income',row:'سود خالص',page:4});
+});
+
+test('earnings quality does not substitute parent-attributable net income for missing total net income',()=>{
+ const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const a=sample();a.statement_basis='CONSOLIDATED';delete a.fields.net_income;
+ a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields.net_income_attributable_to_parent={amount:1900,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:5};
+ a.fields.operating_cash_flow={amount:1000,source_row:'جریان نقد عملیاتی',source_page:9};
+ a.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ a.fields.beginning_total_assets={amount:9000,measurement_date:a.period_start,source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
+ a.fields.capital_expenditures_ppe={amount:200,reported_amount:-200,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9};
+ const r=calculateFinancialRatios(a,'ونوين');
+ assert.equal(r.earningsQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.earningsQuality.accrualQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(r.earningsQuality.accrualQuality.missingInputs.includes('net_income'));
+ assert.equal(r.earningsQuality.cashConversion.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.earningsQuality.freeCashFlowConversion.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.ratios.operatingCashFlowToNetIncome,undefined);
+ assert.equal(r.ratios.accrualsToAverageAssetsPct,undefined);
+ assert.equal(r.ratios.freeCashFlowToNetIncomePct,undefined);
 });
