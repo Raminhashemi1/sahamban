@@ -258,7 +258,7 @@ test('local row intake supports the five liquidity statement lines consumed by t
 });
 test('PWA CODAL row selector exposes liquidity, opening-assets and PPE capex inputs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash'])
+ for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'])
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
  assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
  assert.ok(html.includes('codal-source-rows-v139.js?v=139.14'));
@@ -296,7 +296,7 @@ test('opening assets require a positive amount and exact period-start measuremen
  }
 });
 
-test('local CODAL row intake accepts the 23 supported metrics within the expanded 24-row contract',()=>{
+test('local CODAL row intake accepts the 30 supported metrics within the expanded 32-row contract',()=>{
  const x=sample();x.periodStart='۱۴۰۵/۰۱/۰۱';
  const metrics=[
   'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
