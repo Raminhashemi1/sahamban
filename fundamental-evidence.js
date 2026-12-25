@@ -124,8 +124,13 @@ function checkFinancialEvidence(data,expectedSymbol){
     const periodStart=day(data.period_start),measurementDate=day(row.measurement_date);
     if(name==='beginning_total_assets'&&row.amount<=0)errors.push('INVALID_BEGINNING_TOTAL_ASSETS');
     if(name!=='beginning_total_assets'&&row.amount<0)errors.push('NEGATIVE_OPENING_WORKING_CAPITAL_BALANCE');
-    if(!periodStart)errors.push('OPENING_BALANCE_REQUIRES_VALID_PERIOD_START');
-    if(!measurementDate||measurementDate!==periodStart)errors.push('OPENING_BALANCE_DATE_MISMATCH');
+    if(name==='beginning_total_assets'){
+     if(!periodStart)errors.push('BEGINNING_ASSETS_REQUIRES_VALID_PERIOD_START');
+     if(!measurementDate||measurementDate!==periodStart)errors.push('BEGINNING_ASSETS_DATE_MISMATCH');
+    }else{
+     if(!periodStart)errors.push('OPENING_BALANCE_REQUIRES_VALID_PERIOD_START');
+     if(!measurementDate||measurementDate!==periodStart)errors.push('OPENING_BALANCE_DATE_MISMATCH');
+    }
    }
    if(name==='trade_receivables'||name==='trade_payables'){
     const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
