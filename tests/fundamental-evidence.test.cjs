@@ -400,6 +400,7 @@ test('missing inventory or cash is never silently treated as zero in liquidity r
  assert.equal(r.ratios.currentRatio,1.5);
  assert.equal(r.ratios.quickRatio,undefined);
  assert.equal(r.ratios.cashRatio,undefined);
+ assert.equal(r.liquidity.status,'PARTIAL_EVIDENCE');
  assert.deepEqual(r.liquidity.missingInputs,['inventories','prepaid_expenses','cash_and_cash_equivalents']);
  assert.ok(r.flags.includes('QUICK_RATIO_REQUIRES_CURRENT_ASSETS_INVENTORIES_PREPAIDS_AND_LIABILITIES'));
  assert.ok(r.flags.includes('CASH_RATIO_REQUIRES_CASH_AND_CURRENT_LIABILITIES'));
