@@ -84,3 +84,8 @@ Eleven trend regression tests cover matched-period arithmetic, derived free cash
 ## Runtime and privacy
 
 The analyzer runs locally in the PWA. The selected file is read in the browser; this feature adds no network request, Worker route, D1 write, user-data persistence, secret, payment or Checkout path. The Service Worker cache generation is advanced to ensure the new asset is available offline.
+
+
+## Related peer-group research
+
+See [Module 8 peer-group classification source research](./MODULE-8-PEER-GROUP-CLASSIFICATION-SOURCE-RESEARCH-2026-12-25.md).
