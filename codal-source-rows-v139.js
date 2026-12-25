@@ -1,5 +1,5 @@
 'use strict';
-/* v139.11: Local unverified row intake also captures opening assets and signed PPE capex provenance. */
+/* v139.12: Local unverified row intake adds current/non-current balance-sheet composition lines. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -9,8 +9,9 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
+ const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
+ const BALANCE_METRICS=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','non_current_assets','non_current_liabilities','current_trade_receivables','current_trade_payables','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
   const match=ascii(value).trim().match(/^(13\d\d|14\d\d)[/-](\d\d?)[/-](\d\d?)$/);
@@ -49,9 +50,9 @@
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
   if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
-  if(!Array.isArray(rows)||rows.length===0||rows.length>20)errors.push('INVALID_ROWS_COUNT');
+  if(!Array.isArray(rows)||rows.length===0||rows.length>24)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
-  if(Array.isArray(rows))for(const r of rows.slice(0,21)){
+  if(Array.isArray(rows))for(const r of rows.slice(0,25)){
    const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),
     amount=name==='capital_expenditures_ppe'&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
     pageRaw=ascii(r?.page).trim(),page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
@@ -69,7 +70,7 @@
     : name==='beginning_total_assets'
      ? !!start&&!!measurementDate&&measurementDate===start&&amount>0
      : !measurementDateRaw;
-   if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||!metricMetadataValid||
+   if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||!metricMetadataValid||(BALANCE_METRICS.has(name)&&amount<0)||
       !label||label.length>160||/[\u0000-\u001f\u007f]/.test(label)){
     errors.push('INVALID_OR_DUPLICATE_ROW');continue;
    }
@@ -170,7 +171,7 @@
    render();return true;
   }
   controls.add.addEventListener('click',()=>{
-   if(!fingerprint||rows.length>=20){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۰ ردیف رعایت شود.';return;}
+   if(!fingerprint||rows.length>=24){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۴ ردیف رعایت شود.';return;}
    const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
