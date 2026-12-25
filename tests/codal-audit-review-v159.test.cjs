@@ -286,28 +286,30 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
-test('audit review accepts expanded income and cash-flow metrics within the 26-row packet bound',()=>{
+test('audit review accepts expanded income and cash-flow metrics within the 32-row packet bound',()=>{
  const f=current();
  const metrics=[
   'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
   'cash_and_cash_equivalents','beginning_total_assets','capital_expenditures_ppe','equity',
   'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
-  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','net_change_in_cash','exchange_rate_effect_on_cash'
+  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'
  ];
  const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
   document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',
-   periodStart:'۱۴۰۵/۰۱/۰۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+   periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۰۶/۳۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
   fields:metrics.map((metric,index)=>({
-   metric,amount:metric==='capital_expenditures_ppe'?'5':'10',
+   metric,amount:['capital_expenditures_ppe','cost_of_revenue'].includes(metric)?'5':metric==='beginning_trade_receivables'?'100':metric==='trade_receivables'?'150':metric==='beginning_trade_payables'?'80':metric==='trade_payables'?'120':'10',
    unit:['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'SHARES':'MILLION_IRR',
    sourcePage:2,sourceRow:'ردیف '+index,
    ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:{}),
-   ...(metric==='beginning_total_assets'?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{})
+   ...(metric==='cost_of_revenue'?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
+   ...(['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
+   ...(['trade_receivables','trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
- assert.equal(checked.rows.length,25);
- const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,2)]};
+ assert.equal(checked.rows.length,30);
+ const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,3)]};
  assert.equal(review.validateFinancialPacket(oversized,f).reason,'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE');
 });
