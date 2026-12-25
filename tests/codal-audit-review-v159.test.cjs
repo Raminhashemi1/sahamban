@@ -215,3 +215,33 @@ test('financial packet rejects non-canonical page/sheet indices and impossible E
  const boundary={...row,sourceLabelCell:'XFD1048576',sourceValueCell:'A1'};
  assert.equal(review.validateFinancialPacket({...base,fields:[boundary]},f).valid,true);
 });
+
+test('financial packet accepts all five liquidity rows and preserves PDF and XLSX source locators',()=>{
+ const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[
+   {metric:'current_assets',amount:'8000',unit:'MILLION_IRR',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'},
+   {metric:'current_liabilities',amount:'5000',unit:'MILLION_IRR',sourcePage:7,sourceRow:'جمع بدهی‌های جاری'},
+   {metric:'inventories',amount:'1200',unit:'MILLION_IRR',sourcePage:8,sourceRow:'موجودی مواد و کالا'},
+   {metric:'prepaid_expenses',amount:'300',unit:'MILLION_IRR',sourcePage:8,sourceRow:'پیش‌پرداخت‌ها'},
+   {metric:'cash_and_cash_equivalents',amount:'900',unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'ترازنامه',sourceLabelCell:'A21',sourceValueCell:'D21',sourceRow:'وجه نقد و معادل وجه نقد'}
+  ]};
+ const result=review.validateFinancialPacket(base,f);
+ assert.equal(result.valid,true);
+ assert.deepEqual(result.rows.map(row=>row.metric),[
+  'current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'
+ ]);
+ assert.deepEqual(result.rows.slice(0,4).map(row=>row.sourcePage),[7,7,8,8]);
+ assert.deepEqual(
+  {sheetIndex:result.rows[4].sourceSheetIndex,sheetName:result.rows[4].sourceSheetName,
+   labelCell:result.rows[4].sourceLabelCell,valueCell:result.rows[4].sourceValueCell},
+  {sheetIndex:2,sheetName:'ترازنامه',labelCell:'A21',valueCell:'D21'}
+ );
+ assert.equal(result.rows.every(row=>row.unit==='MILLION_IRR'),true);
+});
+test('liquidity rows cannot be mislabeled as share-count units in audit packet review',()=>{
+ const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'current_assets',amount:'8000',unit:'SHARES',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'}]};
+ assert.equal(review.validateFinancialPacket(base,f).valid,false);
+});
