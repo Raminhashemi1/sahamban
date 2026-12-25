@@ -244,31 +244,29 @@
     trendDetail.textContent='هیچ مقدار مفقودی صفر فرض نشده و هیچ نتیجه‌ای برای تصمیم معامله تولید نشده است.';return;
    }
    const labels={revenue:'درآمد',operating_profit:'سود عملیاتی',net_income:'سود خالص',net_income_attributable_to_parent:'سود قابل انتساب به مالکان شرکت اصلی',operating_cash_flow:'جریان نقد عملیاتی',capital_expenditures_ppe:'مخارج سرمایه‌ای دارایی‌های مشهود',free_cash_flow:'جریان نقد آزاد پس از مخارج سرمایه‌ای مشهود',weighted_average_shares:'میانگین موزون سهام'};
-   const stockLabels={total_assets:'دارایی کل',total_liabilities:'بدهی کل',equity:'حقوق مالکانه',equity_attributable_to_parent:'حقوق مالکانه مالکان شرکت اصلی',current_assets:'دارایی جاری',current_liabilities:'بدهی جاری',inventories:'موجودی کالا',prepaid_expenses:'پیش‌پرداخت‌ها',cash_and_cash_equivalents:'نقد و معادل نقد',beginning_total_assets:'دارایی کل ابتدای دوره',shares_outstanding:'تعداد سهام'};
+   const stockLabels={beginning_total_assets:'دارایی کل ابتدای دوره',total_assets:'دارایی کل',total_liabilities:'بدهی کل',equity:'حقوق مالکانه',equity_attributable_to_parent:'حقوق مالکانه مالکان شرکت اصلی',current_assets:'دارایی جاری',current_liabilities:'بدهی جاری',inventories:'موجودی کالا',prepaid_expenses:'پیش‌پرداخت‌ها',cash_and_cash_equivalents:'نقد و معادل نقد',shares_outstanding:'تعداد سهام'};
    const lines=['نماد: '+result.symbol+' | مبنا: '+result.statementBasis+' | واحد ورودی: '+result.unit,
     'گزارش‌های معتبر از نظر ساختار و ردیابی: '+fmt(result.periods.length),
     'مقایسه فقط با دوره متناظر سال قبل و طول دوره مشابه انجام می‌شود؛ مقایسه فصلی متوالی از داده‌های تجمعی ساخته نمی‌شود.'];
-   for(const period of result.periods){
-    lines.push('شناسه گزارش '+period.periodStart+' تا '+period.periodEnd+': رهگیری '+(period.tracingNo||'نامشخص')+' | LetterSerial '+(period.letterSerial||'نامشخص')+' | انتشار '+(period.publicationDate||'نامشخص')+' | حسابرسی '+period.auditStatus+' | اطمینان‌بخشی '+period.assuranceConclusion);
-    if(period.reportUrl)lines.push('نشانی گزارش: '+period.reportUrl);
-    if(period.documentSha256)lines.push('SHA-256 سند: '+period.documentSha256);
-    const sourceLines=Object.entries(period.metrics||{}).map(([name,metric])=>{
-     const source=metric.source||{},location=Number.isInteger(source.page)?'صفحه '+source.page:source.sheetName?'کاربرگ '+source.sheetName+'، سلول عنوان '+source.labelCell+' / مبلغ '+source.valueCell:'موقعیت منبع نامشخص';
-     return (labels[name]||stockLabels[name]||name)+': '+(source.row||metric.sourceRow||'ردیف نامشخص')+' ('+location+')';
-    });
-    if(sourceLines.length)lines.push('منابع اقلام: '+sourceLines.join(' | '));
-   }
    for(const comparison of result.comparisons){
     if(comparison.status==='YEAR_OVER_YEAR_MATCHED_PERIODS'){
      const changes=Object.entries(comparison.flowChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>labels[k]+' '+(v.changePct===null?'درصد تغییر نامعتبر؛ تغییر ریالی '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
      const stocks=Object.entries(comparison.balanceSheetChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>stockLabels[k]+' '+(v.changePct===null?'تغییر مطلق '+fmt(v.absoluteChange):fmt(v.changePct)+'٪')).join(' | ');
-     const ratioLabels={currentRatio:'نسبت جاری',quickRatio:'نسبت آنی',cashRatio:'نسبت نقد',accrualsToAverageAssetsPct:'اقلام تعهدی به متوسط دارایی‌ها',freeCashFlowToNetIncomePct:'جریان نقد آزاد به سود خالص',freeCashFlowMarginPct:'حاشیه جریان نقد آزاد',operatingMarginPct:'حاشیه عملیاتی',netMarginPct:'حاشیه خالص',roePct:'بازده حقوق مالکانه',roaPct:'بازده دارایی‌ها'};
+     const ratioLabels={accrualsToAverageAssetsPct:'اقلام تعهدی به متوسط دارایی‌ها',freeCashFlowToNetIncomePct:'جریان نقد آزاد به سود خالص',freeCashFlowMarginPct:'حاشیه جریان نقد آزاد',operatingMarginPct:'حاشیه عملیاتی',netMarginPct:'حاشیه خالص',roePct:'بازده حقوق مالکانه',roaPct:'بازده دارایی‌ها'};
      const ratios=Object.entries(comparison.ratioChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>(ratioLabels[k]||k)+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
      lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(stocks?' | تغییر ترازنامه: '+stocks:'')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
     }else lines.push(comparison.periodStart+' تا '+comparison.periodEnd+': مقایسه سال‌به‌سال انجام نشد ('+comparison.status+').');
+   }
+   for(const period of result.periods){
+    const refs=(period.sources||[]).map(source=>{
+     const location=Number.isInteger(source.page)?'صفحه '+fmt(source.page):
+      'برگ '+source.sheetName+' '+source.labelCell+'/'+source.valueCell;
+     return (labels[source.metric]||stockLabels[source.metric]||source.metric)+': '+source.row+' ('+location+')';
+    });
+    if(refs.length)lines.push('ردیابی منابع '+period.periodStart+' تا '+period.periodEnd+': '+refs.join('؛ '));
    }
    lines.push('محدودیت: نتیجه صرفاً محاسبه توصیفی بر پایه ورودی کاربر است؛ اصالت کدال یا صحت ارقام مستقل احراز نشده و هیچ رتبه‌بندی، ارزش‌گذاری یا سیگنال خرید/فروش تولید نمی‌شود.');
    trendStatus.textContent='تحلیل روند آماده بررسی است؛ '+fmt(result.comparisons.filter(x=>x.status==='YEAR_OVER_YEAR_MATCHED_PERIODS').length)+' مقایسه هم‌دوره سال‌به‌سال معتبر.';
