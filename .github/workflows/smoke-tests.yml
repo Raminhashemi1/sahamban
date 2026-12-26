@@ -48,6 +48,9 @@ jobs:
       - run: node --test tests/fundamental-evidence.test.cjs
       - run: node --test tests/fundamental-trend-analysis-v151.test.cjs
       - run: node --test tests/fundamental-trend-ui-v151.test.cjs
+      - run: node --test tests/fundamental-peer-comparison-v1.test.cjs tests/fundamental-peer-comparison-ui-v1.test.cjs
+      - run: node --test tests/candlestick-analysis-v1.test.cjs tests/candlestick-analysis-ui-v1.test.cjs
+      - run: node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
       - run: node --check fundamental-trend-ui-v151.js
       - run: node --test tests/capital-adjustments.test.cjs
       - run: node --test tests/tse-client-three-mode-adapter-v161.test.cjs
