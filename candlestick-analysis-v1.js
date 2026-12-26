@@ -40,6 +40,7 @@
   if(!/^\d{8,25}$/.test(insCode))errors.push('INVALID_INSTRUMENT_CODE');
   if(typeof input.market!=='string'||!input.market.trim()||input.market.length>80)errors.push('MARKET_REQUIRED');
   if(!['RAW','ADJUSTED'].includes(input.priceBasis))errors.push('INVALID_PRICE_BASIS');
+  if(!['RAW_SHARES','ADJUSTED_SHARES'].includes(input.volumeBasis))errors.push('INVALID_VOLUME_BASIS');
   if(input.sessionFinalized!==true)errors.push('LATEST_DAILY_SESSION_NOT_FINALIZED');
   const source=input.sourceEvidence,basis=input.priceBasisEvidence;
   if(!source||typeof source!=='object'||!source.sourceId||!validHttps(source.sourceUrl)||
@@ -49,6 +50,10 @@
    typeof basis.reference!=='string'||!basis.reference.trim()||
    !quality||typeof quality.normalizeDate!=='function')
    errors.push('PRICE_BASIS_EVIDENCE_INCOMPLETE');
+  const volumeEvidence=input.volumeBasisEvidence;
+  if(!volumeEvidence||typeof volumeEvidence!=='object'||volumeEvidence.basis!==input.volumeBasis||
+   typeof volumeEvidence.reference!=='string'||!volumeEvidence.reference.trim())
+   errors.push('VOLUME_BASIS_EVIDENCE_INCOMPLETE');
   if(!Array.isArray(input.rows)||input.rows.length<3||input.rows.length>MAX_ROWS)
    errors.push('DAILY_CANDLE_ROW_COUNT_OUT_OF_RANGE');
   if(errors.length)return fail(errors);
@@ -64,6 +69,7 @@
    if(quality.normalizeSymbol(raw.symbol)!==symbol||String(raw.insCode??'')!==insCode)
     errors.push('CANDLE_INSTRUMENT_IDENTITY_MISMATCH_'+date);
    if(raw.priceBasis!==input.priceBasis)errors.push('MIXED_OR_MISSING_CANDLE_PRICE_BASIS_'+date);
+   if(raw.volumeBasis!==input.volumeBasis)errors.push('MIXED_OR_MISSING_CANDLE_VOLUME_BASIS_'+date);
    if(raw.traded===false){
     if(raw.volume!==0||![raw.open,raw.high,raw.low,raw.close].every(v=>v===null||v===undefined))
      errors.push('INVALID_NO_TRADE_ROW_'+date);
@@ -89,6 +95,10 @@
   const coverageEnd=(()=>{try{return quality.normalizeDate(basis.coverageEnd);}catch{return null;}})();
   if(!coverageStart||!coverageEnd||coverageStart>firstDate||coverageEnd<lastDate)
    return fail(['PRICE_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY']);
+  const volumeCoverageStart=(()=>{try{return quality.normalizeDate(volumeEvidence.coverageStart);}catch{return null;}})();
+  const volumeCoverageEnd=(()=>{try{return quality.normalizeDate(volumeEvidence.coverageEnd);}catch{return null;}})();
+  if(!volumeCoverageStart||!volumeCoverageEnd||volumeCoverageStart>firstDate||volumeCoverageEnd<lastDate)
+   return fail(['VOLUME_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY']);
   const trendLookback=options.trendLookback??5,contextLookback=options.contextLookback??20;
   const trendThresholdPct=options.trendThresholdPct??1.5;
   const dojiMaxBodyToRange=options.dojiMaxBodyToRange??0.1;
@@ -185,6 +195,7 @@
    instrument:{symbol,insCode,market:input.market.trim()},
    coverage:{firstDate,lastDate,tradedRows:bars.length,noTradeRows:rows.length-bars.length},
    priceBasis:input.priceBasis,priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
+   volumeBasis:input.volumeBasis,volumeBasisStatus:'UNVERIFIED_USER_SUPPLIED',
    source:{sourceId:String(source.sourceId).slice(0,120),sourceUrl:source.sourceUrl,
     retrievedAt:source.retrievedAt,contentSha256:String(source.contentSha256).toLowerCase(),
     status:'UNVERIFIED_USER_SUPPLIED'},
@@ -195,7 +206,7 @@
    methodology:{trendLookback,trendThresholdPct,contextLookback,dojiMaxBodyToRange,
     trend:'Uses only traded candles before the pattern start date',
     supportResistance:'Rolling min low/max high from prior traded sessions only; omitted when lookback is incomplete',
-    relativeVolume:'Pattern-ending candle volume divided by the mean of prior traded-session volume; omitted when lookback is incomplete',
+    relativeVolume:'Pattern-ending candle volume divided by the mean of prior traded-session volume using one declared volume basis across the full covered history; omitted when lookback is incomplete. Volume-basis provenance remains unverified.',
     confirmation:'Uses the next later finalized bar only as a separate confirmation field; never changes the original pattern date',
     noTradeRows:'Retained in coverage counts and excluded from pattern calculations; no missing candle is interpolated',
     limitations:'No source authentication, corporate-action attestation, probability, profitability claim, buy/sell signal or automatic order.'},
