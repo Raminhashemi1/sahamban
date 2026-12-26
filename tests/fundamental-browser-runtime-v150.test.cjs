@@ -77,7 +77,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.18')<html.indexOf('debt-risk-analysis-v1.js?v=1.0'));
  assert.ok(html.indexOf('debt-risk-analysis-v1.js?v=1.0')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
- assert.ok(ui.includes('window.SahambanDebtRiskV1.analyzeDebtRisk'));
+ assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('debtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
  assert.ok(ui.includes('source_sheet_index:row.sourceSheetIndex'));
