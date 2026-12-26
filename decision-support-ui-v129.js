@@ -178,6 +178,12 @@
     if(valuationSharesText.length>4096)throw Error('حجم مبنای تعداد سهام بیش از ۴ کیلوبایت است.');
     const basis=JSON.parse(valuationSharesText);
     if(!basis||typeof basis!=='object'||Array.isArray(basis))throw Error('مبنای تعداد سهام باید شیء JSON معتبر باشد.');
+    if(!['RAW','ADJUSTED'].includes(basis.priceBasis))
+     throw Error('برای P/B و P/S، priceBasis باید RAW یا ADJUSTED و مطابق مبنای واقعی منبع قیمت باشد.');
+    if(marketPriceEvidence){
+     marketPriceEvidence.priceBasis=basis.priceBasis;
+     marketPriceEvidence.priceBasisProvenance='USER_SUPPLIED_UNVERIFIED';
+    }
     options.valuationShareBasis=basis;
    }
    const review=window.SahambanFundamentalGateV150.evaluateFundamentalGate(data,expected,options);
