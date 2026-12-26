@@ -139,7 +139,7 @@
   const sameMarketDate=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate);
   const samePriceBasis=['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
   const normalizedMarketDate=normalizeDate(valuationDate);
-  const industryKnownByMarketDate=sameMarketDate&&normalizedMarketDate!==null&&industryAsOfDate<=normalizedMarketDate;
+  const industryKnownByMarketDate=sameMarketDate&&normalizedMarketDate!==null&&industryAsOfDate<normalizedMarketDate;
   const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate;
   const metrics={};
   for(const name of RATIO_METRICS){
