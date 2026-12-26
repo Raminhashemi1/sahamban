@@ -638,11 +638,12 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('all 35 supported CODAL metrics fit the evidence contract with dated opening balances',()=>{
+test('all 39 supported CODAL metrics fit the evidence contract with dated opening and closing balances',()=>{
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۶/۳۱';
  const rows={
   revenue:1000,operating_profit:100,net_income:70,net_income_attributable_to_parent:60,
-  total_assets:1000,total_liabilities:400,current_assets:300,current_liabilities:100,inventories:50,
+  total_assets:1000,total_liabilities:400,current_assets:300,current_liabilities:100,
+  current_borrowings:20,non_current_borrowings:30,current_lease_liabilities:5,non_current_lease_liabilities:10,inventories:50,
   prepaid_expenses:20,cash_and_cash_equivalents:100,capital_expenditures_ppe:30,
   beginning_total_assets:900,beginning_equity:500,beginning_equity_attributable_to_parent:400,
   equity:600,equity_attributable_to_parent:450,operating_cash_flow:80,shares_outstanding:100000,
@@ -656,27 +657,73 @@ test('all 35 supported CODAL metrics fit the evidence contract with dated openin
   amount,source_row:'ردیف '+name,source_page:3,
   ...(['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(name)?{unit:'SHARES'}:{}),
   ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۱/۰۱'}:{}),
-  ...(['trade_receivables','trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
+  ...(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
   ...(name==='capital_expenditures_ppe'?{reported_amount:-30,sign_convention:'OUTFLOW_POSITIVE'}:{}),
   ...(name==='cost_of_revenue'?{reported_amount:-700,sign_convention:'EXPENSE_POSITIVE'}:{}),
   ...(name==='finance_costs'?{reported_amount:-5,sign_convention:'EXPENSE_POSITIVE'}:{}),
   ...(name==='income_tax_expense'?{reported_amount:-20,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{})
  }]));
- assert.equal(Object.keys(a.fields).length,35);
+ assert.equal(Object.keys(a.fields).length,39);
  const checked=checkFinancialEvidence(a,'ونوین');
  assert.equal(checked.status,'READY_FOR_REVIEW',JSON.stringify(checked.errors));
- assert.equal(checked.fields.length,35);
+ assert.equal(checked.fields.length,39);
  assert.equal(checked.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
  assert.equal(checked.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
 });
-test('fundamental evidence bounds accepted financial fields to the 35-row intake contract',()=>{
+test('fundamental evidence bounds accepted financial fields to the 39-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<36;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<40;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
 });
 
+test('dated debt analysis calculates leverage, current classification share and cash-offset proxy',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields={
+  total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
+  current_liabilities:{amount:400,source_row:'بدهی‌های جاری',source_page:3},
+  equity:{amount:1000,source_row:'حقوق مالکانه',source_page:3},
+  cash_and_cash_equivalents:{amount:200,source_row:'وجه نقد',source_page:3},
+  current_borrowings:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'تسهیلات جاری',source_page:3},
+  non_current_borrowings:{amount:300,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'تسهیلات غیرجاری',source_page:3},
+  current_lease_liabilities:{amount:50,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'بدهی اجاره جاری',source_page:3},
+  non_current_lease_liabilities:{amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'بدهی اجاره غیرجاری',source_page:3}
+ };
+ const checked=checkFinancialEvidence(a,'ونوین');
+ assert.equal(checked.status,'READY_FOR_REVIEW',JSON.stringify(checked.errors));
+ const ratios=calculateFinancialRatios(a,'ونوین');
+ assert.equal(ratios.debtAnalysis.status,'READY_FOR_REVIEW');
+ assert.equal(ratios.debtAnalysis.borrowingsTotalRial,500000000);
+ assert.equal(ratios.debtAnalysis.leaseLiabilitiesTotalRial,150000000);
+ assert.equal(ratios.debtAnalysis.grossDebtIncludingLeaseRial,650000000);
+ assert.equal(ratios.ratios.grossDebtToEquity,0.65);
+ assert.equal(ratios.ratios.grossDebtToAssetsPct,32.5);
+ assert.ok(Math.abs(ratios.ratios.currentClassifiedDebtSharePct-(250/650*100))<1e-12);
+ assert.equal(ratios.debtAnalysis.netDebtCashOffsetProxyRial,450000000);
+});
+test('debt rows require exact period-end dates and cannot exceed their balance-sheet classifications',()=>{
+ const base=sample();base.period_start='۱۴۰۵/۰۱/۰۱';
+ base.fields={
+  total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
+  current_liabilities:{amount:400,source_row:'بدهی جاری',source_page:3},
+  current_borrowings:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۰',source_row:'تسهیلات جاری',source_page:3}
+ };
+ assert.ok(checkFinancialEvidence(base,'ونوین').errors.includes('CLOSING_DEBT_BALANCE_DATE_MISMATCH'));
+ base.fields.current_borrowings.measurement_date='۱۴۰۵/۰۶/۳۱';
+ base.fields.current_lease_liabilities={amount:250,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'اجاره جاری',source_page:3};
+ assert.ok(checkFinancialEvidence(base,'ونوین').errors.includes('CURRENT_DEBT_COMPONENTS_EXCEED_CURRENT_LIABILITIES'));
+});
+test('partial debt disclosures remain partial and never treat missing classifications as zero',()=>{
+ const a=sample();
+ a.fields.current_borrowings={amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'تسهیلات جاری',source_page:3};
+ const ratios=calculateFinancialRatios(a,'ونوین');
+ assert.equal(ratios.debtAnalysis.status,'PARTIAL_EVIDENCE');
+ assert.equal(ratios.debtAnalysis.grossDebtIncludingLeaseRial,null);
+ assert.equal(ratios.debtAnalysis.missingInputs.length,3);
+});
 test('cash-flow statement reconciliation preserves signed components and checks the reported net change',()=>{
  const a=sample();
  a.fields={
