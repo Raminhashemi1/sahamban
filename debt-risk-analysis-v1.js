@@ -13,7 +13,7 @@
  const COLLATERAL_TYPES=['PROPERTY','EQUIPMENT','INVENTORY','RECEIVABLES','CASH_DEPOSIT','SHARES','OTHER'];
  const DISCLOSURE_STATUSES=['ITEMS_DISCLOSED','NONE_DISCLOSED','NOT_ASSESSED'];
  const UNIT_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
- const NOTE='تمام مقادیر تکمیلی، ورودی کاربر و احرازنشده‌اند. جدول سررسید، جریان نقد قراردادی افشاشده است و با ارزش دفتری بدهی برابر فرض نمی‌شود. نسبت پوشش جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست؛ مالیات نقدی، سرمایه در گردش، مخارج نگهداشت، محدودیت وجه نقد، شروط وام و زمان‌بندی دقیق پرداخت‌ها ممکن است متفاوت باشند. مبلغ تضمین، دعوی و تعهد با یکدیگر جمع یا با ذخیره تهاتر نمی‌شوند؛ احتمال وقوع و زیان مورد انتظار برآورد نمی‌شود. ارزش وثیقه، ارزش قابل بازیافت یا اولویت حقوقی طلبکار را نشان نمی‌دهد.';
+ const NOTE='تمام مقادیر تکمیلی، ورودی کاربر و احرازنشده‌اند. جدول سررسید، جریان نقد قراردادی افشاشده است و با ارزش دفتری بدهی برابر فرض نمی‌شود. نسبت پوشش جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست؛ مالیات نقدی، سرمایه در گردش، مخارج نگهداشت، محدودیت وجه نقد، شروط وام و زمان‌بندی دقیق پرداخت‌ها ممکن است متفاوت باشند. طبقه‌بندی بهره پرداختی در صورت جریان وجوه نقد نیز می‌تواند بر هم‌پوشانی جریان نقد آزاد و خدمت بدهی اثر بگذارد و باید جداگانه بررسی شود. مبلغ تضمین، دعوی و تعهد با یکدیگر جمع یا با ذخیره تهاتر نمی‌شوند؛ احتمال وقوع و زیان مورد انتظار برآورد نمی‌شود. ارزش وثیقه، ارزش قابل بازیافت یا اولویت حقوقی طلبکار را نشان نمی‌دهد.';
  function ascii(value){return core?.toAsciiDigits?core.toAsciiDigits(value):String(value??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));}
  function normalizedDate(value){
   const s=ascii(value).trim();
@@ -209,7 +209,7 @@
   return {status,errors:[],identity:{symbol,tracingNo:tracing,periodStart:baseStart,periodEnd:baseEnd,documentSha256:String(e.document_sha256).toLowerCase(),unit:data.unit},
    maturitySchedule,coverage:{ebitdaRial,financeCostsRial,ebitdaToFinanceCostsProxy,
     freeCashFlowRial,periodDurationDays,fullYearPeriod,freeCashFlowToNext12MonthDebtServiceProxy,
-    note:'EBITDA / هزینه‌های مالی یک نسبت پوشش تقریبی است، نه پوشش بهره خالص؛ هزینه مالی ممکن است شامل اقلامی غیر از بهره باشد. نسبت جریان نقد آزاد به خدمت بدهی نیز DSCR رسمی نیست و فقط برای دوره کامل ۳۶۵/۳۶۶ روزه و جدول سررسید کامل محاسبه می‌شود.'},
+    note:'EBITDA / هزینه‌های مالی یک نسبت پوشش تقریبی است، نه پوشش بهره خالص؛ هزینه مالی ممکن است شامل اقلامی غیر از بهره باشد. نسبت جریان نقد آزاد به خدمت بدهی نیز DSCR رسمی نیست و فقط برای دوره کامل ۳۶۵/۳۶۶ روزه و جدول سررسید کامل محاسبه می‌شود. اگر بهره پرداختی در جریان نقد عملیاتی طبقه‌بندی شده باشد، ممکن است در FCF منظور شده باشد؛ آزمون تنش برای جلوگیری از دوباره‌شماری، طبقه‌بندی بهره را جداگانه مطالبه می‌کند.'},
    contingencies:{status:contingencyDisclosure.status,items:contingencyItems},
    collateral:{status:collateralDisclosure.status,items:collateralItems},
    missingInputs:[...new Set(missingInputs)],note:NOTE};
