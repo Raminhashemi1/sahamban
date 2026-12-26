@@ -5,10 +5,10 @@
 This note translates the approved Module 8 scope in Issue #318 into a code-backed coverage inventory. It is an analysis artifact, not a claim that the module is complete.
 
 - Repository: `Raminhashemi1/sahamban`
-- Main baseline reviewed: `86b7909d4aca1ba2cab133cf5de5dcf359044105`
+- Main baseline reviewed: `327ddd92da8fce213db8b56651ab7f01e11e7b7b` (26 Dec 2026; the three commits after `86b7909d...` modify only Module 11 scheduling/dedupe, not Module 8/9 code).
 - Main includes the Module 8 evidence engine, decision gate, matched-period trend engine, and the local trend UI integrated by PR #338.
 - PR #339 was closed as superseded (unmerged) after its opening-assets/PPE-capex intake work was carried into consolidated Draft PR #348. PRs #341–#347 were also closed as superseded; no component PR was merged.
-- PR #348 is a single review candidate based on this same main SHA. It expands the evidence and local intake/audit-review catalog to 35 metrics, including gross-profit/cost-of-revenue checks, cash-flow reconciliation, working-capital rows, finance/tax evidence and dated opening equity. Its latest head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` has 19 successful checks, zero failures, zero pending and three intentionally skipped manual/live gates. It also rejects malformed or reversed single-period start dates, with regression coverage. It remains Draft and unmerged; the main baseline has not changed.
+- PR #348 is a single review candidate originally based on main SHA `86b7909d...`; current main has since advanced to `327ddd92...` through three Module 11-only commits. The candidate expands the evidence and local intake/audit-review catalog to 35 metrics, including gross-profit/cost-of-revenue checks, cash-flow reconciliation, working-capital rows, finance/tax evidence and dated opening equity. Its current head `389dfd8f8027947f8890beee9ac27fd3e07825a4` has 19 successful checks, zero failures, zero pending and three intentionally skipped manual/live gates. It also rejects malformed or reversed single-period start dates and preserves signed CODAL row details/measurement dates. It remains Draft and unmerged; rebase/refresh against current main and owner approval are required before merge or PWA publication.
 - This review used repository source and tests only. No live CODAL/TSETMC request, private financial document, Production deployment, Worker/D1 mutation, or user data was used.
 
 ## Current normalized evidence coverage
@@ -41,10 +41,10 @@ Missing values are not silently treated as zero. Invalid or incomplete inputs wi
 
 Keep two baselines separate:
 
-- **Current `main`** remains at SHA `86b7909d4aca1ba2cab133cf5de5dcf359044105`; its evidence allowlist has 20 metrics and the local Module 9 intake exposes 18. Nothing in PR #348 has been merged.
+- **Current `main`** is SHA `327ddd92da8fce213db8b56651ab7f01e11e7b7b`; its evidence allowlist remains 20 metrics and the local Module 9 intake exposes 18. The three commits after `86b7909...` are Module 11 scheduling-only; nothing in PR #348 has been merged.
 - **PR #348 candidate** supports 35 metrics end-to-end across evidence, local row intake and audit review. Beyond the original 20-metric main baseline, it includes gross profit and cost of revenue with arithmetic reconciliation; finance costs, pre-tax profit and normalized tax expense/benefit; investing and financing cash flows with net-change/FX reconciliation; dated receivables/payables and DSO/DPO proxies; opening total assets and PPE capex; and signed, dated opening equity for average-balance ROA/ROE.
 - ROA uses total net income divided by average opening/closing total assets. Standalone ROE uses total net income divided by average opening/closing total equity. Consolidated ROE uses parent-attributable net income divided by average opening/closing parent equity. Opening-balance dates must match `period_start`; missing inputs and non-positive average denominators withhold the result. Period returns are not annualized.
-- PR #348 remains Draft at head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55`. Its latest CI is 19 successful, zero failed, zero pending and three intentionally skipped manual/live gates. The single-period date-order guard is included in this head. The 35-metric candidate is not yet a main-branch capability or source-authentication claim.
+- PR #348 remains Draft at head `389dfd8f8027947f8890beee9ac27fd3e07825a4`. Its CI on this exact head is 19 successful, zero failed, zero pending and three intentionally skipped manual/live gates. The candidate is three commits behind current main (all three are Module 11 scheduling changes); update it before merge and rerun the affected CI. The 35-metric candidate is not yet a main-branch capability or source-authentication claim.
 
 The detailed gap lists below should therefore be read as **main-baseline gaps**. For implementation planning after PR #348, only items not covered by the 35-metric candidate remain candidate additions.
 
@@ -125,7 +125,7 @@ No arbitrary growth, discount-rate, terminal-growth, or peer assumptions may be 
 
 ## Recommended next implementation sequence
 
-1. **Owner review of PR #348:** the integrated 35-metric candidate at head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` has green CI but remains Draft; merge and PWA publication require explicit owner approval. Verify post-merge CI and published assets, without treating either as source/figure authentication.
+1. **Owner review of PR #348:** the integrated 35-metric candidate at head `389dfd8f8027947f8890beee9ac27fd3e07825a4` has green CI but remains Draft and is three commits behind current main. Refresh it against main, rerun affected CI, then obtain explicit owner approval before merge or PWA publication. Neither CI nor published assets authenticate CODAL sources or figures.
 2. **Return to the approved 16-module priority order in Issue #318:** update the module matrix against actual main after the owner decides whether to merge PR #348. Do not start another Module 8 tranche before resolving the current candidate and Phase A matrix.
 3. **Implement one coherent intake-to-evidence tranche:** update row intake, audit-review allowlist, structured links, evidence validation, trend handling, UI, versioned assets, and adversarial tests in one draft PR. Keep all output unverified/manual-only.
 4. **Add calculations only after data coverage:** gross margin, interest coverage, turnover/days metrics, and cash-flow composition require their full numerator/denominator and matched opening/closing balances. Missing inputs must withhold the result.
@@ -148,4 +148,4 @@ Module 8 must not be marked COMPLETE until all of the following are true:
 
 ## Status
 
-This document remains a source-code-backed gap analysis against main SHA `86b7909d4aca1ba2cab133cf5de5dcf359044105`. Main still has the 20-metric evidence engine and 18-metric local intake baseline; the 35-metric PR #348 candidate is Draft and unmerged. The component PRs #339 and #341–#347 are closed as superseded, not merged. It does not change application code, PWA assets, Worker, D1, secrets, market-data access, payments, Checkout or Production configuration. Module 8 remains `INCOMPLETE`; peer comparison remains `OWNER/LIVE-EVIDENCE REQUIRED`; fair-value valuation remains `NOT_IMPLEMENTED / OWNER_METHODOLOGY_REQUIRED`.
+This document remains a source-code-backed gap analysis against main SHA `327ddd92da8fce213db8b56651ab7f01e11e7b7b`. Main still has the 20-metric evidence engine and 18-metric local intake baseline; the 35-metric PR #348 candidate at head `389dfd8f8027947f8890beee9ac27fd3e07825a4` is Draft, unmerged, and three commits behind current main. The component PRs #339 and #341–#347 are closed as superseded, not merged. It does not change application code, PWA assets, Worker, D1, secrets, market-data access, payments, Checkout or Production configuration. Module 8 remains `INCOMPLETE`; peer comparison remains `OWNER/LIVE-EVIDENCE REQUIRED`; fair-value valuation remains `NOT_IMPLEMENTED / OWNER_METHODOLOGY_REQUIRED`.
