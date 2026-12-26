@@ -54,12 +54,12 @@ The JSON packet uses schema `sahamban.debt-stress-scenarios.v1` and must match t
 - `document_sha256`;
 - `unit`.
 
-The packet also requires two source-backed, period-end assumptions:
+The packet requires two source-backed, period-end assumptions and one explicit cash-interest classification:
 
 - `floating_rate_exposure`: principal exposed to the stated rate shock;
 - `opening_unrestricted_cash`: cash genuinely available for debt service, not simply the balance-sheet cash total.
 
-Both require `amount`, `unit`, `measurement_date`, `source_row` and `source_page`. Floating-rate exposure cannot exceed the complete contractual principal schedule total. The cash input is not presumed to equal reported cash and is not inferred from a balance-sheet line.
+The two amount assumptions require `amount`, `unit`, `measurement_date`, `source_row` and `source_page`. Floating-rate exposure cannot exceed the complete contractual principal schedule total. The cash input is not presumed to equal reported cash and is not inferred from a balance-sheet line. `cash_interest_treatment` must be source-backed and set to `INCLUDED_IN_OPERATING_CASH_FLOW` or `EXCLUDED_FROM_OPERATING_CASH_FLOW`; this prevents incremental interest from being double-counted or omitted in the liquidity bridge.
 
 ### Scenario parameters
 
@@ -96,6 +96,12 @@ Example structure (all figures are illustrative, not company data):
     "source_row": "وجه نقد آزاد قابل تخصیص به بدهی",
     "source_page": 24
   },
+  "cash_interest_treatment": {
+    "status": "EXCLUDED_FROM_OPERATING_CASH_FLOW",
+    "measurement_date": "1404/12/29",
+    "source_row": "طبقه‌بندی بهره پرداختی در صورت جریان وجوه نقد",
+    "source_page": 25
+  },
   "scenarios": [
     {
       "id": "MODERATE",
@@ -124,11 +130,11 @@ For each scenario:
 - `stressed EBITDA = base EBITDA − |base EBITDA| × EBITDA shock`
 - `incremental annual interest = floating-rate exposure × rate shock bps / 10,000`
 - `stressed finance costs = base finance costs + incremental annual interest`
-- `stressed free cash flow = base FCF − |base FCF| × FCF shock`
+- `stressed free cash flow = base FCF − |base FCF| × FCF shock`; if interest paid is included in operating cash flow, subtract the incremental rate-shock interest once from stressed FCF.
 - `stressed contractual debt service = next-12-month principal + contractual interest + incremental annual interest`
 - `unrefinanced principal = next-12-month principal × (1 − rollover rate)`
 - `liquidity sources = opening unrestricted cash + stressed FCF`
-- `liquidity uses = unrefinanced principal + contractual interest + incremental annual interest`
+- `liquidity uses = unrefinanced principal + contractual interest + incremental annual interest` when interest paid is excluded from operating cash flow; if included, interest remains in FCF and liquidity uses include unrefinanced principal only.
 - `funding gap = max(0, liquidity uses − liquidity sources)`
 
 The output also shows liquidity headroom and the stressed EBITDA / finance-cost and FCF / debt-service proxies.
@@ -137,7 +143,7 @@ The output also shows liquidity headroom and the stressed EBITDA / finance-cost 
 
 - The rate shock assumes the entire declared floating-rate balance is repriced and remains outstanding for a full year. It does not model exact repricing dates, amortization, caps/floors, hedges, basis risk, or covenant mechanics.
 - Rollover is a user-entered assumption, not a confirmed refinancing facility or lender commitment.
-- The liquidity calculation assumes the declared opening cash is unrestricted and that stressed FCF is available for debt service. Restricted cash, minimum operating liquidity, seasonality, tax timing, working-capital shocks and other mandatory outflows may make actual availability lower.
+- The liquidity calculation assumes the declared opening cash is unrestricted and that stressed FCF is available for debt service. Interest classification must be source-backed: if interest is in operating cash flow, the rate-shock increment is deducted from FCF and not added again to liquidity uses; if it is outside operating cash flow, contractual and incremental interest are added to uses. Restricted cash, minimum operating liquidity, seasonality, tax timing, working-capital shocks and other mandatory outflows may make actual availability lower.
 - The FCF / debt-service ratio is a proxy, not formal DSCR. It is not a forecast and is not annualized.
 - Scenarios are deterministic and unweighted. No probability of default, expected loss, credit score or valuation is calculated.
 
