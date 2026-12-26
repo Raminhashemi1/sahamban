@@ -35,8 +35,8 @@ HEAD واقعی main برابر `327ddd92da8fce213db8b56651ab7f01e11e7b7b` اس�
 - Build/deploy، inventory، browser، WebKit و آزمون‌های اصلی سبد/ریسک/اندیکاتور/حجم معامله موفق‌اند.
 - CI سبز جای داده زنده بازار، اصالت سند CODAL یا پذیرش فیزیکی Android را نمی‌گیرد.
 - PR336، PR337 و PR338 در main/PWA هستند؛ PR348 هنوز Draft است و assetهای آن روی PWA عمومی منتشر نشده‌اند.
-- PR348 روی head `389dfd8f8027947f8890beee9ac27fd3e07825a4` برابر **۱۹ موفق، صفر شکست، صفر pending و ۳ skipped عمدی** دارد. این نتیجه فقط به همان head تعلق دارد و به main تعمیم داده نمی‌شود.
-- PR348 نسبت به main فعلی ۳ commit عقب است؛ این سه commit فقط تغییرات زمان‌بندی ماژول ۱۱ هستند. پیش از merge باید branch با main به‌روز و CI مجدداً بررسی شود.
+- PR348 پس از sync با main روی head `ae5b66d6d617896afafbec7568b3ce46b129bcc6` برابر **۱۹ موفق، صفر شکست، صفر pending و ۳ skipped عمدی** دارد. compare اکنون ۱۶۴ جلو و صفر عقب است؛ این نتیجه فقط به همان head تعلق دارد و به main تعمیم داده نمی‌شود.
+- در CI این head، گام‌های manual/live CODAL، Worker، mirror، browser-origin و Module 3 طبق guard عمداً skipped شدند؛ هیچ live probe اجرا نشد. PR348 همچنان Draft و نیازمند تصمیم مالک است.
 
 ## ماتریس ۱۶ ماژول
 
@@ -88,9 +88,9 @@ HEAD واقعی main برابر `327ddd92da8fce213db8b56651ab7f01e11e7b7b` اس�
 | #337 | MERGED | merge commit `262cfffe...` در main | audit-review allowlist برای پنج ردیف نقدینگی به‌روز شد؛ provenance و regression حفظ شدند؛ PWA smoke موفق. |
 | #338 | MERGED | merge commit `16e4ce8c...` در main | رابط محلی trend review به پنل Module 8 وصل شد؛ CI ۱۸/۱۸ و تست‌های UI موفق؛ انتشار عمومی asset تأیید شد. |
 | #339 | CLOSED / SUPERSEDED | unmerged | opening-assets/PPE-capex intake به PR348 منتقل شد؛ بدون merge بسته شد. |
-| #340 | OPEN / DRAFT | docs-only؛ branch با merge commit روی main `327ddd92...` همگام شد؛ سه فایل مستنداتی | ماتریس و gap analysis با وضعیت جاری PRها/گیت Module 11 به‌روز شدند. CI قبلی head پیش از همگام‌سازی ۱۳ موفق و ۱ skipped بود؛ CI روی merge commit باید جداگانه بررسی شود. |
+| #340 | OPEN / DRAFT | docs-only؛ branch با main `327ddd92...` همگام است؛ سه فایل مستنداتی | ماتریس و gap analysis با وضعیت جاری PRها/گیت Module 11 به‌روز شده‌اند؛ هیچ کد محصول یا asset اجرایی تغییر نکرده است. |
 | #341–#347 | CLOSED / SUPERSEDED | unmerged | cash-flow/gross-margin, finance/tax, cost-of-revenue و average-balance ROA/ROE به PR348 منتقل شدند؛ هیچ component PR جداگانه merge نشد. |
-| #348 | OPEN / DRAFT | head `389dfd8f8027947f8890beee9ac27fd3e07825a4`؛ compare با main: diverged، ۱۶۳ جلو و ۳ عقب؛ mergeable=true | candidate یکپارچه ۳۵ metric؛ CI روی همین head: ۱۹ موفق، صفر شکست، صفر pending، سه skipped عمدی. قبل از merge باید با main ادغام و shared-fileها بازبینی شوند؛ merge و انتشار assetها نیازمند تصمیم صریح مالک است. |
+| #348 | OPEN / DRAFT | head `ae5b66d6d617896afafbec7568b3ce46b129bcc6`؛ compare با main: ahead، ۱۶۴ جلو و صفر عقب؛ mergeable=true | candidate یکپارچه ۳۵ metric؛ CI پس از sync: ۱۹ موفق، صفر شکست، صفر pending، سه skipped عمدی. هنوز unmerged است؛ تعارض‌های shared-file با PR353 باید پیش از یکپارچه‌سازی حل شوند و merge/PWA publication نیازمند تصمیم صریح مالک است. |
 | #349 | MERGED | در main | انتقال capture ماژول ۱۱ به ۲۷ دسامبر؛ زمان‌بندی قدیمی تکرار نشود. |
 | #350 | MERGED | در main | افزودن tickهای پشتیبان محدود و dedupe زمان‌بندی؛ retry پس از شروع job ممنوع است. |
 | #351 | MERGED | در main | dedupe فقط job واقعاً شروع‌شده را مصرف‌کننده attempt یگانه می‌شمارد. |
@@ -112,7 +112,7 @@ HEAD واقعی main برابر `327ddd92da8fce213db8b56651ab7f01e11e7b7b` اس�
 | #305 | OPEN / DRAFT | یک فایل Markdown؛ mergeable=true | سند ضدتکرار Module 12؛ baseline داخل سند به commit قدیمی اشاره می‌کند. پیش از هر merge باید با main و ماتریس جاری تطبیق یابد؛ پذیرش دستگاهی همچنان جداست. |
 | #316 | OPEN / DRAFT | پنج فایل مستنداتی؛ mergeable=true | release-preflight و privacy/store-listing draft؛ انتشار فروشگاهی طبق تصمیم مالک deferred است و گیت‌های حقوقی/هویت ناشر/مالک بازند؛ در Phase A ادغام نشود. |
 
-**وابستگی ادغام #348 و #353:** مقایسه مستقیم دو شاخه `diverged` است (۱۱۹ commit مختص PR353 و ۱۶۳ commit مختص PR348). فایل‌های مشترک شامل `fundamental-evidence.js`، `fundamental-decision-gate-v150.js`، `fundamental-trend-analysis-v151.js`، `index.html`، `sw.js` و تست‌های بنیادی‌اند. ادغام مستقیم یا cherry-pick بدون حل تعارض‌ها مجاز نیست؛ نسخه نهایی باید allowlistهای CODAL، گیت مستقل quote-basis، پنل peer غیرفعال، asset references و cache version را با هم حفظ کند.
+**وابستگی ادغام #348 و #353:** پس از sync کردن PR348 با main، مقایسه مستقیم دو شاخه همچنان `diverged` است (۱۱۶ commit مختص PR353 و ۱۶۴ commit مختص PR348). فایل‌های مشترک شامل `fundamental-evidence.js`، `fundamental-decision-gate-v150.js`، `fundamental-trend-analysis-v151.js`، `index.html`، `sw.js` و تست‌های بنیادی‌اند. ادغام مستقیم یا cherry-pick بدون حل تعارض‌ها مجاز نیست؛ نسخه نهایی باید allowlistهای CODAL، گیت مستقل quote-basis، پنل peer غیرفعال، asset references و cache version را با هم حفظ کند.
 
 این فهرست، PRهای مرتبط با ۱۶ ماژول و انتشار را پوشش می‌دهد؛ PRهای قدیمی billing/auth خارج از دامنه این ممیزی‌اند. هیچ‌یک از PRهای Draft یا شاخه‌های diverged به‌عنوان قابلیت main شمرده نشده‌اند.
 
