@@ -157,3 +157,14 @@ test('does not classify a zero-range flat candle as a doji',()=>{
  assert.equal(result.status,'CANDLESTICK_REVIEW_READY');
  assert.ok(!result.patterns.some(x=>x.patternId==='DOJI'&&x.date==='20261201'));
 });
+
+
+test('requires an unambiguous ISO-8601 source retrieval timestamp with an explicit timezone',()=>{
+ const rows=[bar(1,100,110,90,105),bar(2,100,110,90,105),bar(3,100,110,90,105)];
+ const noZone=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-12-26T08:00:00'}});
+ assert.ok(analyzeDailyCandles(noZone).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
+ const invalidDate=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-13-26T08:00:00Z'}});
+ assert.ok(analyzeDailyCandles(invalidDate).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
+ const offset=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-12-26T11:30:00+03:30'}});
+ assert.equal(analyzeDailyCandles(offset).status,'CANDLESTICK_REVIEW_READY');
+});
