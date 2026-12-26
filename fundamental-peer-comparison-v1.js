@@ -55,6 +55,11 @@
    peerComparisonEligible:{...comparisonEligibility},
    provenanceStatus:'USER_SUPPLIED_UNVERIFIED'};
  }
+ function ratioSummary(record){
+  return Object.fromEntries(RATIO_METRICS.map(name=>[
+   name,Number.isFinite(record.ratios?.[name])?record.ratios[name]:null
+  ]));
+ }
  function invalid(errors){
   return {status:'INSUFFICIENT_EVIDENCE',schema:SCHEMA,errors:[...new Set(errors)],target:null,
    peers:[],metrics:{},industryClassificationStatus:'UNVERIFIED_USER_SUPPLIED',
@@ -199,11 +204,11 @@
   return {
    status:'PEER_COMPARISON_READY_FOR_REVIEW',schema:SCHEMA,
    target:{symbol:targetRecord.symbol,periodStart,periodEnd,statementBasis,unit,
-    auditStatus,assuranceConclusion,report:targetRecord.report,ratios:{...targetRecord.ratios},
+    auditStatus,assuranceConclusion,report:targetRecord.report,ratios:ratioSummary(targetRecord),
     industryClassification:targetRecord.industryClassification,financialSources:targetRecord.financialSources,
     epsEvidence:targetRecord.epsEvidence,valuationEvidence:valuationEvidence(targetRecord),
     valuationMultiples:valuationMultiples(targetRecord,valuationComparisonEligibility),flags:targetRecord.flags},
-   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,ratios:{...x.ratios},
+   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,ratios:ratioSummary(x),
     industryClassification:x.industryClassification,financialSources:x.financialSources,epsEvidence:x.epsEvidence,
     valuationEvidence:valuationEvidence(x),valuationMultiples:valuationMultiples(x,valuationComparisonEligibility),flags:x.flags})),
    industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:dateLabel(industry.asOfDate)},
@@ -215,7 +220,7 @@
     currency:'Exact reported unit required; no implicit currency conversion',
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
-    ratioBasis:'ROE uses period net income attributable to parent divided by ending parent equity; ROA uses period net income divided by ending total assets. Neither uses average balances or annualization.',
+    ratioBasis:'ROE uses period net income attributable to parent divided by ending parent-attributable equity (or reported equity for standalone statements); ROA uses period net income divided by ending total assets. Neither uses average balances or annualization.',
     valuation:'Per-company P/E, P/B and P/S values and their market-date/price-basis provenance are returned; peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
     industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
     provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
