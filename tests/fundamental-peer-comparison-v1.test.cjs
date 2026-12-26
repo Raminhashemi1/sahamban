@@ -144,6 +144,14 @@ test('uses dated capital-adjusted weighted-average shares when supplied for EPS 
  assert.equal(result.target.epsEvidence.eps.shareBasisType,'CAPITAL_ACTION_RESTATED_WEIGHTED_AVERAGE_SHARES');
  assert.equal(result.target.epsEvidence.eps.weightedAverageSharesSource.row,'Restated weighted-average shares: میانگین موزون سهام پس از اعمال افزایش سرمایه');
 });
+test('rejects financial reports published after the requested analysis as-of date',()=>{
+ const future=input();
+ future.target.financialData.publication_date='1405/04/21';
+ assert.ok(comparePeerGroup(future).errors.includes('FINANCIAL_DOCUMENT_PUBLISHED_AFTER_AS_OF_DATE_هدف'));
+ const invalidDate=input();
+ invalidDate.peers[0].financialData.publication_date='invalid';
+ assert.ok(comparePeerGroup(invalidDate).errors.some(x=>typeof x==='object'&&x.symbol==='همتا۱'&&x.code==='FINANCIAL_EVIDENCE_REJECTED'));
+});
 test('rejects future industry classifications and withholds multiples when classification post-dates the market close',()=>{
  const futureGroup=input();futureGroup.asOfDate='1405/04/19';
  assert.ok(comparePeerGroup(futureGroup).errors.includes('INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE'));
