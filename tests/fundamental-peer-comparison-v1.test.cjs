@@ -63,7 +63,7 @@ test('requires a target and at least two peers plus dated industry classificatio
  assert.ok(comparePeerGroup({...input(),industry:{scheme:'TSE',code:'31',source:'http://example.com',asOfDate:'1405/04/20'}}).errors.includes('INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED'));
 });
 test('rejects mismatched periods, statement bases, units and assurance basis',()=>{
- const a=input();a.peers[0].financialData.period_end='1405/06/31';
+ const a=input();a.peers[0].financialData.period_end='1405/06/31';a.peers[0].financialData.publication_date='1405/07/15';
  assert.ok(comparePeerGroup(a).errors.some(x=>String(x).startsWith('PEER_FINANCIAL_PERIOD_MISMATCH_')));
  const b=input();b.peers[0].financialData.statement_basis='CONSOLIDATED';
  assert.ok(comparePeerGroup(b).errors.some(x=>String(x).startsWith('PEER_STATEMENT_BASIS_MISMATCH_')));
