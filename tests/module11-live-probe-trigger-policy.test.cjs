@@ -48,7 +48,8 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('schedule-dedupe:'));
  assert.ok(pilot.includes("needs.schedule-dedupe.outputs.run_capture != 'false'"));
  assert.ok(pilot.includes('run_started_at != null'));
- assert.ok(pilot.includes('name == "egress-test" and .conclusion != "skipped"'));
+ assert.ok(pilot.includes('name == "egress-test" and .started_at != null'));
+ assert.equal(pilot.includes('name == "egress-test" and .conclusion != "skipped"'),false);
  assert.ok(pilot.includes('No earlier scheduled egress-test attempt exists'));
 });
 
