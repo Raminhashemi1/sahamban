@@ -5,8 +5,8 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
- const FLOW_METRICS=['revenue','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','capital_expenditures_ppe','weighted_average_shares'];
- const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','shares_outstanding'];
+ const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','finance_costs','profit_before_tax','income_tax_expense','weighted_average_shares'];
+ const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
  const formatter=(()=>{
@@ -48,6 +48,7 @@
   const source={row:row.source_row};
   if(row.source_page!==undefined&&row.source_page!==null)source.page=row.source_page;
   else Object.assign(source,{sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name,labelCell:row.source_label_cell,valueCell:row.source_value_cell});
+  if(row.measurement_date!==undefined)source.measurementDate=row.measurement_date;
   return source;
  }
  function changeRecord(current,prior,unit){
@@ -102,6 +103,7 @@
     tracingNo:doc.tracing_no,letterSerial:doc.letter_serial??null,reportUrl:doc.report_url,documentSha256:doc.document_sha256,
     unit:doc.unit,statementBasis:doc.statement_basis,auditStatus:doc.audit_status,
     assuranceConclusion:doc.assurance_conclusion??'UNKNOWN',fields,
+    incomeStatementCheck:checked.incomeStatementCheck??null,
     ratioSnapshot:ratios.status==='FINANCIAL_RATIOS_READY_FOR_REVIEW'?ratios:null
    });
   });
@@ -111,18 +113,24 @@
   rows.sort((a,b)=>a.endOrdinal-b.endOrdinal||a.startOrdinal-b.startOrdinal);
   const periods=rows.map(row=>{
    const metrics={};
-   for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets']){
+   for(const name of [...FLOW_METRICS,...STOCK_METRICS,'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent']){
     if(row.fields[name]){
      const unit=row.fields[name].unit==='SHARES'?'SHARES':'IRR';
-     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name])};
+     metrics[name]={value:metricValue(row.fields,name,row.unit),unit,sourceRow:row.fields[name].source_row,sourcePage:row.fields[name].source_page,source:fieldSource(row.fields[name]),
+      ...(row.fields[name].reported_amount!==undefined?{reportedAmount:row.fields[name].reported_amount,reportedAmountUnit:row.fields[name].unit,signConvention:row.fields[name].sign_convention,
+       ...(row.fields[name].reported_sign_convention!==undefined?{reportedSignConvention:row.fields[name].reported_sign_convention}:{})}:{}),
+      ...(row.fields[name].measurement_date?{measurementDate:row.fields[name].measurement_date}:{})};
     }
    }
    return {symbol:row.symbol,periodStart:row.periodStart,periodEnd:row.periodEnd,durationDays:row.durationDays,
     publicationDate:row.publicationDate,statementBasis:row.statementBasis,auditStatus:row.auditStatus,
     assuranceConclusion:row.assuranceConclusion,tracingNo:row.tracingNo,letterSerial:row.letterSerial,
     reportUrl:row.reportUrl,documentSha256:row.documentSha256,metrics,
-    ratios:row.ratioSnapshot?.ratios??{},liquidity:row.ratioSnapshot?.liquidity??null,
-    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,earningsQuality:row.ratioSnapshot?.earningsQuality??null,
+    ratios:row.ratioSnapshot?.ratios??{},incomeStatementCheck:row.incomeStatementCheck,
+    liquidity:row.ratioSnapshot?.liquidity??null,
+    cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,cashFlowReconciliation:row.ratioSnapshot?.cashFlowReconciliation??null,
+    workingCapital:row.ratioSnapshot?.workingCapital??null,
+    earningsQuality:row.ratioSnapshot?.earningsQuality??null,
     sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
   const comparisons=rows.map(current=>{
@@ -157,7 +165,7 @@
    for(const name of new Set([...Object.keys(currentRatios),...Object.keys(priorRatios)])){
     const c=Number.isFinite(currentRatios[name])?currentRatios[name]:null;
     const p=Number.isFinite(priorRatios[name])?priorRatios[name]:null;
-    const unit=name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
+    const unit=name.toLowerCase().includes('days')?'DAYS':name.endsWith('Pct')?'PERCENTAGE_POINTS':'MULTIPLE';
     ratioChanges[name]=c===null||p===null?{status:'INSUFFICIENT_EVIDENCE',current:c,prior:p,change:null,unit,reason:'RATIO_MISSING_IN_ONE_OR_BOTH_PERIODS'}:
      {status:'READY_FOR_REVIEW',current:c,prior:p,change:c-p,unit};
    }

@@ -1,5 +1,5 @@
 'use strict';
-/* v139.10: Local unverified row intake also supports evidence-backed liquidity line items. */
+/* v139.19: Local unverified row intake displays normalized signs and dated balance references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -9,7 +9,7 @@
  const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED','UNKNOWN']);
  const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
  const BASES=new Set(['STANDALONE','CONSOLIDATED','UNKNOWN']);
- const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
+ const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
  const SHARE_METRICS=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
  function date(value){
@@ -49,23 +49,42 @@
   if(!AUDITS.has(auditStatus))errors.push('INVALID_AUDIT_STATUS');
   if(!ASSURANCE_CONCLUSIONS.has(assuranceConclusion))errors.push('INVALID_ASSURANCE_CONCLUSION');
   if(!BASES.has(statementBasis))errors.push('INVALID_STATEMENT_BASIS');
-  if(!Array.isArray(rows)||rows.length===0||rows.length>20)errors.push('INVALID_ROWS_COUNT');
+  if(!Array.isArray(rows)||rows.length===0||rows.length>35)errors.push('INVALID_ROWS_COUNT');
   const fields=[],seen=new Set();
-  if(Array.isArray(rows))for(const r of rows.slice(0,21)){
-   const name=String(r?.metric||''),amount=parseAmount(r?.amount),pageRaw=ascii(r?.page).trim(),
-    page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
+  if(Array.isArray(rows))for(const r of rows.slice(0,36)){
+   const name=String(r?.metric||''),reportedAmount=parseAmount(r?.amount),taxSignConvention=String(r?.taxSignConvention||''),
+    amount=name==='income_tax_expense'&&reportedAmount!==null
+     ?taxSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-reportedAmount:taxSignConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?reportedAmount:null
+     :['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&reportedAmount!==null?Math.abs(reportedAmount):reportedAmount,
+    pageRaw=ascii(r?.page).trim(),page=pageRaw?Number(pageRaw):null,label=String(r?.sourceRow||'').trim(),
     sheetIndexRaw=ascii(r?.sourceSheetIndex).trim(),sheetIndex=sheetIndexRaw?Number(sheetIndexRaw):null,
     sheetName=String(r?.sourceSheetName||'').trim(),labelCell=String(r?.sourceLabelCell||'').trim().toUpperCase(),
-    valueCell=String(r?.sourceValueCell||'').trim().toUpperCase(),hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
+    valueCell=String(r?.sourceValueCell||'').trim().toUpperCase(),
+    measurementDateRaw=String(r?.measurementDate||'').trim(),measurementDate=measurementDateRaw?date(measurementDateRaw):null,
+    hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
     validPage=Number.isSafeInteger(page)&&page>=1&&page<=99999&&/^[1-9][0-9]*$/.test(pageRaw),
     validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&/^[1-9][0-9]*$/.test(sheetIndexRaw)&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
      /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
-   if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||
+   const metricMetadataValid=name==='income_tax_expense'
+    ? reportedAmount!==null&&!measurementDateRaw&&['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(taxSignConvention)
+    : ['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)
+     ? reportedAmount!==null&&!measurementDateRaw
+    : ['beginning_total_assets','beginning_trade_receivables','beginning_trade_payables'].includes(name)
+     ? !!start&&!!measurementDate&&measurementDate===start&&(name==='beginning_total_assets'?amount>0:amount>=0)
+     : ['beginning_equity','beginning_equity_attributable_to_parent'].includes(name)
+      ? !!start&&!!measurementDate&&measurementDate===start
+     : ['trade_receivables','trade_payables'].includes(name)
+      ? !!end&&!!measurementDate&&measurementDate===end&&amount>=0
+      : !measurementDateRaw;
+   if(!METRICS.has(name)||seen.has(name)||amount===null||!validLocation||!metricMetadataValid||
       !label||label.length>160||/[\u0000-\u001f\u007f]/.test(label)){
     errors.push('INVALID_OR_DUPLICATE_ROW');continue;
    }
-   seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit});
+   seen.add(name);fields.push({metric:name,amount,...(validPage?{sourcePage:page}:{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}),sourceRow:label,unit:SHARE_METRICS.has(name)?'SHARES':unit,
+    ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reportedAmount,signConvention:name==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':'EXPENSE_POSITIVE'}:{}),
+    ...(name==='income_tax_expense'?{reportedAmount,signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:taxSignConvention}:{}),
+    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)?{measurementDate}:{})});
   }
   let dividend=null;
   if(dividendEvidence!==undefined&&dividendEvidence!==null){
@@ -107,17 +126,38 @@
     originVerified:false,originalDocumentRead:false},
    source:'USER_ENTERED_NOT_AUTOMATICALLY_EXTRACTED',
    fields:e.fields.map(row=>({metric:row.metric,amount:row.amount,unit:row.unit,
-    ...(row.sourcePage!==undefined?{sourcePage:row.sourcePage}:{sourceSheetIndex:row.sourceSheetIndex,sourceSheetName:row.sourceSheetName,sourceLabelCell:row.sourceLabelCell,sourceValueCell:row.sourceValueCell}),sourceRow:row.sourceRow})),
+    ...(row.sourcePage!==undefined?{sourcePage:row.sourcePage}:{sourceSheetIndex:row.sourceSheetIndex,sourceSheetName:row.sourceSheetName,sourceLabelCell:row.sourceLabelCell,sourceValueCell:row.sourceValueCell}),sourceRow:row.sourceRow,
+    ...(row.reportedAmount!==undefined?{reportedAmount:row.reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.reportedSignConvention!==undefined?{reportedSignConvention:row.reportedSignConvention}:{}),
+    ...(row.measurementDate?{measurementDate:row.measurementDate}:{})})),
    warning:'UNVERIFIED USER-ENTERED FIGURES. Compare against the original CODAL filing independently. This packet alone does not authenticate figures or authorize financial analysis.'};
   if(e.dividendEvidence)packet.dividendEvidence=e.dividendEvidence;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],packet};
+ }
+ function rowDetail(row){
+  const details=[];
+  if(['capital_expenditures_ppe','cost_of_revenue','finance_costs','income_tax_expense'].includes(row?.metric)){
+   const reported=String(row.amount??''),parsed=parseAmount(row.amount);
+   const normalized=parsed===null?null:row.metric==='income_tax_expense'
+    ?row.taxSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-parsed
+     :row.taxSignConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?parsed:null
+    :Math.abs(parsed);
+   details.push('مبلغ خام '+reported);
+   if(normalized!==null)details.push('مبلغ نرمال‌شده '+String(normalized));
+   const convention=row.metric==='income_tax_expense'?String(row.taxSignConvention??'')
+    :row.metric==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':'EXPENSE_POSITIVE';
+   if(convention)details.push('قرارداد علامت '+convention);
+  }
+  if(row?.measurementDate)details.push('تاریخ اندازه‌گیری '+String(row.measurementDate));
+  return details.length?' | '+details.join(' | '):'';
  }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalRowsV139');if(!root)return;
   const input=id=>doc.getElementById(id);
   const controls={start:input('codalRowsPeriodStartV139'),end:input('codalRowsPeriodV139'),unit:input('codalRowsUnitV139'),
    audit:input('codalRowsAuditV139'),conclusion:input('codalRowsConclusionV139'),basis:input('codalRowsBasisV139'),
-   metric:input('codalRowsMetricV139'),amount:input('codalRowsAmountV139'),
+   metric:input('codalRowsMetricV139'),amount:input('codalRowsAmountV139'),measurementDate:input('codalRowsMeasurementDateV139'),
+   taxSignConvention:input('codalRowsTaxSignConventionV139'),
    page:input('codalRowsPageV139'),label:input('codalRowsLabelV139'),
    sheetIndex:input('codalRowsSheetIndexV139'),sheetName:input('codalRowsSheetNameV139'),
    labelCell:input('codalRowsLabelCellV139'),valueCell:input('codalRowsValueCellV139'),
@@ -132,7 +172,8 @@
    controls.rows.replaceChildren();
    rows.forEach((r,i)=>{const li=doc.createElement('li');
     const location=String(r.page??'').trim()?'صفحه '+r.page:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
-    li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+' ';
+    const detail=rowDetail(r);
+    li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+detail+' ';
     const del=doc.createElement('button');del.type='button';del.textContent='حذف';
     del.addEventListener('click',()=>{rows.splice(i,1);render();});li.append(del);controls.rows.append(li);});
    controls.add.disabled=!fingerprint;controls.run.disabled=!fingerprint||!rows.length;
@@ -142,7 +183,7 @@
    fingerprint=null;rows=[];
    controls.start.value='';controls.end.value='';controls.unit.value='IRR';
    controls.audit.value='UNKNOWN';controls.conclusion.value='UNKNOWN';controls.basis.value='UNKNOWN';
-   controls.metric.selectedIndex=0;controls.amount.value='';controls.page.value='';controls.label.value='';
+   controls.metric.selectedIndex=0;controls.amount.value='';controls.measurementDate.value='';controls.page.value='';controls.label.value='';
    controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';
    controls.dividendStatus.value='NOT_DECLARED';controls.dividendDate.value='';
    controls.dividendApprovalRow.value='';controls.dividendApprovalPage.value='';
@@ -157,15 +198,15 @@
    render();return true;
   }
   controls.add.addEventListener('click',()=>{
-   if(!fingerprint||rows.length>=20){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۲۰ ردیف رعایت شود.';return;}
-   const candidate={metric:controls.metric.value,amount:controls.amount.value,page:controls.page.value,sourceRow:controls.label.value,
+   if(!fingerprint||rows.length>=35){controls.summary.textContent='ابتدا فایل معتبر انتخاب کنید یا سقف ۳۵ ردیف رعایت شود.';return;}
+   const candidate={metric:controls.metric.value,amount:controls.amount.value,measurementDate:controls.measurementDate.value,taxSignConvention:controls.taxSignConvention.value,page:controls.page.value,sourceRow:controls.label.value,
      sourceSheetIndex:controls.sheetIndex.value,sourceSheetName:controls.sheetName.value,sourceLabelCell:controls.labelCell.value,sourceValueCell:controls.valueCell.value};
    const current=[...rows,candidate];
    const r=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,auditStatus:controls.audit.value,assuranceConclusion:controls.conclusion.value,statementBasis:controls.basis.value,rows:current});
    if(r.errors.includes('INVALID_OR_DUPLICATE_ROW')||r.errors.includes('INVALID_ROWS_COUNT')){
     controls.summary.textContent='ردیف نامعتبر است. برای PDF شماره صفحه، یا برای XLSX شماره و نام کاربرگ به‌همراه سلول عنوان و مبلغ لازم است؛ مقدار و عنوان نیز باید دقیق باشند.';return;
    }
-   rows=current;controls.amount.value='';controls.page.value='';controls.label.value='';controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
+   rows=current;controls.amount.value='';controls.measurementDate.value='';controls.taxSignConvention.value='';controls.page.value='';controls.label.value='';controls.sheetIndex.value='';controls.sheetName.value='';controls.labelCell.value='';controls.valueCell.value='';controls.summary.textContent='ردیف به پیش‌نویس محلی اضافه شد؛ تأیید بنیادی انجام نشده است.';render();
   });
   controls.run.addEventListener('click',()=>{
    const result=review({fingerprint,periodStart:controls.start.value,periodEnd:controls.end.value,unit:controls.unit.value,
@@ -206,5 +247,5 @@
   reset();
   win.SahambanCodalRowsV139.accept=accept;win.SahambanCodalRowsV139.reset=reset;
  }
- return {parseAmount,date,review,auditPacket,mount};
+ return {parseAmount,date,review,auditPacket,mount,rowDetail};
 });
