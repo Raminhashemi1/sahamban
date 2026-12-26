@@ -82,7 +82,7 @@ test('compares current and non-current borrowings and lease liabilities only for
  assert.equal(comparison.balanceSheetChanges.current_borrowings.changePct,20);
  assert.equal(comparison.balanceSheetChanges.non_current_borrowings.changePct,20);
  assert.equal(comparison.balanceSheetChanges.current_lease_liabilities.changePct,50);
- assert.equal(comparison.balanceSheetChanges.non_current_lease_liabilities.changePct,100/30*100);
+ assert.equal(comparison.balanceSheetChanges.non_current_lease_liabilities.changePct,10/30*100);
  assert.equal(comparison.ratioChanges.grossDebtToEquity.status,'READY_FOR_REVIEW');
  assert.equal(comparison.ratioChanges.currentClassifiedDebtSharePct.status,'READY_FOR_REVIEW');
 });
