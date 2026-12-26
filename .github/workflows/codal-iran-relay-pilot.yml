@@ -47,7 +47,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RUN_ID: ${{ github.run_id }}
           REPOSITORY: ${{ github.repository }}
-          CURRENT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" != "schedule" ]]; then
@@ -55,8 +54,8 @@ jobs:
             exit 0
           fi
           runs_json="$(gh api "repos/$REPOSITORY/actions/workflows/codal-iran-relay-pilot.yml/runs?event=schedule&per_page=100")"
-          prior_ids="$(jq -r --arg run "$RUN_ID" --arg sha "$CURRENT_SHA" --arg date "2026-12-27" \
-            '[.workflow_runs[] | select((.id|tostring) != $run and .head_branch == "main" and .head_sha == $sha and (.created_at|startswith($date)) and .run_started_at != null)] | .[].id' <<< "$runs_json")"
+          prior_ids="$(jq -r --arg run "$RUN_ID" --arg date "2026-12-27" \
+            '[.workflow_runs[] | select((.id|tostring) != $run and .head_branch == "main" and (.created_at|startswith($date)) and .run_started_at != null)] | .[].id' <<< "$runs_json")"
           while IFS= read -r prior_id; do
             [[ -n "$prior_id" ]] || continue
             jobs_json="$(gh api "repos/$REPOSITORY/actions/runs/$prior_id/jobs?per_page=100")"
