@@ -41,15 +41,17 @@
   return {instrumentType,bucket,amountRole};
  }
  function amountTokens(text){
-  const out=[];
-  for(const match of normalize(text).matchAll(NUMBER_RX)){
+  const out=[],normalizedText=normalize(text).replace(/(?<![\p{L}\p{N}])\d{4}[\/-]\d{1,2}[\/-]\d{1,2}(?![\p{L}\p{N}])/gu,' ');
+  for(const match of normalizedText.matchAll(NUMBER_RX)){
    const raw=match[0],unsigned=raw.replace(/[()]/g,'').replace(/٬|،/g,',');
    const valid=/^-?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d{1,3})?$/.test(unsigned);
    const compact=valid?unsigned.replace(/,/g,''):null;
    const integerPart=compact?compact.replace(/^-?/,'').split('.')[0]:null;
-   const safe=!!compact&&integerPart.length<=15&&Number.isFinite(Number(compact))&&
+   const before=normalizedText.slice(Math.max(0,match.index-24),match.index);
+   const possibleYear=!!compact&&/^\d{4}$/.test(compact)&&/سال(?:\s*مالی)?\s*$/.test(before);
+   const safe=!!compact&&!possibleYear&&integerPart.length<=15&&Number.isFinite(Number(compact))&&
     Math.abs(Number(compact))<=Number.MAX_SAFE_INTEGER;
-   out.push({raw,normalized:safe?compact:null,formatStatus:safe?'DECIMAL_FORMAT_CANDIDATE':'AMBIGUOUS_OR_OUT_OF_RANGE'});
+   out.push({raw,normalized:safe?compact:null,formatStatus:possibleYear?'POSSIBLE_REPORTING_YEAR':safe?'DECIMAL_FORMAT_CANDIDATE':'AMBIGUOUS_OR_OUT_OF_RANGE'});
    if(out.length>=40)break;
   }
   return out;
@@ -117,7 +119,7 @@
     const headerRows=[];
     for(const prior of rowNumbers.filter(n=>n<rowNumber&&n>=Math.max(1,rowNumber-4))){
      const sameColumns=rows.get(prior).filter(c=>rowCells.some(x=>x.column===c.column)&&c.text.trim());
-     if(sameColumns.length)headerRows.push({row:prior,cells:sameColumns.map(c=>({cell:c.cell,text:sourceExcerpt(c.text)}))});
+     if(sameColumns.length&&sameColumns.every(c=>!isNumericLike(c.text)))headerRows.push({row:prior,cells:sameColumns.map(c=>({cell:c.cell,text:sourceExcerpt(c.text)}))});
     }
     const headerText=headerRows.flatMap(x=>x.cells.map(c=>c.text)).join(' | ');
     const combined=currentText+' | '+headerText;
