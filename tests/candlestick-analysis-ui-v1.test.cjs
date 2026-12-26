@@ -8,4 +8,5 @@ test('candlestick UI reads bounded local JSON only and does not fetch live marke
  assert.ok(source.includes('MAX_BYTES'));
  assert.ok(source.includes('sahamban.candlestick.daily-ohlcv.v1'));
  assert.ok(!source.includes('fetch(')&&!source.includes('XMLHttpRequest')&&!source.includes('sendBeacon'));
+ assert.ok(source.includes('تقویم معاملاتی تهران'));
 });

@@ -30,6 +30,8 @@ test('detects doji and keeps the result review-only with no enabled alerts',()=>
  assert.ok(result.patterns.some(x=>x.patternId==='DOJI'&&x.date==='20261202'));
  assert.equal(result.alertsEnabled,false);
  assert.equal(result.tradingSignalsEnabled,false);
+ assert.equal(result.sessionStatus,'FINALIZED_AS_DECLARED_BY_INPUT');
+ assert.equal(result.tradingCalendarStatus,'NOT_CONNECTED');
  assert.ok(result.alertCandidates.every(x=>x.eligible===false));
 });
 test('detects hammer only after a prior downtrend',()=>{

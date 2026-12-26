@@ -199,7 +199,7 @@
    source:{sourceId:String(source.sourceId).slice(0,120),sourceUrl:source.sourceUrl,
     retrievedAt:source.retrievedAt,contentSha256:String(source.contentSha256).toLowerCase(),
     status:'UNVERIFIED_USER_SUPPLIED'},
-   sessionStatus:'FINALIZED_AS_DECLARED_BY_INPUT',
+   sessionStatus:'FINALIZED_AS_DECLARED_BY_INPUT',tradingCalendarStatus:'NOT_CONNECTED',
    patterns:found,alertCandidates:found.map(x=>({key:x.alertKey,patternId:x.patternId,date:x.date,
     direction:x.direction,eligible:false,reason:'SOURCE_AND_PRICE_BASIS_GATES_NOT_AUTHENTICATED'})),
    alertsEnabled:false,tradingSignalsEnabled:false,
@@ -209,8 +209,8 @@
     relativeVolume:'Pattern-ending candle volume divided by the mean of prior traded-session volume using one declared volume basis across the full covered history; omitted when lookback is incomplete. Volume-basis provenance remains unverified.',
     confirmation:'Uses the next later finalized bar only as a separate confirmation field; never changes the original pattern date',
     noTradeRows:'Retained in coverage counts and excluded from pattern calculations; no missing candle is interpolated',
-    limitations:'No source authentication, corporate-action attestation, probability, profitability claim, buy/sell signal or automatic order.'},
-   note:'Patterns are deterministic chart observations for human review. They are not trading signals; no alerts are enabled until a licensed source and price-basis attestation are independently connected.'};
+    limitations:'No Tehran trading-calendar binding or independent session-finalization check; no source authentication, corporate-action attestation, probability, profitability claim, buy/sell signal or automatic order.'},
+   note:'Session finalization is only declared by the input; no Tehran trading calendar or independent finalization evidence is connected. Patterns are deterministic chart observations for human review, not trading signals; alerts remain disabled.'};
  }
  return Object.freeze({SCHEMA,RULE_VERSION,PATTERN_NAMES,analyzeDailyCandles});
 });

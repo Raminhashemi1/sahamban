@@ -16,7 +16,7 @@
    detail.textContent='';
    const file=input.files?.[0];
    if(!file){status.textContent='ابتدا فایل روزانه OHLCV را انتخاب کنید.';return;}
-   if(!attestation.checked){status.textContent='تأیید کنید فایل برای نماد دقیق و کندل‌های روزانه نهایی است؛ این تأیید، منبع یا مبنای قیمت را احراز نمی‌کند.';return;}
+   if(!attestation.checked){status.textContent='اعلام کنید فایل برای نماد دقیق و کندل‌های روزانه نهایی است؛ این فقط اظهار شماست و تقویم معاملاتی تهران یا نهایی‌شدن مستقل جلسه را احراز نمی‌کند.';return;}
    if(!Number.isFinite(file.size)||file.size<=0||file.size>MAX_BYTES){status.textContent='حجم فایل باید بیشتر از صفر و حداکثر یک مگابایت باشد.';return;}
    if(typeof file.text!=='function'){status.textContent='مرورگر امکان خواندن محلی فایل را فراهم نکرد.';return;}
    button.disabled=true;status.textContent='در حال تحلیل کندل‌ها؛ هیچ درخواست شبکه‌ای انجام نمی‌شود...';

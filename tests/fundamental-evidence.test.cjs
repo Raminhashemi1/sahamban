@@ -427,6 +427,10 @@ test('P/B and P/S require point-in-time share evidence without altering EPS or P
  const basis={symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',sourceRow:'تعداد سهام تاریخ قیمت',sourcePage:9};
  const valid=calculateFinancialRatios(a,'ونوین',{...options,valuationShareBasis:basis});
  assert.equal(valid.valuation.pe,null);assert.equal(valid.valuation.pb,50);assert.equal(valid.valuation.ps,null);
+ const quoteWithoutBasis={...options.marketPriceEvidence};delete quoteWithoutBasis.priceBasis;
+ const unverifiedQuoteBasis=calculateFinancialRatios(a,'ونوین',{...options,marketPriceEvidence:quoteWithoutBasis,valuationShareBasis:basis});
+ assert.equal(unverifiedQuoteBasis.valuation.pb,null);assert.equal(unverifiedQuoteBasis.valuation.ps,null);
+ assert.ok(unverifiedQuoteBasis.flags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'));
  assert.equal(valid.valuation.priceBasis,'RAW');
  assert.equal(valid.valuation.valuationSharesAsOfDate,'۱۴۰۵/۰۸/۱۱');
  for(const invalid of [{...basis,symbol:'فولاد'},{...basis,asOfDate:'۱۴۰۵/۰۸/۱۰'},{...basis,sourceRow:''},{...basis,sharesOutstanding:1.5},{...basis,priceBasis:'ADJUSTED'}]){
