@@ -49,7 +49,7 @@ test('detects bullish and bearish engulfing with the required prior trend',()=>{
 });
 test('detects morning star and evening star on three closed daily candles',()=>{
  const morning=[...downtrend(),bar(6,93,94,87,88),bar(7,87.5,89,86.5,87.8),bar(8,88,93,87.5,92),bar(9,92,94,91,93)];
- const evening=[...uptrend(),bar(6,111,113,110,112),bar(7,112.2,113,111,112),bar(8,112,113,108,109),bar(9,109,110,107,108)];
+ const evening=[...uptrend(),bar(6,110,113,109,112),bar(7,112.2,113,111,112),bar(8,112,113,108,109),bar(9,109,110,107,108)];
  assert.ok(analyzeDailyCandles(input(morning)).patterns.some(x=>x.patternId==='MORNING_STAR'));
  assert.ok(analyzeDailyCandles(input(evening)).patterns.some(x=>x.patternId==='EVENING_STAR'));
 });
