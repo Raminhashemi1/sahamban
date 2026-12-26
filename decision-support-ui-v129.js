@@ -161,12 +161,10 @@
    if(!expected)throw Error('نماد در فایل شواهد مالی مشخص نشده است.');
    if(!window.SahambanFundamentalGateV150?.evaluateFundamentalGate)throw Error('موتور بنیادی در مرورگر بارگذاری نشده است.');
    const norm=window.SahambanFundamentalEvidenceV150.normalizeSymbol(expected);
-   const quote=quotes.find(x=>window.SahambanFundamentalEvidenceV150.normalizeSymbol(x.symbol)===norm);
-   const last=quote?.history?.at(-1);
-   const marketPriceEvidence=last&&Number.isFinite(Number(last.close))&&Number(last.close)>0?
-    {status:'VERIFIED_MARKET_CLOSE',symbol:quote.symbol,closeRialPerShare:Number(last.close),marketDate:last.date,source:'VERIFIED_HISTORICAL_QUOTE_EVENT'}:undefined;
+   // Three-mode TSETMC history is technical-review input, not independently attested
+   // valuation quote evidence. Keep all market multiples withheld until a separate
+   // quote source and its RAW/ADJUSTED price basis are independently verified.
    const options={};
-   if(marketPriceEvidence){options.marketPriceEvidence=marketPriceEvidence;options.asOfDate=last.date;}
    const actionsText=$('fundamentalCapitalActionsV150')?.value?.trim();
    if(actionsText){
     if(actionsText.length>64*1024)throw Error('حجم آرایه رویدادهای سرمایه بیش از ۶۴ کیلوبایت است.');
@@ -212,6 +210,8 @@
      ' | نسبت نقد: '+(liquidity.cashRatio==null?'ناموجود':fmt(liquidity.cashRatio)));
     if(liquidity.missingInputs?.length)parts.push('اقلام نقدینگی ارائه‌نشده: '+liquidity.missingInputs.join('، '));
     parts.push('P/E: '+(v.pe==null?'ناموجود':fmt(v.pe))+' | P/B: '+(v.pb==null?'ناموجود':fmt(v.pb))+' | P/S: '+(v.ps==null?'ناموجود':fmt(v.ps)));
+    if(v.status==='NOT_PROVIDED'||v.status==='INSUFFICIENT_MARKET_PRICE_EVIDENCE')
+     parts.push('مبنای مظنه بازار به‌طور مستقل احراز نشده است؛ تاریخچه سه‌حالته TSETMC به‌تنهایی برای محاسبه P/E، P/B یا P/S کافی نیست.');
     if(v.valuationSharesAsOfDate)parts.push('مبنای تعداد سهام P/B و P/S: '+v.valuationSharesAsOfDate+' | ردیف سند: '+(v.valuationSharesSource?.row||'ناموجود'));
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
    }
