@@ -270,14 +270,14 @@
 </div>
 <div id="fundamentalPeerPanelV1" class="card" aria-labelledby="fundamentalPeerTitleV1">
 <h4 id="fundamentalPeerTitleV1">مقایسه بنیادی هم‌گروه و مضارب ارزش‌گذاری</h4>
-<p class="muted">فایل JSON هدف و دست‌کم دو شرکت هم‌صنعت را انتخاب کنید. دوره، مبنای صورت مالی، واحد و وضعیت حسابرسی باید یکسان باشند. مقایسه فقط محلی است؛ طبقه‌بندی صنعت و اصل اسناد مستقلاً احراز نمی‌شوند و هیچ ارزش ذاتی یا توصیه معامله‌ای تولید نمی‌شود.</p>
+<p class="muted">فایل JSON هدف و دست‌کم دو شرکت هم‌صنعت را انتخاب کنید. برای هر شرکت، کد صنعت، تاریخ طبقه‌بندی و منبع عضویت همان کد را جداگانه وارد کنید. دوره، مبنای صورت مالی، واحد و وضعیت حسابرسی نیز باید یکسان باشند. مقایسه فقط محلی است؛ طبقه‌بندی صنعت و اصل اسناد مستقلاً احراز نمی‌شوند و هیچ ارزش ذاتی یا توصیه معامله‌ای تولید نمی‌شود.</p>
 <label for="fundamentalPeerFileV1">فایل JSON گروه هم‌صنعت (حداکثر ۱ مگابایت)</label>
 <input id="fundamentalPeerFileV1" type="file" accept=".json,application/json">
 <label><input id="fundamentalPeerAttestationV1" type="checkbox"> دوره‌های مالی و طبقه‌بندی صنعت شرکت‌ها را با اسناد منبع بررسی کرده‌ام.</label>
 <div class="row"><button id="fundamentalPeerRunV1" type="button" class="secondary">مقایسه هم‌گروه</button></div>
 <p id="fundamentalPeerStatusV1" class="result" role="status" aria-live="polite">برای شروع، فایل JSON شامل هدف و حداقل دو هم‌گروه را انتخاب کنید.</p>
 <pre id="fundamentalPeerDetailV1" class="result" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre>
-<p class="muted">ساختار فایل: schema برابر sahamban.fundamental.peer-group.v1، فیلدهای industry، target و peers. مضارب P/E، P/B و P/S فقط در صورت وجود قیمت بازبینی‌پذیر با تاریخ یکسان مقایسه می‌شوند. خروجی، میانه توصیفی است؛ ارزندگی یا ارزانی را تعیین نمی‌کند.</p>
+<p class="muted">ساختار فایل: schema برابر sahamban.fundamental.peer-group.v1، فیلدهای industry، target و peers؛ هر شرکت باید industryClassification با scheme، code، source و asOfDate مطابق گروه داشته باشد. مضارب P/E، P/B و P/S فقط در صورت وجود قیمت بازبینی‌پذیر با تاریخ یکسان مقایسه می‌شوند. خروجی، میانه توصیفی است؛ ارزندگی یا ارزانی را تعیین نمی‌کند.</p>
 </div>
 <p class="muted">برای عبور حداقلی از دروازه نامزد ورود، صورت مالی باید با همان نماد، حسابرسی‌شده، دارای سود قابل انتساب مثبت و میانگین موزون سهام معتبر باشد. وضعیت حسابرسی و ارقام واردشده همچنان نیازمند تطبیق انسانی با اصل گزارش هستند. نسبت‌های P/E، P/B و P/S صرفاً توصیفی‌اند و توصیه خرید نیستند.</p>
 </div>
