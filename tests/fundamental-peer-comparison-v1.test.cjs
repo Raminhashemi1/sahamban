@@ -70,6 +70,7 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
 });
 test('compares P/B only with same-date market prices and a dated share-count basis',()=>{
  const payload=input();
+ payload.industry.asOfDate='1405/04/19';
  const companies=[payload.target,...payload.peers];
  const balance=[
   {assets:2000,liabilities:800,equity:1200},
@@ -77,6 +78,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   {assets:2400,liabilities:800,equity:1600}
  ];
  companies.forEach((company,index)=>{
+  company.industryClassification.asOfDate='1405/04/19';
   const fields=company.financialData.fields,values=balance[index];
   fields.total_assets.amount=values.assets;
   fields.total_liabilities.amount=values.liabilities;
@@ -93,7 +95,9 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(sameDate.target.valuationEvidence.priceBasis,'RAW');
  assert.equal(sameDate.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
  const mixedDate=input();
+ mixedDate.industry.asOfDate='1405/04/19';
  for(const company of [mixedDate.target,...mixedDate.peers]){
+  company.industryClassification.asOfDate='1405/04/19';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
@@ -105,7 +109,9 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(withheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(withheld.marketDate,null);
  const mixedBasis=input();
+ mixedBasis.industry.asOfDate='1405/04/19';
  for(const company of [mixedBasis.target,...mixedBasis.peers]){
+  company.industryClassification.asOfDate='1405/04/19';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
@@ -137,6 +143,20 @@ test('uses dated capital-adjusted weighted-average shares when supplied for EPS 
  assert.equal(result.target.epsEvidence.status,'EPS_READY_FOR_REVIEW');
  assert.equal(result.target.epsEvidence.eps.shareBasisType,'CAPITAL_ACTION_RESTATED_WEIGHTED_AVERAGE_SHARES');
  assert.equal(result.target.epsEvidence.eps.weightedAverageSharesSource.row,'Restated weighted-average shares: میانگین موزون سهام پس از اعمال افزایش سرمایه');
+});
+test('rejects future industry classifications and withholds multiples when classification post-dates the market close',()=>{
+ const futureGroup=input();futureGroup.asOfDate='1405/04/19';
+ assert.ok(comparePeerGroup(futureGroup).errors.includes('INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE'));
+ const futureForQuote=input();
+ for(const company of [futureForQuote.target,...futureForQuote.peers]){
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const result=comparePeerGroup(futureForQuote);
+ assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(result.metrics.pb.reason,'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE');
 });
 test('requires a target and at least two peers plus dated industry classification',()=>{
  assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
