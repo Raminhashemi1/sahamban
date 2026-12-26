@@ -46,11 +46,15 @@
    financialFlowPeriodEnd:value.financialFlowPeriodEnd??null,
    valuationSharesAsOfDate:value.valuationSharesAsOfDate??null,
    valuationSharesSource:value.valuationSharesSource??null,
+   pointInTimeStatus:value.pointInTimeStatus??'NOT_EVALUATED',
+   pointInTimeReason:value.pointInTimeReason??null,
    provenanceStatus:'USER_SUPPLIED_UNVERIFIED'};
  }
  function valuationMultiples(record,comparisonEligibility){
   const value=record.valuation||{};
-  return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
+  return {status:value.pointInTimeStatus==='WITHHELD'?'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME':value.status??'NOT_PROVIDED',
+   pointInTimeStatus:value.pointInTimeStatus??'NOT_EVALUATED',
+   pointInTimeReason:value.pointInTimeReason??null,marketDate:value.marketDate??null,
    priceBasis:record.marketPriceBasis??null,
    shareBasisPriceBasis:record.valuationSharePriceBasis??null,
    shareBasisMatchesPrice:['RAW','ADJUSTED'].includes(record.marketPriceBasis)&&record.valuationSharePriceBasis===record.marketPriceBasis,
@@ -149,13 +153,28 @@
    const shareBasisMatchesPrice=['RAW','ADJUSTED'].includes(quotePriceBasis)&&sharePriceBasis===quotePriceBasis;
    const valuation={...(ratioResult.valuation||{status:'NOT_PROVIDED'})};
    const companyFlags=[...(ratioResult.flags||[])];
+   const quoteDateOrdinal=dateOrdinal(company.marketPriceEvidence?.marketDate);
+   const reportKnownBeforeQuote=quoteDateOrdinal!==null&&publicationOrdinal<quoteDateOrdinal;
+   const industryKnownBeforeQuote=quoteDateOrdinal!==null&&industryAsOfOrdinal<quoteDateOrdinal;
+   if(valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'&&(!reportKnownBeforeQuote||!industryKnownBeforeQuote)){
+    valuation.pe=null;valuation.pb=null;valuation.ps=null;
+    valuation.pointInTimeStatus='WITHHELD';
+    valuation.pointInTimeReason=!reportKnownBeforeQuote?
+     'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE':
+     'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_MARKET_DATE';
+    companyFlags.push(valuation.pointInTimeReason);
+   }else if(valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'){
+    valuation.pointInTimeStatus='READY_FOR_REVIEW';valuation.pointInTimeReason=null;
+   }
    if(valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'&&!shareBasisMatchesPrice){
     valuation.pb=null;valuation.ps=null;
     if(!companyFlags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'))
      companyFlags.push('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES');
    }
    records.push({
-    symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
+    symbol,periodStart:start,periodEnd:end,publicationOrdinal,
+    valuationMarketDate:valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?valuation.marketDate:null,
+    statementBasis:currentBasis,unit:currentUnit,
     auditStatus:currentAudit,assuranceConclusion:currentAssurance,
     marketPriceBasis:quotePriceBasis,valuationSharePriceBasis:sharePriceBasis,
     industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
@@ -164,19 +183,21 @@
     epsEvidence:evidence.calculateEPS(financialData,symbol,company.adjustedShareBasis),
     financialSources:ratioResult.sources||[],flags:companyFlags,
     report:{tracingNo:String(financialData.tracing_no),letterSerial:financialData.letter_serial??null,
-     reportUrl:financialData.report_url,documentSha256:financialData.document_sha256}
+     reportUrl:financialData.report_url,publicationDate:dateLabel(financialData.publication_date),
+     documentSha256:financialData.document_sha256}
    });
   }
   if(errors.length)return invalid(errors);
   const targetRecord=records[0],peerRecords=records.slice(1);
-  const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?x.valuation.marketDate:null);
+  const valuationDates=records.map(x=>x.valuationMarketDate??null);
   const valuationDate=valuationDates[0];
   const valuationOrdinals=valuationDates.map(dateOrdinal);
   const valuationBases=records.map(x=>x.marketPriceBasis);
   const sameMarketDate=valuationOrdinals[0]!==null&&valuationOrdinals.every(x=>x===valuationOrdinals[0]);
   const samePriceBasis=['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
   const industryKnownByMarketDate=sameMarketDate&&industryAsOfOrdinal<valuationOrdinals[0];
-  const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate;
+  const financialReportsKnownByMarketDate=sameMarketDate&&records.every(x=>x.publicationOrdinal<valuationOrdinals[0]);
+  const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate&&financialReportsKnownByMarketDate;
   const valuationComparisonEligibility=Object.fromEntries(VALUATION_METRICS.map(name=>[
    name,valuationComparable&&Number.isFinite(targetRecord.valuation?.[name])&&targetRecord.valuation[name]>0&&
     peerRecords.every(x=>Number.isFinite(x.valuation?.[name])&&x.valuation[name]>0)
@@ -207,6 +228,7 @@
      reason:!sameMarketDate?'ALL_COMPANIES_REQUIRE_MULTIPLES_ON_THE_SAME_MARKET_DATE':
        !samePriceBasis?'ALL_COMPANIES_REQUIRE_THE_SAME_EXPLICIT_RAW_OR_ADJUSTED_PRICE_BASIS':
        !industryKnownByMarketDate?'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE':
+       !financialReportsKnownByMarketDate?'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE':
        !completeMultipleCoverage?'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_'+name.toUpperCase()+'_MULTIPLE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
     continue;
    }
@@ -236,7 +258,7 @@
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
     ratioBasis:'ROE uses period net income attributable to parent divided by ending parent-attributable equity (or reported equity for standalone statements); ROA uses period net income divided by ending total assets. Neither uses average balances or annualization.',
-    valuation:'Per-company P/E, P/B and P/S values and their market-date/price-basis provenance are returned; P/B and P/S additionally require a dated share-count basis whose explicit priceBasis matches the quote priceBasis. Peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
+    valuation:'P/E, P/B and P/S are withheld per issuer unless the financial report publication date and industry classification date both strictly pre-date that issuer market quote date. Date-only publication evidence on the same day is insufficient to establish intraday ordering. P/B and P/S additionally require a dated share-count basis whose explicit priceBasis matches the quote priceBasis. Peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
     industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
     provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
     limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
