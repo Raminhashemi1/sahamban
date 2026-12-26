@@ -101,9 +101,9 @@
 | #328 | MERGED | squash merge در main | انتخاب دستی دقیق بین TSE DB و TSETMC CORS؛ پیش‌فرض TSE DB؛ live probeها فقط با انتخاب صریح اجرا می‌شوند. |
 | #329 | MERGED | در main | guard اجرای یکتای Module 11 فعال است. |
 | #327 | CLOSED / SUPERSEDED | branch head `780cbc75...`؛ ۵۶ جلو، ۳۲ عقب؛ diverged | دامنه اصلی در main از طریق #331، #336، #337 و #338 با provenance/XLSX و UI جدیدتر پیاده شده است؛ merge/rebase شاخه قدیمی خطر regression داشت. با توضیح فنی بسته شد؛ هیچ کدی از این PR merge نشد. |
-| #267 | OPEN / DRAFT | base شاخه PR #266 بسته‌شده؛ branch قدیمی و غیرمستقیم | ابزار تشخیصی Android/CODAL با تغییرات Worker؛ پذیرش محصول نیست و نباید مستقیم ادغام شود؛ ابتدا وابستگی/base و نیاز واقعی آن تعیین تکلیف شود. |
-| #264 | OPEN / DRAFT | ۱۳۹ جلو، ۱۰۱۲ عقب؛ diverged و mergeable=false | attachment API شاخه در main موجود نیست؛ کد قدیمی را بدون rebase و بازبینی امنیت/منشأ رسمی ادغام نکن. |
-| #262 | OPEN / DRAFT | ۷۲ جلو، ۱۰۱۴ عقب؛ diverged و mergeable=false | مسیر TSETMC mirror/fallback؛ منبع رسمی CODAL نیست و مدرک اصالت سند محسوب نمی‌شود. |
+| #267 | CLOSED / SUPERSEDED | unmerged | diagnostic بومی اتصال مستقیم CODAL اکنون در `MainActivity.java` روی main موجود است؛ نسخه main دارای feature-flag guard و hardening جدیدتر است؛ نیازی به retarget/merge نیست. |
+| #264 | OPEN / DRAFT | branch قدیمی ۱۱ دسامبر؛ mergeable=false | فقط routeهای Worker برای attachment mirror هنوز در main نیستند؛ UI فعلی main browser-mirror fallback محدود دارد. این PR enhancement اختیاری است؛ بدون rebase و بازبینی امنیت/منشأ merge نشود. |
+| #262 | CLOSED / SUPERSEDED | unmerged | API قدیمی `symbol/attachmentId` با رابط فعلی `tracingNo/rowOrder` سازگار نیست؛ نسخه قدیمی‌تر از #264 و browser fallback موجود در main است؛ بدون merge بسته شد. |
 | #152 | OPEN / READY | ۴۴ جلو، ۱۵۷۶ عقب؛ diverged و mergeable=false | remote-byte corroboration در main نیست؛ قبل از هر تصمیم نیازمند بازبینی و بازپایه‌گذاری روی main است. |
 | #243 | OPEN / DRAFT | ۱ جلو، ۱۰۳۶ عقب | diagnostic مختص Lakma و snapshot قدیمی؛ جایگزین capture جاری Folad نیست. |
 | #305 | OPEN / DRAFT | ۱ جلو، ۸۴۰ عقب؛ مستندات ماژول ۱۲ | فقط سند اختتام توسعه؛ تا rebase و تعیین نیاز واقعی، ادغام نشود. |
