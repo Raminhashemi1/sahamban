@@ -1,5 +1,5 @@
 'use strict';
-/* v139.18: Local unverified row intake captures dated opening-equity balances for average-balance returns. */
+/* v139.19: Local unverified row intake displays normalized signs and dated balance references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -134,6 +134,23 @@
   if(e.dividendEvidence)packet.dividendEvidence=e.dividendEvidence;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],packet};
  }
+ function rowDetail(row){
+  const details=[];
+  if(['capital_expenditures_ppe','cost_of_revenue','finance_costs','income_tax_expense'].includes(row?.metric)){
+   const reported=String(row.amount??''),parsed=parseAmount(row.amount);
+   const normalized=parsed===null?null:row.metric==='income_tax_expense'
+    ?row.taxSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-parsed
+     :row.taxSignConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'?parsed:null
+    :Math.abs(parsed);
+   details.push('مبلغ خام '+reported);
+   if(normalized!==null)details.push('مبلغ نرمال‌شده '+String(normalized));
+   const convention=row.metric==='income_tax_expense'?String(row.taxSignConvention??'')
+    :row.metric==='capital_expenditures_ppe'?'OUTFLOW_POSITIVE':'EXPENSE_POSITIVE';
+   if(convention)details.push('قرارداد علامت '+convention);
+  }
+  if(row?.measurementDate)details.push('تاریخ اندازه‌گیری '+String(row.measurementDate));
+  return details.length?' | '+details.join(' | '):'';
+ }
  function mount(win){
   const doc=win.document,root=doc.getElementById('codalRowsV139');if(!root)return;
   const input=id=>doc.getElementById(id);
@@ -155,7 +172,7 @@
    controls.rows.replaceChildren();
    rows.forEach((r,i)=>{const li=doc.createElement('li');
     const location=String(r.page??'').trim()?'صفحه '+r.page:'کاربرگ '+r.sourceSheetIndex+' ('+r.sourceSheetName+') '+r.sourceLabelCell+'/'+r.sourceValueCell;
-    const detail=r.metric==='capital_expenditures_ppe'?' | مبلغ خام '+r.reportedAmount+' ('+r.signConvention+')':['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent'].includes(r.metric)?' | تاریخ مبنا '+r.measurementDate:'';
+    const detail=rowDetail(r);
     li.textContent=r.metric+' | '+r.amount+' | '+location+' | ردیف: '+r.sourceRow+detail+' ';
     const del=doc.createElement('button');del.type='button';del.textContent='حذف';
     del.addEventListener('click',()=>{rows.splice(i,1);render();});li.append(del);controls.rows.append(li);});
@@ -230,5 +247,5 @@
   reset();
   win.SahambanCodalRowsV139.accept=accept;win.SahambanCodalRowsV139.reset=reset;
  }
- return {parseAmount,date,review,auditPacket,mount};
+ return {parseAmount,date,review,auditPacket,mount,rowDetail};
 });
