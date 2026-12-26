@@ -1,7 +1,7 @@
 name: Sahamban smoke tests
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/fundamental-peer-candlestick-v1']
   pull_request:
     branches: [main]
   workflow_dispatch:
