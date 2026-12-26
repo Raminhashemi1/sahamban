@@ -164,12 +164,14 @@
    const values=valuationComparable?peerRecords.filter(x=>Number.isFinite(x.valuation?.[name])&&x.valuation[name]>0).map(x=>x.valuation[name]):[];
    const targetValue=valuationComparable&&Number.isFinite(targetRecord.valuation?.[name])&&targetRecord.valuation[name]>0?
     targetRecord.valuation[name]:null;
-   if(!valuationComparable||values.length<2){
+   const completeMultipleCoverage=targetValue!==null&&values.length===peerRecords.length;
+   if(!valuationComparable||!completeMultipleCoverage){
     metrics[name]={status:'VALUATION_COMPARISON_WITHHELD',targetValue,peerMedian:null,peerCount:values.length,
      differenceFromMedian:null,differenceFromMedianPct:null,unit:'MULTIPLE',
      reason:!sameMarketDate?'ALL_COMPANIES_REQUIRE_MULTIPLES_ON_THE_SAME_MARKET_DATE':
        !samePriceBasis?'ALL_COMPANIES_REQUIRE_THE_SAME_EXPLICIT_RAW_OR_ADJUSTED_PRICE_BASIS':
-       !industryKnownByMarketDate?'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
+       !industryKnownByMarketDate?'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE':
+       !completeMultipleCoverage?'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_'+name.toUpperCase()+'_MULTIPLE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
     continue;
    }
    const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
