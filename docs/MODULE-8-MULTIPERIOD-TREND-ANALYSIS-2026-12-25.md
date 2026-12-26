@@ -65,7 +65,9 @@ The descriptive earnings-quality panel adds an accrual-intensity proxy:
 
 All earnings-quality calculations require the explicit `net_income` field. `net_income_attributable_to_parent` is not substituted: in consolidated filings it may exclude non-controlling interests while operating cash flow and total assets include them. If `net_income` is absent, accrual intensity, operating-cash-flow conversion and free-cash-flow conversion remain unavailable.
 
-The opening-asset row must carry a traceable source row/page or worksheet/cell locator, positive amount, and `measurement_date` equal to the report's valid `period_start`. The closing asset amount is the traceable `total_assets` row at `period_end`. If either balance or the operating cash flow/net income is missing, accrual intensity is withheld; no opening balance is inferred or imputed. Positive accruals mean accounting net income exceeds operating cash flow; negative accruals mean operating cash flow exceeds net income. This is a descriptive proxy, not a finding of manipulation or fraud.
+The opening-asset row must carry a traceable source row/page or worksheet/cell locator, positive amount, and `measurement_date` equal to the report's valid `period_start`. The closing asset amount is the traceable `total_assets` row at `period_end`. Opening-equity evidence is separately captured as `beginning_equity` for standalone statements and `beginning_equity_attributable_to_parent` for consolidated statements. Each opening-equity row must preserve its signed amount (negative equity is valid), source locator, and `measurement_date` equal to `period_start`; the corresponding closing `equity` or `equity_attributable_to_parent` is taken from the same statement basis at `period_end`.
+
+ROA is total `net_income` divided by average beginning and ending total assets. Standalone ROE is total `net_income` divided by average beginning and ending total equity. Consolidated ROE is `net_income_attributable_to_parent` divided by average beginning and ending parent-attributable equity. Parent-attributable income is never substituted for total net income in ROA, net margin, or group-wide earnings-quality measures. Missing inputs, a date mismatch, or a non-positive average denominator withholds the relevant return; no opening balance is inferred, and returns are not annualized. The accrual-intensity proxy is also withheld if either asset balance or operating cash flow/net income is missing. Positive accruals mean accounting net income exceeds operating cash flow; negative accruals mean operating cash flow exceeds net income. These are descriptive measures, not findings of manipulation or fraud.
 
 The panel also reports operating-cash-flow-to-net-income and, when all required rows exist, free-cash-flow-to-net-income. These ratios are only displayed with positive net income. No universal threshold or quality score is assigned; interpretation requires matched periods and industry context.
 
@@ -81,7 +83,7 @@ Peer comparison remains withheld until a versioned, authoritative issuer-to-indu
 
 ## Tests
 
-Eleven trend regression tests cover matched-period arithmetic, derived free cash flow, accrual-intensity and FCF-conversion trend changes, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
+Twenty trend regression tests cover matched-period arithmetic, average-balance ROA/ROE, opening-equity date and source provenance, derived free cash flow, accrual-intensity and FCF-conversion trend changes, cumulative-period mismatch, missing period start, duplicate periods, mixed units/bases, audit-basis changes, missing values, negative earnings, ambiguous prior-year matches, symbol binding and period-count bounds.
 
 ## Runtime and privacy
 

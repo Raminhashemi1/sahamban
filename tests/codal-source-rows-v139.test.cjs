@@ -87,10 +87,10 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  const js=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
- for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsAddV139','codalRowsCheckV139'])
+ for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.10')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.20'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.20')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.20'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.20'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -256,9 +256,138 @@ test('local row intake supports the five liquidity statement lines consumed by t
  assert.equal(packet.tradingSignalsEnabled,false);
  assert.doesNotMatch(JSON.stringify(packet),/currentRatio|quickRatio|cashRatio|entryEligible/);
 });
-test('PWA CODAL row selector exposes the five supported liquidity statement lines',()=>{
- const html=fs.readFileSync('index.html','utf8');
- for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'])
+test('PWA CODAL row selector exposes liquidity, opening balances, equity and PPE capex inputs',()=>{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('codal-source-rows-v139.js','utf8');
+ assert.ok(js.includes('const detail=rowDetail(r);'));
+ for(const metric of ['current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense'])
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
+ assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
+ assert.ok(html.includes('id="codalRowsTaxSignConventionV139"'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.20'));
+});
+
+
+test('local row intake preserves opening-assets date and raw signed PPE capex without asserting origin',()=>{
+ const x={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱',rows:[
+  {metric:'beginning_total_assets',amount:'۱۰۰۰۰',measurementDate:'۱۴۰۵/۰۱/۰۱',page:'۳',sourceRow:'جمع دارایی‌ها ابتدای دوره'},
+  {metric:'capital_expenditures_ppe',amount:'-۲۵۰۰',page:'۸',sourceRow:'خرید دارایی‌های ثابت مشهود'}
+ ]};
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ const opening=reviewed.evidence.fields.find(row=>row.metric==='beginning_total_assets');
+ const capex=reviewed.evidence.fields.find(row=>row.metric==='capital_expenditures_ppe');
+ assert.equal(opening.amount,10000);assert.equal(opening.measurementDate,'1405/01/01');
+ assert.equal(capex.amount,2500);assert.equal(capex.reportedAmount,-2500);assert.equal(capex.signConvention,'OUTFLOW_POSITIVE');
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.fields.find(row=>row.metric==='beginning_total_assets').measurementDate,'1405/01/01');
+ assert.equal(packet.fields.find(row=>row.metric==='capital_expenditures_ppe').reportedAmount,-2500);
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');assert.equal(packet.tradingSignalsEnabled,false);
+});
+
+test('opening assets require a positive amount and exact period-start measurement date',()=>{
+ for(const patch of [
+  {periodStart:undefined,measurementDate:'1405/01/01'},
+  {periodStart:'1405/01/01',measurementDate:'1405/01/02'},
+  {periodStart:'1405/01/01',measurementDate:''},
+  {periodStart:'1405/01/01',measurementDate:'1405/13/01'},
+  {periodStart:'1405/01/01',measurementDate:'1405/01/01',amount:'0'}
+ ]){
+  const x={...sample(),periodStart:patch.periodStart,rows:[{metric:'beginning_total_assets',amount:patch.amount||'10000',
+   measurementDate:patch.measurementDate,page:'3',sourceRow:'جمع دارایی‌ها ابتدای دوره'}]};
+  assert.equal(rows.review(x).status,'INSUFFICIENT_EVIDENCE');
+ }
+});
+
+test('local CODAL row intake accepts all 39 supported metrics within the expanded 39-row contract',()=>{
+ const x=sample();x.periodStart='۱۴۰۵/۰۱/۰۱';
+ const metrics=[
+  'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
+  'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses',
+  'cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','equity',
+  'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense',
+  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares'
+ ];
+ x.rows=metrics.map(metric=>({metric,amount:metric==='income_tax_expense'?'-150':['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(metric)?'-5':metric==='net_change_in_cash'?'-2':
+  metric==='beginning_trade_receivables'?'100':metric==='trade_receivables'?'150':metric==='beginning_trade_payables'?'80':metric==='trade_payables'?'120':
+  ['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'100':'10',
+  page:'۳',sourceRow:'ردیف '+metric,taxSignConvention:metric==='income_tax_expense'?'EXPENSE_NEGATIVE_BENEFIT_POSITIVE':'',
+  ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
+  ...(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})}));
+ const reviewed=rows.review(x);
+ assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(reviewed.evidence.fields.length,39);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='capital_expenditures_ppe').amount,5);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='gross_profit').amount,10);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='investing_cash_flow').amount,10);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='financing_cash_flow').amount,10);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='net_change_in_cash').amount,-2);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='exchange_rate_effect_on_cash').amount,10);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='cost_of_revenue').amount,5);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='cost_of_revenue').signConvention,'EXPENSE_POSITIVE');
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='beginning_trade_receivables').measurementDate,'1405/01/01');
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='trade_receivables').measurementDate,'1405/06/31');
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='finance_costs').amount,5);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='finance_costs').signConvention,'EXPENSE_POSITIVE');
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='profit_before_tax').amount,10);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='income_tax_expense').amount,150);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='income_tax_expense').reportedAmount,-150);
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='income_tax_expense').signConvention,'EXPENSE_POSITIVE_BENEFIT_NEGATIVE');
+ assert.equal(reviewed.evidence.fields.find(row=>row.metric==='income_tax_expense').reportedSignConvention,'EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ const packet=rows.auditPacket(x).packet;
+ assert.equal(packet.fields.length,39);
+ assert.equal(packet.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(packet.tradingSignalsEnabled,false);
+});
+
+test('debt and lease intake requires nonnegative balances dated exactly at period end',()=>{
+ const x={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱',rows:[
+  {metric:'current_borrowings',amount:'۲۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'تسهیلات جاری'},
+  {metric:'non_current_borrowings',amount:'۳۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'تسهیلات غیرجاری'},
+  {metric:'current_lease_liabilities',amount:'۵۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'بدهی اجاره جاری'},
+  {metric:'non_current_lease_liabilities',amount:'۱۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'بدهی اجاره غیرجاری'}
+ ]};
+ const checked=rows.review(x);
+ assert.equal(checked.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(checked.evidence.fields.length,4);
+ assert.ok(checked.evidence.fields.every(row=>row.measurementDate==='1405/06/31'));
+ for(const bad of [
+  {...x,rows:[{...x.rows[0],measurementDate:'۱۴۰۵/۰۶/۳۰'}]},
+  {...x,rows:[{...x.rows[0],amount:'-۱'}]}
+ ])assert.equal(rows.review(bad).status,'INSUFFICIENT_EVIDENCE');
+});
+test('opening equity intake preserves signed balances and requires exact period-start dates',()=>{
+ const x={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱',rows:[
+  {metric:'beginning_equity',amount:'-۱۰۰',measurementDate:'۱۴۰۵/۰۱/۰۱',page:'۳',sourceRow:'حقوق صاحبان سهام ابتدای دوره'},
+  {metric:'beginning_equity_attributable_to_parent',amount:'-۲۰۰',measurementDate:'۱۴۰۵/۰۱/۰۱',page:'۳',sourceRow:'حقوق مالکانه قابل انتساب ابتدای دوره'}
+ ]};
+ const checked=rows.review(x);
+ assert.equal(checked.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(checked.evidence.fields[0].amount,-100);
+ assert.equal(checked.evidence.fields[1].amount,-200);
+ assert.equal(checked.evidence.fields[0].measurementDate,'1405/01/01');
+ for(const bad of [
+  {...x,rows:[{...x.rows[0],measurementDate:'۱۴۰۵/۰۱/۰۲'}]},
+  {...x,periodStart:undefined},
+  {...x,rows:[{...x.rows[1],measurementDate:''}]}
+ ])assert.equal(rows.review(bad).status,'INSUFFICIENT_EVIDENCE');
+});
+
+
+test('row-list details preserve raw and normalized signs plus all dated balance references',()=>{
+ assert.equal(rows.rowDetail({metric:'capital_expenditures_ppe',amount:'-2500'}),
+  ' | مبلغ خام -2500 | مبلغ نرمال‌شده 2500 | قرارداد علامت OUTFLOW_POSITIVE');
+ assert.equal(rows.rowDetail({metric:'cost_of_revenue',amount:'-600'}),
+  ' | مبلغ خام -600 | مبلغ نرمال‌شده 600 | قرارداد علامت EXPENSE_POSITIVE');
+ assert.equal(rows.rowDetail({metric:'finance_costs',amount:'-30'}),
+  ' | مبلغ خام -30 | مبلغ نرمال‌شده 30 | قرارداد علامت EXPENSE_POSITIVE');
+ assert.equal(rows.rowDetail({metric:'income_tax_expense',amount:'-150',taxSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}),
+  ' | مبلغ خام -150 | مبلغ نرمال‌شده 150 | قرارداد علامت EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ assert.equal(rows.rowDetail({metric:'income_tax_expense',amount:'100',taxSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}),
+  ' | مبلغ خام 100 | مبلغ نرمال‌شده -100 | قرارداد علامت EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
+ for(const metric of ['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent',
+  'beginning_trade_receivables','beginning_trade_payables','trade_receivables','trade_payables']){
+  assert.equal(rows.rowDetail({metric,measurementDate:'1405/01/01'}),
+   ' | تاریخ اندازه‌گیری 1405/01/01',metric);
+ }
+ assert.equal(rows.rowDetail({metric:'revenue',amount:'100'}),'');
 });

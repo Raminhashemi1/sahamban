@@ -1,0 +1,49 @@
+# Module 8, Peer Comparison and Candlestick Integration — 2026-12-26
+
+## Integration candidate
+
+- Branch: `integration/module8-peer-candlestick-20261226`
+- Base: PR #348 head `ae5b66d6d617896afafbec7568b3ce46b129bcc6`, synchronized with current `main`.
+- Scope: preserve the 35-metric fundamental evidence engine and current CODAL/Module 11 asset versions; add the review-only peer-comparison and daily candlestick modules from PR #353.
+- This is a draft integration candidate. It is not merged into `main`, deployed, or accepted as a production release.
+
+## Preserved and integrated behavior
+
+1. The 35-metric fundamental catalog, dated beginning/ending balance evidence, cash-flow checks, and existing multi-period trend analysis are retained from PR #348.
+2. P/B and P/S require a dated share-count basis and a separately declared market-quote price basis. Both must be `RAW` or `ADJUSTED` and must match. The UI never copies the share-basis declaration onto market-price evidence and no longer promotes the latest three-mode TSETMC history close to `VERIFIED_MARKET_CLOSE`. Until an independent quote source and its price basis are attested, P/E, P/B and P/S remain unavailable in the fundamental review UI.
+3. The peer-comparison engine is included for review, but its UI remains disabled until an owner approves an official, time-aware, reproducible industry-classification source. Each ratio requires at least five eligible peers. ROA and ROE use dated average opening/closing balances; opening-balance dates must equal the financial period start, and period returns are not annualized.
+4. The candlestick engine is a local daily-OHLCV review tool with 14 deterministic pattern identifiers: Doji, Hammer, Hanging Man, Shooting Star, bullish/bearish Engulfing, bullish/bearish Harami, Piercing Line, Dark Cloud Cover, Morning Star, Evening Star, Three White Soldiers and Three Black Crows. It reports a qualitative context-completeness status separately from next-candle confirmation; this is not a probability, forecast or expected-return score. The UI now includes Persian pattern explanations, qualitative context-strength labels, trend, prior-20-session support/resistance, relative-volume interpretation and next-candle confirmation, alongside the auditable JSON result. UI asset version is `1.3`. Session finalization is user-declared only; the Tehran trading calendar is not connected. Alerts and trading signals remain disabled.
+5. The PWA service-worker cache is advanced to `sahamban-static-v150-121`; the fundamental review UI asset is `129.37`; the newer CODAL, trend, decision-gate, and Module 11 assets from PR #348 are preserved.
+
+## Validation scope
+
+The branch workflow runs the repository smoke suite, the fundamental evidence and gate tests, browser-runtime tests, peer-comparison tests, candlestick tests, and the existing application suites. External TSETMC/CODAL probes remain opt-in and are not triggered by push or pull-request CI.
+
+## Acceptance gates still open
+
+- Independent approval and verification of an official industry-classification source before peer output is enabled.
+- Independent verification of market-price basis and source provenance; user-entered declarations remain unverified.
+- An authenticated Tehran trading calendar and independently finalized daily sessions before any production session-status claim.
+- Licensing/provenance validation for OHLCV data.
+- Owner review of the integrated diff and successful exact-head CI before merge or PWA publication.
+
+
+## Integrated quote-evidence correction — 2026-12-26
+
+The focused correction from PR #355 has been ported into this consolidated candidate so that the integration branch cannot reintroduce the unsafe valuation behavior:
+
+- Three-mode TSETMC history remains technical-review input and is no longer synthesized into `VERIFIED_MARKET_CLOSE` for the fundamental gate.
+- The UI no longer sets `asOfDate` equal to the latest history date; P/E, P/B and P/S stay withheld until independent quote-source and RAW/ADJUSTED price-basis evidence is available.
+- The UI explains why the market multiples are unavailable.
+- A browser-level regression verifies that the fundamental gate receives neither `marketPriceEvidence` nor `asOfDate` from three-mode history.
+- Asset/cache versions are `decision-support-ui-v129.js?v=129.37` and `sahamban-static-v150-121`.
+
+
+## Peer ratio-basis consistency correction — 2026-12-26
+
+The peer-comparison methodology description now matches the evidence engine: ROA uses total net income divided by average opening/closing total assets; standalone ROE uses total net income divided by average opening/closing equity; consolidated ROE uses parent-attributable net income divided by average opening/closing parent equity. Opening-balance evidence must be dated exactly to `period_start`. A peer regression test now verifies the average-balance arithmetic is carried through to the target ratios and peer comparison metrics. No ending-balance shortcut or annualization is used.
+
+ 
+## Candlestick provenance timestamp hardening — 2026-12-26
+
+The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an ISO-8601 timestamp with an explicit timezone (`Z` or numeric offset). Timezone-free local timestamps and invalid calendar dates fail closed as incomplete source metadata. This only validates timestamp syntax; source identity, URL ownership, content hash correctness, OHLCV licensing and data authenticity remain unverified and alerts/signals remain disabled.

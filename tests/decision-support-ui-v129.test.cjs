@@ -7,6 +7,11 @@ const vm=require('node:vm');
 globalThis.SahambanTechnicalV50=require('../technical-indicators-v50.js');
 const decision=require('../decision-support-v129.js');
 const uiSource=fs.readFileSync('decision-support-ui-v129.js','utf8');
+test('fundamental UI requires an explicit share price basis and never infers quote basis from it',()=>{
+ assert.ok(uiSource.includes("if(!['RAW','ADJUSTED'].includes(basis.priceBasis))"));
+ assert.ok(!uiSource.includes('marketPriceEvidence.priceBasis=basis.priceBasis'));
+ assert.ok(uiSource.includes('مبنای مظنه بازار جداگانه و مستقل احراز می‌شود'));
+});
 
 function tehranToday(){
  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
@@ -162,4 +167,36 @@ test("three-mode fetched history remains blocked without CODAL-attested verifier
  assert.equal(app.elements.get("decisionExportV129").disabled,true);
  assert.match(textOf(app.elements.get("decisionTableV129")),/مبنای قیمت تأییدنشده/);
  assert.equal(app.holdoutCalls.length,0);
+});
+
+
+test('fundamental review never promotes three-mode TSETMC history to verified valuation quote evidence',async()=>{
+ const app=setup();
+ const gateCalls=[];
+ app.window.SahambanFundamentalGateV150={
+  evaluateFundamentalGate(data,symbol,options){
+   gateCalls.push({data,symbol,options});
+   return {status:'FUNDAMENTAL_REVIEW_READY',symbol,periodEnd:'1405/09/30',statementBasis:'STANDALONE',
+    auditStatus:'AUDITED',assuranceConclusion:'UNMODIFIED',epsRialPerShare:1,capitalAdjustmentCount:0,
+    ratioStatus:'FINANCIAL_RATIOS_READY_FOR_REVIEW',entryEligible:false,
+    entryBlockReasons:['CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'],
+    financialRatios:{ratios:{},liquidity:{status:'INSUFFICIENT_EVIDENCE',missingInputs:[]},
+     cashFlowQuality:{},earningsQuality:{},debtAnalysis:{status:'READY_FOR_REVIEW',grossDebtIncludingLeaseRial:650000000,
+      currentClassifiedDebtRial:250000000,nonCurrentClassifiedDebtRial:400000000,grossDebtToEquity:0.65,
+      grossDebtToAssetsPct:32.5,currentClassifiedDebtSharePct:38.46153846153846,netDebtCashOffsetProxyRial:450000000,missingInputs:[],note:'طبقه‌بندی جاری/غیرجاری، جدول سررسید قراردادی نیست.'},
+     valuation:{status:'NOT_PROVIDED',pe:null,pb:null,ps:null},flags:[]}};
+  }
+ };
+ emitQuotes(app,[{symbol:'TEST',history:syntheticHistory(),priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
+  priceBasisEvidence:{attestation:{codalReconciled:false}}}]);
+ const file=app.elements.get('fundamentalEvidenceFileV150');
+ file.files=[{size:10,text:async()=>JSON.stringify({symbol:'TEST'})}];
+ app.elements.get('fundamentalOriginalAttestationV150').checked=true;
+ await app.elements.get('fundamentalReviewRunV150').listeners.click();
+ assert.equal(gateCalls.length,1);
+ assert.equal(Object.hasOwn(gateCalls[0].options,'marketPriceEvidence'),false);
+ assert.equal(Object.hasOwn(gateCalls[0].options,'asOfDate'),false);
+ assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/مبنای مظنه بازار به‌طور مستقل احراز نشده است/);
+ assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/بدهی ناخالص بهره‌دار و اجاره‌ای/);
+ assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/سهم طبقه جاری/);
 });

@@ -51,8 +51,8 @@ test('a declared dividend without approved AGM evidence remains disclosed as ins
  assert.ok(r.dpsErrors.includes('DIVIDEND_NOT_APPROVED_BY_AGM'));
 });
 
-test('minimum fundamental gate exposes descriptive quality ratios and fresh market multiples',()=>{
- const a=sample();
+test('minimum fundamental gate exposes average-balance returns and fresh market multiples',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
  Object.assign(a.fields,{
   revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
   operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
@@ -61,6 +61,8 @@ test('minimum fundamental gate exposes descriptive quality ratios and fresh mark
   total_liabilities:{amount:6000,source_row:'جمع بدهی‌ها',source_page:7},
   equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
   equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب',source_page:7},
+  beginning_total_assets:{amount:8000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
+  beginning_equity_attributable_to_parent:{amount:3000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7},
   operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد سهام',source_page:2}
  });
@@ -70,7 +72,8 @@ test('minimum fundamental gate exposes descriptive quality ratios and fresh mark
  });
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
  assert.equal(r.financialRatios.ratios.operatingMarginPct,20);
- assert.equal(r.financialRatios.ratios.roePct,50);
+ assert.ok(Math.abs(r.financialRatios.ratios.roePct-(2000/3500*100))<1e-12);
+ assert.ok(Math.abs(r.financialRatios.ratios.roaPct-(1900/9000*100))<1e-12);
  assert.equal(r.financialRatios.valuation.pe,null);
  assert.equal(r.financialRatios.valuation.pb,null);
  assert.equal(r.financialRatios.valuation.ps,null);
@@ -103,7 +106,7 @@ test('real fundamental gate cannot authorize technical entry on a self-certified
  assert.equal(plan.fundamentalGate,'BLOCKED');
 });
 
-test('fundamental gate forwards explicitly documented point-in-time share basis for P/B and P/S',()=>{
+test('fundamental gate requires matching independent market-price and point-in-time share bases',()=>{
  const a=sample();
  Object.assign(a.fields,{
   revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
@@ -112,9 +115,9 @@ test('fundamental gate forwards explicitly documented point-in-time share basis 
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'سهام پایان دوره',source_page:2}
  });
  const options={
-  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
+  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',priceBasis:'RAW',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
   asOfDate:'20261106',
-  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'20261105',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8}
+  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'20261105',priceBasis:'RAW',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8}
  };
  const valid=evaluateFundamentalGate(a,'ونوین',options);
  assert.equal(valid.status,'FUNDAMENTAL_REVIEW_READY');
@@ -122,6 +125,15 @@ test('fundamental gate forwards explicitly documented point-in-time share basis 
  assert.equal(valid.financialRatios.valuation.pb,50);
  assert.equal(valid.financialRatios.valuation.ps,null);
  assert.equal(valid.financialRatios.valuation.valuationSharesAsOfDate,'20261105');
+ const quoteWithoutBasis={...options.marketPriceEvidence};delete quoteWithoutBasis.priceBasis;
+ const unverified=evaluateFundamentalGate(a,'ونوین',{...options,marketPriceEvidence:quoteWithoutBasis});
+ assert.equal(unverified.financialRatios.valuation.pb,null);
+ assert.equal(unverified.financialRatios.valuation.ps,null);
+ assert.ok(unverified.financialRatios.flags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'));
+ const mismatch=evaluateFundamentalGate(a,'ونوین',{...options,valuationShareBasis:{...options.valuationShareBasis,priceBasis:'ADJUSTED'}});
+ assert.equal(mismatch.financialRatios.valuation.pb,null);
+ assert.equal(mismatch.financialRatios.valuation.ps,null);
+ assert.ok(mismatch.financialRatios.flags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'));
  const invalid=evaluateFundamentalGate(a,'ونوین',{...options,valuationShareBasis:{...options.valuationShareBasis,asOfDate:'20261104'}});
  assert.equal(invalid.financialRatios.valuation.pe,null);
  assert.equal(invalid.financialRatios.valuation.pb,null);

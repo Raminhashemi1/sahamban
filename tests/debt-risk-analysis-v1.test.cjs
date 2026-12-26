@@ -1,0 +1,205 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {analyzeDebtRisk,BUCKETS,INSTRUMENTS}=require('../debt-risk-analysis-v1.js');
+const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+const END='1404/12/29';
+function source(extra={}){return {source_row:'یادداشت تسهیلات و تعهدات',source_page:18,...extra};}
+function base(){
+ return {symbol:'ونوين',tracing_no:'12345',letter_serial:'12345',
+  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
+  publication_date:'1405/01/20',period_start:'1404/01/01',period_end:END,unit:'MILLION_IRR',
+  audit_status:'UNAUDITED',assurance_conclusion:'UNKNOWN',statement_basis:'STANDALONE',
+  document_sha256:'a'.repeat(64),original_document_read:true,
+  fields:{
+   total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
+   total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
+   equity:{amount:1000,source_row:'حقوق مالکانه',source_page:3},
+   current_assets:{amount:500,source_row:'دارایی جاری',source_page:3},
+   current_liabilities:{amount:300,source_row:'بدهی جاری',source_page:3},
+   finance_costs:{amount:50,reported_amount:-50,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:8},
+   operating_cash_flow:{amount:200,source_row:'جریان نقد عملیاتی',source_page:10},
+   capital_expenditures_ppe:{amount:50,reported_amount:-50,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت',source_page:10}
+  }};
+}
+function maturityRows({zeroService=false}={}){
+ const values={
+  BORROWINGS:{WITHIN_1_YEAR:[zeroService?0:100,zeroService?0:20],'1_TO_2_YEARS':[80,15],'2_TO_5_YEARS':[200,40],OVER_5_YEARS:[50,10]},
+  LEASES:{WITHIN_1_YEAR:[zeroService?0:10,zeroService?0:2],'1_TO_2_YEARS':[10,2],'2_TO_5_YEARS':[20,4],OVER_5_YEARS:[5,1]}
+ };
+ return INSTRUMENTS.flatMap(instrument=>BUCKETS.map(bucket=>({
+  instrument_type:instrument,bucket,principal_amount:values[instrument][bucket][0],
+  interest_amount:values[instrument][bucket][1],unit:'MILLION_IRR',measurement_date:END,
+  ...source({source_row:'جدول سررسید '+instrument+' '+bucket})
+ })));
+}
+function evidence(overrides={}){
+ return {schema:'sahamban.debt-risk-evidence.v1',symbol:'ونوين',tracing_no:'12345',
+  period_start:'1404/01/01',period_end:END,measurement_date:END,
+  document_sha256:'a'.repeat(64),unit:'MILLION_IRR',
+  maturity_schedule:{status:'COMPLETE',rows:maturityRows()},
+  ebitda:{amount:500,unit:'MILLION_IRR',period_start:'1404/01/01',period_end:END,...source({source_row:'EBITDA گزارش‌شده',source_page:7})},
+  contingency_disclosure:{status:'ITEMS_DISCLOSED'},
+  contingent_liabilities:[
+   {category:'TAX_DISPUTE',amount_basis:'MAXIMUM_EXPOSURE',amount:70,provision_amount:20,status:'DISPUTED',
+    unit:'MILLION_IRR',measurement_date:END,...source({source_row:'اختلاف مالیاتی',source_page:20})},
+   {category:'GUARANTEE_ISSUED',amount_basis:'MAXIMUM_EXPOSURE',amount:30,status:'OUTSTANDING',
+    unit:'MILLION_IRR',measurement_date:END,...source({source_row:'ضمانت‌نامه صادره',source_page:21})}
+  ],
+  collateral_disclosure:{status:'ITEMS_DISCLOSED'},
+  collateral:[{collateral_type:'PROPERTY',carrying_amount:300,secured_obligation_amount:200,
+   unit:'MILLION_IRR',measurement_date:END,...source({source_row:'وثیقه ملکی',source_page:22})}],
+  ...overrides};
+}
+function ready(){
+ const data=base();data.debt_risk_evidence=evidence();
+ const ratios=calculateFinancialRatios(data,'ونوين');
+ assert.equal(ratios.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
+ return {data,ratios};
+}
+test('complete matched-period evidence calculates maturity buckets, EBITDA cost coverage and FCF debt-service proxy',()=>{
+ const {data,ratios}=ready();
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.identity.tracingNo,'12345');
+ assert.equal(result.identity.unit,'MILLION_IRR');
+ assert.equal(result.maturitySchedule.status,'COMPLETE');
+ assert.equal(result.maturitySchedule.next12MonthPrincipalRial,110000000);
+ assert.equal(result.maturitySchedule.next12MonthInterestRial,22000000);
+ assert.equal(result.maturitySchedule.next12MonthContractualDebtServiceRial,132000000);
+ assert.equal(result.maturitySchedule.totalPrincipalRial,475000000);
+ assert.equal(result.maturitySchedule.totalInterestRial,94000000);
+ assert.ok(Math.abs(result.maturitySchedule.next12MonthPrincipalSharePct-(110/475*100))<1e-10);
+ assert.equal(result.coverage.ebitdaRial,500000000);
+ assert.equal(result.coverage.financeCostsRial,50000000);
+ assert.equal(result.coverage.ebitdaToFinanceCostsProxy,10);
+ assert.equal(result.coverage.freeCashFlowRial,150000000);
+ assert.equal(result.coverage.periodDurationDays,365);
+ assert.equal(result.coverage.fullYearPeriod,true);
+ assert.ok(Math.abs(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy-(150/132))<1e-12);
+});
+test('partial maturity disclosure remains partial and cannot produce a debt-service coverage proxy',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.maturity_schedule={status:'PARTIAL',rows:maturityRows().slice(0,2)};
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.equal(result.maturitySchedule.totalPrincipalRial,null);
+ assert.equal(result.maturitySchedule.totalInterestRial,null);
+ assert.equal(result.maturitySchedule.next12MonthContractualDebtServiceRial,null);
+ assert.ok(result.maturitySchedule.disclosedPrincipalRial>0);
+ assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
+ assert.ok(result.missingInputs.includes('COMPLETE_CONTRACTUAL_MATURITY_SCHEDULE'));
+});
+test('unmatched issuer, tracing number, document hash, reporting period or unit fails closed',()=>{
+ for(const patch of [
+  {symbol:'فولاد'},{tracing_no:'99999'},{document_sha256:'b'.repeat(64)},
+  {period_end:'1404/12/28'},{unit:'IRR'}
+ ]){
+  const {data,ratios}=ready();data.debt_risk_evidence={...data.debt_risk_evidence,...patch};
+  const result=analyzeDebtRisk(data,'ونوين',ratios);
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('DEBT_RISK_DOCUMENT_IDENTITY_OR_PERIOD_MISMATCH'));
+ }
+});
+test('maturity rows require exact closing dates, unique buckets and nonnegative source-traceable amounts',()=>{
+ const cases=[
+  rows=>{rows[0].measurement_date='1404/12/28';},
+  rows=>{rows[0].principal_amount=-1;},
+  rows=>{rows[1].bucket=rows[0].bucket;rows[1].instrument_type=rows[0].instrument_type;},
+  rows=>{rows.pop();}
+ ];
+ for(const mutate of cases){
+  const {data,ratios}=ready();const rows=data.debt_risk_evidence.maturity_schedule.rows.slice();mutate(rows);
+  data.debt_risk_evidence.maturity_schedule={status:'COMPLETE',rows};
+  const result=analyzeDebtRisk(data,'ونوين',ratios);
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ }
+});
+test('partial and missing EBITDA or finance costs do not become zero coverage',()=>{
+ const {data,ratios}=ready();delete data.debt_risk_evidence.ebitda;delete data.fields.finance_costs;
+ const coreRatios=calculateFinancialRatios(data,'ونوين');
+ const result=analyzeDebtRisk(data,'ونوين',coreRatios);
+ assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.equal(result.coverage.ebitdaToFinanceCostsProxy,null);
+ assert.ok(result.missingInputs.includes('EBITDA_WITH_MATCHED_PERIOD_AND_SOURCE'));
+ assert.ok(result.missingInputs.includes('FINANCE_COSTS'));
+});
+test('contingencies are itemized without netting provisions or inventing a probability-weighted total',()=>{
+ const {data,ratios}=ready();
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.contingencies.status,'ITEMS_DISCLOSED');
+ assert.equal(result.contingencies.items.length,2);
+ assert.equal(result.contingencies.items[0].amountRial,70000000);
+ assert.equal(result.contingencies.items[0].provisionRial,20000000);
+ assert.equal(result.contingencies.items[0].status,'DISPUTED');
+ assert.equal(Object.hasOwn(result.contingencies,'netExposureRial'),false);
+ assert.equal(Object.hasOwn(result.contingencies,'expectedLossRial'),false);
+});
+test('an explicit no-contingency statement requires a dated source and is not inferred from an empty list',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.contingency_disclosure={status:'NONE_DISCLOSED',measurement_date:END,...source({source_row:'طبق یادداشت، تعهد احتمالی گزارش نشده است',source_page:20})};
+ data.debt_risk_evidence.contingent_liabilities=[];
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.contingencies.status,'NONE_DISCLOSED');
+ assert.equal(result.contingencies.items.length,0);
+ const bad={...data,debt_risk_evidence:{...data.debt_risk_evidence,
+  contingency_disclosure:{status:'NONE_DISCLOSED'},contingent_liabilities:[]}};
+ assert.ok(analyzeDebtRisk(bad,'ونوين',ratios).errors.includes('NONE_DISCLOSED_CONTINGENCY_REQUIRES_DATED_SOURCE_REFERENCE'));
+});
+test('not-assessed contingency and collateral disclosures remain explicit gaps',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.contingency_disclosure={status:'NOT_ASSESSED'};
+ data.debt_risk_evidence.contingent_liabilities=[];
+ data.debt_risk_evidence.collateral_disclosure={status:'NOT_ASSESSED'};
+ data.debt_risk_evidence.collateral=[];
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.ok(result.missingInputs.includes('CONTINGENT_LIABILITY_DISCLOSURE_REVIEW'));
+ assert.ok(result.missingInputs.includes('COLLATERAL_AND_PLEDGED_ASSET_DISCLOSURE_REVIEW'));
+});
+test('collateral coverage is a per-item carrying-value proxy, not a recovery valuation',()=>{
+ const {data,ratios}=ready();
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.collateral.items.length,1);
+ assert.equal(result.collateral.items[0].carryingAmountRial,300000000);
+ assert.equal(result.collateral.items[0].securedObligationRial,200000000);
+ assert.equal(result.collateral.items[0].coverageProxy,1.5);
+});
+test('zero next-year service and non-annual periods never create a fabricated coverage ratio',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.maturity_schedule.rows=maturityRows({zeroService:true});
+ let result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
+ assert.ok(result.missingInputs.includes('POSITIVE_NEXT_12_MONTH_CONTRACTUAL_DEBT_SERVICE'));
+ const sixMonth=base();sixMonth.period_start='1404/01/01';sixMonth.period_end='1404/06/31';
+ sixMonth.debt_risk_evidence=evidence({period_end:'1404/06/31',measurement_date:'1404/06/31',
+  maturity_schedule:{status:'COMPLETE',rows:maturityRows().map(row=>({...row,measurement_date:'1404/06/31'}))},
+  ebitda:{...evidence().ebitda,period_end:'1404/06/31'},
+  contingent_liabilities:evidence().contingent_liabilities.map(row=>({...row,measurement_date:'1404/06/31'})),
+  collateral:evidence().collateral.map(row=>({...row,measurement_date:'1404/06/31'}))});
+ const sixRatios=calculateFinancialRatios(sixMonth,'ونوين');
+ result=analyzeDebtRisk(sixMonth,'ونوين',sixRatios);
+ assert.equal(result.coverage.fullYearPeriod,false);
+ assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
+ assert.ok(result.missingInputs.includes('MATCHED_FULL_YEAR_CASH_FLOW_PERIOD'));
+});
+test('an explicitly unprovided maturity schedule returns null totals rather than zero debt',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.maturity_schedule={status:'NOT_PROVIDED',rows:[]};
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.equal(result.maturitySchedule.status,'NOT_PROVIDED');
+ assert.equal(result.maturitySchedule.totalPrincipalRial,null);
+ assert.equal(result.maturitySchedule.totalInterestRial,null);
+ assert.equal(result.maturitySchedule.next12MonthContractualDebtServiceRial,null);
+ const invalid={...data,debt_risk_evidence:{...data.debt_risk_evidence,maturity_schedule:{status:'NOT_PROVIDED',rows:'missing'}}};
+ assert.ok(analyzeDebtRisk(invalid,'ونوين',ratios).errors.includes('INVALID_MATURITY_SCHEDULE_ROWS'));
+});
+test('missing supplementary evidence is reported as not provided, never as zero exposure',()=>{
+ const data=base(),ratios=calculateFinancialRatios(data,'ونوين');
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'NOT_PROVIDED');
+ assert.equal(result.maturitySchedule,null);
+ assert.equal(result.contingencies.status,'NOT_ASSESSED');
+ assert.equal(result.collateral.status,'NOT_ASSESSED');
+});

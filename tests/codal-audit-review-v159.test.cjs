@@ -245,3 +245,99 @@ test('liquidity rows cannot be mislabeled as share-count units in audit packet r
   fields:[{metric:'current_assets',amount:'8000',unit:'SHARES',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'}]};
  assert.equal(review.validateFinancialPacket(base,f).valid,false);
 });
+
+
+test('financial packet preserves opening-assets dates and signed PPE capex normalization metadata',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodStart:'۱۴۰۵/۰۱/۰۱',
+   sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[
+   {metric:'beginning_total_assets',amount:'10000',unit:'MILLION_IRR',sourcePage:3,sourceRow:'جمع دارایی‌ها ابتدای دوره',measurementDate:'۱۴۰۵/۰۱/۰۱'},
+   {metric:'capital_expenditures_ppe',amount:'2500',unit:'MILLION_IRR',sourcePage:8,sourceRow:'خرید دارایی‌های ثابت مشهود',reportedAmount:-2500,signConvention:'OUTFLOW_POSITIVE'}
+  ]};
+ const result=review.validateFinancialPacket(packet,f);
+ assert.equal(result.valid,true);
+ assert.equal(result.rows[0].measurementDate,'14050101');
+ assert.equal(result.rows[1].reportedAmount,'-2500');
+ assert.equal(result.rows[1].signConvention,'OUTFLOW_POSITIVE');
+ for(const bad of [
+  {...packet,fields:[{...packet.fields[0],measurementDate:'۱۴۰۵/۰۱/۰۲'}]},
+  {...packet,document:{...packet.document,periodStart:'۱۴۰۵/۰۱/۰۲'}},
+  {...packet,fields:[{...packet.fields[0],amount:'0'}]},
+  {...packet,fields:[{...packet.fields[1],reportedAmount:2400}]},
+  {...packet,fields:[{...packet.fields[1],signConvention:'OUTFLOW_NEGATIVE'}]},
+  {...packet,fields:[{...packet.fields[1],reportedAmount:undefined}]}
+ ])assert.equal(review.validateFinancialPacket(bad,f).valid,false);
+});
+
+test('financial row links cannot alter opening-assets dates or PPE capex sign metadata',()=>{
+ const f=current(),opening={metric:'beginning_total_assets',amount:'10000',unit:'MILLION_IRR',
+  sourcePage:3,sourceRow:'جمع دارایی‌ها ابتدای دوره',measurementDate:'1405/01/01'},
+ capex={metric:'capital_expenditures_ppe',amount:'2500',unit:'MILLION_IRR',
+  sourcePage:8,sourceRow:'خرید دارایی‌های ثابت مشهود',reportedAmount:'-2500',signConvention:'OUTFLOW_POSITIVE'};
+ f.financialRows=[opening,capex];
+ const finding={id:'CASH_FLOW_QUALITY',candidateMetrics:['beginning_total_assets','capital_expenditures_ppe']};
+ const valid={...entry('CASH_FLOW_QUALITY'),financialRowLinks:[{...opening},{...capex}]};
+ assert.equal(review.validateEntry(valid,'CASH_FLOW_QUALITY',finding,f),true);
+ for(const changed of [
+  {...valid,financialRowLinks:[{...opening,measurementDate:'1405/01/02'},{...capex}]},
+  {...valid,financialRowLinks:[{...opening},{...capex,reportedAmount:'-2400'}]},
+  {...valid,financialRowLinks:[{...opening},{...capex,signConvention:'OUTFLOW_NEGATIVE'}]}
+ ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
+});
+
+test('audit review accepts all 39 supported financial metrics within the 39-row packet bound',()=>{
+ const f=current();
+ const metrics=[
+  'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
+  'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses',
+  'cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','equity',
+  'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
+  'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense'
+ ];
+ const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲ ۱۰:۳۰:۰۰',
+   periodStart:'۱۴۰۵/۰۱/۰۱',periodEnd:'۱۴۰۵/۰۶/۳۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:metrics.map((metric,index)=>({
+   metric,amount:metric==='income_tax_expense'?'150':['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(metric)?'5':metric==='beginning_trade_receivables'?'100':metric==='trade_receivables'?'150':metric==='beginning_trade_payables'?'80':metric==='trade_payables'?'120':'10',
+   unit:['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'SHARES':'MILLION_IRR',
+   sourcePage:2,sourceRow:'ردیف '+index,
+   ...(metric==='capital_expenditures_ppe'?{reportedAmount:'-5',signConvention:'OUTFLOW_POSITIVE'}:{}),
+   ...(['cost_of_revenue','finance_costs'].includes(metric)?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
+   ...(metric==='income_tax_expense'?{reportedAmount:'-150',signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{}),
+   ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
+   ...(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
+  }))};
+ const checked=review.validateFinancialPacket(packet,f);
+ assert.equal(checked.valid,true);
+ assert.equal(checked.rows.length,39);
+ const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,3)]};
+ assert.equal(review.validateFinancialPacket(oversized,f).reason,'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE');
+});
+
+test('audit review preserves signed opening-equity amounts and exact period-start dates',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodStart:'۱۴۰۵/۰۱/۰۱',
+   sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'beginning_equity',amount:'-500',unit:'MILLION_IRR',sourcePage:7,
+   sourceRow:'حقوق صاحبان سهام ابتدای دوره',measurementDate:'۱۴۰۵/۰۱/۰۱'}]};
+ const checked=review.validateFinancialPacket(packet,f);
+ assert.equal(checked.valid,true);
+ assert.equal(checked.rows[0].amount,'-500');
+ assert.equal(checked.rows[0].measurementDate,'14050101');
+ const wrongDate={...packet,fields:[{...packet.fields[0],measurementDate:'۱۴۰۵/۰۱/۰۲'}]};
+ assert.equal(review.validateFinancialPacket(wrongDate,f).valid,false);
+});
+
+test('audit finding links cannot change signed opening-equity amount or period-start source date',()=>{
+ const f=current(),opening={metric:'beginning_equity',amount:'-500',unit:'MILLION_IRR',
+  sourcePage:7,sourceRow:'حقوق صاحبان سهام ابتدای دوره',measurementDate:'1405/01/01'};
+ f.financialRows=[opening];
+ const finding={id:'BALANCE_SHEET',candidateMetrics:['beginning_equity']};
+ const valid={...entry('BALANCE_SHEET'),financialRowLinks:[{...opening}]};
+ assert.equal(review.validateEntry(valid,'BALANCE_SHEET',finding,f),true);
+ assert.equal(review.validateEntry({...valid,financialRowLinks:[{...opening,measurementDate:'1405/01/02'}]},
+  'BALANCE_SHEET',finding,f),false);
+ assert.equal(review.validateEntry({...valid,financialRowLinks:[{...opening,amount:'-400'}]},
+  'BALANCE_SHEET',finding,f),false);
+});

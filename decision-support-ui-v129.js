@@ -2,7 +2,7 @@
 /* v129 read-only decision assistant. Consumes only the separately verified history event. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
- let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,fundamentalTrendRevision=0;const exportButton=$('decisionExportV129');
+ let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,fundamentalTrendRevision=0,lastFundamentalReviewSymbol=null;const exportButton=$('decisionExportV129');
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
  const dateTehran=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+p.month+p.day;};
  const pretty=d=>String(d||'').replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3').replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[Number(n)]);
@@ -61,6 +61,15 @@
     ' | P/S: '+(valuation.ps==null?'ناموجود':fmt(valuation.ps))+
     ' | پرچم‌های بررسی: '+(fundamental.financialRatios.flags||[]).join('، ');
    detail.append(valLine);
+   const risk=fundamental.financialRatios.debtRiskAnalysis||{};
+   const riskLine=document.createElement('p');
+   riskLine.textContent='ریسک سررسید و تعهدات: '+(risk.status||'NOT_PROVIDED')+
+    ' | خدمت قراردادی ۱۲ماهه: '+(risk.maturitySchedule?.next12MonthContractualDebtServiceRial==null?'ناموجود':fmt(risk.maturitySchedule.next12MonthContractualDebtServiceRial)+' ریال')+
+    ' | EBITDA/هزینه مالی: '+(risk.coverage?.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(risk.coverage.ebitdaToFinanceCostsProxy))+
+    ' | جریان نقد آزاد/خدمت بدهی (نمایه): '+(risk.coverage?.freeCashFlowToNext12MonthDebtServiceProxy==null?'ناموجود':fmt(risk.coverage.freeCashFlowToNext12MonthDebtServiceProxy))+
+    ' | دعاوی و ضمانت‌ها: '+(risk.contingencies?.status||'NOT_ASSESSED')+' ('+fmt(risk.contingencies?.items?.length||0)+')'+
+    ' | وثایق: '+(risk.collateral?.status||'NOT_ASSESSED')+' ('+fmt(risk.collateral?.items?.length||0)+')';
+   detail.append(riskLine);
   }
  }else{
   const fline=document.createElement('p');fline.textContent='دروازه بنیادی هنوز برای این نماد اجرا نشده است؛ نامزد تکنیکال به‌تنهایی مجوز بررسی ورود نیست.';detail.append(fline);
@@ -107,14 +116,120 @@
   }catch(e){status.textContent='تهیه گزارش مستند انجام نشد: '+e.message;}
  });
  const fundamentalFile=$('fundamentalEvidenceFileV150');
+ const debtRiskFile=$('fundamentalDebtRiskEvidenceFileV1');
+ const debtRiskAttestation=$('fundamentalDebtRiskAttestationV1');
  const fundamentalStatus=$('fundamentalReviewStatusV150');
  const fundamentalDetail=$('fundamentalReviewDetailV150');
  const attestation=$('fundamentalOriginalAttestationV150');
  const trendFile=$('fundamentalTrendEvidenceFileV151'),trendAttestation=$('fundamentalTrendOriginalAttestationV151');
  const trendStatus=$('fundamentalTrendStatusV151'),trendDetail=$('fundamentalTrendDetailV151');
+ const debtDocButton=$('fundamentalDebtDocumentExtractV1'),debtDocStatus=$('fundamentalDebtDocumentStatusV1'),
+  debtDocDetail=$('fundamentalDebtDocumentDetailV1'),debtDocDownload=$('fundamentalDebtDocumentDownloadV1');
+ const debtStressFile=$('fundamentalDebtStressFileV1'),debtStressAttestation=$('fundamentalDebtStressAttestationV1'),
+  debtStressRun=$('fundamentalDebtStressRunV1'),debtStressStatus=$('fundamentalDebtStressStatusV1'),
+  debtStressDetail=$('fundamentalDebtStressDetailV1');
+ let debtDocRevision=0,debtDocCandidates=null,debtStressRevision=0;
+ function clearDebtStressResult(message='نتیجه آزمون تنش پاک شد؛ تحلیل بنیادی را دوباره اجرا کنید.'){
+  debtStressRevision++;if(debtStressStatus)debtStressStatus.textContent=message;
+  if(debtStressDetail)debtStressDetail.textContent='';
+ }
+ function invalidateDebtDocument(message='فایل اصل تغییر کرد؛ نامزدهای استخراج قبلی باطل شدند.'){
+  debtDocRevision++;debtDocCandidates=null;if(debtDocStatus)debtDocStatus.textContent=message;
+  if(debtDocDetail)debtDocDetail.textContent='';if(debtDocDownload)debtDocDownload.disabled=true;
+ }
+ async function runDebtDocumentExtraction(){
+  const stamp=++debtDocRevision;
+  const file=window.SahambanCodalIntakeV138?.getSelectedFile?.()||$('codalOriginalFileV138')?.files?.[0]||null;
+  if(!file){debtDocStatus.textContent='ابتدا اصل PDF یا XLSX را در بخش دریافت و اثرانگشت فایل کدال انتخاب کنید.';return;}
+  if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>15*1024*1024){debtDocStatus.textContent='حجم فایل باید بین ۱ بایت تا ۱۵ مگابایت باشد.';return;}
+  if(debtDocButton)debtDocButton.disabled=true;
+  debtDocStatus.textContent='در حال استخراج محلی نامزدهای یادداشت بدهی؛ هیچ ردیفی به شواهد مالی منتقل نمی‌شود.';
+  try{
+   if(!window.SahambanDebtDocumentIntakeV1)throw Error('موتور استخراج نامزدهای بدهی بارگذاری نشده است.');
+   let candidateResult=null;
+   if(/\.pdf$/i.test(file.name||'')){
+    const pdfjs=await window.SahambanCodalPdfV155?.loadPdfJs?.(window);
+    if(stamp!==debtDocRevision)return;
+    if(!pdfjs||!window.SahambanCodalPdfOcrV156?.extractAndOcr)throw Error('موتور PDF/OCR در دسترس نیست.');
+    const pageInput=$('codalPdfOcrPagesV156')?.value?.trim()||'';
+    const selectedPages=pageInput?window.SahambanCodalPdfOcrV156.parsePageSelection(pageInput):null;
+    if(pageInput&&!selectedPages)throw Error('بازه صفحات OCR نامعتبر است؛ حداکثر ۲۴ صفحه یکتا وارد کنید.');
+    const extraction=await window.SahambanCodalPdfOcrV156.extractAndOcr(file,{pdfjs,win:window,selectedOcrPages:selectedPages});
+    if(stamp!==debtDocRevision)return;
+    if(extraction.status==='LOCAL_PDF_OCR_FAILED')throw Error('استخراج PDF/OCR انجام نشد: '+extraction.reason+'. اگر بیش از ۲۴ صفحه اسکن‌شده وجود دارد، صفحات مرتبط را در کنترل OCR انتخاب کنید.');
+    candidateResult=window.SahambanDebtDocumentIntakeV1.analyzePdfResult(extraction);
+   }else if(/\.xlsx$/i.test(file.name||'')){
+    if(!window.SahambanCodalXlsxV141?.extract)throw Error('موتور خواندن XLSX در دسترس نیست.');
+    const preview=await window.SahambanCodalXlsxV141.extract(file);
+    if(stamp!==debtDocRevision)return;
+    candidateResult=window.SahambanDebtDocumentIntakeV1.analyzeXlsxPreview(preview);
+   }else throw Error('فقط فایل PDF یا XLSX پشتیبانی می‌شود.');
+   if(stamp!==debtDocRevision)return;
+   const filing=window.SahambanCodalIntakeV138?.getSelectedFiling?.()||null;
+   let fingerprint=null;
+   try{fingerprint=await window.SahambanCodalIntakeV138?.inspectSelected?.()||null;}catch(_){}
+   if(stamp!==debtDocRevision)return;
+   debtDocCandidates={schema:'sahamban.debt-document-candidates.v1',fileName:String(file.name||'').slice(0,180),
+    fileSizeBytes:file.size,filingIdentity:filing?{symbol:filing.symbol,tracingNo:filing.tracingNo,published:filing.published}:null,
+    localDocumentSha256:fingerprint?.status==='LOCAL_FILE_FINGERPRINT_ONLY'?fingerprint.sha256:null,
+    candidateReview:candidateResult,eligibleForFinancialEvidence:false};
+   debtDocStatus.textContent=(candidateResult.status||'UNKNOWN')+' | '+fmt(candidateResult.candidateCount||0)+' نامزد برای بازبینی دستی. '+
+    (candidateResult.truncated?'پیش‌نمایش منبع یا فهرست نامزدها ناقص است. ':'')+
+    'مقیاس، واحد، تاریخ و ساختار جدول باید با اصل سند تطبیق داده شوند؛ انتقال خودکار غیرفعال است.';
+   debtDocDetail.textContent=JSON.stringify(debtDocCandidates,null,2);
+   if(debtDocDownload)debtDocDownload.disabled=!candidateResult.candidateCount;
+  }catch(error){if(stamp===debtDocRevision){debtDocStatus.textContent='استخراج نامزدها انجام نشد: '+error.message;debtDocDetail.textContent='هیچ رقم مالی تأیید یا به تحلیل بدهی منتقل نشد.';}}
+  finally{if(stamp===debtDocRevision&&debtDocButton)debtDocButton.disabled=false;}
+ }
+ function downloadDebtDocumentCandidates(){
+  if(!debtDocCandidates||!debtDocCandidates.candidateReview?.candidateCount){debtDocStatus.textContent='نامزد قابل دریافت وجود ندارد.';return;}
+  const blob=new Blob([JSON.stringify(debtDocCandidates,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);
+  try{const link=document.createElement('a');link.href=url;link.download='sahamban-debt-document-candidates.json';document.body.append(link);link.click();link.remove();}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  debtDocStatus.textContent+=' فایل نامزدها به‌صورت محلی برای دریافت آماده شد؛ فایل خروجی شواهد مالی معتبر نیست.';
+ }
+ async function runDebtStressReview(){
+  const stamp=++debtStressRevision;
+  if(!debtStressFile?.files?.length){debtStressStatus.textContent='ابتدا فایل JSON سناریوهای تنش را انتخاب کنید.';return;}
+  if(!debtStressAttestation?.checked){debtStressStatus.textContent='برای ادامه، منبع مانده نرخ شناور، وجه نقد آزاد و مفروضات سناریو را جداگانه تأیید کنید.';return;}
+  const file=debtStressFile.files[0];
+  if(file.size<=0||file.size>64*1024){debtStressStatus.textContent='حجم فایل سناریو باید بین ۱ بایت تا ۶۴ کیلوبایت باشد.';return;}
+  try{
+   const raw=await file.text();if(stamp!==debtStressRevision)return;
+   const packet=JSON.parse(raw);
+   const selected=String(select?.value||lastFundamentalReviewSymbol||'').trim();
+   if(!selected)throw Error('ابتدا نماد را در دستیار انتخاب کنید یا بررسی بنیادی آن را اجرا کنید.');
+   const norm=window.SahambanFundamentalEvidenceV150.normalizeSymbol(selected);
+   const review=fundamentalReviews.get(norm),risk=review?.financialRatios?.debtRiskAnalysis;
+   if(!risk)throw Error('برای نماد انتخابی، ابتدا بررسی بنیادی و جدول سررسید کامل را اجرا کنید.');
+   if(!window.SahambanDebtStressV1?.analyzeDebtStress)throw Error('موتور آزمون تنش بدهی بارگذاری نشده است.');
+   const result=window.SahambanDebtStressV1.analyzeDebtStress(risk,packet);
+   if(stamp!==debtStressRevision)return;
+   if(result.status!=='STRESS_ANALYSIS_READY_FOR_REVIEW'){
+    debtStressStatus.textContent='آزمون تنش انجام نشد؛ شواهد پایه یا مفروضات ناسازگار است: '+(result.errors||[]).join('، ');
+    debtStressDetail.textContent='هیچ احتمال نکول، امتیاز اعتباری یا سیگنال معاملاتی محاسبه نشد.';return;
+   }
+   const lines=['نماد: '+result.identity.symbol+' | دوره: '+result.identity.periodStart+' تا '+result.identity.periodEnd,
+    'اصل سررسید ۱۲ماهه: '+fmt(result.base.next12MonthPrincipalRial)+' ریال | بهره قراردادی: '+fmt(result.base.next12MonthInterestRial)+' ریال | خدمت بدهی: '+fmt(result.base.next12MonthContractualDebtServiceRial)+' ریال',
+    'مانده شناور اعلام‌شده: '+fmt(result.base.floatingRateExposureRial)+' ریال | وجه نقد آزاد اعلام‌شده: '+fmt(result.base.openingUnrestrictedCashRial)+' ریال | طبقه‌بندی بهره پرداختی: '+result.base.cashInterestTreatment];
+   for(const scenario of result.scenarios){const o=scenario.outputs;
+    lines.push('سناریو '+scenario.id+' — '+scenario.label+': EBITDA تنش‌یافته '+fmt(o.stressedEbitdaRial)+' ریال | هزینه مالی تنش‌یافته '+fmt(o.stressedFinanceCostsRial)+' ریال | EBITDA/هزینه مالی '+(o.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(o.ebitdaToFinanceCostsProxy))+
+     ' | جریان نقد آزاد تنش‌یافته '+fmt(o.stressedFreeCashFlowRial)+' ریال | جریان نقد آزاد/خدمت بدهی (نمایه) '+(o.freeCashFlowToDebtServiceProxy==null?'ناموجود':fmt(o.freeCashFlowToDebtServiceProxy))+
+     ' | اصل بدون تمدید '+fmt(o.unrefinancedPrincipalRial)+' ریال | شکاف تأمین مالی '+fmt(o.fundingGapRial)+' ریال | حاشیه نقدینگی '+fmt(o.fundingHeadroomRial)+' ریال');
+   }
+   lines.push(result.note);
+   debtStressStatus.textContent='آزمون تنش برای '+fmt(result.scenarios.length)+' سناریوی قطعی آماده بررسی شد؛ هیچ احتمال وقوع یا احتمال نکول محاسبه نشده است.';
+   debtStressDetail.textContent=lines.join('\n')+'\n\nخروجی ساختاریافته:\n'+JSON.stringify(result,null,2);
+  }catch(error){if(stamp===debtStressRevision){debtStressStatus.textContent='آزمون تنش انجام نشد: '+error.message;debtStressDetail.textContent='هیچ داده‌ای ذخیره یا ارسال نشد.';}}
+ }
  function clearFundamentalReview(){
-  fundamentalRevision++;fundamentalReviews.clear();
+  fundamentalRevision++;fundamentalReviews.clear();lastFundamentalReviewSymbol=null;
+  clearDebtStressResult('بررسی بنیادی پاک شد؛ آزمون تنش قبلی نیز باطل شد.');
   if(fundamentalFile)fundamentalFile.value='';
+  if(debtRiskFile)debtRiskFile.value='';
+  if(debtRiskAttestation)debtRiskAttestation.checked=false;
+  if(debtStressFile)debtStressFile.value='';if(debtStressAttestation)debtStressAttestation.checked=false;
+  invalidateDebtDocument('بررسی این نشست پاک شد؛ نامزدهای سند قبلی نیز باطل شدند.');
   fundamentalTrendRevision++;if(trendFile)trendFile.value='';if(trendAttestation)trendAttestation.checked=false;
   if(trendStatus)trendStatus.textContent='بررسی روند چنددوره‌ای این نشست پاک شد.';if(trendDetail)trendDetail.textContent='';
   if(attestation)attestation.checked=false;
@@ -125,7 +240,8 @@
   if(reports.length)showDetail();
  }
  async function runFundamentalReview(){
-  const revision=++fundamentalRevision;fundamentalReviews.clear();if(reports.length)showDetail();
+  const revision=++fundamentalRevision;fundamentalReviews.clear();lastFundamentalReviewSymbol=null;
+  clearDebtStressResult('بررسی بنیادی در حال اجراست؛ آزمون تنش قبلی باطل شد.');if(reports.length)showDetail();
   if(!fundamentalFile?.files?.length){fundamentalStatus.textContent='ابتدا فایل JSON شواهد مالی را انتخاب کنید.';return;}
   if(!attestation?.checked){fundamentalStatus.textContent='برای ادامه، تطبیق شخصی اصل گزارش، ردیف‌ها و واحدها را تأیید کنید.';return;}
   const file=fundamentalFile.files[0];
@@ -141,7 +257,13 @@
     const fields={};
     for(const row of rows){
      if(!row||typeof row.metric!=='string'||Object.prototype.hasOwnProperty.call(fields,row.metric))throw Error('ردیف مالی تکراری یا نامعتبر است.');
-     fields[row.metric]={amount:row.amount,unit:row.unit,source_row:row.sourceRow,source_page:row.sourcePage};
+     const location=Number.isInteger(row.sourcePage)?{source_page:row.sourcePage}:{
+      source_sheet_index:row.sourceSheetIndex,source_sheet_name:row.sourceSheetName,
+      source_label_cell:row.sourceLabelCell,source_value_cell:row.sourceValueCell};
+     fields[row.metric]={amount:row.amount,unit:row.unit,source_row:row.sourceRow,...location,
+      ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reported_amount:row.reportedAmount,sign_convention:row.signConvention}:{}),
+      ...(row.metric==='income_tax_expense'?{reported_amount:row.reportedAmount,sign_convention:row.signConvention,reported_sign_convention:row.reportedSignConvention}:{}),
+      ...(row.measurementDate?{measurement_date:row.measurementDate}:{})};
     }
     data={symbol:doc.symbol,tracing_no:doc.tracingNo,report_url:doc.reportUrl,
      publication_date:doc.publicationDate,period_start:doc.periodStart,period_end:doc.periodEnd,unit:doc.unit,
@@ -157,16 +279,30 @@
       dividend_record_date_source_page:payload.dividendEvidence.recordDateSourcePage
      }:{})};
    }
+   let debtRiskEvidence=payload?.debt_risk_evidence??payload?.debtRiskEvidence??data?.debt_risk_evidence??null;
+   if(debtRiskFile?.files?.length){
+    if(!debtRiskAttestation?.checked)throw Error('برای شواهد سررسید، ضمانت‌ها و وثایق، تطبیق اصل یادداشت‌ها را جداگانه تأیید کنید.');
+    const riskFile=debtRiskFile.files[0];
+    if(riskFile.size<=0||riskFile.size>64*1024)throw Error('حجم فایل تکمیلی ریسک بدهی باید بین ۱ بایت تا ۶۴ کیلوبایت باشد.');
+    const riskPayload=JSON.parse(await riskFile.text());
+    if(revision!==fundamentalRevision)return;
+    debtRiskEvidence=riskPayload?.debt_risk_evidence??riskPayload?.debtRiskEvidence??riskPayload;
+   }
+   if(debtRiskEvidence){
+    if(!debtRiskAttestation?.checked)throw Error('برای تحلیل تکمیلی، تأیید جداگانه اصل جدول سررسید و یادداشت تعهدات الزامی است.');
+    data.debt_risk_evidence=debtRiskEvidence;
+   }else{
+    delete data.debt_risk_evidence;
+    if(debtRiskAttestation?.checked)throw Error('ابتدا فایل JSON شواهد تکمیلی ریسک بدهی را انتخاب کنید.');
+   }
    const expected=String(data?.symbol??'').trim();
    if(!expected)throw Error('نماد در فایل شواهد مالی مشخص نشده است.');
    if(!window.SahambanFundamentalGateV150?.evaluateFundamentalGate)throw Error('موتور بنیادی در مرورگر بارگذاری نشده است.');
    const norm=window.SahambanFundamentalEvidenceV150.normalizeSymbol(expected);
-   const quote=quotes.find(x=>window.SahambanFundamentalEvidenceV150.normalizeSymbol(x.symbol)===norm);
-   const last=quote?.history?.at(-1);
-   const marketPriceEvidence=last&&Number.isFinite(Number(last.close))&&Number(last.close)>0?
-    {status:'VERIFIED_MARKET_CLOSE',symbol:quote.symbol,closeRialPerShare:Number(last.close),marketDate:last.date,source:'VERIFIED_HISTORICAL_QUOTE_EVENT'}:undefined;
+   // Three-mode TSETMC history is technical-review input, not independently attested
+   // valuation quote evidence. Keep all market multiples withheld until a separate
+   // quote source and its RAW/ADJUSTED price basis are independently verified.
    const options={};
-   if(marketPriceEvidence){options.marketPriceEvidence=marketPriceEvidence;options.asOfDate=last.date;}
    const actionsText=$('fundamentalCapitalActionsV150')?.value?.trim();
    if(actionsText){
     if(actionsText.length>64*1024)throw Error('حجم آرایه رویدادهای سرمایه بیش از ۶۴ کیلوبایت است.');
@@ -178,10 +314,16 @@
     if(valuationSharesText.length>4096)throw Error('حجم مبنای تعداد سهام بیش از ۴ کیلوبایت است.');
     const basis=JSON.parse(valuationSharesText);
     if(!basis||typeof basis!=='object'||Array.isArray(basis))throw Error('مبنای تعداد سهام باید شیء JSON معتبر باشد.');
+    if(!['RAW','ADJUSTED'].includes(basis.priceBasis))
+     throw Error('برای P/B و P/S، priceBasis در مبنای تعداد سهام باید RAW یا ADJUSTED باشد؛ مبنای مظنه بازار جداگانه و مستقل احراز می‌شود و از این فیلد استنتاج نمی‌شود.');
+    // Keep share-count basis separate; never copy it onto market-price evidence.
     options.valuationShareBasis=basis;
    }
    const review=window.SahambanFundamentalGateV150.evaluateFundamentalGate(data,expected,options);
-   fundamentalReviews.set(norm,review);
+   if(review.financialRatios&&window.SahambanDebtRiskV1?.analyzeDebtRisk)
+    review.financialRatios.debtRiskAnalysis=window.SahambanDebtRiskV1.analyzeDebtRisk(data,expected,review.financialRatios);
+   else if(data.debt_risk_evidence)throw Error('موتور تحلیل ریسک بدهی در مرورگر بارگذاری نشده است.');
+   fundamentalReviews.set(norm,review);lastFundamentalReviewSymbol=norm;
    fundamentalStatus.textContent=review.status==='FUNDAMENTAL_REVIEW_READY'?
     'محاسبات بنیادی صرفاً آماده بررسی هستند. EPS: '+fmt(review.epsRialPerShare)+' ریال/سهم | DPS: '+(review.dpsRialPerShare==null?'ارائه نشده':fmt(review.dpsRialPerShare)+' ریال/سهم')+
     ' | وضعیت نسبت‌ها: '+review.ratioStatus+' | مجوز بررسی ورود: مسدود؛ اصالت مستقل داده کدال احراز نشده است.':
@@ -208,7 +350,42 @@
      ' | نسبت آنی: '+(liquidity.quickRatio==null?'ناموجود':fmt(liquidity.quickRatio))+
      ' | نسبت نقد: '+(liquidity.cashRatio==null?'ناموجود':fmt(liquidity.cashRatio)));
     if(liquidity.missingInputs?.length)parts.push('اقلام نقدینگی ارائه‌نشده: '+liquidity.missingInputs.join('، '));
+    const debt=review.financialRatios.debtAnalysis||{};
+    parts.push('بدهی ناخالص بهره‌دار و اجاره‌ای (مبنای ارزش دفتری): '+(debt.grossDebtIncludingLeaseRial==null?'ناموجود':fmt(debt.grossDebtIncludingLeaseRial)+' ریال'));
+    parts.push('بدهی جاری طبقه‌بندی‌شده: '+(debt.currentClassifiedDebtRial==null?'ناموجود':fmt(debt.currentClassifiedDebtRial)+' ریال')+
+     ' | بدهی غیرجاری طبقه‌بندی‌شده: '+(debt.nonCurrentClassifiedDebtRial==null?'ناموجود':fmt(debt.nonCurrentClassifiedDebtRial)+' ریال'));
+    parts.push('بدهی بهره‌دار به حقوق مالکانه: '+(debt.grossDebtToEquity==null?'ناموجود':fmt(debt.grossDebtToEquity))+
+     ' | بدهی به دارایی‌ها: '+(debt.grossDebtToAssetsPct==null?'ناموجود':fmt(debt.grossDebtToAssetsPct)+'٪')+
+     ' | سهم طبقه جاری: '+(debt.currentClassifiedDebtSharePct==null?'ناموجود':fmt(debt.currentClassifiedDebtSharePct)+'٪'));
+    parts.push('بدهی ناخالص پس از کسر وجه نقد گزارش‌شده (نمایه، نه مانده نقد آزاد): '+(debt.netDebtCashOffsetProxyRial==null?'ناموجود':fmt(debt.netDebtCashOffsetProxyRial)+' ریال'));
+    if(debt.missingInputs?.length)parts.push('اقلام لازم برای تحلیل بدهی: '+debt.missingInputs.join('، '));
+    if(debt.note)parts.push(debt.note);
+    const risk=review.financialRatios.debtRiskAnalysis||{};
+    parts.push('تحلیل تکمیلی سررسید و تعهدات: '+(risk.status||'NOT_PROVIDED'));
+    if(risk.maturitySchedule?.status==='COMPLETE'){
+     parts.push('اصل قراردادی سررسیدشونده: '+fmt(risk.maturitySchedule.totalPrincipalRial)+' ریال | هزینه مالی قراردادی آتی افشاشده: '+fmt(risk.maturitySchedule.totalInterestRial)+' ریال | خدمت بدهی ۱۲ماهه: '+fmt(risk.maturitySchedule.next12MonthContractualDebtServiceRial)+' ریال');
+     parts.push('تمرکز اصل سررسیدشونده در ۱۲ ماه: '+(risk.maturitySchedule.next12MonthPrincipalSharePct==null?'ناموجود':fmt(risk.maturitySchedule.next12MonthPrincipalSharePct)+'٪'));
+    }else if(risk.maturitySchedule?.status==='PARTIAL'){
+     parts.push('جدول سررسید ناقص است؛ جمع زیر فقط مجموع ردیف‌های ارائه‌شده است، نه کل بدهی قراردادی: اصل '+fmt(risk.maturitySchedule.disclosedPrincipalRial)+' ریال | هزینه مالی '+fmt(risk.maturitySchedule.disclosedInterestRial)+' ریال | خدمت افشاشده ۱۲ماهه '+(risk.maturitySchedule.disclosedNext12MonthContractualDebtServiceRial==null?'ناموجود':fmt(risk.maturitySchedule.disclosedNext12MonthContractualDebtServiceRial)+' ریال'));
+    }else if(risk.maturitySchedule?.status==='NOT_PROVIDED')parts.push('جدول سررسید قراردادی ارائه نشده است؛ هیچ مبلغی صفر فرض نمی‌شود.');
+    if(risk.coverage){
+     parts.push('EBITDA/هزینه‌های مالی (نمایه پوشش): '+(risk.coverage.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(risk.coverage.ebitdaToFinanceCostsProxy))+
+      ' | جریان نقد آزاد/خدمت قراردادی ۱۲ماهه (نمایه، نه DSCR): '+(risk.coverage.freeCashFlowToNext12MonthDebtServiceProxy==null?'ناموجود':fmt(risk.coverage.freeCashFlowToNext12MonthDebtServiceProxy)));
+    }
+    if(risk.contingencies){
+     parts.push('وضعیت افشای دعاوی، مالیات و ضمانت‌ها: '+risk.contingencies.status+' | تعداد موارد: '+fmt(risk.contingencies.items?.length||0));
+     for(const item of risk.contingencies.items||[])parts.push('تعهد '+item.category+' | مبنا: '+item.amountBasis+' | وضعیت: '+item.status+' | مبلغ: '+fmt(item.amountRial)+' ریال | ذخیره جداگانه: '+(item.provisionRial==null?'ارائه نشده':fmt(item.provisionRial)+' ریال')+' | منبع: '+item.source.row+'، صفحه '+fmt(item.source.page));
+    }
+    if(risk.collateral){
+     parts.push('وضعیت افشای وثایق: '+risk.collateral.status+' | تعداد موارد: '+fmt(risk.collateral.items?.length||0));
+     for(const item of risk.collateral.items||[])parts.push('وثیقه '+item.collateralType+' | ارزش دفتری: '+fmt(item.carryingAmountRial)+' ریال | تعهد تضمین‌شده: '+fmt(item.securedObligationRial)+' ریال | نسبت پوشش دفتری: '+(item.coverageProxy==null?'ناموجود':fmt(item.coverageProxy))+' | منبع: '+item.source.row+'، صفحه '+fmt(item.source.page));
+    }
+    if(risk.missingInputs?.length)parts.push('اقلام تکمیلی ریسک بدهی ارائه‌نشده: '+risk.missingInputs.join('، '));
+    if(risk.errors?.length)parts.push('خطاهای اعتبارسنجی شواهد تکمیلی: '+risk.errors.join('، '));
+    if(risk.note)parts.push(risk.note);
     parts.push('P/E: '+(v.pe==null?'ناموجود':fmt(v.pe))+' | P/B: '+(v.pb==null?'ناموجود':fmt(v.pb))+' | P/S: '+(v.ps==null?'ناموجود':fmt(v.ps)));
+    if(v.status==='NOT_PROVIDED'||v.status==='INSUFFICIENT_MARKET_PRICE_EVIDENCE')
+     parts.push('مبنای مظنه بازار به‌طور مستقل احراز نشده است؛ تاریخچه سه‌حالته TSETMC به‌تنهایی برای محاسبه P/E، P/B یا P/S کافی نیست.');
     if(v.valuationSharesAsOfDate)parts.push('مبنای تعداد سهام P/B و P/S: '+v.valuationSharesAsOfDate+' | ردیف سند: '+(v.valuationSharesSource?.row||'ناموجود'));
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
    }
@@ -279,12 +456,22 @@
   if(trendDetail)trendDetail.textContent='';
  }
  function invalidateFundamentalReview(message){
-  fundamentalRevision++;fundamentalReviews.clear();
+  fundamentalRevision++;fundamentalReviews.clear();lastFundamentalReviewSymbol=null;
+  clearDebtStressResult('شواهد بنیادی تغییر کرد؛ نتیجه آزمون تنش قبلی باطل شد.');
   if(fundamentalStatus)fundamentalStatus.textContent=message;
   if(fundamentalDetail)fundamentalDetail.textContent='';
   if(reports.length)showDetail();
  }
- fundamentalFile?.addEventListener('change',()=>invalidateFundamentalReview('فایل شواهد تغییر کرد؛ بررسی قبلی باطل شد و اجرای مجدد لازم است.'));
+ debtDocButton?.addEventListener('click',runDebtDocumentExtraction);
+ debtDocDownload?.addEventListener('click',downloadDebtDocumentCandidates);
+ $('codalOriginalFileV138')?.addEventListener('change',()=>invalidateDebtDocument());
+ debtStressFile?.addEventListener('change',()=>{if(debtStressAttestation)debtStressAttestation.checked=false;clearDebtStressResult('فایل سناریو تغییر کرد؛ تأیید قبلی برداشته شد و تحلیل دوباره لازم است.');});
+ debtStressAttestation?.addEventListener('change',()=>{if(!debtStressAttestation.checked)clearDebtStressResult('تأیید مفروضات آزمون تنش برداشته شد؛ نتیجه قبلی باطل است.');});
+ debtStressRun?.addEventListener('click',runDebtStressReview);
+ select?.addEventListener('change',()=>clearDebtStressResult('نماد انتخابی تغییر کرد؛ برای جلوگیری از نمایش نتیجه نماد دیگر، آزمون تنش پاک شد.'));
+ fundamentalFile?.addEventListener('change',()=>{if(debtRiskAttestation)debtRiskAttestation.checked=false;invalidateFundamentalReview('فایل شواهد تغییر کرد؛ بررسی قبلی باطل شد و اجرای مجدد لازم است.');});
+ debtRiskFile?.addEventListener('change',()=>{if(debtRiskAttestation)debtRiskAttestation.checked=false;invalidateFundamentalReview('فایل تکمیلی ریسک بدهی تغییر کرد؛ تأیید آن برداشته شد و بررسی قبلی باطل شد.');});
+ debtRiskAttestation?.addEventListener('change',()=>{if(!debtRiskAttestation.checked)invalidateFundamentalReview('تأیید شواهد تکمیلی سررسید و تعهدات برداشته شد؛ تحلیل قبلی باطل است.');});
  $('fundamentalCapitalActionsV150')?.addEventListener('input',()=>invalidateFundamentalReview('آرایه رویدادهای سرمایه تغییر کرد؛ بررسی قبلی باطل شد و اجرای مجدد لازم است.'));
   $('fundamentalValuationSharesV150')?.addEventListener('input',()=>invalidateFundamentalReview('مبنای تاریخ‌دار تعداد سهام تغییر کرد؛ بررسی قبلی باطل شد.'));
  attestation?.addEventListener('change',()=>{if(!attestation.checked)invalidateFundamentalReview('تأیید اصل اسناد برداشته شد؛ دروازه بنیادی مسدود است.');});
@@ -295,9 +482,11 @@
  $('fundamentalReviewRunV150')?.addEventListener('click',runFundamentalReview);
  $('fundamentalReviewClearV150')?.addEventListener('click',clearFundamentalReview);
  $('decisionRunV129').addEventListener('click',run);select.addEventListener('change',showDetail);$('decisionSizeV129').addEventListener('click',()=>{const r=reports.find(x=>x.symbol===select.value),out=$('decisionSizeResultV129');if(!r||r.code!=='ENTRY_CANDIDATE'||r.stop===null){out.textContent='محاسبه حجم فقط برای نامزد ورود با حد ضرر معتبر فعال است؛ ابتدا شروط ورود را بررسی کنید.';return;}try{const capital=Number($('decisionCapitalV129').value),riskPercent=Number($('decisionRiskV129').value),x=window.SahambanDecisionV129.sizePosition({capital,riskPercent,entry:r.last,stop:r.stop});out.textContent='بودجه ریسک: '+fmt(x.riskBudget)+' ریال | حداکثر تعداد قابل تأمین از سرمایه و بودجه ریسک: '+fmt(x.quantity)+' سهم | ارزش خرید نظری: '+fmt(x.estimatedCost)+' ریال | زیان نظری تا حد ضرر: '+fmt(x.maxLoss)+' ریال | محدودکننده: '+(x.limitedBy==='BOTH_LIMITS'?'سرمایه و بودجه ریسک به‌طور هم‌زمان':x.limitedBy==='AVAILABLE_CASH'?'سرمایه در دسترس':'بودجه ریسک')+'. این محاسبه پیش از کارمزد است و لغزش، صف و محدودیت نقدشوندگی لحاظ نشده‌اند؛ خرید خودکار انجام نمی‌شود.';}catch(e){out.textContent=e.message;}});
- window.addEventListener('sahamban:three-mode-price-history-v163',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();blockedReports=[];
+ window.addEventListener('sahamban:three-mode-price-history-v163',e=>{const a=e?.detail?.quotes;if(Array.isArray(a)){fundamentalRevision++;quotes=a;reports=[];fundamentalReviews.clear();lastFundamentalReviewSymbol=null;clearDebtStressResult('داده بازار جدید دریافت شد؛ آزمون تنش قبلی باطل شد.');if(debtStressFile)debtStressFile.value='';if(debtStressAttestation)debtStressAttestation.checked=false;blockedReports=[];
   const sizeResult=$('decisionSizeResultV129');if(sizeResult)sizeResult.textContent='داده جدید دریافت شد؛ محاسبه قبلی معتبر نیست.';
   const evidenceFile=$('fundamentalEvidenceFileV150');if(evidenceFile)evidenceFile.value='';
+  const debtRiskEvidenceFile=$('fundamentalDebtRiskEvidenceFileV1');if(debtRiskEvidenceFile)debtRiskEvidenceFile.value='';
+  const debtRiskEvidenceAttestation=$('fundamentalDebtRiskAttestationV1');if(debtRiskEvidenceAttestation)debtRiskEvidenceAttestation.checked=false;
   const evidenceAttestation=$('fundamentalOriginalAttestationV150');if(evidenceAttestation)evidenceAttestation.checked=false;
   const capitalInput=$('fundamentalCapitalActionsV150');if(capitalInput)capitalInput.value='';
   const valuationInput=$('fundamentalValuationSharesV150');if(valuationInput)valuationInput.value='';

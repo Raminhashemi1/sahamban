@@ -1,5 +1,5 @@
 'use strict';
-/* v159: local, source-bound human review ledger for CODAL auditor findings. No cloud sync or automatic clearance. */
+/* v159.11: source-bound audit review preserves dated borrowing and lease classification rows. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -74,27 +74,51 @@
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
-   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>39)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
-   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'equity','equity_attributable_to_parent','operating_cash_flow',
+   'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
+   'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
   for(const row of payload.fields){
    const amount=normalize(row?.amount);
    const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
     Number.isFinite(Number(amount))&&Number.isSafeInteger(Math.trunc(Number(amount)));
+   const reportedAmount=normalize(row?.reportedAmount);
+   const validReportedAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(reportedAmount)&&reportedAmount.length<=24&&
+    Number.isFinite(Number(reportedAmount))&&Number.isSafeInteger(Math.trunc(Number(reportedAmount)));
+   const reportedSignConvention=String(row?.reportedSignConvention??'');
+   const expenseMetadataValid=row?.metric==='capital_expenditures_ppe'
+    ? row.signConvention==='OUTFLOW_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
+    : ['cost_of_revenue','finance_costs'].includes(row?.metric)
+     ? row.signConvention==='EXPENSE_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
+     : row?.metric==='income_tax_expense'
+      ? row.signConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'&&validReportedAmount&&
+       ['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(reportedSignConvention)&&
+       (reportedSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-Number(reportedAmount):Number(reportedAmount))===Number(amount)
+      : row?.reportedAmount===undefined&&row?.signConvention===undefined&&row?.reportedSignConvention===undefined;
+   const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart),periodEnd=normalizeDate(doc.periodEnd);
+   const openingMetrics=new Set(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables']);
+   const closingMetrics=new Set(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities']);
+   const stockDateMetadataValid=openingMetrics.has(row?.metric)
+    ? (row.metric==='beginning_total_assets'?Number(amount)>0:['beginning_trade_receivables','beginning_trade_payables'].includes(row.metric)?Number(amount)>=0:true)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
+    : closingMetrics.has(row?.metric)
+     ? Number(amount)>=0&&!!measurementDate&&!!periodEnd&&measurementDate===periodEnd
+     : row?.measurementDate===undefined;
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
     !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
-    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount)
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!expenseMetadataValid||!stockDateMetadataValid)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
-    ...sourceLocation(row),sourceRow:row.sourceRow.trim()});
+    ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
+    ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.metric==='income_tax_expense'?{reportedAmount,signConvention:row.signConvention,reportedSignConvention}:{}),
+    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(row.metric)?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
@@ -121,7 +145,7 @@
     JSON.stringify([...entry.sourceParagraphs].sort((a,b)=>a-b))!==JSON.stringify(paragraphRefsOf(currentFinding)))return false;
   }
   if(entry.financialRowLinks!==undefined){
-   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>20||
+   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>39||
     new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
     !Array.isArray(currentFindings.financialRows))return false;
    for(const link of entry.financialRowLinks){
@@ -129,7 +153,11 @@
      !currentFinding.candidateMetrics.includes(link.metric)||typeof link.amount!=='string'||typeof link.unit!=='string'||
      !sourceLocation(link)||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
      !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
-      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow))return false;
+      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow&&
+       normalize(row.reportedAmount)===normalize(link.reportedAmount)&&
+       String(row.signConvention??'')===String(link.signConvention??'')&&
+       String(row.reportedSignConvention??'')===String(link.reportedSignConvention??'')&&
+       normalizeDate(row.measurementDate)===normalizeDate(link.measurementDate)))return false;
    }
   }
   return true;
