@@ -209,6 +209,16 @@
      ' | نسبت آنی: '+(liquidity.quickRatio==null?'ناموجود':fmt(liquidity.quickRatio))+
      ' | نسبت نقد: '+(liquidity.cashRatio==null?'ناموجود':fmt(liquidity.cashRatio)));
     if(liquidity.missingInputs?.length)parts.push('اقلام نقدینگی ارائه‌نشده: '+liquidity.missingInputs.join('، '));
+    const debt=review.financialRatios.debtAnalysis||{};
+    parts.push('بدهی ناخالص بهره‌دار و اجاره‌ای (مبنای ارزش دفتری): '+(debt.grossDebtIncludingLeaseRial==null?'ناموجود':fmt(debt.grossDebtIncludingLeaseRial)+' ریال'));
+    parts.push('بدهی جاری طبقه‌بندی‌شده: '+(debt.currentClassifiedDebtRial==null?'ناموجود':fmt(debt.currentClassifiedDebtRial)+' ریال')+
+     ' | بدهی غیرجاری طبقه‌بندی‌شده: '+(debt.nonCurrentClassifiedDebtRial==null?'ناموجود':fmt(debt.nonCurrentClassifiedDebtRial)+' ریال'));
+    parts.push('بدهی بهره‌دار به حقوق مالکانه: '+(debt.grossDebtToEquity==null?'ناموجود':fmt(debt.grossDebtToEquity))+
+     ' | بدهی به دارایی‌ها: '+(debt.grossDebtToAssetsPct==null?'ناموجود':fmt(debt.grossDebtToAssetsPct)+'٪')+
+     ' | سهم طبقه جاری: '+(debt.currentClassifiedDebtSharePct==null?'ناموجود':fmt(debt.currentClassifiedDebtSharePct)+'٪'));
+    parts.push('بدهی ناخالص پس از کسر وجه نقد گزارش‌شده (نمایه، نه مانده نقد آزاد): '+(debt.netDebtCashOffsetProxyRial==null?'ناموجود':fmt(debt.netDebtCashOffsetProxyRial)+' ریال'));
+    if(debt.missingInputs?.length)parts.push('اقلام لازم برای تحلیل بدهی: '+debt.missingInputs.join('، '));
+    if(debt.note)parts.push(debt.note);
     parts.push('P/E: '+(v.pe==null?'ناموجود':fmt(v.pe))+' | P/B: '+(v.pb==null?'ناموجود':fmt(v.pb))+' | P/S: '+(v.ps==null?'ناموجود':fmt(v.ps)));
     if(v.status==='NOT_PROVIDED'||v.status==='INSUFFICIENT_MARKET_PRICE_EVIDENCE')
      parts.push('مبنای مظنه بازار به‌طور مستقل احراز نشده است؛ تاریخچه سه‌حالته TSETMC به‌تنهایی برای محاسبه P/E، P/B یا P/S کافی نیست.');
