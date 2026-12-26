@@ -181,7 +181,10 @@ test('fundamental review never promotes three-mode TSETMC history to verified va
     ratioStatus:'FINANCIAL_RATIOS_READY_FOR_REVIEW',entryEligible:false,
     entryBlockReasons:['CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'],
     financialRatios:{ratios:{},liquidity:{status:'INSUFFICIENT_EVIDENCE',missingInputs:[]},
-     cashFlowQuality:{},earningsQuality:{},valuation:{status:'NOT_PROVIDED',pe:null,pb:null,ps:null},flags:[]}};
+     cashFlowQuality:{},earningsQuality:{},debtAnalysis:{status:'READY_FOR_REVIEW',grossDebtIncludingLeaseRial:650000000,
+      currentClassifiedDebtRial:250000000,nonCurrentClassifiedDebtRial:400000000,grossDebtToEquity:0.65,
+      grossDebtToAssetsPct:32.5,currentClassifiedDebtSharePct:38.46153846153846,netDebtCashOffsetProxyRial:450000000,missingInputs:[],note:'طبقه‌بندی جاری/غیرجاری، جدول سررسید قراردادی نیست.'},
+     valuation:{status:'NOT_PROVIDED',pe:null,pb:null,ps:null},flags:[]}};
   }
  };
  emitQuotes(app,[{symbol:'TEST',history:syntheticHistory(),priceBasisStatus:'THREE_MODE_FETCHED_FOR_REVIEW',
@@ -194,4 +197,6 @@ test('fundamental review never promotes three-mode TSETMC history to verified va
  assert.equal(Object.hasOwn(gateCalls[0].options,'marketPriceEvidence'),false);
  assert.equal(Object.hasOwn(gateCalls[0].options,'asOfDate'),false);
  assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/مبنای مظنه بازار به‌طور مستقل احراز نشده است/);
+ assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/بدهی ناخالص بهره‌دار و اجاره‌ای/);
+ assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/سهم طبقه جاری/);
 });
