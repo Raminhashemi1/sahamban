@@ -51,7 +51,8 @@
    const strength=STRENGTH_LABELS[p.reviewStrength?.status]||'وضعیت زمینه مشخص نیست';
    const trend=TREND_LABELS[p.context?.priorTrend?.direction]||'نامشخص';
    const rel=p.context?.relativeVolume;
-   const relativeVolume=Number.isFinite(rel)?rel.toFixed(2)+' برابر میانگین دوره مرجع':'در دسترس نیست؛ تاریخچه کافی وجود ندارد';
+   const volumeClass=p.reviewStrength?.factors?.relativeVolumeVsMean==='AT_OR_ABOVE_PRIOR_MEAN'?'؛ بالاتر یا برابر میانگین':p.reviewStrength?.factors?.relativeVolumeVsMean==='BELOW_PRIOR_MEAN'?'؛ پایین‌تر از میانگین':'';
+   const relativeVolume=Number.isFinite(rel)?rel.toFixed(2)+' برابر میانگین دوره مرجع'+volumeClass:'در دسترس نیست؛ تاریخچه کافی وجود ندارد';
    const confirmation=CONFIRMATION_LABELS[p.confirmation?.status]||'نامشخص';
    lines.push('');
    lines.push(info.label+' — '+direction+' — تاریخ: '+String(p.date??'نامشخص'));
@@ -94,7 +95,7 @@
     status.textContent=result.status==='CANDLESTICK_REVIEW_READY'?
      'تحلیل محلی پایان یافت؛ '+result.patterns.length+' الگوی قابل بررسی پیدا شد. هشدار و سیگنال معاملاتی غیرفعال است.':
      'شواهد برای تحلیل کافی نیست؛ جزئیات خطاها را بررسی کنید.';
-    detail.textContent=renderSummary(result)+'\\n\\nجزئیات فنی قابل ممیزی:\\n'+JSON.stringify(result,null,2);
+    detail.textContent=renderSummary(result)+'\n\nجزئیات فنی قابل ممیزی:\n'+JSON.stringify(result,null,2);
    }catch(error){status.textContent='تحلیل انجام نشد: '+String(error?.message||'خطای نامشخص').slice(0,240);detail.textContent='';}
    finally{button.disabled=false;}
   });

@@ -11,6 +11,7 @@ test('candlestick UI reads bounded local JSON only and does not fetch live marke
  assert.ok(source.includes('sahamban.candlestick.daily-ohlcv.v1'));
  assert.ok(!source.includes('fetch(')&&!source.includes('XMLHttpRequest')&&!source.includes('sendBeacon'));
  assert.ok(source.includes('تقویم معاملاتی تهران'));
+ assert.ok(source.includes("detail.textContent=renderSummary(result)+'\\n\\nجزئیات فنی قابل ممیزی:\\n'+JSON.stringify(result,null,2);"));
 });
 
 test('renders Persian explanations, context strength, volume and confirmation without implying a signal',()=>{
@@ -24,6 +25,7 @@ test('renders Persian explanations, context strength, volume and confirmation wi
    confirmation:{status:'CONFIRMED'}}]
  });
  assert.ok(summary.includes('چکش'));
+ assert.ok(summary.includes('\\n'));
  assert.ok(summary.includes('قدرت زمینه‌ای (کیفی)'));
  assert.ok(summary.includes('1.80 برابر'));
  assert.ok(summary.includes('تأیید شد'));
