@@ -53,17 +53,17 @@ test('Broker import is local-only with separate storage and offline Excel parser
 test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
- assert.ok(sw.includes('fundamental-evidence.js?v=150.17'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.18'));
  assert.ok(html.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.6'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.37'));
-  assert.ok(html.includes('codal-audit-review-v159.js?v=159.10'));
-  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.10'));
-  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.10'));
-  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.10'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.38'));
+  assert.ok(html.includes('codal-audit-review-v159.js?v=159.11'));
+  assert.ok(sw.includes('codal-audit-review-v159.js?v=159.11'));
+  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.11'));
+  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.11'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-121'));
+  assert.ok(sw.includes('sahamban-static-v150-122'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
@@ -75,8 +75,8 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('market-sample-ui-v131.js?v=134.5'));
  assert.ok(html.includes('codal-pdf-preview-v155.js?v=155.0'));
  assert.ok(html.includes('codal-pdf-ocr-v156.js?v=156.2'));
- assert.ok(html.includes('codal-audit-findings-v157.js?v=157.1'));
- assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.1'));
+ assert.ok(html.includes('codal-audit-findings-v157.js?v=157.2'));
+ assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.2'));
  assert.ok(html.includes('codalPdfOcrApplyV156'));
  assert.ok(html.includes('codalPdfOcrPagesV156'));
  assert.ok(html.includes('codalPdfOcrHighQualityV157'));
