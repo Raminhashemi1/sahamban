@@ -89,6 +89,8 @@ test('cash interest included in operating cash flow is deducted once and not add
  assert.equal(output.stressedInterestDueRial,24000000);
  assert.equal(output.liquidityUsesRial,27500000);
  assert.equal(output.liquiditySourcesRial,168000000);
+ assert.equal(output.freeCashFlowToDebtServiceProxy,null);
+ assert.equal(output.freeCashFlowToDebtServiceStatus,'WITHHELD_INTEREST_ALREADY_INCLUDED_IN_OPERATING_CASH_FLOW');
  assert.equal(output.cashInterestTreatment,'INCLUDED_IN_OPERATING_CASH_FLOW');
 });
 test('severe rollover and cash-flow shocks surface a funding gap without a default probability',()=>{
