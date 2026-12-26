@@ -6,7 +6,7 @@
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
  const SCHEMA='sahamban.candlestick.daily-ohlcv.v1';
- const RULE_VERSION='1.1.0';
+ const RULE_VERSION='1.2.0';
  const MAX_ROWS=10000;
  const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER',
@@ -140,7 +140,21 @@
     }
    }
    const contextComplete=trend.status==='READY_FOR_REVIEW'&&context.support!==null&&context.resistance!==null&&context.relativeVolume!==null;
-   found.push({patternId:id,direction,ruleVersion:RULE_VERSION,startDate:bars[start].date,date:endBar.date,
+   const relativeVolumeVsMean=context.relativeVolume===null?'UNAVAILABLE':
+    context.relativeVolume>=1?'AT_OR_ABOVE_PRIOR_MEAN':'BELOW_PRIOR_MEAN';
+   const reviewStrengthStatus=!contextComplete?'LIMITED_CONTEXT':
+    direction==='NEUTRAL'?'NEUTRAL_CONTEXT_AVAILABLE':
+    confirmation.status==='CONFIRMED'?'CONTEXT_CONFIRMED':
+    confirmation.status==='PENDING_NEXT_FINALIZED_CANDLE'?'CONTEXT_PENDING_CONFIRMATION':'CONTEXT_NOT_CONFIRMED';
+   const reviewStrength={
+    status:reviewStrengthStatus,
+    factors:{priorTrendAvailable:trend.status==='READY_FOR_REVIEW',
+     supportResistanceAvailable:context.support!==null&&context.resistance!==null,
+     relativeVolumeAvailable:context.relativeVolume!==null,relativeVolumeVsMean,
+     nextCandleConfirmation:confirmation.status},
+    note:'Qualitative context completeness only; not a probability, forecast, expected return or trade recommendation.'
+   };
+   found.push({patternId:id,direction,ruleVersion:RULE_VERSION,reviewStrength,startDate:bars[start].date,date:endBar.date,
     geometry:{open:endBar.open,high:endBar.high,low:endBar.low,close:endBar.close,body:shape.body,
      range:shape.range,upperShadow:shape.upperShadow,lowerShadow:shape.lowerShadow,bodyToRange:shape.bodyToRange,
      patternHigh:high,patternLow:low},

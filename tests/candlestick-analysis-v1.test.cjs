@@ -132,9 +132,24 @@ test('publishes the supported classical pattern catalog and increments the rule 
  for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
   'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
- assert.equal(RULE_VERSION,'1.1.0');
+ assert.equal(RULE_VERSION,'1.2.0');
  const result=analyzeDailyCandles(input([bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)]));
  assert.deepEqual(result.patternCatalog,PATTERN_NAMES);
+});
+test('reports qualitative context strength separately from confirmation and never as a probability',()=>{
+ const history=Array.from({length:20},(_,i)=>bar(i+1,200-i,201-i,198-i,199-i,1000));
+ const hammer=bar(21,181,183,174,182,1800);
+ const pending=analyzeDailyCandles(input([...history,hammer]));
+ const pendingHammer=pending.patterns.find(x=>x.patternId==='HAMMER');
+ assert.ok(pendingHammer);
+ assert.equal(pendingHammer.reviewStrength.status,'CONTEXT_PENDING_CONFIRMATION');
+ assert.equal(pendingHammer.reviewStrength.factors.relativeVolumeVsMean,'AT_OR_ABOVE_PRIOR_MEAN');
+ assert.equal(pendingHammer.context.relativeVolume,1.8);
+ assert.ok(pendingHammer.reviewStrength.note.includes('not a probability'));
+ const confirmed=analyzeDailyCandles(input([...history,hammer,bar(22,182,190,181,189,1200)]));
+ const confirmedHammer=confirmed.patterns.find(x=>x.patternId==='HAMMER');
+ assert.equal(confirmedHammer.reviewStrength.status,'CONTEXT_CONFIRMED');
+ assert.equal(confirmedHammer.confirmation.status,'CONFIRMED');
 });
 test('does not classify a zero-range flat candle as a doji',()=>{
  const rows=[bar(1,100,100,100,100),bar(2,100,110,90,100),bar(3,100,110,90,105)];
