@@ -1,4 +1,4 @@
-# Module 8 — full fundamental-analysis coverage gap analysis (2026-12-25)
+# Module 8 — full fundamental-analysis coverage gap analysis (2026-12-26)
 
 ## Purpose and evidence baseline
 
@@ -15,9 +15,13 @@ This note translates the approved Module 8 scope in Issue #318 into a code-backe
 
 The owner approved coding Fundamental Analysis and Daily Candlestick in parallel with Phase A, rather than waiting for all 16-module determinations to close. Phase A remains active; this changes the development dependency only, not the source, acceptance or release gates.
 
-- PR #353 (Draft, not main) adds a review-only local peer-comparison engine and a daily OHLCV candlestick engine with nine pattern families. It does not authenticate CODAL origin, industry classification, OHLCV licensing or adjusted-price basis. Candlestick alerts and trading signals remain disabled.
+- PR #353 (Draft, not main; head `46f49bf1b4b5a7234824f0fec237bec91049eeb7`) adds a review-only local peer-comparison engine and a daily OHLCV candlestick engine with nine pattern families. Exact-head checks report 21 success, zero failure, zero pending and four intentionally skipped gates. The peer UI is disabled pending owner approval of an official, time-aware industry-classification source and requires at least five eligible peers; no peer medians/rankings are displayed while the source gate is open. The fundamental UI no longer infers quote price basis from share-count basis, so P/E/P/B/P/S remain withheld until independent quote-basis evidence is connected. Candlestick session finalization remains user-declared (`FINALIZED_AS_DECLARED_BY_INPUT`), the Tehran trading calendar is `NOT_CONNECTED`, and alerts/trading signals remain disabled. No CODAL origin, industry classification, OHLCV licensing or adjusted-price basis is authenticated.
 - PR #348 remains a separate 35-metric Fundamental evidence/intake candidate; it is not merged and must be refreshed against current main before any merge decision.
-- PR #352 remains the design-preparation document; PR #353 is the code implementation tranche.
+- PR #352 remains a separate one-file design-preparation PR (head `0123e173159ead842ac74ffe30d5981da3ab224e`); its exact-head checks report 13 success and one intentionally skipped Module 3 live gate. PR #353 is the code implementation tranche and remains Draft/unmerged.
+
+### Integration constraint
+
+PR #348 and PR #353 have diverged histories. Comparing PR #348 as base with PR #353 as head reports 119 commits unique to PR #353 and 163 unique to PR #348. Shared files include `fundamental-evidence.js`, `fundamental-decision-gate-v150.js`, `fundamental-trend-analysis-v151.js`, `index.html`, `sw.js`, and fundamental regression tests. Do not merge either feature branch blindly. Reconcile the 35-metric CODAL evidence catalog with the quote-basis fail-closed behavior, keep peer output disabled until official industry-source approval, merge the PWA asset lists deliberately, and issue a new monotonic service-worker cache version before any release decision.
 
 ## Current normalized evidence coverage
 
