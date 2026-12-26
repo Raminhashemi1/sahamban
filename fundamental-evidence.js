@@ -43,6 +43,51 @@ function day(value){
  const m=s.match(/^(1[34]\d\d)[/\-](\d\d?)[/\-](\d\d?)/);
  return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
 }
+function marketOrdinal(value){
+ const s=toAsciiDigits(value).trim();
+ const compact=s.match(/^(\d{4})(\d{2})(\d{2})$/);
+ const separated=s.match(/^(\d{4})[/-](\d{2})[/-](\d{2})$/);
+ const match=compact||separated;
+ if(match){
+  const year=Number(match[1]),month=Number(match[2]),dayNum=Number(match[3]);
+  if(year>=1900&&year<=2200){
+   const date=new Date(Date.UTC(year,month-1,dayNum));
+   if(date.getUTCFullYear()!==year||date.getUTCMonth()+1!==month||date.getUTCDate()!==dayNum)return null;
+   return Math.floor(date.getTime()/86400000);
+  }
+  if(year>=1300&&year<=1499){
+   const jalali=day(year+'/'+month+'/'+dayNum);if(!jalali)return null;
+   const [jy,jm,jd]=jalali.split('/').map(Number);
+   try{
+    const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+    let start=null;
+    for(let d=19;d<=22;d++){
+     const candidate=new Date(Date.UTC(jy+621,2,d));
+     const parts=Object.fromEntries(fmt.formatToParts(candidate).map(p=>[p.type,p.value]));
+     if(parts.year===String(jy)&&parts.month==='1'&&parts.day==='1'){start=candidate;break;}
+    }
+    if(!start)return null;
+    const offset=(jm<=6?(jm-1)*31:jm<=11?186+(jm-7)*30:336)+jd-1;
+    return Math.floor(start.getTime()/86400000)+offset;
+   }catch{return null;}
+  }
+  return null;
+ }
+ const normalized=day(s);if(!normalized)return null;
+ const [year,month,dayNum]=normalized.split('/').map(Number);
+ try{
+  const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+  let start=null;
+  for(let d=19;d<=22;d++){
+   const candidate=new Date(Date.UTC(year+621,2,d));
+   const parts=Object.fromEntries(fmt.formatToParts(candidate).map(p=>[p.type,p.value]));
+   if(parts.year===String(year)&&parts.month==='1'&&parts.day==='1'){start=candidate;break;}
+  }
+  if(!start)return null;
+  const offset=(month<=6?(month-1)*31:month<=11?186+(month-7)*30:336)+dayNum-1;
+  return Math.floor(start.getTime()/86400000)+offset;
+ }catch{return null;}
+}
 function checkFinancialEvidence(data,expectedSymbol){
  const errors=[];
  if(!data||typeof data!=='object'||Array.isArray(data))return {status:'INSUFFICIENT_EVIDENCE',errors:['MISSING_DOCUMENT'],fields:[]};
@@ -338,29 +383,6 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  let valuation={status:'NOT_PROVIDED',pe:null,pb:null,ps:null,marketDate:null};
  if(marketPriceEvidence!==undefined){
   const price=marketPriceEvidence;
-  const marketOrdinal=value=>{
-   const s=toAsciiDigits(value).trim();
-   const g=s.match(/^(\d{4})(\d{2})(\d{2})$/);
-   if(g){
-    const d=new Date(Date.UTC(Number(g[1]),Number(g[2])-1,Number(g[3])));
-    if(d.getUTCFullYear()!==Number(g[1])||d.getUTCMonth()+1!==Number(g[2])||d.getUTCDate()!==Number(g[3]))return null;
-    return Math.floor(d.getTime()/86400000);
-   }
-   const normalized=day(s);if(!normalized)return null;
-   const [year,month,dayNum]=normalized.split('/').map(Number);
-   try{
-    const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
-    let start=null;
-    for(let d=19;d<=22;d++){
-     const candidate=new Date(Date.UTC(year+621,2,d));
-     const parts=Object.fromEntries(fmt.formatToParts(candidate).map(p=>[p.type,p.value]));
-     if(parts.year===String(year)&&parts.month==='1'&&parts.day==='1'){start=candidate;break;}
-    }
-    if(!start)return null;
-    const offset=(month<=6?(month-1)*31:month<=11?186+(month-7)*30:336)+dayNum-1;
-    return Math.floor(start.getTime()/86400000)+offset;
-   }catch{return null;}
-  };
   const sourceOk=price&&price.status==='VERIFIED_MARKET_CLOSE'&&
    normalizeSymbol(price.symbol)===normalizeSymbol(expectedSymbol)&&
    Number.isFinite(price.closeRialPerShare)&&price.closeRialPerShare>0&&
@@ -419,5 +441,5 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   sources:checked.fields.map(x=>({metric:x.name,...sourceReference(x)})),
   note:'Ratios are calculated from one supplied reporting period and source rows. Free cash flow is narrowly defined as operating cash flow less disclosed tangible PPE purchases; intangible purchases, acquisitions, lease principal and financial investments are excluded. ROE/ROA are not annualized; ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
 }
-  return {normalizeSymbol,toAsciiDigits,validPublicationDate,safeReportUrl,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios};
+  return {normalizeSymbol,toAsciiDigits,validPublicationDate,safeReportUrl,marketOrdinal,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios};
 });
