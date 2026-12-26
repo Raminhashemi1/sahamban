@@ -58,14 +58,14 @@ test('App script and service worker version match',()=>{
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.0'));
  assert.ok(html.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.6'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.39'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.40'));
   assert.ok(html.includes('codal-audit-review-v159.js?v=159.11'));
   assert.ok(sw.includes('codal-audit-review-v159.js?v=159.11'));
   assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.11'));
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.11'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-123'));
+  assert.ok(sw.includes('sahamban-static-v150-124'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
