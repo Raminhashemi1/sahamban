@@ -157,6 +157,17 @@ test('rejects future industry classifications and withholds multiples when class
  const result=comparePeerGroup(futureForQuote);
  assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(result.metrics.pb.reason,'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE');
+ const sameDay=input();sameDay.industry.asOfDate='1405/04/19';
+ for(const company of [sameDay.target,...sameDay.peers]){
+  company.industryClassification.asOfDate='1405/04/19';
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const sameDayResult=comparePeerGroup(sameDay);
+ assert.equal(sameDayResult.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(sameDayResult.metrics.pb.reason,'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE');
 });
 test('requires a target and at least two peers plus dated industry classification',()=>{
  assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
