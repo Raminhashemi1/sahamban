@@ -113,6 +113,7 @@ test('dated valuation share input is forwarded, invalidates prior review and cle
  const html=fs.readFileSync('index.html','utf8'),ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  assert.ok(html.includes('id="fundamentalValuationSharesV150"'));
  assert.ok(ui.includes('options.valuationShareBasis=basis'));
+  assert.ok(ui.includes('marketPriceEvidence.priceBasis=basis.priceBasis'));
  assert.ok(ui.includes(" $('fundamentalValuationSharesV150')?.addEventListener('input'"));
  assert.ok(ui.includes("if(shareInput)shareInput.value=''"));
  assert.ok(ui.includes("if(valuationInput)valuationInput.value=''"));
