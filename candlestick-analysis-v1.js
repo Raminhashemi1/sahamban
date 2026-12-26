@@ -108,7 +108,7 @@
    const previous=bars.slice(Math.max(0,index-contextLookback),index);
    const support=previous.length>=contextLookback?Math.min(...previous.map(x=>x.low)):null;
    const resistance=previous.length>=contextLookback?Math.max(...previous.map(x=>x.high)):null;
-   const volumeHistory=bars.slice(Math.max(0,endIndex-contextLookback),endIndex);
+   const volumeHistory=bars.slice(Math.max(0,index-contextLookback),index);
    const averageVolume=volumeHistory.length>=contextLookback?
     volumeHistory.reduce((sum,x)=>sum+x.volume,0)/volumeHistory.length:null;
    const relativeVolume=averageVolume&&averageVolume>0?bars[endIndex].volume/averageVolume:null;
