@@ -8,7 +8,7 @@ On 26 December 2026, the owner explicitly approved starting implementation of th
 
 - Adds a local-only, deterministic peer-group comparison engine.
 - Requires exact issuer identity, valid CODAL evidence schema, matching period start/end, statement basis, currency unit, audit status and assurance conclusion.
-- Requires an explicitly dated group industry classification reference plus dated issuer-level industry membership evidence for the target and every peer; each record must match the same scheme, code and classification date. These records remain user-supplied and unverified.
+- Requires an explicitly dated group industry classification reference plus dated issuer-level industry membership evidence for the target and every peer; each record must match the same scheme, code and classification date. These records remain user-supplied and unverified, must not post-date the analysis as-of date, and must pre-date any market close used for valuation multiples.
 - Calculates unweighted peer medians for available operating margin, net margin, ROE, ROA, leverage, liquidity and cash-flow quality ratios.
 - Returns per-issuer CODAL source-row references, reported or capital-adjusted weighted-average-share EPS provenance, and a bounded summary of market-price/share-basis valuation provenance for human audit; all supplied source claims remain unauthenticated.
 - Compares P/E, P/B and P/S only when every company has review-ready multiples on the same market date and the same explicit raw/adjusted price basis.
