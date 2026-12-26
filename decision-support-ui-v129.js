@@ -178,6 +178,9 @@
     if(valuationSharesText.length>4096)throw Error('حجم مبنای تعداد سهام بیش از ۴ کیلوبایت است.');
     const basis=JSON.parse(valuationSharesText);
     if(!basis||typeof basis!=='object'||Array.isArray(basis))throw Error('مبنای تعداد سهام باید شیء JSON معتبر باشد.');
+    if(!['RAW','ADJUSTED'].includes(basis.priceBasis))
+     throw Error('برای P/B و P/S، priceBasis در مبنای تعداد سهام باید RAW یا ADJUSTED باشد؛ مبنای مظنه بازار جداگانه و مستقل احراز می‌شود و از این فیلد استنتاج نمی‌شود.');
+    // Keep share-count basis separate; never copy it onto market-price evidence.
     options.valuationShareBasis=basis;
    }
    const review=window.SahambanFundamentalGateV150.evaluateFundamentalGate(data,expected,options);

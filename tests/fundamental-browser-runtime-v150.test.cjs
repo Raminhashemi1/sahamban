@@ -75,12 +75,12 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.16')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.17')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.10')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.6')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.33'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.16'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
+ assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.36'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.17'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.36'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
  assert.ok(ui.includes('assurance_conclusion:doc.assuranceConclusion'));
@@ -138,6 +138,9 @@ test('dated valuation share input is forwarded, invalidates prior review and cle
  const html=fs.readFileSync('index.html','utf8'),ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  assert.ok(html.includes('id="fundamentalValuationSharesV150"'));
  assert.ok(ui.includes('options.valuationShareBasis=basis'));
+ assert.ok(ui.includes("if(!['RAW','ADJUSTED'].includes(basis.priceBasis))"));
+ assert.ok(!ui.includes('marketPriceEvidence.priceBasis=basis.priceBasis'));
+ assert.ok(ui.includes('مبنای مظنه بازار جداگانه و مستقل احراز می‌شود'));
  assert.ok(ui.includes(" $('fundamentalValuationSharesV150')?.addEventListener('input'"));
  assert.ok(ui.includes("if(shareInput)shareInput.value=''"));
  assert.ok(ui.includes("if(valuationInput)valuationInput.value=''"));
@@ -150,11 +153,11 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
  assert.ok(html.includes('codalRowsSheetIndexV139'));
  assert.ok(html.includes('codalXlsxTransferV142'));
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.16')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.10'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.17')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.10'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.10')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.10')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.10'));
  assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.36'));
 });

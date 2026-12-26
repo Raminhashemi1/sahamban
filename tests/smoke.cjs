@@ -20,6 +20,10 @@ const context=vm.createContext({fmt:n=>String(n),Intl,Date});
 vm.runInContext(['portfolioNumber','parsePortfolio','portfolioRewardRisk','marketDateCheck','portfolioCsvCell','validatePortfolioBackup','convertLegacyPortfolio','refreshPortfolioSaveState'].map(extract).join('\n'),context);
 const brokerImport=fs.readFileSync('broker-import.js','utf8');
 const portfolioLive=fs.readFileSync('portfolio-pilot-v61.js','utf8');
+const fundamentalPeer=fs.readFileSync('fundamental-peer-comparison-v1.js','utf8');
+const fundamentalPeerUi=fs.readFileSync('fundamental-peer-comparison-ui-v1.js','utf8');
+const candlestick=fs.readFileSync('candlestick-analysis-v1.js','utf8');
+const candlestickUi=fs.readFileSync('candlestick-analysis-ui-v1.js','utf8');
 test('JavaScript parses',()=>{new vm.Script(app);new vm.Script(sw);new vm.Script(brokerImport);new vm.Script(portfolioLive);});
 const persianUi=fs.readFileSync('persian-ui.js','utf8');
 test('Rial-only portfolio examples and Persian numerical display are wired',()=>{
@@ -49,17 +53,17 @@ test('Broker import is local-only with separate storage and offline Excel parser
 test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
- assert.ok(sw.includes('fundamental-evidence.js?v=150.16'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.17'));
  assert.ok(html.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.6'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.36'));
   assert.ok(html.includes('codal-audit-review-v159.js?v=159.10'));
   assert.ok(sw.includes('codal-audit-review-v159.js?v=159.10'));
   assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.10'));
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.10'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-116'));
+  assert.ok(sw.includes('sahamban-static-v150-117'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
@@ -184,6 +188,18 @@ test('Saved status rejects corrupted local portfolio',()=>{
  context.localStorage={getItem:()=>JSON.stringify(record)};
  context.refreshPortfolioSaveState();
  assert.match(status.textContent,/ذخیره شده‌اند/);
+});
+test('Fundamental peer comparison and daily candlestick review are wired as local-only modules',()=>{
+ new vm.Script(fundamentalPeer);new vm.Script(fundamentalPeerUi);new vm.Script(candlestick);new vm.Script(candlestickUi);
+ for(const asset of ['fundamental-peer-comparison-v1.js?v=1.6','fundamental-peer-comparison-ui-v1.js?v=1.1','candlestick-analysis-v1.js?v=1.2','candlestick-analysis-ui-v1.js?v=1.1']){
+  assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
+ }
+ for(const id of ['fundamentalPeerFileV1','fundamentalPeerAttestationV1','fundamentalPeerRunV1','fundamentalPeerStatusV1','fundamentalPeerDetailV1','candlestickFileV1','candlestickAttestationV1','candlestickRunV1','candlestickStatusV1','candlestickDetailV1'])
+  assert.ok(html.includes('id="'+id+'"'),id+' missing');
+ assert.ok(fundamentalPeer.includes('entryEligible:false')&&fundamentalPeer.includes('tradingSignalsEnabled:false'));
+ assert.ok(candlestick.includes('alertsEnabled:false')&&candlestick.includes('tradingSignalsEnabled:false'));
+ assert.ok(!fundamentalPeerUi.includes('fetch(')&&!fundamentalPeerUi.includes('XMLHttpRequest'));
+ assert.ok(!candlestickUi.includes('fetch(')&&!candlestickUi.includes('XMLHttpRequest'));
 });
 test('Own cache cleanup never targets other apps',()=>assert.ok(sw.includes("k.startsWith('sahamban-static-')&&k!==CACHE")));
 console.log('SUCCESS: '+count+' smoke checks');

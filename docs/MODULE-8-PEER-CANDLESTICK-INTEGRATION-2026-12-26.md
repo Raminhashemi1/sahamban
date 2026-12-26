@@ -1,0 +1,28 @@
+# Module 8, Peer Comparison and Candlestick Integration — 2026-12-26
+
+## Integration candidate
+
+- Branch: `integration/module8-peer-candlestick-20261226`
+- Base: PR #348 head `ae5b66d6d617896afafbec7568b3ce46b129bcc6`, synchronized with current `main`.
+- Scope: preserve the 35-metric fundamental evidence engine and current CODAL/Module 11 asset versions; add the review-only peer-comparison and daily candlestick modules from PR #353.
+- This is a draft integration candidate. It is not merged into `main`, deployed, or accepted as a production release.
+
+## Preserved and integrated behavior
+
+1. The 35-metric fundamental catalog, dated beginning/ending balance evidence, cash-flow checks, and existing multi-period trend analysis are retained from PR #348.
+2. P/B and P/S require a dated share-count basis and a separately declared market-quote price basis. Both must be `RAW` or `ADJUSTED` and must match. The UI never copies the share-basis declaration onto market-price evidence. Missing or mismatched basis withholds P/B and P/S.
+3. The peer-comparison engine is included for review, but its UI remains disabled until an owner approves an official, time-aware, reproducible industry-classification source. Each ratio requires at least five eligible peers.
+4. The candlestick engine is a local daily-OHLCV review tool. Session finalization is user-declared only; the Tehran trading calendar is not connected. Alerts and trading signals remain disabled.
+5. The PWA service-worker cache is advanced to `sahamban-static-v150-117`; the newer CODAL, trend, decision-gate, and Module 11 assets from PR #348 are preserved.
+
+## Validation scope
+
+The branch workflow runs the repository smoke suite, the fundamental evidence and gate tests, browser-runtime tests, peer-comparison tests, candlestick tests, and the existing application suites. External TSETMC/CODAL probes remain opt-in and are not triggered by push or pull-request CI.
+
+## Acceptance gates still open
+
+- Independent approval and verification of an official industry-classification source before peer output is enabled.
+- Independent verification of market-price basis and source provenance; user-entered declarations remain unverified.
+- An authenticated Tehran trading calendar and independently finalized daily sessions before any production session-status claim.
+- Licensing/provenance validation for OHLCV data.
+- Owner review of the integrated diff and successful exact-head CI before merge or PWA publication.
