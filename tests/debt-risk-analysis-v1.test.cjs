@@ -61,6 +61,8 @@ test('complete matched-period evidence calculates maturity buckets, EBITDA cost 
  const {data,ratios}=ready();
  const result=analyzeDebtRisk(data,'ونوين',ratios);
  assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.identity.tracingNo,'12345');
+ assert.equal(result.identity.unit,'MILLION_IRR');
  assert.equal(result.maturitySchedule.status,'COMPLETE');
  assert.equal(result.maturitySchedule.next12MonthPrincipalRial,110000000);
  assert.equal(result.maturitySchedule.next12MonthInterestRial,22000000);
