@@ -54,7 +54,7 @@ function evidence(overrides={}){
 function ready(){
  const data=base();data.debt_risk_evidence=evidence();
  const ratios=calculateFinancialRatios(data,'ونوين');
- assert.equal(ratios.status,'READY_FOR_REVIEW');
+ assert.equal(ratios.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
  return {data,ratios};
 }
 test('complete matched-period evidence calculates maturity buckets, EBITDA cost coverage and FCF debt-service proxy',()=>{
