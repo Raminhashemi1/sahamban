@@ -61,6 +61,8 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
  assert.equal(result.sourceStatus,'USER_SUPPLIED_UNVERIFIED');
  assert.equal(result.target.industryClassification.code,'31');
  assert.ok(result.target.financialSources.some(x=>x.metric==='revenue'));
+ assert.equal(result.target.epsEvidence.status,'EPS_READY_FOR_REVIEW');
+ assert.equal(result.target.epsEvidence.eps.shareBasisType,'REPORTED_WEIGHTED_AVERAGE_SHARES');
  assert.equal(result.target.valuationEvidence.status,'NOT_PROVIDED');
  assert.ok(result.peers.every(x=>x.industryClassification.code==='31'&&Array.isArray(x.financialSources)));
  assert.equal(result.entryEligible,false);
@@ -109,6 +111,20 @@ test('requires dated issuer-level industry membership matching the peer-group cl
  assert.ok(comparePeerGroup(wrongCode).errors.includes('INDUSTRY_CLASSIFICATION_MISMATCH_همتا۱'));
  const stale=input();stale.peers[0].industryClassification.asOfDate='1405/04/19';
  assert.ok(comparePeerGroup(stale).errors.includes('INDUSTRY_CLASSIFICATION_ASOF_MISMATCH_همتا۱'));
+});
+test('uses dated capital-adjusted weighted-average shares when supplied for EPS evidence',()=>{
+ const payload=input();
+ for(const company of [payload.target,...payload.peers]){
+  company.adjustedShareBasis={status:'CAPITAL_ADJUSTED_WA_SHARES_READY_FOR_REVIEW',
+   symbol:company.symbol,periodStart:'1405/01/01',periodEnd:'1405/03/31',
+   unit:'SHARES',weightedAverageShares:500000,
+   source:{row:'میانگین موزون سهام پس از اعمال افزایش سرمایه',page:9}};
+ }
+ const result=comparePeerGroup(payload);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.target.epsEvidence.status,'EPS_READY_FOR_REVIEW');
+ assert.equal(result.target.epsEvidence.eps.shareBasisType,'CAPITAL_ACTION_RESTATED_WEIGHTED_AVERAGE_SHARES');
+ assert.equal(result.target.epsEvidence.eps.weightedAverageSharesSource.row,'Restated weighted-average shares: میانگین موزون سهام پس از اعمال افزایش سرمایه');
 });
 test('requires a target and at least two peers plus dated industry classification',()=>{
  assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
