@@ -111,6 +111,7 @@ test('floating-rate exposure cannot exceed matched contractual principal and eve
 test('invalid, duplicate, excessive and malformed stress assumptions fail closed',()=>{
  const risk=debtRisk();
  const cases=[
+  [null],
   [{id:'BAD',label:'bad',ebitda_shock_pct:101,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100}],
   [{id:'DUP',label:'one',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100},
    {id:'DUP',label:'two',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100}],
