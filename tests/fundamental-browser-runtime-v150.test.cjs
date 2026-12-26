@@ -76,7 +76,8 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(fs.readFileSync('fundamental-audit-findings-gate-v159.js','utf8').includes('SEPARATE_ATTACHMENTS_EXPECTED'));
  assert.ok(fs.readFileSync('codal-audit-review-v159.js','utf8').includes('sahamban.codal.audit-review.v159'));
  assert.match(ui,/decisionPlan\(r,\{fundamentalReview:fundamental\}\)/);
- assert.match(ui,/VERIFIED_HISTORICAL_QUOTE_EVENT/);
+ assert.doesNotMatch(ui,/VERIFIED_HISTORICAL_QUOTE_EVENT|status:'VERIFIED_MARKET_CLOSE'/);
+ assert.ok(ui.includes('Do not construct market-price evidence from that history for fundamental valuation.'));
  assert.ok(ui.includes('fundamental.entryEligible===true'));
  assert.ok(ui.includes('اصالت مستقل داده کدال احراز نشده است'));
  assert.match(ui,/fundamentalFile\?\.addEventListener\('change'/);
