@@ -122,6 +122,33 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(basisWithheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(basisWithheld.marketDate,null);
 });
+test('compares compact Gregorian market dates against Jalali analysis and industry dates',()=>{
+ const payload=input();
+ payload.industry.asOfDate='1405/04/18';
+ const companies=[payload.target,...payload.peers];
+ const balance=[
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1600,liabilities:800,equity:800},
+  {assets:2400,liabilities:800,equity:1600}
+ ];
+ companies.forEach((company,index)=>{
+  company.industryClassification.asOfDate='1405/04/18';
+  const fields=company.financialData.fields,values=balance[index];
+  fields.total_assets.amount=values.assets;
+  fields.total_liabilities.amount=values.liabilities;
+  fields.equity.amount=values.equity;
+  fields.equity_attributable_to_parent.amount=values.equity;
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'20260710',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'20260710',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ });
+ const result=comparePeerGroup(payload);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.marketDate,'20260710');
+ assert.equal(result.metrics.pb.status,'READY_FOR_REVIEW');
+ assert.equal(result.metrics.pb.peerMedian,2.25);
+});
 test('withholds a valuation median when any peer lacks that multiple',()=>{
  const base=input();
  const payload={...base,peers:[...base.peers,
