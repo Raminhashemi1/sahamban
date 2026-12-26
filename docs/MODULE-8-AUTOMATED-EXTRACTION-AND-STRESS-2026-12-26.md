@@ -144,7 +144,7 @@ The output also shows liquidity headroom and the stressed EBITDA / finance-cost 
 - The rate shock assumes the entire declared floating-rate balance is repriced and remains outstanding for a full year. It does not model exact repricing dates, amortization, caps/floors, hedges, basis risk, or covenant mechanics.
 - Rollover is a user-entered assumption, not a confirmed refinancing facility or lender commitment.
 - The liquidity calculation assumes the declared opening cash is unrestricted and that stressed FCF is available for debt service. Interest classification must be source-backed: if interest is in operating cash flow, the rate-shock increment is deducted from FCF and not added again to liquidity uses; if it is outside operating cash flow, contractual and incremental interest are added to uses. Restricted cash, minimum operating liquidity, seasonality, tax timing, working-capital shocks and other mandatory outflows may make actual availability lower.
-- The FCF / debt-service ratio is a proxy, not formal DSCR. It is not a forecast and is not annualized.
+- The FCF / debt-service ratio is shown only when interest paid is excluded from operating cash flow. If interest is included, the ratio is withheld because the FCF numerator already contains interest and would overlap the debt-service denominator. Where shown, it is a proxy, not formal DSCR. It is not a forecast and is not annualized.
 - Scenarios are deterministic and unweighted. No probability of default, expected loss, credit score or valuation is calculated.
 
 ## UI and privacy
