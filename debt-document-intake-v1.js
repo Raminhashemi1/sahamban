@@ -117,9 +117,10 @@
     if(!labelCells.length)continue;
     const currentText=labelCells.map(c=>c.text).join(' | ');
     const headerRows=[];
-    for(const prior of rowNumbers.filter(n=>n<rowNumber&&n>=Math.max(1,rowNumber-4))){
+    for(const prior of rowNumbers.filter(n=>n<rowNumber&&n>=Math.max(1,rowNumber-4)).sort((a,b)=>b-a)){
      const sameColumns=rows.get(prior).filter(c=>rowCells.some(x=>x.column===c.column)&&c.text.trim());
-     if(sameColumns.length&&sameColumns.every(c=>!isNumericLike(c.text)))headerRows.push({row:prior,cells:sameColumns.map(c=>({cell:c.cell,text:sourceExcerpt(c.text)}))});
+     if(sameColumns.some(c=>isNumericLike(c.text)))break;
+     if(sameColumns.length)headerRows.push({row:prior,cells:sameColumns.map(c=>({cell:c.cell,text:sourceExcerpt(c.text)}))});
     }
     const headerText=headerRows.flatMap(x=>x.cells.map(c=>c.text)).join(' | ');
     const combined=currentText+' | '+headerText;
