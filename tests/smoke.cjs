@@ -22,6 +22,10 @@ const brokerImport=fs.readFileSync('broker-import.js','utf8');
 const portfolioLive=fs.readFileSync('portfolio-pilot-v61.js','utf8');
 test('JavaScript parses',()=>{new vm.Script(app);new vm.Script(sw);new vm.Script(brokerImport);new vm.Script(portfolioLive);});
 const persianUi=fs.readFileSync('persian-ui.js','utf8');
+const fundamentalPeer=fs.readFileSync('fundamental-peer-comparison-v1.js','utf8');
+const fundamentalPeerUi=fs.readFileSync('fundamental-peer-comparison-ui-v1.js','utf8');
+const candlestick=fs.readFileSync('candlestick-analysis-v1.js','utf8');
+const candlestickUi=fs.readFileSync('candlestick-analysis-ui-v1.js','utf8');
 test('Rial-only portfolio examples and Persian numerical display are wired',()=>{
  new vm.Script(persianUi);
  assert.ok(html.includes('فولاد,1000,5000,5400,4700,6500'));
@@ -57,7 +61,7 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.0'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-102'));
+  assert.ok(sw.includes('sahamban-static-v150-103'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
@@ -85,6 +89,18 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('portfolio-pilot-v51.html'));
   assert.ok(sw.includes('portfolio-pilot-v51.js?v=51.1'));
  assert.ok(sw.includes('technical-analysis-v50.js?v=50.25'));
+});
+test('Fundamental peer comparison and daily candlestick review are wired as local-only modules',()=>{
+ new vm.Script(fundamentalPeer);new vm.Script(fundamentalPeerUi);new vm.Script(candlestick);new vm.Script(candlestickUi);
+ for(const asset of ['fundamental-peer-comparison-v1.js?v=1.0','fundamental-peer-comparison-ui-v1.js?v=1.0','candlestick-analysis-v1.js?v=1.0','candlestick-analysis-ui-v1.js?v=1.0']){
+  assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
+ }
+ for(const id of ['fundamentalPeerFileV1','fundamentalPeerAttestationV1','fundamentalPeerRunV1','fundamentalPeerStatusV1','fundamentalPeerDetailV1','candlestickFileV1','candlestickAttestationV1','candlestickRunV1','candlestickStatusV1','candlestickDetailV1'])
+  assert.ok(html.includes('id="'+id+'"'),id+' missing');
+ assert.ok(fundamentalPeer.includes('entryEligible:false')&&fundamentalPeer.includes('tradingSignalsEnabled:false'));
+ assert.ok(candlestick.includes('alertsEnabled:false')&&candlestick.includes('tradingSignalsEnabled:false'));
+ assert.ok(!fundamentalPeerUi.includes('fetch(')&&!fundamentalPeerUi.includes('XMLHttpRequest'));
+ assert.ok(!candlestickUi.includes('fetch(')&&!candlestickUi.includes('XMLHttpRequest'));
 });
 test('Real broker holdings valuation is read-only with independent quote validation',()=>{
  assert.ok(html.includes('id="livePortfolioSection"'));
