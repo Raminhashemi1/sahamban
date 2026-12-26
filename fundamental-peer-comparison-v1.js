@@ -34,7 +34,7 @@
  function valuationEvidence(record){
   const value=record.valuation||{};
   return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
-   priceBasis:value.priceBasis??null,marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
+   priceBasis:record.marketPriceBasis??null,marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
    priceSource:typeof value.source==='string'?value.source:null,
    financialFlowCoverageDays:value.financialFlowCoverageDays??null,
    financialFlowPeriodStart:value.financialFlowPeriodStart??null,
