@@ -122,6 +122,37 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(basisWithheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(basisWithheld.marketDate,null);
 });
+test('withholds a valuation median when any peer lacks that multiple',()=>{
+ const base=input();
+ const payload={...base,peers:[...base.peers,
+  {symbol:'همتا۳',industryClassification:industryClassification('همتا۳'),financialData:report('همتا۳','12348')}]};
+ const companies=[payload.target,...payload.peers];
+ const balances=[
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1600,liabilities:800,equity:800},
+  {assets:2400,liabilities:800,equity:1600},
+  {assets:1000,liabilities:1000,equity:0}
+ ];
+ payload.industry.asOfDate='1405/04/18';
+ companies.forEach((company,index)=>{
+  company.industryClassification.asOfDate='1405/04/18';
+  const fields=company.financialData.fields,values=balances[index];
+  fields.total_assets.amount=values.assets;
+  fields.total_liabilities.amount=values.liabilities;
+  fields.equity.amount=values.equity;
+  fields.equity_attributable_to_parent.amount=values.equity;
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ });
+ const result=comparePeerGroup(payload);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(result.metrics.pb.peerCount,2);
+ assert.equal(result.metrics.pb.peerMedian,null);
+ assert.equal(result.metrics.pb.reason,'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_PB_MULTIPLE');
+});
 test('requires dated issuer-level industry membership matching the peer-group classification',()=>{
  const missing=input();delete missing.peers[0].industryClassification;
  assert.ok(comparePeerGroup(missing).errors.includes('INDUSTRY_CLASSIFICATION_EVIDENCE_INCOMPLETE_همتا۱'));
