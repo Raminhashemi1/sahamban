@@ -96,6 +96,10 @@
    if(checked.status!=='READY_FOR_REVIEW'){
     errors.push({index,symbol,code:'FINANCIAL_EVIDENCE_REJECTED',reasons:checked.errors});continue;
    }
+   const publicationDate=normalizeDate(financialData.publication_date);
+   if(!publicationDate||publicationDate>comparisonAsOfDate){
+    errors.push('FINANCIAL_DOCUMENT_PUBLISHED_AFTER_AS_OF_DATE_'+symbol);continue;
+   }
    const start=normalizeDate(financialData.period_start),end=normalizeDate(financialData.period_end);
    if(!start||!end||start>end){errors.push('INVALID_OR_MISSING_FINANCIAL_PERIOD_'+symbol);continue;}
    const currentBasis=financialData.statement_basis,currentUnit=financialData.unit,
