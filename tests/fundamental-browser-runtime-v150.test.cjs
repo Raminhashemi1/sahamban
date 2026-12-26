@@ -137,16 +137,16 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
 test('peer comparison and candlestick engines are ordered, versioned and precached for offline review',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('fundamental-evidence.js?v=150.8'));
- assert.ok(html.includes('fundamental-peer-comparison-v1.js?v=1.1'));
+ assert.ok(html.includes('fundamental-peer-comparison-v1.js?v=1.2'));
  assert.ok(html.includes('fundamental-peer-comparison-ui-v1.js?v=1.0'));
  assert.ok(html.includes('candlestick-analysis-v1.js?v=1.0'));
  assert.ok(html.includes('candlestick-analysis-ui-v1.js?v=1.0'));
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.8')<html.indexOf('fundamental-peer-comparison-v1.js?v=1.1'));
- assert.ok(html.indexOf('fundamental-peer-comparison-v1.js?v=1.1')<html.indexOf('fundamental-peer-comparison-ui-v1.js?v=1.0'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.8')<html.indexOf('fundamental-peer-comparison-v1.js?v=1.2'));
+ assert.ok(html.indexOf('fundamental-peer-comparison-v1.js?v=1.2')<html.indexOf('fundamental-peer-comparison-ui-v1.js?v=1.0'));
  assert.ok(html.indexOf('market-data-quality-v1.js?v=1.5')<html.indexOf('candlestick-analysis-v1.js?v=1.0'));
  assert.ok(html.indexOf('candlestick-analysis-v1.js?v=1.0')<html.indexOf('candlestick-analysis-ui-v1.js?v=1.0'));
- assert.ok(sw.includes('sahamban-static-v150-104'));
- for(const asset of ['fundamental-evidence.js?v=150.8','fundamental-peer-comparison-v1.js?v=1.1',
+ assert.ok(sw.includes('sahamban-static-v150-106'));
+ for(const asset of ['fundamental-evidence.js?v=150.8','fundamental-peer-comparison-v1.js?v=1.2',
   'fundamental-peer-comparison-ui-v1.js?v=1.0','candlestick-analysis-v1.js?v=1.0','candlestick-analysis-ui-v1.js?v=1.0'])
   assert.ok(sw.includes(asset),asset);
 });
