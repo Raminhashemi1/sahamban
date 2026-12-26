@@ -128,7 +128,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('اصالت مستقل داده کدال احراز نشده است'));
  assert.match(ui,/fundamentalFile\?\.addEventListener\('change'/);
  assert.ok(ui.includes("$('fundamentalCapitalActionsV150')?.addEventListener('input'"));
- assert.match(ui,/fundamentalReviews\.clear\(\);if\(reports\.length\)showDetail\(\);/);
+ assert.match(ui,/function clearFundamentalReview\(\)\{[\s\S]*?fundamentalReviews\.clear\(\);[\s\S]*?if\(reports\.length\)showDetail\(\);/);
  assert.doesNotMatch(ui,/localStorage|sessionStorage|sendBeacon|fetch\(/);
 });
 
