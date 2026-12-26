@@ -64,6 +64,8 @@ test('rejects invalid OHLC, noninteger volume, duplicate/out-of-order dates and 
  assert.ok(analyzeDailyCandles(invalid).errors.includes('INVALID_OHLC_RANGE_20261201'));
  const volume=input([bar(1,100,110,90,105,1.5),bar(2,100,110,90,105),bar(3,100,110,90,105)]);
  assert.ok(analyzeDailyCandles(volume).errors.includes('INVALID_TRADED_VOLUME_20261201'));
+ const outOfOrder=input([bar(2,100,110,90,105),bar(1,100,110,90,105),bar(3,100,110,90,105)]);
+ assert.ok(analyzeDailyCandles(outOfOrder).errors.includes('CANDLE_DATES_NOT_STRICTLY_ASCENDING_20261201'));
  const duplicate=input([bar(1,100,110,90,105),bar(1,100,110,90,105),bar(2,100,110,90,105)]);
  assert.ok(analyzeDailyCandles(duplicate).errors.includes('DUPLICATE_CANDLE_DATE_20261201'));
  const wrong=bar(2,100,110,90,105);wrong.insCode='99999999';
