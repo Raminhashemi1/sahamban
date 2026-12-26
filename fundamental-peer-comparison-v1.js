@@ -12,6 +12,7 @@
   'operatingCashFlowToNetIncome','freeCashFlowMarginPct','accrualsToAverageAssetsPct'
  ];
  const VALUATION_METRICS=['pe','pb','ps'];
+ const MINIMUM_ELIGIBLE_PEERS=5;
  function normalizeDate(value){
   if(!evidence||typeof evidence.toAsciiDigits!=='function'||typeof evidence.validPublicationDate!=='function')return null;
   const s=evidence.toAsciiDigits(value).trim();
@@ -76,13 +77,23 @@
    sourceStatus:'UNVERIFIED_USER_SUPPLIED',entryEligible:false,tradingSignalsEnabled:false,
    note:'Peer comparison is a descriptive arithmetic review only. User-supplied classification and CODAL metadata are not independently authenticated.'};
  }
+ function insufficientPeerSample(errors=[],eligiblePeerCount=0,submittedPeerCount=null){
+  return {status:'INSUFFICIENT_PEER_SAMPLE',schema:SCHEMA,
+   errors:[...new Set(['FIVE_ELIGIBLE_PEERS_REQUIRED',...errors])],
+   requiredPeerCount:MINIMUM_ELIGIBLE_PEERS,eligiblePeerCount,submittedPeerCount,
+   target:null,peers:[],metrics:{},industryClassificationStatus:'UNVERIFIED_USER_SUPPLIED',
+   sourceStatus:'UNVERIFIED_USER_SUPPLIED',entryEligible:false,tradingSignalsEnabled:false,
+   note:'At least five eligible peer companies are required before peer medians can be calculated. Classification and CODAL evidence remain user-supplied and unauthenticated.'};
+ }
  function comparePeerGroup(input){
   const errors=[];
   if(!input||typeof input!=='object'||Array.isArray(input)||input.schema!==SCHEMA)
    return invalid(['INVALID_OR_UNSUPPORTED_PEER_GROUP_SCHEMA']);
   const target=input.target,peers=input.peers,industry=input.industry;
-  if(!target||typeof target!=='object'||!Array.isArray(peers)||peers.length<2||peers.length>20)
-   return invalid(['TARGET_AND_TWO_TO_TWENTY_PEERS_REQUIRED']);
+  if(!target||typeof target!=='object'||Array.isArray(target)||!Array.isArray(peers)||peers.length>20)
+   return invalid(['TARGET_AND_ONE_TO_TWENTY_PEERS_REQUIRED']);
+  if(peers.length<MINIMUM_ELIGIBLE_PEERS)
+   return insufficientPeerSample([],0,peers.length);
   if(!industry||typeof industry!=='object'||typeof industry.scheme!=='string'||!industry.scheme.trim()||industry.scheme.length>80||
    typeof industry.code!=='string'||!industry.code.trim()||industry.code.length>120||!safeHttps(industry.source)||
    dateOrdinal(industry.asOfDate)===null)
@@ -188,7 +199,13 @@
      documentSha256:financialData.document_sha256}
    });
   }
-  if(errors.length)return invalid(errors);
+  if(errors.length){
+   const expectedTargetSymbol=evidence?.normalizeSymbol?.(target.symbol);
+   const eligiblePeerCount=records[0]?.symbol===expectedTargetSymbol?records.length-1:0;
+   if(eligiblePeerCount<MINIMUM_ELIGIBLE_PEERS&&peers.length>=MINIMUM_ELIGIBLE_PEERS)
+    return insufficientPeerSample(errors,eligiblePeerCount,peers.length);
+   return invalid(errors);
+  }
   const targetRecord=records[0],peerRecords=records.slice(1);
   const valuationDates=records.map(x=>x.valuationMarketDate??null);
   const valuationDate=valuationDates[0];
@@ -207,9 +224,10 @@
   for(const name of RATIO_METRICS){
    const values=peerRecords.filter(x=>Number.isFinite(x.ratios[name])).map(x=>x.ratios[name]);
    const targetValue=Number.isFinite(targetRecord.ratios[name])?targetRecord.ratios[name]:null;
-   if(values.length<2){
+   if(values.length<MINIMUM_ELIGIBLE_PEERS){
     metrics[name]={status:'INSUFFICIENT_PEER_COVERAGE',targetValue,peerMedian:null,peerCount:values.length,
-     differenceFromMedian:null,differenceFromMedianPct:null,unit:name.endsWith('Pct')?'PERCENT':'MULTIPLE'};
+     differenceFromMedian:null,differenceFromMedianPct:null,unit:name.endsWith('Pct')?'PERCENT':'MULTIPLE',
+     reason:'FIVE_ELIGIBLE_PEER_METRICS_REQUIRED'};
     continue;
    }
    const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
@@ -230,7 +248,7 @@
        !samePriceBasis?'ALL_COMPANIES_REQUIRE_THE_SAME_EXPLICIT_RAW_OR_ADJUSTED_PRICE_BASIS':
        !industryKnownByMarketDate?'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE':
        !financialReportsKnownByMarketDate?'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE':
-       !completeMultipleCoverage?'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_'+name.toUpperCase()+'_MULTIPLE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
+       !completeMultipleCoverage?'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_'+name.toUpperCase()+'_MULTIPLE':'AT_LEAST_FIVE_PEER_MULTIPLES_REQUIRED'};
     continue;
    }
    const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
@@ -254,7 +272,7 @@
    sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
    marketDate:valuationComparable?valuationDate:null,
    metrics,
-   methodology:{minimumPeers:2,period:'Exact matching start/end dates',statementBasis:'Exact match required',
+   methodology:{minimumPeers:5,period:'Exact matching start/end dates',statementBasis:'Exact match required',
     currency:'Exact reported unit required; no implicit currency conversion',
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',

@@ -41,7 +41,10 @@ function input(overrides={}){
   target:{symbol:'هدف',industryClassification:industryClassification('هدف'),financialData:report('هدف','12345')},
   peers:[
    {symbol:'همتا۱',industryClassification:industryClassification('همتا۱'),financialData:report('همتا۱','12346',{revenue:1000,operatingProfit:100,netIncome:80})},
-   {symbol:'همتا۲',industryClassification:industryClassification('همتا۲'),financialData:report('همتا۲','12347',{revenue:1000,operatingProfit:150,netIncome:100})}
+   {symbol:'همتا۲',industryClassification:industryClassification('همتا۲'),financialData:report('همتا۲','12347',{revenue:1000,operatingProfit:150,netIncome:100})},
+   {symbol:'همتا۳',industryClassification:industryClassification('همتا۳'),financialData:report('همتا۳','12348',{revenue:1000,operatingProfit:125,netIncome:120})},
+   {symbol:'همتا۴',industryClassification:industryClassification('همتا۴'),financialData:report('همتا۴','12349',{revenue:1000,operatingProfit:110,netIncome:60})},
+   {symbol:'همتا۵',industryClassification:industryClassification('همتا۵'),financialData:report('همتا۵','12350',{revenue:1000,operatingProfit:140,netIncome:80})}
   ]
  };
  return {schema:SCHEMA,asOfDate:'1405/04/20',
@@ -52,7 +55,7 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
  const result=comparePeerGroup(input());
  assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(result.target.symbol,'هدف');
- assert.equal(result.peers.length,2);
+ assert.equal(result.peers.length,5);
  assert.equal(result.metrics.operatingMarginPct.status,'READY_FOR_REVIEW');
  assert.equal(result.metrics.operatingMarginPct.targetValue,20);
  assert.equal(result.metrics.operatingMarginPct.peerMedian,12.5);
@@ -79,7 +82,10 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const balance=[
   {assets:2000,liabilities:800,equity:1200},
   {assets:1600,liabilities:800,equity:800},
-  {assets:2400,liabilities:800,equity:1600}
+  {assets:2400,liabilities:800,equity:1600},
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1760,liabilities:800,equity:960},
+  {assets:1800,liabilities:800,equity:1000}
  ];
  companies.forEach((company,index)=>{
   company.industryClassification.asOfDate='1405/04/18';
@@ -95,7 +101,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  });
  const sameDate=comparePeerGroup(payload);
  assert.equal(sameDate.metrics.pb.status,'READY_FOR_REVIEW');
- assert.equal(sameDate.metrics.pb.peerMedian,2.25);
+ assert.equal(sameDate.metrics.pb.peerMedian,2.4);
  assert.equal(sameDate.target.valuationMultiples.pb,2);
  assert.equal(sameDate.peers[0].valuationMultiples.pb,3);
  assert.equal(sameDate.peers[1].valuationMultiples.pb,1.5);
@@ -148,7 +154,7 @@ test('calculates P/E and P/S only from a full-year flow period with aligned date
  assert.equal(fullYear.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(fullYear.metrics.pe.status,'READY_FOR_REVIEW');
  assert.equal(fullYear.metrics.pe.targetValue,16);
- assert.equal(fullYear.metrics.pe.peerMedian,27);
+ assert.equal(fullYear.metrics.pe.peerMedian,30);
  assert.equal(fullYear.metrics.ps.status,'READY_FOR_REVIEW');
  assert.equal(fullYear.metrics.ps.targetValue,2.4);
  assert.equal(fullYear.metrics.ps.peerMedian,2.4);
@@ -179,7 +185,10 @@ test('withholds P/B and P/S when dated share-count basis does not match the mark
  const balance=[
   {assets:2000,liabilities:800,equity:1200},
   {assets:1600,liabilities:800,equity:800},
-  {assets:2400,liabilities:800,equity:1600}
+  {assets:2400,liabilities:800,equity:1600},
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1760,liabilities:800,equity:960},
+  {assets:1800,liabilities:800,equity:1000}
  ];
  companies.forEach((company,index)=>{
   company.industryClassification.asOfDate='1405/04/18';
@@ -208,7 +217,10 @@ test('compares compact Gregorian market dates against Jalali analysis and indust
  const balance=[
   {assets:2000,liabilities:800,equity:1200},
   {assets:1600,liabilities:800,equity:800},
-  {assets:2400,liabilities:800,equity:1600}
+  {assets:2400,liabilities:800,equity:1600},
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1760,liabilities:800,equity:960},
+  {assets:1800,liabilities:800,equity:1000}
  ];
  companies.forEach((company,index)=>{
   company.industryClassification.asOfDate='1405/04/18';
@@ -226,17 +238,20 @@ test('compares compact Gregorian market dates against Jalali analysis and indust
  assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(result.marketDate,'20260710');
  assert.equal(result.metrics.pb.status,'READY_FOR_REVIEW');
- assert.equal(result.metrics.pb.peerMedian,2.25);
+ assert.equal(result.metrics.pb.peerMedian,2.4);
 });
 test('withholds a valuation median when any peer lacks that multiple',()=>{
  const base=input();
  const payload={...base,peers:[...base.peers,
-  {symbol:'همتا۳',industryClassification:industryClassification('همتا۳'),financialData:report('همتا۳','12348')}]};
+  {symbol:'همتا۶',industryClassification:industryClassification('همتا۶'),financialData:report('همتا۶','12351')}]};
  const companies=[payload.target,...payload.peers];
  const balances=[
   {assets:2000,liabilities:800,equity:1200},
   {assets:1600,liabilities:800,equity:800},
   {assets:2400,liabilities:800,equity:1600},
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1760,liabilities:800,equity:960},
+  {assets:1800,liabilities:800,equity:1000},
   {assets:1000,liabilities:1000,equity:0}
  ];
  payload.industry.asOfDate='1405/04/18';
@@ -255,11 +270,11 @@ test('withholds a valuation median when any peer lacks that multiple',()=>{
  const result=comparePeerGroup(payload);
  assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
- assert.equal(result.metrics.pb.peerCount,2);
+ assert.equal(result.metrics.pb.peerCount,5);
  assert.equal(result.metrics.pb.peerMedian,null);
  assert.equal(result.metrics.pb.reason,'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_PB_MULTIPLE');
  assert.equal(result.target.valuationMultiples.peerComparisonEligible.pb,false);
- assert.equal(result.peers[2].valuationMultiples.pb,null);
+ assert.equal(result.peers[5].valuationMultiples.pb,null);
 });
 test('requires dated issuer-level industry membership matching the peer-group classification',()=>{
  const missing=input();delete missing.peers[0].industryClassification;
@@ -366,8 +381,14 @@ test('rejects future industry classifications and withholds multiples when class
  assert.equal(sameDayResult.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(sameDayResult.metrics.pb.reason,'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE');
 });
-test('requires a target and at least two peers plus dated industry classification',()=>{
- assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
+test('requires five eligible peers plus dated industry classification',()=>{
+ const four=comparePeerGroup({...input(),peers:input().peers.slice(0,4)});
+ assert.equal(four.status,'INSUFFICIENT_PEER_SAMPLE');
+ assert.equal(four.requiredPeerCount,5);
+ const oneIneligible=input();oneIneligible.peers[4].financialData.symbol='نماد دیگر';
+ const insufficient=comparePeerGroup(oneIneligible);
+ assert.equal(insufficient.status,'INSUFFICIENT_PEER_SAMPLE');
+ assert.equal(insufficient.eligiblePeerCount,4);
  assert.ok(comparePeerGroup({...input(),industry:{scheme:'TSE',code:'31',source:'http://example.com',asOfDate:'1405/04/20'}}).errors.includes('INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED'));
 });
 test('rejects mismatched periods, statement bases, units and assurance basis',()=>{
