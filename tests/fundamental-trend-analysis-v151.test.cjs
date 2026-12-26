@@ -79,10 +79,10 @@ test('compares current and non-current borrowings and lease liabilities only for
  assert.equal(period.debtAnalysis.status,'READY_FOR_REVIEW');
  assert.equal(period.debtAnalysis.grossDebtIncludingLeaseRial,430000000);
  const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
- assert.equal(comparison.balanceSheetChanges.current_borrowings.changePct,20);
- assert.equal(comparison.balanceSheetChanges.non_current_borrowings.changePct,20);
- assert.equal(comparison.balanceSheetChanges.current_lease_liabilities.changePct,50);
- assert.equal(comparison.balanceSheetChanges.non_current_lease_liabilities.changePct,10/30*100);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.current_borrowings.changePct-20)<1e-10);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.non_current_borrowings.changePct-20)<1e-10);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.current_lease_liabilities.changePct-50)<1e-10);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.non_current_lease_liabilities.changePct-(10/30*100))<1e-10);
  assert.equal(comparison.ratioChanges.grossDebtToEquity.status,'READY_FOR_REVIEW');
  assert.equal(comparison.ratioChanges.currentClassifiedDebtSharePct.status,'READY_FOR_REVIEW');
 });
