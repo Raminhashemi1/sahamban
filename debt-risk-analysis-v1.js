@@ -206,7 +206,7 @@
   const status=scheduleStatus==='COMPLETE'&&ebitdaRial!==null&&financeCostsRial!==null&&
    contingencyDisclosure.status!=='NOT_ASSESSED'&&collateralDisclosure.status!=='NOT_ASSESSED'
    ?'READY_FOR_REVIEW':'PARTIAL_EVIDENCE';
-  return {status,errors:[],identity:{symbol,periodStart:baseStart,periodEnd:baseEnd,documentSha256:String(e.document_sha256).toLowerCase()},
+  return {status,errors:[],identity:{symbol,tracingNo:tracing,periodStart:baseStart,periodEnd:baseEnd,documentSha256:String(e.document_sha256).toLowerCase(),unit:data.unit},
    maturitySchedule,coverage:{ebitdaRial,financeCostsRial,ebitdaToFinanceCostsProxy,
     freeCashFlowRial,periodDurationDays,fullYearPeriod,freeCashFlowToNext12MonthDebtServiceProxy,
     note:'EBITDA / هزینه‌های مالی یک نسبت پوشش تقریبی است، نه پوشش بهره خالص؛ هزینه مالی ممکن است شامل اقلامی غیر از بهره باشد. نسبت جریان نقد آزاد به خدمت بدهی نیز DSCR رسمی نیست و فقط برای دوره کامل ۳۶۵/۳۶۶ روزه و جدول سررسید کامل محاسبه می‌شود.'},
