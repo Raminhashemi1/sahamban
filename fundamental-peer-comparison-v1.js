@@ -19,6 +19,8 @@
   const m=s.match(/^(1[34]\d\d)[/\-](\d\d?)[/\-](\d\d?)/);
   return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
  }
+ function dateOrdinal(value){return typeof evidence?.marketOrdinal==='function'?evidence.marketOrdinal(value):null;}
+ function dateLabel(value){return normalizeDate(value)||String(value??'').trim();}
  function safeHttps(raw){
   if(typeof raw!=='string'||raw.length>2048||!raw.trim())return null;
   try{
@@ -58,12 +60,12 @@
    return invalid(['TARGET_AND_TWO_TO_TWENTY_PEERS_REQUIRED']);
   if(!industry||typeof industry!=='object'||typeof industry.scheme!=='string'||!industry.scheme.trim()||industry.scheme.length>80||
    typeof industry.code!=='string'||!industry.code.trim()||industry.code.length>120||!safeHttps(industry.source)||
-   !normalizeDate(industry.asOfDate))
+   dateOrdinal(industry.asOfDate)===null)
    return invalid(['INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED']);
-  const industryAsOfDate=normalizeDate(industry.asOfDate);
-  const comparisonAsOfDate=normalizeDate(input.asOfDate);
-  if(!comparisonAsOfDate)return invalid(['PEER_COMPARISON_AS_OF_DATE_REQUIRED']);
-  if(industryAsOfDate>comparisonAsOfDate)return invalid(['INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE']);
+  const industryAsOfOrdinal=dateOrdinal(industry.asOfDate);
+  const comparisonAsOfOrdinal=dateOrdinal(input.asOfDate);
+  if(comparisonAsOfOrdinal===null)return invalid(['PEER_COMPARISON_AS_OF_DATE_REQUIRED']);
+  if(industryAsOfOrdinal>comparisonAsOfOrdinal)return invalid(['INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE']);
   const all=[target,...peers],seen=new Set(),records=[];
   let periodStart=null,periodEnd=null,statementBasis=null,unit=null,auditStatus=null,assuranceConclusion=null;
   for(let index=0;index<all.length;index++){
@@ -79,13 +81,13 @@
    if(!companyIndustry||typeof companyIndustry!=='object'||Array.isArray(companyIndustry)||
     typeof companyIndustry.scheme!=='string'||typeof companyIndustry.code!=='string'||
     !companyIndustry.scheme.trim()||!companyIndustry.code.trim()||!safeHttps(companyIndustry.source)||
-    !normalizeDate(companyIndustry.asOfDate)){
+    dateOrdinal(companyIndustry.asOfDate)===null){
     errors.push('INDUSTRY_CLASSIFICATION_EVIDENCE_INCOMPLETE_'+symbol);continue;
    }
    if(companyIndustry.scheme.trim()!==industry.scheme.trim()||companyIndustry.code.trim()!==industry.code.trim()){
     errors.push('INDUSTRY_CLASSIFICATION_MISMATCH_'+symbol);continue;
    }
-   if(normalizeDate(companyIndustry.asOfDate)!==industryAsOfDate){
+   if(dateOrdinal(companyIndustry.asOfDate)!==industryAsOfOrdinal){
     errors.push('INDUSTRY_CLASSIFICATION_ASOF_MISMATCH_'+symbol);continue;
    }
    if(!financialData||typeof financialData!=='object'||Array.isArray(financialData)||
@@ -96,8 +98,8 @@
    if(checked.status!=='READY_FOR_REVIEW'){
     errors.push({index,symbol,code:'FINANCIAL_EVIDENCE_REJECTED',reasons:checked.errors});continue;
    }
-   const publicationDate=normalizeDate(financialData.publication_date);
-   if(!publicationDate||publicationDate>comparisonAsOfDate){
+   const publicationOrdinal=dateOrdinal(financialData.publication_date);
+   if(publicationOrdinal===null||publicationOrdinal>comparisonAsOfOrdinal){
     errors.push('FINANCIAL_DOCUMENT_PUBLISHED_AFTER_AS_OF_DATE_'+symbol);continue;
    }
    const start=normalizeDate(financialData.period_start),end=normalizeDate(financialData.period_end);
@@ -127,7 +129,7 @@
     auditStatus:currentAudit,assuranceConclusion:currentAssurance,
     marketPriceBasis:company.marketPriceEvidence?.priceBasis??null,
     industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
-     source:safeHttps(companyIndustry.source),asOfDate:normalizeDate(companyIndustry.asOfDate)},
+     source:safeHttps(companyIndustry.source),asOfDate:dateLabel(companyIndustry.asOfDate)},
     ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
     epsEvidence:evidence.calculateEPS(financialData,symbol,company.adjustedShareBasis),
     financialSources:ratioResult.sources||[],flags:ratioResult.flags||[],
@@ -137,13 +139,13 @@
   }
   if(errors.length)return invalid(errors);
   const targetRecord=records[0],peerRecords=records.slice(1);
-  const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?String(x.valuation.marketDate):null);
+  const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?x.valuation.marketDate:null);
   const valuationDate=valuationDates[0];
+  const valuationOrdinals=valuationDates.map(dateOrdinal);
   const valuationBases=records.map(x=>x.marketPriceBasis);
-  const sameMarketDate=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate);
+  const sameMarketDate=valuationOrdinals[0]!==null&&valuationOrdinals.every(x=>x===valuationOrdinals[0]);
   const samePriceBasis=['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
-  const normalizedMarketDate=normalizeDate(valuationDate);
-  const industryKnownByMarketDate=sameMarketDate&&normalizedMarketDate!==null&&industryAsOfDate<normalizedMarketDate;
+  const industryKnownByMarketDate=sameMarketDate&&industryAsOfOrdinal<valuationOrdinals[0];
   const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate;
   const metrics={};
   for(const name of RATIO_METRICS){
@@ -189,7 +191,7 @@
    peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,industryClassification:x.industryClassification,
     financialSources:x.financialSources,epsEvidence:x.epsEvidence,
     valuationEvidence:valuationEvidence(x),flags:x.flags})),
-   industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:normalizeDate(industry.asOfDate)},
+   industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:dateLabel(industry.asOfDate)},
    industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
    sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
    marketDate:valuationComparable?valuationDate:null,
