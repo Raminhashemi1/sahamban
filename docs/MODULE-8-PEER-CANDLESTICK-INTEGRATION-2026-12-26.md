@@ -42,3 +42,8 @@ The focused correction from PR #355 has been ported into this consolidated candi
 ## Peer ratio-basis consistency correction — 2026-12-26
 
 The peer-comparison methodology description now matches the evidence engine: ROA uses total net income divided by average opening/closing total assets; standalone ROE uses total net income divided by average opening/closing equity; consolidated ROE uses parent-attributable net income divided by average opening/closing parent equity. Opening-balance evidence must be dated exactly to `period_start`. A peer regression test now verifies the average-balance arithmetic is carried through to the target ratios and peer comparison metrics. No ending-balance shortcut or annualization is used.
+
+ 
+## Candlestick provenance timestamp hardening — 2026-12-26
+
+The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an ISO-8601 timestamp with an explicit timezone (`Z` or numeric offset). Timezone-free local timestamps and invalid calendar dates fail closed as incomplete source metadata. This only validates timestamp syntax; source identity, URL ownership, content hash correctness, OHLCV licensing and data authenticity remain unverified and alerts/signals remain disabled.
