@@ -55,6 +55,9 @@ test('ambiguous and out-of-range OCR numbers are retained as unparsed tokens',()
  assert.equal(tokens[1].normalized,null);
  assert.equal(tokens[1].formatStatus,'AMBIGUOUS_OR_OUT_OF_RANGE');
  assert.ok(!tokens.some(x=>x.raw.includes('/')));
+ const year=intake.amountTokens('EBITDA سال مالی ۱۴۰۴: ۵۰۰٬۰۰۰')[0];
+ assert.equal(year.formatStatus,'POSSIBLE_REPORTING_YEAR');
+ assert.equal(year.normalized,null);
 });
 test('XLSX extraction preserves worksheet, cell, header and formula provenance',()=>{
  const preview={status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets:[{name:'یادداشت تسهیلات',truncated:false,cells:[
@@ -77,6 +80,7 @@ test('XLSX extraction preserves worksheet, cell, header and formula provenance',
  assert.equal(maturity.valueCells[1].amountRoleHint,'INTEREST_CANDIDATE');
  const collateral=result.candidates.find(x=>x.rowNumber===4);
  assert.ok(collateral.candidateTypes.includes('COLLATERAL_DISCLOSURE'));
+ assert.equal(collateral.candidateTypes.includes('MATURITY_SCHEDULE_ROW'),false,'a previous data row must not leak into header context');
  assert.equal(collateral.eligibleForFinancialEvidence,false);
 });
 test('truncated XLSX preview is explicitly partial and malformed previews are rejected',()=>{
