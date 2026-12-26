@@ -45,6 +45,16 @@
    valuationSharesSource:value.valuationSharesSource??null,
    provenanceStatus:'USER_SUPPLIED_UNVERIFIED'};
  }
+ function valuationMultiples(record,comparisonEligibility){
+  const value=record.valuation||{};
+  return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
+   priceBasis:record.marketPriceBasis??null,
+   pe:Number.isFinite(value.pe)?value.pe:null,
+   pb:Number.isFinite(value.pb)?value.pb:null,
+   ps:Number.isFinite(value.ps)?value.ps:null,
+   peerComparisonEligible:{...comparisonEligibility},
+   provenanceStatus:'USER_SUPPLIED_UNVERIFIED'};
+ }
  function invalid(errors){
   return {status:'INSUFFICIENT_EVIDENCE',schema:SCHEMA,errors:[...new Set(errors)],target:null,
    peers:[],metrics:{},industryClassificationStatus:'UNVERIFIED_USER_SUPPLIED',
@@ -147,6 +157,10 @@
   const samePriceBasis=['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
   const industryKnownByMarketDate=sameMarketDate&&industryAsOfOrdinal<valuationOrdinals[0];
   const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate;
+  const valuationComparisonEligibility=Object.fromEntries(VALUATION_METRICS.map(name=>[
+   name,valuationComparable&&Number.isFinite(targetRecord.valuation?.[name])&&targetRecord.valuation[name]>0&&
+    peerRecords.every(x=>Number.isFinite(x.valuation?.[name])&&x.valuation[name]>0)
+  ]));
   const metrics={};
   for(const name of RATIO_METRICS){
    const values=peerRecords.filter(x=>Number.isFinite(x.ratios[name])).map(x=>x.ratios[name]);
@@ -185,12 +199,13 @@
   return {
    status:'PEER_COMPARISON_READY_FOR_REVIEW',schema:SCHEMA,
    target:{symbol:targetRecord.symbol,periodStart,periodEnd,statementBasis,unit,
-    auditStatus,assuranceConclusion,report:targetRecord.report,
+    auditStatus,assuranceConclusion,report:targetRecord.report,ratios:{...targetRecord.ratios},
     industryClassification:targetRecord.industryClassification,financialSources:targetRecord.financialSources,
-    epsEvidence:targetRecord.epsEvidence,valuationEvidence:valuationEvidence(targetRecord),flags:targetRecord.flags},
-   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,industryClassification:x.industryClassification,
-    financialSources:x.financialSources,epsEvidence:x.epsEvidence,
-    valuationEvidence:valuationEvidence(x),flags:x.flags})),
+    epsEvidence:targetRecord.epsEvidence,valuationEvidence:valuationEvidence(targetRecord),
+    valuationMultiples:valuationMultiples(targetRecord,valuationComparisonEligibility),flags:targetRecord.flags},
+   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,ratios:{...x.ratios},
+    industryClassification:x.industryClassification,financialSources:x.financialSources,epsEvidence:x.epsEvidence,
+    valuationEvidence:valuationEvidence(x),valuationMultiples:valuationMultiples(x,valuationComparisonEligibility),flags:x.flags})),
    industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:dateLabel(industry.asOfDate)},
    industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
    sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
@@ -200,7 +215,8 @@
     currency:'Exact reported unit required; no implicit currency conversion',
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
-    valuation:'P/E, P/B and P/S are compared only when all records have review-ready multiples on the same market date and the same explicit RAW/ADJUSTED price basis; no intrinsic value or fair-value target is calculated',
+    ratioBasis:'ROE uses period net income attributable to parent divided by ending parent equity; ROA uses period net income divided by ending total assets. Neither uses average balances or annualization.',
+    valuation:'Per-company P/E, P/B and P/S values and their market-date/price-basis provenance are returned; peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
     industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
     provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
     limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
