@@ -58,6 +58,9 @@ test('ambiguous and out-of-range OCR numbers are retained as unparsed tokens',()
  const year=intake.amountTokens('EBITDA سال مالی ۱۴۰۴: ۵۰۰٬۰۰۰')[0];
  assert.equal(year.formatStatus,'POSSIBLE_REPORTING_YEAR');
  assert.equal(year.normalized,null);
+ const parenthesized=intake.amountTokens('مبلغ (۱۲۳٬۴۵۶)')[0];
+ assert.equal(parenthesized.formatStatus,'PARENTHESIZED_SIGN_REQUIRES_REVIEW');
+ assert.equal(parenthesized.normalized,null);
 });
 test('XLSX extraction preserves worksheet, cell, header and formula provenance',()=>{
  const preview={status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets:[{name:'یادداشت تسهیلات',truncated:false,cells:[
