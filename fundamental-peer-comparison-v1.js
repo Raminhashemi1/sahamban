@@ -109,6 +109,7 @@
    const ratioResult=evidence.calculateFinancialRatios(financialData,symbol,{
     marketPriceEvidence:company.marketPriceEvidence,
     asOfDate:input.asOfDate,
+    adjustedShareBasis:company.adjustedShareBasis,
     valuationShareBasis:company.valuationShareBasis
    });
    if(ratioResult.status!=='FINANCIAL_RATIOS_READY_FOR_REVIEW'){
@@ -120,6 +121,7 @@
     industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
      source:safeHttps(companyIndustry.source),asOfDate:normalizeDate(companyIndustry.asOfDate)},
     ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
+    epsEvidence:evidence.calculateEPS(financialData,symbol,company.adjustedShareBasis),
     financialSources:ratioResult.sources||[],flags:ratioResult.flags||[],
     report:{tracingNo:String(financialData.tracing_no),letterSerial:financialData.letter_serial??null,
      reportUrl:financialData.report_url,documentSha256:financialData.document_sha256}
@@ -166,9 +168,10 @@
    target:{symbol:targetRecord.symbol,periodStart,periodEnd,statementBasis,unit,
     auditStatus,assuranceConclusion,report:targetRecord.report,
     industryClassification:targetRecord.industryClassification,financialSources:targetRecord.financialSources,
-    valuationEvidence:valuationEvidence(targetRecord),flags:targetRecord.flags},
+    epsEvidence:targetRecord.epsEvidence,valuationEvidence:valuationEvidence(targetRecord),flags:targetRecord.flags},
    peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,industryClassification:x.industryClassification,
-    financialSources:x.financialSources,valuationEvidence:valuationEvidence(x),flags:x.flags})),
+    financialSources:x.financialSources,epsEvidence:x.epsEvidence,
+    valuationEvidence:valuationEvidence(x),flags:x.flags})),
    industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:normalizeDate(industry.asOfDate)},
    industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
    sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
