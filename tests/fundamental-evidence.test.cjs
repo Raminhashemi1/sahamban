@@ -28,6 +28,17 @@ test('rejects missing audit, unit, financial period, digest or traceable source 
  assert.ok(r.errors.includes('MISSING_OR_INVALID_SHA256'));
  assert.ok(r.errors.includes('UNTRACEABLE_FIELD'));
 });
+test('rejects malformed or reversed financial period start dates',()=>{
+ const malformed=sample();malformed.period_start='۱۴۰۵/۱۳/۰۱';
+ assert.ok(checkFinancialEvidence(malformed,'ونوین').errors.includes('INVALID_PERIOD_START'));
+ const reversed=sample();reversed.period_start='۱۴۰۵/۰۷/۰۱';
+ reversed.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ reversed.fields.beginning_total_assets={amount:9000,measurement_date:'۱۴۰۵/۰۷/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
+ const checked=checkFinancialEvidence(reversed,'ونوین');
+ assert.equal(checked.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(checked.errors.includes('PERIOD_START_AFTER_END'));
+});
+
 test('rejects unrecognized metrics and strings as numeric amounts',()=>{
  const a=sample();a.fields.net_income.amount='2000';a.fields.fake_metric={amount:5,source_page:1,source_row:'x'};
  const r=checkFinancialEvidence(a,'ونوین');
