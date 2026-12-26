@@ -90,7 +90,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   fields.equity_attributable_to_parent.amount=values.equity;
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  });
  const sameDate=comparePeerGroup(payload);
@@ -108,7 +108,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   company.industryClassification.asOfDate='1405/04/18';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  }
  mixedDate.peers[0].marketPriceEvidence.marketDate='1405/04/18';
@@ -122,13 +122,42 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   company.industryClassification.asOfDate='1405/04/18';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  }
  mixedBasis.peers[0].marketPriceEvidence.priceBasis='ADJUSTED';
  const basisWithheld=comparePeerGroup(mixedBasis);
  assert.equal(basisWithheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(basisWithheld.marketDate,null);
+});
+test('withholds P/B and P/S when dated share-count basis does not match the market quote basis',()=>{
+ const payload=input();
+ payload.industry.asOfDate='1405/04/18';
+ const companies=[payload.target,...payload.peers];
+ const balance=[
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1600,liabilities:800,equity:800},
+  {assets:2400,liabilities:800,equity:1600}
+ ];
+ companies.forEach((company,index)=>{
+  company.industryClassification.asOfDate='1405/04/18';
+  const fields=company.financialData.fields,values=balance[index];
+  fields.total_assets.amount=values.assets;
+  fields.total_liabilities.amount=values.liabilities;
+  fields.equity.amount=values.equity;
+  fields.equity_attributable_to_parent.amount=values.equity;
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',priceBasis:'RAW',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ });
+ payload.peers[0].valuationShareBasis.priceBasis='ADJUSTED';
+ const result=comparePeerGroup(payload);
+ assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(result.target.valuationMultiples.peerComparisonEligible.pb,false);
+ assert.equal(result.peers[0].valuationMultiples.pb,null);
+ assert.equal(result.peers[0].valuationEvidence.shareBasisMatchesPrice,false);
+ assert.ok(result.peers[0].flags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'));
 });
 test('compares compact Gregorian market dates against Jalali analysis and industry dates',()=>{
  const payload=input();
@@ -148,7 +177,7 @@ test('compares compact Gregorian market dates against Jalali analysis and indust
   fields.equity_attributable_to_parent.amount=values.equity;
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'20260710',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'20260710',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  });
  const result=comparePeerGroup(payload);
@@ -178,7 +207,7 @@ test('withholds a valuation median when any peer lacks that multiple',()=>{
   fields.equity_attributable_to_parent.amount=values.equity;
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  });
  const result=comparePeerGroup(payload);
@@ -227,7 +256,7 @@ test('rejects future industry classifications and withholds multiples when class
  for(const company of [futureForQuote.target,...futureForQuote.peers]){
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  }
  const result=comparePeerGroup(futureForQuote);
@@ -238,7 +267,7 @@ test('rejects future industry classifications and withholds multiples when class
   company.industryClassification.asOfDate='1405/04/19';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
-  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',priceBasis:'RAW',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  }
  const sameDayResult=comparePeerGroup(sameDay);
