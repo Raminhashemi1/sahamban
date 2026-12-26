@@ -1,9 +1,10 @@
-# ماتریس جاری ۱۶ ماژول سهمینو — بازبینی ۲۵ دسامبر ۲۰۲۶ پس از PR348 candidate
+# ماتریس جاری ۱۶ ماژول سهمینو — بازبینی ۲۶ دسامبر ۲۰۲۶ پس از اصلاح زمان‌بندی ماژول ۱۱
 
 ## مبنا و قاعده تفسیر
 
 - مخزن: Raminhashemi1/sahamban
-- main baseline: `86b7909d4aca1ba2cab133cf5de5dcf359044105` (HEAD هنگام بازبینی)
+- main baseline: `327ddd92da8fce213db8b56651ab7f01e11e7b7b` (HEAD واقعی در ۲۶ دسامبر ۲۰۲۶)
+- سه commit بعد از baseline قبلی `86b7909d...` فقط زمان‌بندی، fallback و dedupe ماژول ۱۱ را تغییر داده‌اند؛ کد ماژول‌های بنیادی/کندل‌شناسی در main تغییر نکرده است.
 - PR331، PR332، PR334، PR335، PR336، PR337 و PR338 در main هستند. PR339 و PR341 تا PR347 بدون merge به‌عنوان componentهای superseded بسته شدند؛ قابلیت‌هایشان به Draft PR348 منتقل شده است. PR340 یک PR مستنداتی مستقل و Draft است که gap analysis را به‌روز می‌کند. PR348 candidate یکپارچه ۳۵ metric برای Module 8/9 است، اما هنوز unmerged است و main را تغییر نداده. پذیرش کامل تحلیل بنیادی و احراز اصل سند CODAL همچنان باز است.
 - این سند وضعیت فعلی main را ثبت می‌کند و snapshot قدیمی MODULE-TEST-WORKFLOW-MAP-2026-12-14.md را برای تصمیم‌های جاری supersede می‌کند.
 - وضعیت هر ماژول بر اساس کد و آزمون‌های قابل ردیابی، اسناد پذیرش، CI همان commit و گیت‌های بیرونی تعیین شده است.
@@ -22,29 +23,16 @@
 
 ## شواهد CI روی main
 
-پس از snapshot قبلی، HEAD واقعی main برابر `86b7909d4aca1ba2cab133cf5de5dcf359044105` است. برای همین commit، GitHub Checks برابر **۱۴ موفق، صفر شکست، صفر pending و یک skipped عمدی** است (۱۵ check در مجموع).
+HEAD واقعی main برابر `327ddd92da8fce213db8b56651ab7f01e11e7b7b` است. برای همین commit، GitHub Checks برابر **۱۵ موفق، صفر شکست، صفر pending و ۳ skipped عمدی** است (۱۸ check در مجموع).
 
-| Workflow / run | وضعیت |
-|---|---|
-| Build + deploy — 51823695698 | SUCCESS؛ build و deployment job تکمیل شدند |
-| Smoke tests — 51823697340 | SUCCESS؛ job مرورگر و smoke موفق؛ job زنده Module 3 طبق guard skipped |
-| PWA asset inventory — 51823697337 | SUCCESS |
-| Published WebKit mobile proxy — 51823697466 | SUCCESS؛ proxy مرورگر است، نه پذیرش فیزیکی |
-| Synthetic 20-holding lifecycle — 51823697339 | SUCCESS |
-| Synthetic 100-holding lifecycle — 51823697338 | SUCCESS |
-| Broker safe amounts — 51823697351 | SUCCESS |
-| Quote-basis and atomicity — 51823697342 | SUCCESS |
-| Professional Risk — 51823697308 | SUCCESS |
-| Technical Indicators — 51823697405 | SUCCESS |
-| Position size safe numbers — 51823697330 | SUCCESS |
+سه skipped عمدی عبارت‌اند از Cloudflare ephemeral CODAL probe، cleanup همان probe، و گیت زنده Module 3. این نتایج، اجرای capture زنده ماژول ۱۱ یا پذیرش قیمت بازار را اثبات نمی‌کنند؛ Issue #309 و artifact اجرای زمان‌بندی‌شده مرجع پذیرش زنده باقی می‌مانند.
 
-### تفسیر محدودیت CI
-
-- CI روی main جاری سبز است؛ این نتیجه جای داده زنده بازار، اصالت سند CODAL یا پذیرش فیزیکی Android را نمی‌گیرد.
-- تنها check skipped در این commit، job زنده Module 3 است که طبق guard عمداً اجرا نشد. این snapshot به‌خودی‌خود هیچ live quote یا source authentication را ثابت نمی‌کند.
-- PWA asset inventory و build/deploy موفق، دسترسی فایل‌های عمومی را تأیید می‌کنند؛ TalkBack بومی، نصب/اجرای گوشی مالک و صحت داده بازار جداگانه باز هستند.
-- PR336، PR337 و PR338 روی main/PWA منتشر شده‌اند؛ PR348 هنوز Draft است و هیچ asset آن روی Production/PWA عمومی منتشر نشده.
-- PR348 CI روی شاخه جداگانه head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` برابر ۱۹ موفق، صفر شکست، صفر pending و سه skipped عمدی است. guard تاریخ دوره نیز برای رد start نامعتبر/معکوس اضافه و در smoke آزموده شد؛ این نتیجه به main تعمیم داده نمی‌شود.
+- Smoke و تست سیاست اجرای زنده ماژول ۱۱ موفق‌اند؛ این فقط صحت guard را ثابت می‌کند.
+- Build/deploy، inventory، browser، WebKit و آزمون‌های اصلی سبد/ریسک/اندیکاتور/حجم معامله موفق‌اند.
+- CI سبز جای داده زنده بازار، اصالت سند CODAL یا پذیرش فیزیکی Android را نمی‌گیرد.
+- PR336، PR337 و PR338 در main/PWA هستند؛ PR348 هنوز Draft است و assetهای آن روی PWA عمومی منتشر نشده‌اند.
+- PR348 روی head `389dfd8f8027947f8890beee9ac27fd3e07825a4` برابر **۱۹ موفق، صفر شکست، صفر pending و ۳ skipped عمدی** دارد. این نتیجه فقط به همان head تعلق دارد و به main تعمیم داده نمی‌شود.
+- PR348 نسبت به main فعلی ۳ commit عقب است؛ این سه commit فقط تغییرات زمان‌بندی ماژول ۱۱ هستند. پیش از merge باید branch با main به‌روز و CI مجدداً بررسی شود.
 
 ## ماتریس ۱۶ ماژول
 
@@ -60,7 +48,7 @@
 | ۸ | جست‌وجو و بررسی بنیادی CODAL | INCOMPLETE | fundamental-evidence.test.cjs، fundamental-trend-analysis-v151.test.cjs، fundamental-trend-ui-v151.test.cjs، fundamental-browser-runtime-v150.test.cjs، decision-support-ui-v129.test.cjs، capital-adjustments.test.cjs، fundamental-decision-gate-v150.test.cjs، fundamental-audit-findings-gate-v159.test.cjs؛ smoke-tests.yml | main همچنان baseline محدود ۲۰ metric، روند هم‌مدت ۲–۱۲ دوره، FCF محدود و سنجه‌های توصیفی کیفیت سود را دارد. PR348 candidate جداگانه ۳۵ metric، gross-profit/cost reconciliation، finance/tax evidence، cash-flow reconciliation و ROA/ROE میانگین‌مانده را end-to-end پیاده کرده، اما unmerged است. peer comparison عمداً غیرفعال است؛ پوشش کامل صورت‌ها و valuation هنوز تکمیل نشده‌اند. Module 8 روی main INCOMPLETE باقی می‌ماند. |
 | ۹ | ردیف‌های مالی CODAL | INCOMPLETE | codal-source-rows-v139.test.cjs، codal-xlsx-preview-v141.test.cjs، codal-xlsx-match-v142.test.cjs، codal-audit-review-v159.test.cjs، audit-gheshdab-price-csv.test.cjs؛ codal-monitor-v136.yml، smoke-tests.yml | PR336 پنج ردیف نقدینگی را به intake افزود و PR337 آن‌ها را در audit-review allowlist پذیرفت؛ provenance سلول/صفحه در main حفظ شده است. main هنوز intake محدودتری از evidence catalog دارد. PR348 candidate این مسیر را به ۳۵ metric end-to-end گسترش می‌دهد، اما تا merge شدن آن Module 9 روی main INCOMPLETE می‌ماند؛ اصالت سند CODAL، منشأ ناشر و صحت ارقام همچنان نیازمند احراز مستقل و بررسی انسانی‌اند. |
 | ۱۰ | اصل سند CODAL | OWNER/LIVE-EVIDENCE REQUIRED | codal-original-intake-v138.test.cjs، codal-official-document-v143.test.cjs، codal-report-link.test.cjs، codal-pdf-preview-v155.test.cjs، codal-pdf-ocr-v156.test.cjs، codal-audit-recheck-v140.test.cjs، codal-final-acceptance-v144.test.cjs؛ codal-monitor-v136.yml، codal-pdf-local-ocr-v165.yml، codal-worker-live-v149.yml، webkit-mobile-v106.yml | hash/OCR محلی منشأ رسمی را ثابت نمی‌کند. اصل سند، نسخه اصلاحی، attachment و ارقام نیازمند شواهد رسمی و بازبینی مالک‌اند؛ TSETMC mirror جای CODAL رسمی نیست. |
-| ۱۱ | اطلاعات بورس | OWNER/LIVE-EVIDENCE REQUIRED | market-symbol-lines.test.cjs، market-validation.cjs، market-connectivity-page.test.cjs، market-freshness-v111.test.cjs، market-date-quality-v78.test.cjs، market-date-tehran-v127.test.cjs، live-market-connectivity.cjs، live-market-webgw-fallback.cjs، module11-live-probe-trigger-policy.test.cjs؛ live-market-after-close.yml، live-market-monitor-v135.yml، mobile-connectivity-diagnostic.yml، codal-iran-relay-pilot.yml | Issue #309 باز است. guard اجرای خارج از schedule در smoke run 51821717389 موفق شد. تنها capture مجاز، پنج GET ثابت در schedule روز ۲۶ دسامبر ۲۰۲۶ ساعت ۱۰:۰۰ تهران است؛ پس از آن Liara باید متوقف و scale=0 تأیید شود. سپس، فقط در صورت عبور گیت سرور، پذیرش یک‌باره روی گوشی فیزیکی انجام شود. |
+| ۱۱ | اطلاعات بورس | OWNER/LIVE-EVIDENCE REQUIRED | market-symbol-lines.test.cjs، market-validation.cjs، market-connectivity-page.test.cjs، market-freshness-v111.test.cjs، market-date-quality-v78.test.cjs، market-date-tehran-v127.test.cjs، live-market-connectivity.cjs، live-market-webgw-fallback.cjs، module11-live-probe-trigger-policy.test.cjs؛ live-market-after-close.yml، live-market-monitor-v135.yml، mobile-connectivity-diagnostic.yml، codal-iran-relay-pilot.yml | Issue #309 باز است. guard اجرای خارج از schedule در smoke موفق است. capture یگانه پنج GET برای ۲۷ دسامبر ساعت ۱۰:۰۰ تهران زمان‌بندی شده؛ چهار tick پشتیبان فقط اگر job اصلی هنوز شروع نشده باشد. پس از شروع واقعی egress-test هیچ retry مجاز نیست؛ پس از capture، توقف Liara و تأیید scale=0 الزامی است. پذیرش فیزیکی Android فقط پس از عبور گیت سرور انجام می‌شود. |
 | ۱۲ | محاسبه حجم معامله | COMPLETE_WITH_RESTRICTIONS | position-size-safe-numbers-v280.test.cjs؛ position-size-safe-numbers-v280.yml، smoke-tests.yml | محاسبه exact BigInt/safe-integer و گیت‌های عددی در main هستند؛ پذیرش دستگاهی نهایی جداست. |
 | ۱۳ | هشدار چندنمادی | COMPLETE_WITH_RESTRICTIONS | watchlist-partial-sync.test.cjs، watchlist-portfolio-sync-v152.test.cjs، field-alert-talkback-v126.cjs؛ android-pilot-debug.yml، smoke-tests.yml، webkit-mobile-v106.yml | runtime check-all و همگام‌سازی پوشش دارند؛ پذیرش روی گوشی مالک و منبع زنده جداست. |
 | ۱۴ | هشدار قیمت | COMPLETE_WITH_RESTRICTIONS | field-alert-talkback-v126.cjs و Browser alert/voice tests؛ smoke-tests.yml، install-alert-voice.yml | quote/history/freshness و UI پوشش دارند؛ پذیرش دستگاهی و اعلان native ادعا نشده‌اند. install-alert-voice فقط نمونه نصب صوتی است. |
@@ -71,9 +59,11 @@
 
 - workflow: .github/workflows/codal-iran-relay-pilot.yml
 - GitHub workflow state: active
-- cron: 30 6 26 12 * = ساعت ۱۰:۰۰ تهران در ۲۶ دسامبر ۲۰۲۶
-- در زمان این snapshot هیچ scheduled run ثبت نشده است.
-- حالت پنج-GET فقط از event زمان‌بندی‌شده فعال می‌شود؛ manual dispatch برای این حالت مسدود است.
+- زمان اصلی: ۲۷ دسامبر ۲۰۲۶ ساعت ۱۰:۰۰ تهران؛ cron: `30 6 27 12 *` UTC.
+- tickهای پشتیبان: `45 6 27 12 *`، `0 7 27 12 *`، `15 7 27 12 *` و `30 7 27 12 *` UTC (۱۰:۱۵ تا ۱۱:۰۰ تهران).
+- در زمان بازبینی ۲۶ دسامبر هنوز scheduled run مربوط به capture روز ۲۷ ثبت نشده؛ پیش از زمان اجرا این وضعیت طبیعی است.
+- حالت پنج-GET فقط از event زمان‌بندی‌شده فعال می‌شود؛ manual dispatch برای این capture مسدود است.
+- dedupe فقط job دقیق `egress-test` را وقتی `.started_at != null` باشد attempt محسوب می‌کند؛ پس از شروع واقعی آن، retry دیگری مجاز نیست.
 - معیار: هویت دقیق فولاد و ISIN/InsCode، تاریخ جاری تهران، زمان واقعی معامله نه midnight sentinel، سن حداکثر ۱۵ دقیقه، قیمت پایانی/آخرین معامله و تطبیق یکتای daily history.
 - پس از capture، توقف Liara و تأیید scale=0 اجباری است. Relay transport قبلی به‌تنهایی quote را تأیید نمی‌کند.
 - پذیرش Android فقط بعد از عبور گیت سرور و فقط یک بار روی گوشی واقعی انجام می‌شود.
@@ -96,7 +86,10 @@
 | #339 | CLOSED / SUPERSEDED | unmerged | opening-assets/PPE-capex intake به PR348 منتقل شد؛ بدون merge بسته شد. |
 | #340 | OPEN / DRAFT | docs-only، branch `docs/module8-full-fundamental-gap-analysis-20261225` | gap analysis به‌روز شده؛ main baseline را از candidate ۳۵ متریکی PR348 جدا می‌کند. |
 | #341–#347 | CLOSED / SUPERSEDED | unmerged | cash-flow/gross-margin, finance/tax, cost-of-revenue و average-balance ROA/ROE به PR348 منتقل شدند؛ هیچ component PR جداگانه merge نشد. |
-| #348 | OPEN / DRAFT | base `main`؛ head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` | candidate یکپارچه ۳۵ metric؛ CI شاخه ۱۹ موفق، صفر شکست، صفر pending، سه skipped عمدی؛ guard start/end دوره نیز اضافه و تست شده؛ نیازمند بازبینی/مجوز مالک پیش از merge یا انتشار. |
+| #348 | OPEN / DRAFT | head `389dfd8f8027947f8890beee9ac27fd3e07825a4`؛ نسبت به main فعلی ۳ commit عقب؛ mergeable=true | candidate یکپارچه ۳۵ metric؛ CI روی همین head: ۱۹ موفق، صفر شکست، صفر pending، سه skipped عمدی. پیش از merge باید با سه commit جدید main به‌روز و CI دوباره تأیید شود؛ merge و انتشار assetها نیازمند تصمیم صریح مالک است. |
+| #349 | MERGED | در main | انتقال capture ماژول ۱۱ به ۲۷ دسامبر؛ زمان‌بندی قدیمی تکرار نشود. |
+| #350 | MERGED | در main | افزودن tickهای پشتیبان محدود و dedupe زمان‌بندی؛ retry پس از شروع job ممنوع است. |
+| #351 | MERGED | در main | dedupe فقط job واقعاً شروع‌شده را مصرف‌کننده attempt یگانه می‌شمارد. |
 | #326 | MERGED | documentation-only | snapshot قبلی؛ وضعیت جاری با این سند supersede شده است. |
 | #328 | MERGED | squash merge در main | انتخاب دستی دقیق بین TSE DB و TSETMC CORS؛ پیش‌فرض TSE DB؛ live probeها فقط با انتخاب صریح اجرا می‌شوند. |
 | #329 | MERGED | در main | guard اجرای یکتای Module 11 فعال است. |
@@ -119,7 +112,7 @@
 
 این موارد همگی در **Phase A (تعیین‌تکلیف ۱۶ ماژول موجود)** هستند؛ توسعه کامل Fundamental و Candlestick تا تعیین‌تکلیف Phase A آغاز نشود.
 
-1. Module 11: اجرای یکتای زمان‌بندی‌شده پنج-GET در ۲۶ دسامبر ساعت ۱۰:۰۰ تهران؛ توقف Liara و تأیید scale=0؛ سپس پذیرش فیزیکی Android فقط در صورت عبور گیت سرور.
+1. Module 11: اجرای یکتای زمان‌بندی‌شده پنج-GET در ۲۷ دسامبر ساعت ۱۰:۰۰ تهران؛ چهار tick پشتیبان فقط در صورت شروع‌نشدن job اصلی؛ توقف Liara و تأیید scale=0؛ سپس پذیرش فیزیکی Android فقط در صورت عبور گیت سرور.
 2. Module 8/9: بازبینی مالک PR348؛ در صورت عدم تأیید، main همچنان baseline باقی می‌ماند. پس از تصمیم مالک، gapهای واقعی Module 8/9 را در ماتریس ثبت کن؛ PR340 صرفاً سند gap analysis است.
 3. Module 10: جمع‌آوری/تأیید رسمی CODAL و نسخه اصلاحی؛ OCR/hash محلی جای منشأ رسمی را نمی‌گیرد.
 4. Module 16: عدم تکرار آزمون‌های نرم‌افزاری پذیرفته‌شده؛ گپ حقوقی/منشأ مستقل و پذیرش دستگاهی جدا ثبت بمانند.
