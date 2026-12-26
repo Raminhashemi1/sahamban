@@ -308,6 +308,7 @@ test('withholds every issuer valuation multiple when the report is not public be
  assert.equal(afterQuoteResult.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(afterQuoteResult.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(afterQuoteResult.metrics.pb.reason,'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE');
+ assert.equal(afterQuoteResult.target.valuationEvidence.status,'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME');
  assert.equal(afterQuoteResult.target.valuationMultiples.status,'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME');
  assert.equal(afterQuoteResult.target.valuationMultiples.pe,null);
  assert.equal(afterQuoteResult.target.valuationMultiples.pb,null);
