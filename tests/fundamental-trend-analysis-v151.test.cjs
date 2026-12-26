@@ -5,7 +5,8 @@ const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 const {checkFinancialEvidence}=require('../fundamental-evidence.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
  revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,beginningEquity=null,beginningParentEquity=null,liabilities=900,
- equity=900,currentAssets=800,currentLiabilities=500,inventory=100,prepaids=50,cash=150,
+ equity=900,currentAssets=800,currentLiabilities=500,currentBorrowings=null,nonCurrentBorrowings=null,
+ currentLeaseLiabilities=null,nonCurrentLeaseLiabilities=null,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
  const fields={
   operating_profit:{amount:operatingProfit,source_row:'سود عملیاتی',source_page:4},
@@ -27,6 +28,10 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
   shares_outstanding:{amount:1000000,unit:'SHARES',source_row:'تعداد سهام',source_page:2},
   weighted_average_shares:{amount:1000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:2}
  };
+ if(currentBorrowings!==null)fields.current_borrowings={amount:currentBorrowings,measurement_date:end,source_row:'تسهیلات مالی جاری',source_page:3};
+ if(nonCurrentBorrowings!==null)fields.non_current_borrowings={amount:nonCurrentBorrowings,measurement_date:end,source_row:'تسهیلات مالی غیرجاری',source_page:3};
+ if(currentLeaseLiabilities!==null)fields.current_lease_liabilities={amount:currentLeaseLiabilities,measurement_date:end,source_row:'بدهی اجاره جاری',source_page:3};
+ if(nonCurrentLeaseLiabilities!==null)fields.non_current_lease_liabilities={amount:nonCurrentLeaseLiabilities,measurement_date:end,source_row:'بدهی اجاره غیرجاری',source_page:3};
  if(includeRevenue)fields.revenue={amount:revenue,source_row:'درآمدهای عملیاتی',source_page:4};
  if(grossProfit!==null)fields.gross_profit={amount:grossProfit,source_row:'سود ناخالص',source_page:4};
  if(costOfRevenue!==null)fields.cost_of_revenue={amount:costOfRevenue,reported_amount:-costOfRevenue,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4};
@@ -62,6 +67,24 @@ test('matches same-duration prior-year periods and calculates flow, balance-shee
  assert.ok(Math.abs(comparison.balanceSheetChanges.total_assets.changePct-(200/1800*100))<1e-10);
  assert.equal(comparison.ratioChanges.currentRatio.unit,'MULTIPLE');
  assert.ok(comparison.ratioChanges.currentRatio.change>0);
+});
+test('compares current and non-current borrowings and lease liabilities only for matched periods',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  currentBorrowings:100,nonCurrentBorrowings:200,currentLeaseLiabilities:20,nonCurrentLeaseLiabilities:30});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  currentBorrowings:120,nonCurrentBorrowings:240,currentLeaseLiabilities:30,nonCurrentLeaseLiabilities:40});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.debtAnalysis.status,'READY_FOR_REVIEW');
+ assert.equal(period.debtAnalysis.grossDebtIncludingLeaseRial,430000000);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.balanceSheetChanges.current_borrowings.changePct,20);
+ assert.equal(comparison.balanceSheetChanges.non_current_borrowings.changePct,20);
+ assert.equal(comparison.balanceSheetChanges.current_lease_liabilities.changePct,50);
+ assert.equal(comparison.balanceSheetChanges.non_current_lease_liabilities.changePct,100/30*100);
+ assert.equal(comparison.ratioChanges.grossDebtToEquity.status,'READY_FOR_REVIEW');
+ assert.equal(comparison.ratioChanges.currentClassifiedDebtSharePct.status,'READY_FOR_REVIEW');
 });
 test('compares derived free cash flow only when both periods have normalized PPE capex',()=>{
  const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',operatingCashFlow:100,capexPpe:80});
