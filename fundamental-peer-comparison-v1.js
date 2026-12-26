@@ -35,7 +35,8 @@
  }
  function valuationEvidence(record){
   const value=record.valuation||{};
-  return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
+  return {status:value.pointInTimeStatus==='WITHHELD'?'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME':value.status??'NOT_PROVIDED',
+   marketDate:value.marketDate??null,
    priceBasis:record.marketPriceBasis??null,
    shareBasisPriceBasis:record.valuationSharePriceBasis??null,
    shareBasisMatchesPrice:['RAW','ADJUSTED'].includes(record.marketPriceBasis)&&record.valuationSharePriceBasis===record.marketPriceBasis,
