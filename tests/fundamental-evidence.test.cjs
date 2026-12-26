@@ -214,7 +214,7 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد سهام پایان دوره',source_page:2},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:2}
  };
- const price={status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',source:'VERIFIED_DAILY_MARKET_HISTORY'};
+ const price={status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',source:'VERIFIED_DAILY_MARKET_HISTORY'};
  const r=calculateFinancialRatios(a,'ونوین',{marketPriceEvidence:price,asOfDate:'۱۴۰۵/۰۸/۱۲'});
  assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
  assert.equal(r.ratios.operatingMarginPct,20);
@@ -421,17 +421,22 @@ test('P/B and P/S require point-in-time share evidence without altering EPS or P
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:3},
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد پایان دوره',source_page:3}
  });
- const options={marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',source:'VERIFIED_DAILY_MARKET_HISTORY'},asOfDate:'۱۴۰۵/۰۸/۱۲'};
+ const options={marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',source:'VERIFIED_DAILY_MARKET_HISTORY'},asOfDate:'۱۴۰۵/۰۸/۱۲'};
  const absent=calculateFinancialRatios(a,'ونوین',options);
  assert.equal(absent.valuation.pe,null);assert.equal(absent.valuation.pb,null);assert.equal(absent.valuation.ps,null);
- const basis={symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'۱۴۰۵/۰۸/۱۱',sourceRow:'تعداد سهام تاریخ قیمت',sourcePage:9};
+ const basis={symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',sourceRow:'تعداد سهام تاریخ قیمت',sourcePage:9};
  const valid=calculateFinancialRatios(a,'ونوین',{...options,valuationShareBasis:basis});
  assert.equal(valid.valuation.pe,null);assert.equal(valid.valuation.pb,50);assert.equal(valid.valuation.ps,null);
+ assert.equal(valid.valuation.priceBasis,'RAW');
  assert.equal(valid.valuation.valuationSharesAsOfDate,'۱۴۰۵/۰۸/۱۱');
- for(const invalid of [{...basis,symbol:'فولاد'},{...basis,asOfDate:'۱۴۰۵/۰۸/۱۰'},{...basis,sourceRow:''},{...basis,sharesOutstanding:1.5}]){
+ for(const invalid of [{...basis,symbol:'فولاد'},{...basis,asOfDate:'۱۴۰۵/۰۸/۱۰'},{...basis,sourceRow:''},{...basis,sharesOutstanding:1.5},{...basis,priceBasis:'ADJUSTED'}]){
   const bad=calculateFinancialRatios(a,'ونوین',{...options,valuationShareBasis:invalid});
   assert.equal(bad.valuation.pb,null);assert.equal(bad.valuation.ps,null);assert.equal(bad.valuation.pe,null);
  }
+ const mismatch=calculateFinancialRatios(a,'ونوین',{...options,valuationShareBasis:{...basis,priceBasis:'ADJUSTED'}});
+ assert.equal(mismatch.valuation.pb,null);
+ assert.equal(mismatch.valuation.ps,null);
+ assert.ok(mismatch.flags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'));
 });
 
 test('P/E and P/S only use complete 12-month financial flows; P/B remains a dated balance-sheet multiple',()=>{
@@ -443,8 +448,8 @@ test('P/E and P/S only use complete 12-month financial flows; P/B remains a date
   net_income_attributable_to_parent:{amount:2000,source_row:'سود منتسب',source_page:5},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:3}
  });
- const options={marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',source:'VERIFIED_DAILY_MARKET_HISTORY'},asOfDate:'۱۴۰۵/۰۸/۱۲',
-  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'۱۴۰۵/۰۸/۱۱',sourceRow:'تعداد سهام',sourcePage:9}};
+ const options={marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',source:'VERIFIED_DAILY_MARKET_HISTORY'},asOfDate:'۱۴۰۵/۰۸/۱۲',
+  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'۱۴۰۵/۰۸/۱۱',priceBasis:'RAW',sourceRow:'تعداد سهام',sourcePage:9}};
  const interim=calculateFinancialRatios({...a,period_start:'۱۴۰۵/۰۱/۰۱'},'ونوین',options);
  assert.equal(interim.valuation.pe,null);assert.equal(interim.valuation.ps,null);
  assert.equal(interim.valuation.pb,50);
