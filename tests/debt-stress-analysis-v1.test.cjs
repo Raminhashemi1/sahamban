@@ -52,6 +52,7 @@ function packet(overrides={}){
   document_sha256:'a'.repeat(64),unit:'MILLION_IRR',
   floating_rate_exposure:{amount:100,unit:'MILLION_IRR',measurement_date:END,...src('مانده تسهیلات با نرخ شناور',23)},
   opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد قابل تخصیص به بدهی',24)},
+  cash_interest_treatment:{status:'EXCLUDED_FROM_OPERATING_CASH_FLOW',measurement_date:END,...src('طبقه‌بندی بهره پرداختی در صورت جریان وجوه نقد',25)},
   scenarios:[
    {id:'MODERATE',label:'فشار متوسط',ebitda_shock_pct:10,free_cash_flow_shock_pct:20,rate_shock_bps:200,rollover_rate_pct:75},
    {id:'SEVERE',label:'فشار شدید',ebitda_shock_pct:25,free_cash_flow_shock_pct:40,rate_shock_bps:400,rollover_rate_pct:50}
@@ -79,6 +80,17 @@ test('matched stress packet calculates EBITDA, interest, cash-flow and refinanci
  assert.equal(Object.hasOwn(moderate,'probability'),false);
  assert.equal(Object.hasOwn(result,'expectedLossRial'),false);
 });
+test('cash interest included in operating cash flow is deducted once and not added again to liquidity uses',()=>{
+ const p=packet({cash_interest_treatment:{status:'INCLUDED_IN_OPERATING_CASH_FLOW',measurement_date:END,...src('بهره پرداختی طبقه‌بندی‌شده در جریان عملیاتی',25)}});
+ const result=analyzeDebtStress(debtRisk(),p);
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+ const output=result.scenarios[0].outputs;
+ assert.equal(output.stressedFreeCashFlowRial,118000000);
+ assert.equal(output.stressedInterestDueRial,24000000);
+ assert.equal(output.liquidityUsesRial,27500000);
+ assert.equal(output.liquiditySourcesRial,168000000);
+ assert.equal(output.cashInterestTreatment,'INCLUDED_IN_OPERATING_CASH_FLOW');
+});
 test('severe rollover and cash-flow shocks surface a funding gap without a default probability',()=>{
  const p=packet({opening_unrestricted_cash:{amount:0,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد',24)},
   scenarios:[{id:'SEVERE',label:'عدم تمدید و افت نقدینگی',ebitda_shock_pct:30,free_cash_flow_shock_pct:100,
@@ -105,8 +117,10 @@ test('floating-rate exposure cannot exceed matched contractual principal and eve
  const tooHigh=analyzeDebtStress(risk,packet({floating_rate_exposure:{amount:999999999,unit:'MILLION_IRR',
   measurement_date:END,...src('مانده شناور',23)}}));
  assert.ok(tooHigh.errors.includes('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE'));
- const noSource=analyzeDebtStress(risk,packet({opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END}}));
+ const noSource=analyzeDebtStress(risk,packet({opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد',24)}}));
  assert.ok(noSource.errors.includes('INVALID_OPENING_UNRESTRICTED_CASH_EVIDENCE'));
+ const noInterestClass=analyzeDebtStress(risk,packet({cash_interest_treatment:{status:'UNKNOWN',measurement_date:END,...src('طبقه‌بندی بهره',25)}}));
+ assert.ok(noInterestClass.errors.includes('CASH_INTEREST_CASH_FLOW_CLASSIFICATION_REQUIRED_WITH_SOURCE'));
 });
 test('invalid, duplicate, excessive and malformed stress assumptions fail closed',()=>{
  const risk=debtRisk();
