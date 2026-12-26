@@ -34,7 +34,7 @@
  function valuationEvidence(record){
   const value=record.valuation||{};
   return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
-   marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
+   priceBasis:value.priceBasis??null,marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
    priceSource:typeof value.source==='string'?value.source:null,
    financialFlowCoverageDays:value.financialFlowCoverageDays??null,
    financialFlowPeriodStart:value.financialFlowPeriodStart??null,
@@ -118,6 +118,7 @@
    records.push({
     symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
     auditStatus:currentAudit,assuranceConclusion:currentAssurance,
+    marketPriceBasis:company.marketPriceEvidence?.priceBasis??null,
     industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
      source:safeHttps(companyIndustry.source),asOfDate:normalizeDate(companyIndustry.asOfDate)},
     ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
@@ -131,7 +132,9 @@
   const targetRecord=records[0],peerRecords=records.slice(1);
   const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?String(x.valuation.marketDate):null);
   const valuationDate=valuationDates[0];
-  const valuationComparable=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate);
+  const valuationBases=records.map(x=>x.marketPriceBasis);
+  const valuationComparable=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate)&&
+   ['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
   const metrics={};
   for(const name of RATIO_METRICS){
    const values=peerRecords.filter(x=>Number.isFinite(x.ratios[name])).map(x=>x.ratios[name]);
@@ -154,7 +157,7 @@
    if(!valuationComparable||values.length<2){
     metrics[name]={status:'VALUATION_COMPARISON_WITHHELD',targetValue,peerMedian:null,peerCount:values.length,
      differenceFromMedian:null,differenceFromMedianPct:null,unit:'MULTIPLE',
-     reason:!valuationComparable?'ALL_COMPANIES_REQUIRE_VERIFIED_MULTIPLES_ON_THE_SAME_MARKET_DATE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
+     reason:!valuationComparable?'ALL_COMPANIES_REQUIRE_MULTIPLES_ON_THE_SAME_MARKET_DATE_AND_PRICE_BASIS':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
     continue;
    }
    const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
@@ -181,7 +184,7 @@
     currency:'Exact reported unit required; no implicit currency conversion',
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
-    valuation:'P/E, P/B and P/S are compared only when all records have review-ready multiples on the same market date; no intrinsic value or fair-value target is calculated',
+    valuation:'P/E, P/B and P/S are compared only when all records have review-ready multiples on the same market date and the same explicit RAW/ADJUSTED price basis; no intrinsic value or fair-value target is calculated',
     industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
     provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
     limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
