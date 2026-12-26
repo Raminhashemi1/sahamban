@@ -259,10 +259,12 @@
     if(debt.note)parts.push(debt.note);
     const risk=review.financialRatios.debtRiskAnalysis||{};
     parts.push('تحلیل تکمیلی سررسید و تعهدات: '+(risk.status||'NOT_PROVIDED'));
-    if(risk.maturitySchedule){
-     parts.push('اصل قراردادی سررسیدشونده: '+fmt(risk.maturitySchedule.totalPrincipalRial)+' ریال | هزینه مالی قراردادی آتی افشاشده: '+fmt(risk.maturitySchedule.totalInterestRial)+' ریال | خدمت بدهی ۱۲ماهه: '+(risk.maturitySchedule.next12MonthContractualDebtServiceRial==null?'ناموجود':fmt(risk.maturitySchedule.next12MonthContractualDebtServiceRial)+' ریال'));
+    if(risk.maturitySchedule?.status==='COMPLETE'){
+     parts.push('اصل قراردادی سررسیدشونده: '+fmt(risk.maturitySchedule.totalPrincipalRial)+' ریال | هزینه مالی قراردادی آتی افشاشده: '+fmt(risk.maturitySchedule.totalInterestRial)+' ریال | خدمت بدهی ۱۲ماهه: '+fmt(risk.maturitySchedule.next12MonthContractualDebtServiceRial)+' ریال');
      parts.push('تمرکز اصل سررسیدشونده در ۱۲ ماه: '+(risk.maturitySchedule.next12MonthPrincipalSharePct==null?'ناموجود':fmt(risk.maturitySchedule.next12MonthPrincipalSharePct)+'٪'));
-    }
+    }else if(risk.maturitySchedule?.status==='PARTIAL'){
+     parts.push('جدول سررسید ناقص است؛ جمع زیر فقط مجموع ردیف‌های ارائه‌شده است، نه کل بدهی قراردادی: اصل '+fmt(risk.maturitySchedule.disclosedPrincipalRial)+' ریال | هزینه مالی '+fmt(risk.maturitySchedule.disclosedInterestRial)+' ریال | خدمت افشاشده ۱۲ماهه '+(risk.maturitySchedule.disclosedNext12MonthContractualDebtServiceRial==null?'ناموجود':fmt(risk.maturitySchedule.disclosedNext12MonthContractualDebtServiceRial)+' ریال'));
+    }else if(risk.maturitySchedule?.status==='NOT_PROVIDED')parts.push('جدول سررسید قراردادی ارائه نشده است؛ هیچ مبلغی صفر فرض نمی‌شود.');
     if(risk.coverage){
      parts.push('EBITDA/هزینه‌های مالی (نمایه پوشش): '+(risk.coverage.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(risk.coverage.ebitdaToFinanceCostsProxy))+
       ' | جریان نقد آزاد/خدمت قراردادی ۱۲ماهه (نمایه، نه DSCR): '+(risk.coverage.freeCashFlowToNext12MonthDebtServiceProxy==null?'ناموجود':fmt(risk.coverage.freeCashFlowToNext12MonthDebtServiceProxy)));
