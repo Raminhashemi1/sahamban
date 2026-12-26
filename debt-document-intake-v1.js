@@ -43,15 +43,15 @@
  function amountTokens(text){
   const out=[],normalizedText=normalize(text).replace(/(?<![\p{L}\p{N}])\d{4}[\/-]\d{1,2}[\/-]\d{1,2}(?![\p{L}\p{N}])/gu,' ');
   for(const match of normalizedText.matchAll(NUMBER_RX)){
-   const raw=match[0],unsigned=raw.replace(/[()]/g,'').replace(/٬|،/g,',');
+   const raw=match[0],parenthesized=/^\(.*\)$/.test(raw),unsigned=raw.replace(/[()]/g,'').replace(/٬|،/g,',');
    const valid=/^-?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d{1,3})?$/.test(unsigned);
    const compact=valid?unsigned.replace(/,/g,''):null;
    const integerPart=compact?compact.replace(/^-?/,'').split('.')[0]:null;
    const before=normalizedText.slice(Math.max(0,match.index-24),match.index);
    const possibleYear=!!compact&&/^\d{4}$/.test(compact)&&/سال(?:\s*مالی)?\s*$/.test(before);
-   const safe=!!compact&&!possibleYear&&integerPart.length<=15&&Number.isFinite(Number(compact))&&
+   const safe=!!compact&&!parenthesized&&!possibleYear&&integerPart.length<=15&&Number.isFinite(Number(compact))&&
     Math.abs(Number(compact))<=Number.MAX_SAFE_INTEGER;
-   out.push({raw,normalized:safe?compact:null,formatStatus:possibleYear?'POSSIBLE_REPORTING_YEAR':safe?'DECIMAL_FORMAT_CANDIDATE':'AMBIGUOUS_OR_OUT_OF_RANGE'});
+   out.push({raw,normalized:safe?compact:null,formatStatus:parenthesized?'PARENTHESIZED_SIGN_REQUIRES_REVIEW':possibleYear?'POSSIBLE_REPORTING_YEAR':safe?'DECIMAL_FORMAT_CANDIDATE':'AMBIGUOUS_OR_OUT_OF_RANGE'});
    if(out.length>=40)break;
   }
   return out;
@@ -92,7 +92,7 @@
  }
  function isNumericLike(value){
   const s=normalize(value).replace(/٬|،/g,',');
-  return /^-?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d{1,3})?$/.test(s);
+  return /^(?:\(-?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d{1,3})?\)|-?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d{1,3})?)$/.test(s);
  }
  function analyzeXlsxPreview(preview){
   if(preview?.status!=='LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED'||!Array.isArray(preview.sheets)||
