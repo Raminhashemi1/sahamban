@@ -291,6 +291,55 @@ test('rejects financial reports published after the requested analysis as-of dat
  invalidDate.peers[0].financialData.publication_date='invalid';
  assert.ok(comparePeerGroup(invalidDate).errors.some(x=>typeof x==='object'&&x.symbol==='همتا۱'&&x.code==='FINANCIAL_EVIDENCE_REJECTED'));
 });
+test('withholds every issuer valuation multiple when the report is not public before the quote date',()=>{
+ const payload=input();
+ payload.asOfDate='1405/04/20';
+ payload.industry.asOfDate='1405/04/12';
+ for(const company of [payload.target,...payload.peers]){
+  company.industryClassification.asOfDate='1405/04/12';
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/14',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   priceBasis:'RAW',asOfDate:'1405/04/14',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const afterQuote=input({...payload});
+ afterQuote.target.financialData.publication_date='1405/04/15';
+ const afterQuoteResult=comparePeerGroup(afterQuote);
+ assert.equal(afterQuoteResult.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(afterQuoteResult.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(afterQuoteResult.metrics.pb.reason,'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE');
+ assert.equal(afterQuoteResult.target.valuationMultiples.status,'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME');
+ assert.equal(afterQuoteResult.target.valuationMultiples.pe,null);
+ assert.equal(afterQuoteResult.target.valuationMultiples.pb,null);
+ assert.equal(afterQuoteResult.target.valuationMultiples.ps,null);
+ assert.equal(afterQuoteResult.target.valuationMultiples.pointInTimeReason,'FINANCIAL_REPORT_PUBLICATION_MUST_PRE_DATE_MARKET_DATE');
+ assert.equal(afterQuoteResult.target.report.publicationDate,'1405/04/15');
+ const sameDay=input({...payload});
+ sameDay.target.financialData.publication_date='1405/04/14';
+ const sameDayResult=comparePeerGroup(sameDay);
+ assert.equal(sameDayResult.target.valuationMultiples.status,'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME');
+ assert.equal(sameDayResult.target.valuationMultiples.pe,null);
+});
+test('withholds per-company multiples when industry membership is not known before the quote date',()=>{
+ const payload=input();
+ payload.asOfDate='1405/04/20';
+ payload.industry.asOfDate='1405/04/19';
+ for(const company of [payload.target,...payload.peers]){
+  company.industryClassification.asOfDate='1405/04/19';
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   priceBasis:'RAW',asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const result=comparePeerGroup(payload);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(result.metrics.pb.reason,'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE');
+ assert.equal(result.target.valuationMultiples.status,'VALUATION_MULTIPLES_WITHHELD_POINT_IN_TIME');
+ assert.equal(result.target.valuationMultiples.pe,null);
+ assert.equal(result.target.valuationMultiples.pb,null);
+ assert.equal(result.target.valuationMultiples.ps,null);
+});
 test('rejects future industry classifications and withholds multiples when classification post-dates the market close',()=>{
  const futureGroup=input();futureGroup.asOfDate='1405/04/19';
  assert.ok(comparePeerGroup(futureGroup).errors.includes('INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE'));
