@@ -211,7 +211,7 @@
    }
    const lines=['نماد: '+result.identity.symbol+' | دوره: '+result.identity.periodStart+' تا '+result.identity.periodEnd,
     'اصل سررسید ۱۲ماهه: '+fmt(result.base.next12MonthPrincipalRial)+' ریال | بهره قراردادی: '+fmt(result.base.next12MonthInterestRial)+' ریال | خدمت بدهی: '+fmt(result.base.next12MonthContractualDebtServiceRial)+' ریال',
-    'مانده شناور اعلام‌شده: '+fmt(result.base.floatingRateExposureRial)+' ریال | وجه نقد آزاد اعلام‌شده: '+fmt(result.base.openingUnrestrictedCashRial)+' ریال'];
+    'مانده شناور اعلام‌شده: '+fmt(result.base.floatingRateExposureRial)+' ریال | وجه نقد آزاد اعلام‌شده: '+fmt(result.base.openingUnrestrictedCashRial)+' ریال | طبقه‌بندی بهره پرداختی: '+result.base.cashInterestTreatment];
    for(const scenario of result.scenarios){const o=scenario.outputs;
     lines.push('سناریو '+scenario.id+' — '+scenario.label+': EBITDA تنش‌یافته '+fmt(o.stressedEbitdaRial)+' ریال | هزینه مالی تنش‌یافته '+fmt(o.stressedFinanceCostsRial)+' ریال | EBITDA/هزینه مالی '+(o.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(o.ebitdaToFinanceCostsProxy))+
      ' | جریان نقد آزاد تنش‌یافته '+fmt(o.stressedFreeCashFlowRial)+' ریال | جریان نقد آزاد/خدمت بدهی (نمایه) '+(o.freeCashFlowToDebtServiceProxy==null?'ناموجود':fmt(o.freeCashFlowToDebtServiceProxy))+
