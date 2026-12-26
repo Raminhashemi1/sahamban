@@ -121,6 +121,14 @@ test('invalid, duplicate, excessive and malformed stress assumptions fail closed
   assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
  }
 });
+test('negative EBITDA and negative free cash flow remain signed and worsen under a shock',()=>{
+ const risk=debtRisk();risk.coverage.ebitdaRial=-100000000;risk.coverage.freeCashFlowRial=-50000000;
+ const p=packet({scenarios:[{id:'DOWNTURN',label:'افت عمیق',ebitda_shock_pct:20,free_cash_flow_shock_pct:25,rate_shock_bps:100,rollover_rate_pct:50}]});
+ const result=analyzeDebtStress(risk,p);
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+ assert.equal(result.scenarios[0].outputs.stressedEbitdaRial,-120000000);
+ assert.equal(result.scenarios[0].outputs.stressedFreeCashFlowRial,-62500000);
+});
 test('base evidence must be fully ready and include a positive contractual service schedule',()=>{
  const risk=debtRisk();risk.status='PARTIAL_EVIDENCE';
  assert.ok(analyzeDebtStress(risk,packet()).errors.includes('BASE_DEBT_RISK_REVIEW_NOT_READY'));
