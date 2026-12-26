@@ -272,4 +272,5 @@ test('missing financial metrics remain unavailable rather than becoming zero',()
  assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
  assert.equal(result.metrics.operatingMarginPct.status,'INSUFFICIENT_PEER_COVERAGE');
  assert.equal(result.metrics.operatingMarginPct.peerMedian,null);
+ assert.equal(result.peers[0].ratios.operatingMarginPct,null);
 });
