@@ -140,7 +140,7 @@
    peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,flags:x.flags})),
    industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:normalizeDate(industry.asOfDate)},
    industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
-   financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
+   sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
    marketDate:valuationComparable?valuationDate:null,
    metrics,
    methodology:{minimumPeers:2,period:'Exact matching start/end dates',statementBasis:'Exact match required',
