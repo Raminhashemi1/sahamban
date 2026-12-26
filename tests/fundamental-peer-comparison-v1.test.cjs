@@ -58,6 +58,42 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
  assert.equal(result.entryEligible,false);
  assert.equal(result.tradingSignalsEnabled,false);
 });
+test('compares P/B only with same-date market prices and a dated share-count basis',()=>{
+ const payload=input();
+ const companies=[payload.target,...payload.peers];
+ const balance=[
+  {assets:2000,liabilities:800,equity:1200},
+  {assets:1600,liabilities:800,equity:800},
+  {assets:2400,liabilities:800,equity:1600}
+ ];
+ companies.forEach((company,index)=>{
+  const fields=company.financialData.fields,values=balance[index];
+  fields.total_assets.amount=values.assets;
+  fields.total_liabilities.amount=values.liabilities;
+  fields.equity.amount=values.equity;
+  fields.equity_attributable_to_parent.amount=values.equity;
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ });
+ const sameDate=comparePeerGroup(payload);
+ assert.equal(sameDate.metrics.pb.status,'READY_FOR_REVIEW');
+ assert.equal(sameDate.metrics.pb.peerMedian,2.25);
+ assert.equal(sameDate.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
+ const mixedDate=input();
+ for(const company of [mixedDate.target,...mixedDate.peers]){
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ mixedDate.peers[0].marketPriceEvidence.marketDate='1405/04/18';
+ mixedDate.peers[0].valuationShareBasis.asOfDate='1405/04/18';
+ const withheld=comparePeerGroup(mixedDate);
+ assert.equal(withheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(withheld.marketDate,null);
+});
 test('requires a target and at least two peers plus dated industry classification',()=>{
  assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
  assert.ok(comparePeerGroup({...input(),industry:{scheme:'TSE',code:'31',source:'http://example.com',asOfDate:'1405/04/20'}}).errors.includes('INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED'));
