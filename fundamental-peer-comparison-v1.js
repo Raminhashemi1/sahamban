@@ -1,0 +1,157 @@
+'use strict';
+(function(root,factory){
+ const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
+ const api=factory(evidence);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.SahambanFundamentalPeerV1=api;
+})(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
+ const SCHEMA='sahamban.fundamental.peer-group.v1';
+ const RATIO_METRICS=[
+  'operatingMarginPct','netMarginPct','roePct','roaPct','liabilitiesToAssetsPct',
+  'liabilitiesToEquity','currentRatio','quickRatio','cashRatio',
+  'operatingCashFlowToNetIncome','freeCashFlowMarginPct','accrualsToAverageAssetsPct'
+ ];
+ const VALUATION_METRICS=['pe','pb','ps'];
+ function normalizeDate(value){
+  if(!evidence||typeof evidence.toAsciiDigits!=='function'||typeof evidence.validPublicationDate!=='function')return null;
+  const s=evidence.toAsciiDigits(value).trim();
+  if(!evidence.validPublicationDate(s))return null;
+  const m=s.match(/^(1[34]\d\d)[/\-](\d\d?)[/\-](\d\d?)/);
+  return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
+ }
+ function safeHttps(raw){
+  if(typeof raw!=='string'||raw.length>2048||!raw.trim())return null;
+  try{
+   const u=new URL(raw);
+   if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+   return u.href;
+  }catch{return null;}
+ }
+ function median(values){
+  const sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+ }
+ function invalid(errors){
+  return {status:'INSUFFICIENT_EVIDENCE',schema:SCHEMA,errors:[...new Set(errors)],target:null,
+   peers:[],metrics:{},industryClassificationStatus:'UNVERIFIED_USER_SUPPLIED',
+   sourceStatus:'UNVERIFIED_USER_SUPPLIED',entryEligible:false,tradingSignalsEnabled:false,
+   note:'Peer comparison is a descriptive arithmetic review only. User-supplied classification and CODAL metadata are not independently authenticated.'};
+ }
+ function comparePeerGroup(input){
+  const errors=[];
+  if(!input||typeof input!=='object'||Array.isArray(input)||input.schema!==SCHEMA)
+   return invalid(['INVALID_OR_UNSUPPORTED_PEER_GROUP_SCHEMA']);
+  const target=input.target,peers=input.peers,industry=input.industry;
+  if(!target||typeof target!=='object'||!Array.isArray(peers)||peers.length<2||peers.length>20)
+   return invalid(['TARGET_AND_TWO_TO_TWENTY_PEERS_REQUIRED']);
+  if(!industry||typeof industry!=='object'||typeof industry.scheme!=='string'||!industry.scheme.trim()||
+   typeof industry.code!=='string'||!industry.code.trim()||!safeHttps(industry.source)||
+   !normalizeDate(industry.asOfDate))
+   return invalid(['INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED']);
+  const all=[target,...peers],seen=new Set(),records=[];
+  let periodStart=null,periodEnd=null,statementBasis=null,unit=null,auditStatus=null,assuranceConclusion=null;
+  for(let index=0;index<all.length;index++){
+   const company=all[index];
+   if(!company||typeof company!=='object'||Array.isArray(company)){
+    errors.push('INVALID_COMPANY_RECORD_'+index);continue;
+   }
+   const symbol=evidence?.normalizeSymbol?.(company.symbol);
+   const financialData=company.financialData;
+   if(!symbol||seen.has(symbol)){errors.push(seen.has(symbol)?'DUPLICATE_COMPANY_SYMBOL':'INVALID_COMPANY_SYMBOL');continue;}
+   seen.add(symbol);
+   if(!financialData||typeof financialData!=='object'||Array.isArray(financialData)||
+    evidence.normalizeSymbol(financialData.symbol)!==symbol){
+    errors.push('FINANCIAL_DOCUMENT_SYMBOL_MISMATCH_'+symbol);continue;
+   }
+   const checked=evidence.checkFinancialEvidence(financialData,symbol);
+   if(checked.status!=='READY_FOR_REVIEW'){
+    errors.push({index,symbol,code:'FINANCIAL_EVIDENCE_REJECTED',reasons:checked.errors});continue;
+   }
+   const start=normalizeDate(financialData.period_start),end=normalizeDate(financialData.period_end);
+   if(!start||!end||start>end){errors.push('INVALID_OR_MISSING_FINANCIAL_PERIOD_'+symbol);continue;}
+   const currentBasis=financialData.statement_basis,currentUnit=financialData.unit,
+    currentAudit=financialData.audit_status,currentAssurance=financialData.assurance_conclusion??'UNKNOWN';
+   if(periodStart===null){
+    periodStart=start;periodEnd=end;statementBasis=currentBasis;unit=currentUnit;
+    auditStatus=currentAudit;assuranceConclusion=currentAssurance;
+   }else{
+    if(start!==periodStart||end!==periodEnd)errors.push('PEER_FINANCIAL_PERIOD_MISMATCH_'+symbol);
+    if(currentBasis!==statementBasis)errors.push('PEER_STATEMENT_BASIS_MISMATCH_'+symbol);
+    if(currentUnit!==unit)errors.push('PEER_CURRENCY_UNIT_MISMATCH_'+symbol);
+    if(currentAudit!==auditStatus||currentAssurance!==assuranceConclusion)errors.push('PEER_AUDIT_ASSURANCE_BASIS_MISMATCH_'+symbol);
+   }
+   const ratioResult=evidence.calculateFinancialRatios(financialData,symbol,{
+    marketPriceEvidence:company.marketPriceEvidence,
+    asOfDate:input.asOfDate,
+    valuationShareBasis:company.valuationShareBasis
+   });
+   if(ratioResult.status!=='FINANCIAL_RATIOS_READY_FOR_REVIEW'){
+    errors.push('FINANCIAL_RATIOS_UNAVAILABLE_'+symbol);continue;
+   }
+   records.push({
+    symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
+    auditStatus:currentAudit,assuranceConclusion:currentAssurance,
+    ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
+    flags:ratioResult.flags||[],
+    report:{tracingNo:String(financialData.tracing_no),letterSerial:financialData.letter_serial??null,
+     reportUrl:financialData.report_url,documentSha256:financialData.document_sha256}
+   });
+  }
+  if(errors.length)return invalid(errors);
+  const targetRecord=records[0],peerRecords=records.slice(1);
+  const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?String(x.valuation.marketDate):null);
+  const valuationDate=valuationDates[0];
+  const valuationComparable=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate);
+  const metrics={};
+  for(const name of RATIO_METRICS){
+   const values=peerRecords.filter(x=>Number.isFinite(x.ratios[name])).map(x=>x.ratios[name]);
+   const targetValue=Number.isFinite(targetRecord.ratios[name])?targetRecord.ratios[name]:null;
+   if(values.length<2){
+    metrics[name]={status:'INSUFFICIENT_PEER_COVERAGE',targetValue,peerMedian:null,peerCount:values.length,
+     differenceFromMedian:null,differenceFromMedianPct:null,unit:name.endsWith('Pct')?'PERCENT':'MULTIPLE'};
+    continue;
+   }
+   const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
+   metrics[name]={status:targetValue===null?'TARGET_METRIC_UNAVAILABLE':'READY_FOR_REVIEW',
+    targetValue,peerMedian,peerCount:values.length,differenceFromMedian:difference,
+    differenceFromMedianPct:difference!==null&&peerMedian>0?difference/peerMedian*100:null,
+    unit:name.endsWith('Pct')?'PERCENT':'MULTIPLE'};
+  }
+  for(const name of VALUATION_METRICS){
+   const values=valuationComparable?peerRecords.filter(x=>Number.isFinite(x.valuation?.[name])&&x.valuation[name]>0).map(x=>x.valuation[name]):[];
+   const targetValue=valuationComparable&&Number.isFinite(targetRecord.valuation?.[name])&&targetRecord.valuation[name]>0?
+    targetRecord.valuation[name]:null;
+   if(!valuationComparable||values.length<2){
+    metrics[name]={status:'VALUATION_COMPARISON_WITHHELD',targetValue,peerMedian:null,peerCount:values.length,
+     differenceFromMedian:null,differenceFromMedianPct:null,unit:'MULTIPLE',
+     reason:!valuationComparable?'ALL_COMPANIES_REQUIRE_VERIFIED_MULTIPLES_ON_THE_SAME_MARKET_DATE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
+    continue;
+   }
+   const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
+   metrics[name]={status:targetValue===null?'TARGET_VALUATION_MULTIPLE_UNAVAILABLE':'READY_FOR_REVIEW',
+    targetValue,peerMedian,peerCount:values.length,differenceFromMedian:difference,
+    differenceFromMedianPct:difference!==null&&peerMedian>0?difference/peerMedian*100:null,
+    unit:'MULTIPLE',marketDate:valuationDate};
+  }
+  return {
+   status:'PEER_COMPARISON_READY_FOR_REVIEW',schema:SCHEMA,
+   target:{symbol:targetRecord.symbol,periodStart,periodEnd,statementBasis,unit,
+    auditStatus,assuranceConclusion,report:targetRecord.report,flags:targetRecord.flags},
+   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,flags:x.flags})),
+   industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:normalizeDate(industry.asOfDate)},
+   industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
+   financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
+   marketDate:valuationComparable?valuationDate:null,
+   metrics,
+   methodology:{minimumPeers:2,period:'Exact matching start/end dates',statementBasis:'Exact match required',
+    currency:'Exact reported unit required; no implicit currency conversion',
+    audit:'Audit status and assurance conclusion must match across target and peers',
+    aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
+    valuation:'P/E, P/B and P/S are compared only when all records have review-ready multiples on the same market date; no intrinsic value or fair-value target is calculated',
+    limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
+   entryEligible:false,tradingSignalsEnabled:false,
+   note:'Descriptive peer comparison for human review only. A higher or lower multiple is not inherently favorable; no investment recommendation or trading signal is produced.'
+  };
+ }
+ return Object.freeze({SCHEMA,comparePeerGroup});
+});
