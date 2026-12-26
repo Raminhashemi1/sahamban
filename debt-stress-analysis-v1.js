@@ -30,6 +30,7 @@
   if(maturity?.status!=='COMPLETE')errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRED');
   if(!identity||!identity.symbol||!identity.tracingNo||!identity.periodStart||!identity.periodEnd||
    !identity.documentSha256||!SCALE[identity.unit])errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
+  if(coverage?.fullYearPeriod!==true)errors.push('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION');
   if(!coverage||!safeSigned(coverage.ebitdaRial)||!safeAmount(coverage.financeCostsRial)||
    !safeSigned(coverage.freeCashFlowRial))errors.push('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED');
   if(!safeAmount(maturity?.totalPrincipalRial)||!safeAmount(maturity?.totalInterestRial)||
