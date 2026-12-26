@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeDailyCandles,SCHEMA}=require('../candlestick-analysis-v1.js');
+const {analyzeDailyCandles,SCHEMA,PATTERN_NAMES,RULE_VERSION}=require('../candlestick-analysis-v1.js');
 function bar(day,open,high,low,close,volume=1000,extra={}){
  return {date:'202612'+String(day).padStart(2,'0'),symbol:'فولاد',insCode:'12345678',
   priceBasis:'RAW',volumeBasis:'RAW_SHARES',traded:true,open,high,low,close,volume,...extra};
@@ -108,6 +108,34 @@ test('uses later finalized candles only as a separate confirmation and never ena
  assert.equal(hammer.alertEligible,false);
 });
 
+test('detects hanging man only after a prior uptrend',()=>{
+ const rows=[...uptrend(),bar(6,111,113,104,112),bar(7,112,115,111,114)];
+ const result=analyzeDailyCandles(input(rows));
+ assert.ok(result.patterns.some(x=>x.patternId==='HANGING_MAN'&&x.direction==='BEARISH'));
+ assert.ok(!result.patterns.some(x=>x.patternId==='HAMMER'&&x.date==='20261206'));
+ const downRows=[...downtrend(),bar(6,92,94,83,93),bar(7,93,96,92,95)];
+ assert.ok(!analyzeDailyCandles(input(downRows)).patterns.some(x=>x.patternId==='HANGING_MAN'));
+});
+test('detects bullish and bearish harami only within the prior long real body and trend',()=>{
+ const bullish=[...downtrend(),bar(6,94,95,89,90),bar(7,91,93,90,92),bar(8,92,94,91,93)];
+ const bearish=[...uptrend(),bar(6,109,115,108,114),bar(7,112.5,113,111,111.5),bar(8,111,112,110,110.5)];
+ assert.ok(analyzeDailyCandles(input(bullish)).patterns.some(x=>x.patternId==='BULLISH_HARAMI'&&x.direction==='BULLISH'));
+ assert.ok(analyzeDailyCandles(input(bearish)).patterns.some(x=>x.patternId==='BEARISH_HARAMI'&&x.direction==='BEARISH'));
+});
+test('detects piercing line and dark cloud cover only with the required gap and prior trend',()=>{
+ const piercing=[...downtrend(),bar(6,90,91,85,86),bar(7,84,90,83,89),bar(8,89,92,88,91)];
+ const darkCloud=[...uptrend(),bar(6,109,115,108,114),bar(7,116,117,109,109.5),bar(8,109.5,111,108,110)];
+ assert.ok(analyzeDailyCandles(input(piercing)).patterns.some(x=>x.patternId==='PIERCING_LINE'&&x.direction==='BULLISH'));
+ assert.ok(analyzeDailyCandles(input(darkCloud)).patterns.some(x=>x.patternId==='DARK_CLOUD_COVER'&&x.direction==='BEARISH'));
+});
+test('publishes the supported classical pattern catalog and increments the rule version',()=>{
+ for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
+  'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
+  'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
+ assert.equal(RULE_VERSION,'1.1.0');
+ const result=analyzeDailyCandles(input([bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)]));
+ assert.deepEqual(result.patternCatalog,PATTERN_NAMES);
+});
 test('does not classify a zero-range flat candle as a doji',()=>{
  const rows=[bar(1,100,100,100,100),bar(2,100,110,90,100),bar(3,100,110,90,105)];
  const result=analyzeDailyCandles(input(rows));

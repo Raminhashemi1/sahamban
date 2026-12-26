@@ -6,13 +6,14 @@
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
  const SCHEMA='sahamban.candlestick.daily-ohlcv.v1';
- const RULE_VERSION='1.0.0';
+ const RULE_VERSION='1.1.0';
  const MAX_ROWS=10000;
- const PATTERN_NAMES=['DOJI','HAMMER','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
+ const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
+  'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER',
   'MORNING_STAR','EVENING_STAR','THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'];
  function fail(errors){
   return {status:'INSUFFICIENT_EVIDENCE',schema:SCHEMA,errors:[...new Set(errors)],
-   patterns:[],alertCandidates:[],alertsEnabled:false,tradingSignalsEnabled:false,
+   patternCatalog:PATTERN_NAMES.slice(),patterns:[],alertCandidates:[],alertsEnabled:false,tradingSignalsEnabled:false,
    sourceStatus:'UNVERIFIED_USER_SUPPLIED',priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
    note:'No source authentication, price-basis attestation, external notification or trading signal is provided.'};
  }
@@ -155,17 +156,35 @@
    if(trend.direction==='DOWN'&&m.body>0&&m.lowerShadow>=2*m.body&&
     m.upperShadow<=0.25*m.range&&Math.max(c.open,c.close)>=c.low+0.6*m.range)
     add('HAMMER','BULLISH',i,i);
+   if(trend.direction==='UP'&&m.body>0&&m.lowerShadow>=2*m.body&&
+    m.upperShadow<=0.25*m.range&&Math.max(c.open,c.close)>=c.low+0.6*m.range)
+    add('HANGING_MAN','BEARISH',i,i);
    if(trend.direction==='UP'&&m.body>0&&m.upperShadow>=2*m.body&&
     m.lowerShadow<=0.25*m.range&&Math.min(c.open,c.close)<=c.low+0.4*m.range)
     add('SHOOTING_STAR','BEARISH',i,i);
    if(i>=1){
-    const p=bars[i-1],pm=metrics(p);
-    if(trendBefore(i-1).direction==='DOWN'&&pm.bearish&&m.bullish&&
+    const p=bars[i-1],pm=metrics(p),priorTrend=trendBefore(i-1);
+    const previousBodyHigh=Math.max(p.open,p.close),previousBodyLow=Math.min(p.open,p.close);
+    if(priorTrend.direction==='DOWN'&&pm.bearish&&m.bullish&&
      c.open<=p.close&&c.close>=p.open&&m.body>pm.body)
      add('BULLISH_ENGULFING','BULLISH',i-1,i);
-    if(trendBefore(i-1).direction==='UP'&&pm.bullish&&m.bearish&&
+    if(priorTrend.direction==='UP'&&pm.bullish&&m.bearish&&
      c.open>=p.close&&c.close<=p.open&&m.body>pm.body)
      add('BEARISH_ENGULFING','BEARISH',i-1,i);
+    if(priorTrend.direction==='DOWN'&&pm.bearish&&pm.bodyToRange>=0.5&&m.bullish&&m.body>0&&
+     m.body<=pm.body*0.35&&Math.min(c.open,c.close)>=previousBodyLow&&
+     Math.max(c.open,c.close)<=previousBodyHigh)
+     add('BULLISH_HARAMI','BULLISH',i-1,i);
+    if(priorTrend.direction==='UP'&&pm.bullish&&pm.bodyToRange>=0.5&&m.bearish&&m.body>0&&
+     m.body<=pm.body*0.35&&Math.min(c.open,c.close)>=previousBodyLow&&
+     Math.max(c.open,c.close)<=previousBodyHigh)
+     add('BEARISH_HARAMI','BEARISH',i-1,i);
+    if(priorTrend.direction==='DOWN'&&pm.bearish&&pm.bodyToRange>=0.5&&m.bullish&&
+     c.open<p.low&&c.close>(p.open+p.close)/2&&c.close<p.open)
+     add('PIERCING_LINE','BULLISH',i-1,i);
+    if(priorTrend.direction==='UP'&&pm.bullish&&pm.bodyToRange>=0.5&&m.bearish&&
+     c.open>p.high&&c.close<(p.open+p.close)/2&&c.close>p.open)
+     add('DARK_CLOUD_COVER','BEARISH',i-1,i);
    }
    if(i>=2){
     const a=bars[i-2],b=bars[i-1],am=metrics(a),bm=metrics(b),priorTrend=trendBefore(i-2);
@@ -192,7 +211,7 @@
   }
   found.sort((a,b)=>a.date.localeCompare(b.date)||a.patternId.localeCompare(b.patternId));
   return {status:'CANDLESTICK_REVIEW_READY',schema:SCHEMA,ruleVersion:RULE_VERSION,
-   instrument:{symbol,insCode,market:input.market.trim()},
+   patternCatalog:PATTERN_NAMES.slice(),instrument:{symbol,insCode,market:input.market.trim()},
    coverage:{firstDate,lastDate,tradedRows:bars.length,noTradeRows:rows.length-bars.length},
    priceBasis:input.priceBasis,priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
    volumeBasis:input.volumeBasis,volumeBasisStatus:'UNVERIFIED_USER_SUPPLIED',
