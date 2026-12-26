@@ -1,5 +1,5 @@
 'use strict';
-/* v157: source-linked, conservative structuring of auditor findings. No financial certification. */
+/* v157.2: source-linked auditor findings suggest current/non-current borrowing and lease evidence rows. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -19,7 +19,7 @@
    match:/الزامات استانداردهای حسابداری|نحوه ارائه و افشا|افشای منافع|رعایت نگردیده/,
    channels:['financial_statement_presentation','consolidation_scope','comparability'],
    gap:'ماهیت مغایرت، صورت‌های مالی متأثر، آثار عددی و اصلاحات لازم',
-   candidateMetrics:['revenue','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','equity'],
+   candidateMetrics:['revenue','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','equity'],
    priority:'MEDIUM'
   },
   {
@@ -35,7 +35,7 @@
    match:/صندوق توسعه ملی|تاییدیه واحد حقوقی|صورت تطبیق حساب های فی مابین/,
    channels:['receivables_payables','related_party_balances','assets','liabilities','working_capital'],
    gap:'مانده سپرده‌ها و تسهیلات صندوق توسعه ملی، بدهی بانک‌ها و مؤسسات اعتباری غیربانکی، اختلاف تطبیق، تأییدیه واحد حقوقی و آثار تعدیلات',
-   candidateMetrics:['total_assets','total_liabilities','equity','operating_cash_flow'],
+   candidateMetrics:['total_assets','total_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','equity','operating_cash_flow'],
    priority:'HIGH'
   },
   {
