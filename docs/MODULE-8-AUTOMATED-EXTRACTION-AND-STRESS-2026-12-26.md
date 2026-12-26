@@ -141,6 +141,7 @@ The output also shows liquidity headroom and the stressed EBITDA / finance-cost 
 
 ### Material limitations
 
+- The base EBITDA, finance costs and FCF must come from a matched full-year 365/366-day report. Interim periods are not annualized and cannot be used as the twelve-month stress base.
 - The rate shock assumes the entire declared floating-rate balance is repriced and remains outstanding for a full year. It does not model exact repricing dates, amortization, caps/floors, hedges, basis risk, or covenant mechanics.
 - Rollover is a user-entered assumption, not a confirmed refinancing facility or lender commitment.
 - The liquidity calculation assumes the declared opening cash is unrestricted and that stressed FCF is available for debt service. Interest classification must be source-backed: if interest is in operating cash flow, the rate-shock increment is deducted from FCF and not added again to liquidity uses; if it is outside operating cash flow, contractual and incremental interest are added to uses. Restricted cash, minimum operating liquidity, seasonality, tax timing, working-capital shocks and other mandatory outflows may make actual availability lower.
