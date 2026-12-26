@@ -104,10 +104,11 @@
 | #267 | CLOSED / SUPERSEDED | unmerged | diagnostic بومی اتصال مستقیم CODAL اکنون در `MainActivity.java` روی main موجود است؛ نسخه main دارای feature-flag guard و hardening جدیدتر است؛ نیازی به retarget/merge نیست. |
 | #264 | OPEN / DRAFT | branch قدیمی ۱۱ دسامبر؛ mergeable=false | فقط routeهای Worker برای attachment mirror هنوز در main نیستند؛ UI فعلی main browser-mirror fallback محدود دارد. این PR enhancement اختیاری است؛ بدون rebase و بازبینی امنیت/منشأ merge نشود. |
 | #262 | CLOSED / SUPERSEDED | unmerged | API قدیمی `symbol/attachmentId` با رابط فعلی `tracingNo/rowOrder` سازگار نیست؛ نسخه قدیمی‌تر از #264 و browser fallback موجود در main است؛ بدون merge بسته شد. |
-| #152 | OPEN / READY | ۴۴ جلو، ۱۵۷۶ عقب؛ diverged و mergeable=false | remote-byte corroboration در main نیست؛ قبل از هر تصمیم نیازمند بازبینی و بازپایه‌گذاری روی main است. |
-| #243 | OPEN / DRAFT | ۱ جلو، ۱۰۳۶ عقب | diagnostic مختص Lakma و snapshot قدیمی؛ جایگزین capture جاری Folad نیست. |
-| #305 | OPEN / DRAFT | ۱ جلو، ۸۴۰ عقب؛ مستندات ماژول ۱۲ | فقط سند اختتام توسعه؛ تا rebase و تعیین نیاز واقعی، ادغام نشود. |
-| #316 | OPEN / DRAFT | ۷ جلو، ۸ عقب؛ diverged | release-preflight و privacy/legal draft؛ انتشار فروشگاهی deferred است و گیت‌های مالک بازند. |
+| #152 | OPEN / BLOCKED | branch قدیمی؛ mergeable=false؛ ۷ فایل | remote-byte corroboration در main نیست؛ مسیر review-only یکتا است اما باید روی main بازپایه‌گذاری و از نظر منبع زنده/امنیت مستقل بازبینی شود؛ بدون merge. |
+| #8 | OPEN / DRAFT | branch قدیمی؛ mergeable=false؛ سه فایل | pure stop-loss risk calculator؛ main دارای `professional-risk-v49.js` با concentration/stress/drawdown/liquidity است، اما این PR قرارداد stop-loss مستقل دارد؛ فقط در صورت تأیید نیاز، با rebase و تست adversarial بررسی شود. |
+| #243 | OPEN / DRAFT | دو فایل؛ mergeable=true؛ آخرین تغییر ۹ دسامبر | diagnostic فقط‌خواندنی برای آخرین جلسه واقعی Lakma؛ با capture پنج-GET فولاد امروز متفاوت است و نباید بی‌دلیل اجرا شود. |
+| #305 | OPEN / DRAFT | یک فایل Markdown؛ mergeable=true | سند ضدتکرار Module 12؛ baseline داخل سند به commit قدیمی اشاره می‌کند. پیش از هر merge باید با main و ماتریس جاری تطبیق یابد؛ پذیرش دستگاهی همچنان جداست. |
+| #316 | OPEN / DRAFT | پنج فایل مستنداتی؛ mergeable=true | release-preflight و privacy/store-listing draft؛ انتشار فروشگاهی طبق تصمیم مالک deferred است و گیت‌های حقوقی/هویت ناشر/مالک بازند؛ در Phase A ادغام نشود. |
 
 این فهرست، PRهای مرتبط با ۱۶ ماژول و انتشار را پوشش می‌دهد؛ PRهای قدیمی billing/auth خارج از دامنه این ممیزی‌اند. هیچ‌یک از PRهای Draft یا شاخه‌های diverged به‌عنوان قابلیت main شمرده نشده‌اند.
 
