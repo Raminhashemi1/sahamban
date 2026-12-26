@@ -119,7 +119,7 @@ test('floating-rate exposure cannot exceed matched contractual principal and eve
  const tooHigh=analyzeDebtStress(risk,packet({floating_rate_exposure:{amount:999999999,unit:'MILLION_IRR',
   measurement_date:END,...src('مانده شناور',23)}}));
  assert.ok(tooHigh.errors.includes('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE'));
- const noSource=analyzeDebtStress(risk,packet({opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد',24)}}));
+ const noSource=analyzeDebtStress(risk,packet({opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END}}));
  assert.ok(noSource.errors.includes('INVALID_OPENING_UNRESTRICTED_CASH_EVIDENCE'));
  const noInterestClass=analyzeDebtStress(risk,packet({cash_interest_treatment:{status:'UNKNOWN',measurement_date:END,...src('طبقه‌بندی بهره',25)}}));
  assert.ok(noInterestClass.errors.includes('CASH_INTEREST_CASH_FLOW_CLASSIFICATION_REQUIRED_WITH_SOURCE'));
