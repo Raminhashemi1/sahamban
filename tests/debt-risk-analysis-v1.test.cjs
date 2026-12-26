@@ -168,7 +168,9 @@ test('zero next-year service and non-annual periods never create a fabricated co
  const sixMonth=base();sixMonth.period_start='1404/01/01';sixMonth.period_end='1404/06/31';
  sixMonth.debt_risk_evidence=evidence({period_end:'1404/06/31',measurement_date:'1404/06/31',
   maturity_schedule:{status:'COMPLETE',rows:maturityRows().map(row=>({...row,measurement_date:'1404/06/31'}))},
-  ebitda:{...evidence().ebitda,period_end:'1404/06/31'}});
+  ebitda:{...evidence().ebitda,period_end:'1404/06/31'},
+  contingent_liabilities:evidence().contingent_liabilities.map(row=>({...row,measurement_date:'1404/06/31'})),
+  collateral:evidence().collateral.map(row=>({...row,measurement_date:'1404/06/31'}))});
  const sixRatios=calculateFinancialRatios(sixMonth,'ونوين');
  result=analyzeDebtRisk(sixMonth,'ونوين',sixRatios);
  assert.equal(result.coverage.fullYearPeriod,false);
