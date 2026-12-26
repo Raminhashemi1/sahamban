@@ -36,7 +36,10 @@
  function valuationEvidence(record){
   const value=record.valuation||{};
   return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
-   priceBasis:record.marketPriceBasis??null,marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
+   priceBasis:record.marketPriceBasis??null,
+   shareBasisPriceBasis:record.valuationSharePriceBasis??null,
+   shareBasisMatchesPrice:['RAW','ADJUSTED'].includes(record.marketPriceBasis)&&record.valuationSharePriceBasis===record.marketPriceBasis,
+   marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
    priceSource:typeof value.source==='string'?value.source:null,
    financialFlowCoverageDays:value.financialFlowCoverageDays??null,
    financialFlowPeriodStart:value.financialFlowPeriodStart??null,
@@ -49,6 +52,8 @@
   const value=record.valuation||{};
   return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
    priceBasis:record.marketPriceBasis??null,
+   shareBasisPriceBasis:record.valuationSharePriceBasis??null,
+   shareBasisMatchesPrice:['RAW','ADJUSTED'].includes(record.marketPriceBasis)&&record.valuationSharePriceBasis===record.marketPriceBasis,
    pe:Number.isFinite(value.pe)?value.pe:null,
    pb:Number.isFinite(value.pb)?value.pb:null,
    ps:Number.isFinite(value.ps)?value.ps:null,
@@ -139,15 +144,24 @@
    if(ratioResult.status!=='FINANCIAL_RATIOS_READY_FOR_REVIEW'){
     errors.push('FINANCIAL_RATIOS_UNAVAILABLE_'+symbol);continue;
    }
+   const quotePriceBasis=company.marketPriceEvidence?.priceBasis??null;
+   const sharePriceBasis=company.valuationShareBasis?.priceBasis??null;
+   const shareBasisMatchesPrice=['RAW','ADJUSTED'].includes(quotePriceBasis)&&sharePriceBasis===quotePriceBasis;
+   const valuation={...(ratioResult.valuation||{status:'NOT_PROVIDED'})};
+   const companyFlags=[...(ratioResult.flags||[])];
+   if(valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'&&!shareBasisMatchesPrice){
+    valuation.pb=null;valuation.ps=null;
+    companyFlags.push('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES');
+   }
    records.push({
     symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
     auditStatus:currentAudit,assuranceConclusion:currentAssurance,
-    marketPriceBasis:company.marketPriceEvidence?.priceBasis??null,
+    marketPriceBasis:quotePriceBasis,valuationSharePriceBasis:sharePriceBasis,
     industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
      source:safeHttps(companyIndustry.source),asOfDate:dateLabel(companyIndustry.asOfDate)},
-    ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
+    ratios:ratioResult.ratios||{},valuation,
     epsEvidence:evidence.calculateEPS(financialData,symbol,company.adjustedShareBasis),
-    financialSources:ratioResult.sources||[],flags:ratioResult.flags||[],
+    financialSources:ratioResult.sources||[],flags:companyFlags,
     report:{tracingNo:String(financialData.tracing_no),letterSerial:financialData.letter_serial??null,
      reportUrl:financialData.report_url,documentSha256:financialData.document_sha256}
    });
@@ -221,7 +235,7 @@
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
     ratioBasis:'ROE uses period net income attributable to parent divided by ending parent-attributable equity (or reported equity for standalone statements); ROA uses period net income divided by ending total assets. Neither uses average balances or annualization.',
-    valuation:'Per-company P/E, P/B and P/S values and their market-date/price-basis provenance are returned; peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
+    valuation:'Per-company P/E, P/B and P/S values and their market-date/price-basis provenance are returned; P/B and P/S additionally require a dated share-count basis whose explicit priceBasis matches the quote priceBasis. Peer medians are shown only when every company has a positive review-ready multiple on the same market date and explicit RAW/ADJUSTED price basis. No intrinsic value or fair-value target is calculated',
     industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
     provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
     limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
