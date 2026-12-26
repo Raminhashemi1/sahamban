@@ -4,14 +4,15 @@ const assert=require('node:assert/strict');
 const {analyzeDailyCandles,SCHEMA}=require('../candlestick-analysis-v1.js');
 function bar(day,open,high,low,close,volume=1000,extra={}){
  return {date:'202612'+String(day).padStart(2,'0'),symbol:'فولاد',insCode:'12345678',
-  priceBasis:'RAW',traded:true,open,high,low,close,volume,...extra};
+  priceBasis:'RAW',volumeBasis:'RAW_SHARES',traded:true,open,high,low,close,volume,...extra};
 }
 function input(rows,patch={}){
  return {schema:SCHEMA,symbol:'فولاد',insCode:'12345678',market:'TSE',
-  priceBasis:'RAW',sessionFinalized:true,
+  priceBasis:'RAW',volumeBasis:'RAW_SHARES',sessionFinalized:true,
   sourceEvidence:{sourceId:'LOCAL_FIXTURE',sourceUrl:'https://example.com/daily',
    retrievedAt:'2026-12-26T08:00:00.000Z',contentSha256:'a'.repeat(64)},
   priceBasisEvidence:{basis:'RAW',reference:'fixture-only',coverageStart:'20261201',coverageEnd:'20261231'},
+  volumeBasisEvidence:{basis:'RAW_SHARES',reference:'fixture-only',coverageStart:'20261201',coverageEnd:'20261231'},
   rows,...patch};
 }
 function downtrend(){
@@ -80,13 +81,16 @@ test('requires finalized sessions, source metadata, price-basis coverage and con
  const rows=[bar(1,100,110,90,105),bar(2,100,110,90,105),bar(3,100,110,90,105)];
  assert.ok(analyzeDailyCandles(input(rows,{sessionFinalized:false})).errors.includes('LATEST_DAILY_SESSION_NOT_FINALIZED'));
  assert.ok(analyzeDailyCandles(input(rows,{sourceEvidence:{}})).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
+ assert.ok(analyzeDailyCandles(input(rows,{volumeBasisEvidence:{}})).errors.includes('VOLUME_BASIS_EVIDENCE_INCOMPLETE'));
  assert.ok(analyzeDailyCandles(input(rows,{priceBasisEvidence:{basis:'RAW',reference:'fixture-only',coverageStart:'20261202',coverageEnd:'20261231'}})).errors.includes('PRICE_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY'));
  const mixed=rows.map(x=>({...x}));mixed[1].priceBasis='ADJUSTED';
  assert.ok(analyzeDailyCandles(input(mixed)).errors.some(x=>String(x).startsWith('MIXED_OR_MISSING_CANDLE_PRICE_BASIS_')));
+ const mixedVolume=rows.map(x=>({...x}));mixedVolume[1].volumeBasis='ADJUSTED_SHARES';
+ assert.ok(analyzeDailyCandles(input(mixedVolume)).errors.some(x=>String(x).startsWith('MIXED_OR_MISSING_CANDLE_VOLUME_BASIS_')));
 });
 test('retains explicit no-trade rows without interpolating or feeding them to patterns',()=>{
  const rows=[bar(1,100,110,90,105),{date:'20261202',symbol:'فولاد',insCode:'12345678',
-  priceBasis:'RAW',traded:false,volume:0,open:null,high:null,low:null,close:null},bar(3,100,110,90,105),bar(4,100,110,90,105)];
+  priceBasis:'RAW',volumeBasis:'RAW_SHARES',traded:false,volume:0,open:null,high:null,low:null,close:null},bar(3,100,110,90,105),bar(4,100,110,90,105)];
  const result=analyzeDailyCandles(input(rows));
  assert.equal(result.status,'CANDLESTICK_REVIEW_READY');
  assert.equal(result.coverage.noTradeRows,1);
