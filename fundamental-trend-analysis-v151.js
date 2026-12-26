@@ -6,7 +6,7 @@
  if(root)root.SahambanFundamentalTrendV151=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence){
  const FLOW_METRICS=['revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow','capital_expenditures_ppe','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','finance_costs','profit_before_tax','income_tax_expense','weighted_average_shares'];
- const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','equity','equity_attributable_to_parent','shares_outstanding'];
+ const STOCK_METRICS=['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','equity','equity_attributable_to_parent','shares_outstanding'];
  const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const DAY_MS=86400000;
  const formatter=(()=>{
@@ -130,6 +130,7 @@
     liquidity:row.ratioSnapshot?.liquidity??null,
     cashFlowQuality:row.ratioSnapshot?.cashFlowQuality??null,cashFlowReconciliation:row.ratioSnapshot?.cashFlowReconciliation??null,
     workingCapital:row.ratioSnapshot?.workingCapital??null,
+    debtAnalysis:row.ratioSnapshot?.debtAnalysis??null,
     earningsQuality:row.ratioSnapshot?.earningsQuality??null,
     sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
