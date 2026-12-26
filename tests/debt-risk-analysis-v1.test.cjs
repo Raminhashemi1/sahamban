@@ -181,6 +181,18 @@ test('zero next-year service and non-annual periods never create a fabricated co
  assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
  assert.ok(result.missingInputs.includes('MATCHED_FULL_YEAR_CASH_FLOW_PERIOD'));
 });
+test('an explicitly unprovided maturity schedule returns null totals rather than zero debt',()=>{
+ const {data,ratios}=ready();
+ data.debt_risk_evidence.maturity_schedule={status:'NOT_PROVIDED',rows:[]};
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.equal(result.maturitySchedule.status,'NOT_PROVIDED');
+ assert.equal(result.maturitySchedule.totalPrincipalRial,null);
+ assert.equal(result.maturitySchedule.totalInterestRial,null);
+ assert.equal(result.maturitySchedule.next12MonthContractualDebtServiceRial,null);
+ const invalid={...data,debt_risk_evidence:{...data.debt_risk_evidence,maturity_schedule:{status:'NOT_PROVIDED',rows:'missing'}}};
+ assert.ok(analyzeDebtRisk(invalid,'ونوين',ratios).errors.includes('INVALID_MATURITY_SCHEDULE_ROWS'));
+});
 test('missing supplementary evidence is reported as not provided, never as zero exposure',()=>{
  const data=base(),ratios=calculateFinancialRatios(data,'ونوين');
  const result=analyzeDebtRisk(data,'ونوين',ratios);
