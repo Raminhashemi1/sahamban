@@ -65,7 +65,7 @@ test('minimum fundamental gate exposes descriptive quality ratios and fresh mark
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد سهام',source_page:2}
  });
  const r=evaluateFundamentalGate(a,'ونوین',{
-  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
+  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',priceBasis:'RAW',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
   asOfDate:'20261106'
  });
  assert.equal(r.status,'FUNDAMENTAL_REVIEW_READY');
@@ -112,9 +112,9 @@ test('fundamental gate forwards explicitly documented point-in-time share basis 
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'سهام پایان دوره',source_page:2}
  });
  const options={
-  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
+  marketPriceEvidence:{status:'VERIFIED_MARKET_CLOSE',symbol:'ونوین',closeRialPerShare:1000,marketDate:'20261105',priceBasis:'RAW',source:'VERIFIED_HISTORICAL_QUOTE_EVENT'},
   asOfDate:'20261106',
-  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'20261105',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8}
+  valuationShareBasis:{symbol:'ونوین',sharesOutstanding:200000000,unit:'SHARES',asOfDate:'20261105',priceBasis:'RAW',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8}
  };
  const valid=evaluateFundamentalGate(a,'ونوین',options);
  assert.equal(valid.status,'FUNDAMENTAL_REVIEW_READY');
