@@ -1,0 +1,133 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {analyzeDebtRisk,BUCKETS,INSTRUMENTS}=require('../debt-risk-analysis-v1.js');
+const {analyzeDebtStress}=require('../debt-stress-analysis-v1.js');
+const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+const END='1404/12/29';
+const src=(source_row,source_page=18)=>({source_row,source_page});
+function base(){
+ return {symbol:'ونوين',tracing_no:'12345',letter_serial:'12345',
+  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
+  publication_date:'1405/01/20',period_start:'1404/01/01',period_end:END,unit:'MILLION_IRR',
+  audit_status:'UNAUDITED',assurance_conclusion:'UNKNOWN',statement_basis:'STANDALONE',
+  document_sha256:'a'.repeat(64),original_document_read:true,
+  fields:{
+   total_assets:{amount:2000,...src('جمع دارایی‌ها',3)},
+   total_liabilities:{amount:1000,...src('جمع بدهی‌ها',3)},
+   equity:{amount:1000,...src('حقوق مالکانه',3)},
+   current_assets:{amount:500,...src('دارایی جاری',3)},
+   current_liabilities:{amount:300,...src('بدهی جاری',3)},
+   finance_costs:{amount:50,reported_amount:-50,sign_convention:'EXPENSE_POSITIVE',...src('هزینه‌های مالی',8)},
+   operating_cash_flow:{amount:200,...src('جریان نقد عملیاتی',10)},
+   capital_expenditures_ppe:{amount:50,reported_amount:-50,sign_convention:'OUTFLOW_POSITIVE',...src('خرید دارایی ثابت',10)}
+  }};
+}
+function maturityRows(){
+ const values={BORROWINGS:[[100,20],[80,15],[200,40],[50,10]],LEASES:[[10,2],[10,2],[20,4],[5,1]]};
+ return INSTRUMENTS.flatMap(instrument=>BUCKETS.map((bucket,index)=>({
+  instrument_type:instrument,bucket,principal_amount:values[instrument][index][0],
+  interest_amount:values[instrument][index][1],unit:'MILLION_IRR',measurement_date:END,
+  ...src('جدول سررسید '+instrument+' '+bucket)
+ })));
+}
+function debtRisk(){
+ const data=base();
+ data.debt_risk_evidence={schema:'sahamban.debt-risk-evidence.v1',symbol:'ونوين',tracing_no:'12345',
+  period_start:'1404/01/01',period_end:END,measurement_date:END,document_sha256:'a'.repeat(64),unit:'MILLION_IRR',
+  maturity_schedule:{status:'COMPLETE',rows:maturityRows()},
+  ebitda:{amount:500,unit:'MILLION_IRR',period_start:'1404/01/01',period_end:END,...src('EBITDA گزارش‌شده',7)},
+  contingency_disclosure:{status:'NONE_DISCLOSED',measurement_date:END,...src('یادداشت تعهدات احتمالی',20)},
+  contingent_liabilities:[],
+  collateral_disclosure:{status:'NONE_DISCLOSED',measurement_date:END,...src('یادداشت وثایق',21)},
+  collateral:[]};
+ const ratios=calculateFinancialRatios(data,'ونوين');
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ return result;
+}
+function packet(overrides={}){
+ return {schema:'sahamban.debt-stress-scenarios.v1',symbol:'ونوين',tracing_no:'12345',
+  period_start:'1404/01/01',period_end:END,measurement_date:END,
+  document_sha256:'a'.repeat(64),unit:'MILLION_IRR',
+  floating_rate_exposure:{amount:100,unit:'MILLION_IRR',measurement_date:END,...src('مانده تسهیلات با نرخ شناور',23)},
+  opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد قابل تخصیص به بدهی',24)},
+  scenarios:[
+   {id:'MODERATE',label:'فشار متوسط',ebitda_shock_pct:10,free_cash_flow_shock_pct:20,rate_shock_bps:200,rollover_rate_pct:75},
+   {id:'SEVERE',label:'فشار شدید',ebitda_shock_pct:25,free_cash_flow_shock_pct:40,rate_shock_bps:400,rollover_rate_pct:50}
+  ],...overrides};
+}
+test('matched stress packet calculates EBITDA, interest, cash-flow and refinancing sensitivities',()=>{
+ const result=analyzeDebtStress(debtRisk(),packet());
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+ assert.equal(result.identity.tracingNo,'12345');
+ assert.equal(result.base.floatingRateExposureRial,100000000);
+ const moderate=result.scenarios[0];
+ assert.equal(moderate.outputs.stressedEbitdaRial,450000000);
+ assert.equal(moderate.outputs.incrementalAnnualInterestRial,2000000);
+ assert.equal(moderate.outputs.stressedFinanceCostsRial,52000000);
+ assert.ok(Math.abs(moderate.outputs.ebitdaToFinanceCostsProxy-(450/52))<1e-12);
+ assert.equal(moderate.outputs.stressedFreeCashFlowRial,120000000);
+ assert.equal(moderate.outputs.stressedNext12MonthDebtServiceRial,134000000);
+ assert.ok(Math.abs(moderate.outputs.freeCashFlowToDebtServiceProxy-(120/134))<1e-12);
+ assert.equal(moderate.outputs.refinancedPrincipalAssumedRial,82500000);
+ assert.equal(moderate.outputs.unrefinancedPrincipalRial,27500000);
+ assert.equal(moderate.outputs.stressedInterestDueRial,24000000);
+ assert.equal(moderate.outputs.liquiditySourcesRial,170000000);
+ assert.equal(moderate.outputs.liquidityUsesRial,51500000);
+ assert.equal(moderate.outputs.liquidityHeadroomRial,118500000);
+ assert.equal(Object.hasOwn(moderate,'probability'),false);
+ assert.equal(Object.hasOwn(result,'expectedLossRial'),false);
+});
+test('severe rollover and cash-flow shocks surface a funding gap without a default probability',()=>{
+ const p=packet({opening_unrestricted_cash:{amount:0,unit:'MILLION_IRR',measurement_date:END,...src('وجه نقد آزاد',24)},
+  scenarios:[{id:'SEVERE',label:'عدم تمدید و افت نقدینگی',ebitda_shock_pct:30,free_cash_flow_shock_pct:100,
+   rate_shock_bps:500,rollover_rate_pct:0}]});
+ const result=analyzeDebtStress(debtRisk(),p);
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+ const output=result.scenarios[0].outputs;
+ assert.equal(output.stressedFreeCashFlowRial,0);
+ assert.equal(output.unrefinancedPrincipalRial,110000000);
+ assert.ok(output.fundingGapRial>0);
+ assert.equal(output.fundingHeadroomRial,0);
+});
+test('identity, period, hash and unit mismatches fail closed',()=>{
+ const risk=debtRisk();
+ for(const patch of [{symbol:'فولاد'},{tracing_no:'99999'},{period_end:'1404/12/28'},
+  {measurement_date:'1404/12/28'},{document_sha256:'b'.repeat(64)},{unit:'IRR'}]){
+  const result=analyzeDebtStress(risk,packet(patch));
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('STRESS_PACKET_IDENTITY_PERIOD_OR_UNIT_MISMATCH'));
+ }
+});
+test('floating-rate exposure cannot exceed matched contractual principal and every input needs source provenance',()=>{
+ const risk=debtRisk();
+ const tooHigh=analyzeDebtStress(risk,packet({floating_rate_exposure:{amount:999999999,unit:'MILLION_IRR',
+  measurement_date:END,...src('مانده شناور',23)}}));
+ assert.ok(tooHigh.errors.includes('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE'));
+ const noSource=analyzeDebtStress(risk,packet({opening_unrestricted_cash:{amount:50,unit:'MILLION_IRR',measurement_date:END}}));
+ assert.ok(noSource.errors.includes('INVALID_OPENING_UNRESTRICTED_CASH_EVIDENCE'));
+});
+test('invalid, duplicate, excessive and malformed stress assumptions fail closed',()=>{
+ const risk=debtRisk();
+ const cases=[
+  [{id:'BAD',label:'bad',ebitda_shock_pct:101,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100}],
+  [{id:'DUP',label:'one',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100},
+   {id:'DUP',label:'two',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100}],
+  Array.from({length:13},(_,i)=>({id:'S'+i,label:'scenario',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:0,rollover_rate_pct:100}))
+ ];
+ for(const scenarios of cases){
+  const result=analyzeDebtStress(risk,packet({scenarios}));
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ }
+});
+test('base evidence must be fully ready and include a positive contractual service schedule',()=>{
+ const risk=debtRisk();risk.status='PARTIAL_EVIDENCE';
+ assert.ok(analyzeDebtStress(risk,packet()).errors.includes('BASE_DEBT_RISK_REVIEW_NOT_READY'));
+ const missing=debtRisk();missing.coverage.freeCashFlowRial=null;
+ assert.ok(analyzeDebtStress(missing,packet()).errors.includes('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED'));
+});
+test('module contains no network, persistent storage, probabilities or automated trading hooks',()=>{
+ const code=require('node:fs').readFileSync(require.resolve('../debt-stress-analysis-v1.js'),'utf8');
+ assert.doesNotMatch(code,/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|probability|expectedLoss|placeOrder|tradeSignal/);
+});
