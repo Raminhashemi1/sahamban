@@ -151,7 +151,8 @@
    const companyFlags=[...(ratioResult.flags||[])];
    if(valuation.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'&&!shareBasisMatchesPrice){
     valuation.pb=null;valuation.ps=null;
-    companyFlags.push('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES');
+    if(!companyFlags.includes('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES'))
+     companyFlags.push('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES');
    }
    records.push({
     symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
