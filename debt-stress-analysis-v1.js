@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const MAX_SCENARIOS=12;
- const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
+ const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const norm=value=>ascii(value).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
  const safeAmount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER&&
@@ -45,7 +45,8 @@
    String(packet.document_sha256??'').toLowerCase()===String(identity.documentSha256).toLowerCase()&&
    packet.unit===identity.unit;
   if(!matches)errors.push('STRESS_PACKET_IDENTITY_PERIOD_OR_UNIT_MISMATCH');
-  const floating=packet?.floating_rate_exposure,cash=packet?.opening_unrestricted_cash;
+  const floating=packet?.floating_rate_exposure,cash=packet?.opening_unrestricted_cash,
+   interestTreatment=packet?.cash_interest_treatment;
   for(const [name,row] of [['FLOATING_RATE_EXPOSURE',floating],['OPENING_UNRESTRICTED_CASH',cash]]){
    if(!row||!safeAmount(row.amount)||row.unit!==identity.unit||date(row.measurement_date)!==date(identity.periodEnd)||!validSource(row))
     errors.push('INVALID_'+name+'_EVIDENCE');
@@ -54,6 +55,9 @@
   const openingCashRial=cash&&safeAmount(cash.amount)&&cash.unit===identity.unit?scaleAmount(cash.amount,cash.unit):null;
   if(floatingRial===null||floatingRial>maturity.totalPrincipalRial)errors.push('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE');
   if(openingCashRial===null)errors.push('OPENING_UNRESTRICTED_CASH_OUT_OF_RANGE');
+  if(!interestTreatment||!['INCLUDED_IN_OPERATING_CASH_FLOW','EXCLUDED_FROM_OPERATING_CASH_FLOW'].includes(interestTreatment.status)||
+   date(interestTreatment.measurement_date)!==date(identity.periodEnd)||!validSource(interestTreatment))
+   errors.push('CASH_INTEREST_CASH_FLOW_CLASSIFICATION_REQUIRED_WITH_SOURCE');
   const scenarios=packet?.scenarios;
   if(!Array.isArray(scenarios)||scenarios.length<1||scenarios.length>MAX_SCENARIOS)errors.push('ONE_TO_TWELVE_STRESS_SCENARIOS_REQUIRED');
   const ids=new Set(),validScenarios=[];
@@ -77,15 +81,18 @@
   const results=[];
   for(const scenario of validScenarios){
    const stressedEbitda=baseEbitda-Math.abs(baseEbitda)*scenario.ebitdaShockPct/100;
-   const stressedFcf=baseFcf-Math.abs(baseFcf)*scenario.freeCashFlowShockPct/100;
+   const stressedFcfBeforeInterestShock=baseFcf-Math.abs(baseFcf)*scenario.freeCashFlowShockPct/100;
    const incrementalInterest=Math.round(floatingRial*scenario.rateShockBps/10000);
+   const stressedFcf=stressedFcfBeforeInterestShock-
+    (interestTreatment.status==='INCLUDED_IN_OPERATING_CASH_FLOW'?incrementalInterest:0);
    const stressedFinanceCosts=baseFinanceCosts+incrementalInterest;
    const stressedDebtService=baseDebtService+incrementalInterest;
    const unrefinancedPrincipal=nextPrincipal*(1-scenario.rolloverRatePct/100);
    const refinancedPrincipal=nextPrincipal-unrefinancedPrincipal;
    const stressedInterestDue=nextInterest+incrementalInterest;
    const liquiditySources=openingCashRial+stressedFcf;
-   const liquidityUses=unrefinancedPrincipal+stressedInterestDue;
+   const liquidityUses=unrefinancedPrincipal+
+    (interestTreatment.status==='EXCLUDED_FROM_OPERATING_CASH_FLOW'?stressedInterestDue:0);
    const liquidityHeadroom=liquiditySources-liquidityUses;
    const values=[stressedEbitda,stressedFcf,incrementalInterest,stressedFinanceCosts,stressedDebtService,
     unrefinancedPrincipal,refinancedPrincipal,stressedInterestDue,liquiditySources,liquidityUses,liquidityHeadroom];
@@ -100,7 +107,8 @@
     stressedFreeCashFlowRial:stressedFcf,stressedNext12MonthDebtServiceRial:stressedDebtService,
     freeCashFlowToDebtServiceProxy:stressedDebtService>0?stressedFcf/stressedDebtService:null,
     refinancedPrincipalAssumedRial:refinancedPrincipal,unrefinancedPrincipalRial:unrefinancedPrincipal,
-    stressedInterestDueRial:stressedInterestDue,liquiditySourcesRial:liquiditySources,liquidityUsesRial:liquidityUses,
+    stressedInterestDueRial:stressedInterestDue,cashInterestTreatment:interestTreatment.status,
+    liquiditySourcesRial:liquiditySources,liquidityUsesRial:liquidityUses,
     liquidityHeadroomRial:liquidityHeadroom,fundingGapRial:Math.max(0,-liquidityHeadroom),
     fundingHeadroomRial:Math.max(0,liquidityHeadroom)}});
   }
@@ -110,7 +118,8 @@
    base:{ebitdaRial:baseEbitda,financeCostsRial:baseFinanceCosts,freeCashFlowRial:baseFcf,
     next12MonthPrincipalRial:nextPrincipal,next12MonthInterestRial:nextInterest,
     next12MonthContractualDebtServiceRial:baseDebtService,
-    floatingRateExposureRial:floatingRial,openingUnrestrictedCashRial:openingCashRial},
+    floatingRateExposureRial:floatingRial,openingUnrestrictedCashRial:openingCashRial,
+    cashInterestTreatment:interestTreatment.status},
    scenarios:results,note:NOTE};
  }
  return Object.freeze({analyzeDebtStress,MAX_SCENARIOS,NOTE});
