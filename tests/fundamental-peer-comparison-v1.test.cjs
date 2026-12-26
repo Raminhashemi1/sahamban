@@ -32,12 +32,16 @@ function report(symbol,serial,{revenue=1000,operatingProfit=200,netIncome=150,as
   audit_status:audit,assurance_conclusion:assurance,statement_basis:basis,
   document_sha256:String(serial).padStart(64,'a').slice(-64),original_document_read:true,fields};
 }
+function industryClassification(symbol,patch={}){
+ return {scheme:'TSE_INDUSTRY',code:'31',source:'https://example.com/issuer/'+encodeURIComponent(symbol)+'/industry',
+  asOfDate:'1405/04/20',...patch};
+}
 function input(overrides={}){
  const companies={
-  target:{symbol:'هدف',financialData:report('هدف','12345')},
+  target:{symbol:'هدف',industryClassification:industryClassification('هدف'),financialData:report('هدف','12345')},
   peers:[
-   {symbol:'همتا۱',financialData:report('همتا۱','12346',{revenue:1000,operatingProfit:100,netIncome:80})},
-   {symbol:'همتا۲',financialData:report('همتا۲','12347',{revenue:1000,operatingProfit:150,netIncome:100})}
+   {symbol:'همتا۱',industryClassification:industryClassification('همتا۱'),financialData:report('همتا۱','12346',{revenue:1000,operatingProfit:100,netIncome:80})},
+   {symbol:'همتا۲',industryClassification:industryClassification('همتا۲'),financialData:report('همتا۲','12347',{revenue:1000,operatingProfit:150,netIncome:100})}
   ]
  };
  return {schema:SCHEMA,asOfDate:'1405/04/20',
@@ -55,6 +59,10 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
  assert.equal(result.metrics.operatingMarginPct.differenceFromMedian,7.5);
  assert.equal(result.industryClassificationStatus,'USER_SUPPLIED_UNVERIFIED');
  assert.equal(result.sourceStatus,'USER_SUPPLIED_UNVERIFIED');
+ assert.equal(result.target.industryClassification.code,'31');
+ assert.ok(result.target.financialSources.some(x=>x.metric==='revenue'));
+ assert.equal(result.target.valuationEvidence.status,'NOT_PROVIDED');
+ assert.ok(result.peers.every(x=>x.industryClassification.code==='31'&&Array.isArray(x.financialSources)));
  assert.equal(result.entryEligible,false);
  assert.equal(result.tradingSignalsEnabled,false);
 });
@@ -93,6 +101,14 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const withheld=comparePeerGroup(mixedDate);
  assert.equal(withheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(withheld.marketDate,null);
+});
+test('requires dated issuer-level industry membership matching the peer-group classification',()=>{
+ const missing=input();delete missing.peers[0].industryClassification;
+ assert.ok(comparePeerGroup(missing).errors.includes('INDUSTRY_CLASSIFICATION_EVIDENCE_INCOMPLETE_همتا۱'));
+ const wrongCode=input();wrongCode.peers[0].industryClassification.code='32';
+ assert.ok(comparePeerGroup(wrongCode).errors.includes('INDUSTRY_CLASSIFICATION_MISMATCH_همتا۱'));
+ const stale=input();stale.peers[0].industryClassification.asOfDate='1405/04/19';
+ assert.ok(comparePeerGroup(stale).errors.includes('INDUSTRY_CLASSIFICATION_ASOF_MISMATCH_همتا۱'));
 });
 test('requires a target and at least two peers plus dated industry classification',()=>{
  assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
