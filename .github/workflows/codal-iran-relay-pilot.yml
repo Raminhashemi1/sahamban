@@ -59,7 +59,7 @@ jobs:
           while IFS= read -r prior_id; do
             [[ -n "$prior_id" ]] || continue
             jobs_json="$(gh api "repos/$REPOSITORY/actions/runs/$prior_id/jobs?per_page=100")"
-            attempted="$(jq '[.jobs[] | select(.name == "egress-test" and .conclusion != "skipped")] | length' <<< "$jobs_json")"
+            attempted="$(jq '[.jobs[] | select(.name == "egress-test" and .started_at != null)] | length' <<< "$jobs_json")"
             if [[ "$attempted" -gt 0 ]]; then
               echo "run_capture=false" >> "$GITHUB_OUTPUT"
               echo "SKIP duplicate backup tick: an earlier scheduled run already started the single egress-test attempt."
