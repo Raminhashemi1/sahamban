@@ -105,3 +105,10 @@ test('uses later finalized candles only as a separate confirmation and never ena
  assert.equal(hammer.date,'20261206');
  assert.equal(hammer.alertEligible,false);
 });
+
+test('does not classify a zero-range flat candle as a doji',()=>{
+ const rows=[bar(1,100,100,100,100),bar(2,100,110,90,100),bar(3,100,110,90,105)];
+ const result=analyzeDailyCandles(input(rows));
+ assert.equal(result.status,'CANDLESTICK_REVIEW_READY');
+ assert.ok(!result.patterns.some(x=>x.patternId==='DOJI'&&x.date==='20261201'));
+});
