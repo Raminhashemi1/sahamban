@@ -11,6 +11,7 @@
  const norm=value=>ascii(value).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
  const safeAmount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER&&
   Number.isSafeInteger(Math.round(value*1000))&&Math.abs(value*1000-Math.round(value*1000))<1e-7;
+ const safeSigned=value=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
  const validSource=row=>row&&typeof row.source_row==='string'&&row.source_row.trim().length>0&&row.source_row.length<=240&&
   !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
  const date=value=>{
@@ -29,8 +30,8 @@
   if(maturity?.status!=='COMPLETE')errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRED');
   if(!identity||!identity.symbol||!identity.tracingNo||!identity.periodStart||!identity.periodEnd||
    !identity.documentSha256||!SCALE[identity.unit])errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
-  if(!coverage||!safeAmount(coverage.ebitdaRial)||!safeAmount(coverage.financeCostsRial)||
-   !Number.isFinite(coverage.freeCashFlowRial))errors.push('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED');
+  if(!coverage||!safeSigned(coverage.ebitdaRial)||!safeAmount(coverage.financeCostsRial)||
+   !safeSigned(coverage.freeCashFlowRial))errors.push('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED');
   if(!safeAmount(maturity?.totalPrincipalRial)||!safeAmount(maturity?.totalInterestRial)||
    !safeAmount(maturity?.next12MonthPrincipalRial)||!safeAmount(maturity?.next12MonthInterestRial)||
    !safeAmount(maturity?.next12MonthContractualDebtServiceRial)||maturity.next12MonthContractualDebtServiceRial<=0)
@@ -77,7 +78,7 @@
   for(const scenario of validScenarios){
    const stressedEbitda=baseEbitda-Math.abs(baseEbitda)*scenario.ebitdaShockPct/100;
    const stressedFcf=baseFcf-Math.abs(baseFcf)*scenario.freeCashFlowShockPct/100;
-   const incrementalInterest=floatingRial*scenario.rateShockBps/10000;
+   const incrementalInterest=Math.round(floatingRial*scenario.rateShockBps/10000);
    const stressedFinanceCosts=baseFinanceCosts+incrementalInterest;
    const stressedDebtService=baseDebtService+incrementalInterest;
    const unrefinancedPrincipal=nextPrincipal*(1-scenario.rolloverRatePct/100);
