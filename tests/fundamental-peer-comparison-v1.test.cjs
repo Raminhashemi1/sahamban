@@ -70,7 +70,7 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
 });
 test('compares P/B only with same-date market prices and a dated share-count basis',()=>{
  const payload=input();
- payload.industry.asOfDate='1405/04/19';
+ payload.industry.asOfDate='1405/04/18';
  const companies=[payload.target,...payload.peers];
  const balance=[
   {assets:2000,liabilities:800,equity:1200},
@@ -78,7 +78,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   {assets:2400,liabilities:800,equity:1600}
  ];
  companies.forEach((company,index)=>{
-  company.industryClassification.asOfDate='1405/04/19';
+  company.industryClassification.asOfDate='1405/04/18';
   const fields=company.financialData.fields,values=balance[index];
   fields.total_assets.amount=values.assets;
   fields.total_liabilities.amount=values.liabilities;
@@ -95,9 +95,9 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(sameDate.target.valuationEvidence.priceBasis,'RAW');
  assert.equal(sameDate.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
  const mixedDate=input();
- mixedDate.industry.asOfDate='1405/04/19';
+ mixedDate.industry.asOfDate='1405/04/18';
  for(const company of [mixedDate.target,...mixedDate.peers]){
-  company.industryClassification.asOfDate='1405/04/19';
+  company.industryClassification.asOfDate='1405/04/18';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
@@ -109,9 +109,9 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(withheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(withheld.marketDate,null);
  const mixedBasis=input();
- mixedBasis.industry.asOfDate='1405/04/19';
+ mixedBasis.industry.asOfDate='1405/04/18';
  for(const company of [mixedBasis.target,...mixedBasis.peers]){
-  company.industryClassification.asOfDate='1405/04/19';
+  company.industryClassification.asOfDate='1405/04/18';
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
    closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
