@@ -83,7 +83,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
   fields.equity.amount=values.equity;
   fields.equity_attributable_to_parent.amount=values.equity;
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
-   closeRialPerShare:2400,marketDate:'1405/04/19',source:'SYNTHETIC_TEST_FIXTURE'};
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  });
@@ -94,7 +94,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const mixedDate=input();
  for(const company of [mixedDate.target,...mixedDate.peers]){
   company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
-   closeRialPerShare:2400,marketDate:'1405/04/19',source:'SYNTHETIC_TEST_FIXTURE'};
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
   company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
    asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
  }
@@ -103,6 +103,17 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const withheld=comparePeerGroup(mixedDate);
  assert.equal(withheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(withheld.marketDate,null);
+ const mixedBasis=input();
+ for(const company of [mixedBasis.target,...mixedBasis.peers]){
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ mixedBasis.peers[0].marketPriceEvidence.priceBasis='ADJUSTED';
+ const basisWithheld=comparePeerGroup(mixedBasis);
+ assert.equal(basisWithheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(basisWithheld.marketDate,null);
 });
 test('requires dated issuer-level industry membership matching the peer-group classification',()=>{
  const missing=input();delete missing.peers[0].industryClassification;
