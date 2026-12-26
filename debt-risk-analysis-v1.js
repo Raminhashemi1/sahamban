@@ -83,22 +83,36 @@
   }
   const bucketTotals=BUCKETS.map(bucket=>{
    const rows=normalizedRows.filter(row=>row.bucket===bucket);
-   const principalRial=rows.reduce((sum,row)=>sum+row.principalRial,0);
-   const interestRial=rows.reduce((sum,row)=>sum+row.interestRial,0);
-   return {bucket,principalRial,interestRial,contractualDebtServiceRial:principalRial+interestRial,
-    borrowingsPrincipalRial:rows.filter(row=>row.instrumentType==='BORROWINGS').reduce((s,row)=>s+row.principalRial,0),
-    leasePrincipalRial:rows.filter(row=>row.instrumentType==='LEASES').reduce((s,row)=>s+row.principalRial,0)};
+   const disclosedPrincipalRial=rows.reduce((sum,row)=>sum+row.principalRial,0);
+   const disclosedInterestRial=rows.reduce((sum,row)=>sum+row.interestRial,0);
+   const complete=scheduleStatus==='COMPLETE';
+   return {bucket,complete,disclosedRows:rows.length,
+    disclosedPrincipalRial:rows.length?disclosedPrincipalRial:null,
+    disclosedInterestRial:rows.length?disclosedInterestRial:null,
+    principalRial:complete?disclosedPrincipalRial:null,
+    interestRial:complete?disclosedInterestRial:null,
+    contractualDebtServiceRial:complete?disclosedPrincipalRial+disclosedInterestRial:null,
+    borrowingsPrincipalRial:complete?rows.filter(row=>row.instrumentType==='BORROWINGS').reduce((s,row)=>s+row.principalRial,0):null,
+    leasePrincipalRial:complete?rows.filter(row=>row.instrumentType==='LEASES').reduce((s,row)=>s+row.principalRial,0):null};
   });
-  const totalPrincipalRial=bucketTotals.reduce((s,row)=>s+row.principalRial,0);
-  const totalInterestRial=bucketTotals.reduce((s,row)=>s+row.interestRial,0);
-  const totalContractualDebtServiceRial=totalPrincipalRial+totalInterestRial;
+  const disclosedPrincipalRial=bucketTotals.reduce((s,row)=>s+(row.disclosedPrincipalRial??0),0);
+  const disclosedInterestRial=bucketTotals.reduce((s,row)=>s+(row.disclosedInterestRial??0),0);
+  const completeSchedule=scheduleStatus==='COMPLETE';
+  const totalPrincipalRial=completeSchedule?disclosedPrincipalRial:null;
+  const totalInterestRial=completeSchedule?disclosedInterestRial:null;
+  const totalContractualDebtServiceRial=completeSchedule?disclosedPrincipalRial+disclosedInterestRial:null;
   const withinOneYear=bucketTotals.find(row=>row.bucket==='WITHIN_1_YEAR');
   const maturitySchedule={status:scheduleStatus||'NOT_PROVIDED',rows:normalizedRows,buckets:bucketTotals,
    totalPrincipalRial,totalInterestRial,totalContractualDebtServiceRial,
-   next12MonthPrincipalRial:withinOneYear?.principalRial??null,
-   next12MonthInterestRial:withinOneYear?.interestRial??null,
-   next12MonthContractualDebtServiceRial:scheduleStatus==='NOT_PROVIDED'?null:withinOneYear?.contractualDebtServiceRial??null,
-   next12MonthPrincipalSharePct:totalPrincipalRial>0&&scheduleStatus==='COMPLETE'?withinOneYear.principalRial/totalPrincipalRial*100:null,
+   disclosedPrincipalRial:scheduleStatus==='NOT_PROVIDED'?null:disclosedPrincipalRial,
+   disclosedInterestRial:scheduleStatus==='NOT_PROVIDED'?null:disclosedInterestRial,
+   disclosedNext12MonthPrincipalRial:withinOneYear?.disclosedPrincipalRial??null,
+   disclosedNext12MonthInterestRial:withinOneYear?.disclosedInterestRial??null,
+   disclosedNext12MonthContractualDebtServiceRial:withinOneYear?.disclosedPrincipalRial==null?null:withinOneYear.disclosedPrincipalRial+withinOneYear.disclosedInterestRial,
+   next12MonthPrincipalRial:completeSchedule?withinOneYear.principalRial:null,
+   next12MonthInterestRial:completeSchedule?withinOneYear.interestRial:null,
+   next12MonthContractualDebtServiceRial:completeSchedule?withinOneYear.contractualDebtServiceRial:null,
+   next12MonthPrincipalSharePct:totalPrincipalRial>0&&completeSchedule?withinOneYear.principalRial/totalPrincipalRial*100:null,
    note:'مبالغ سررسید، جریان‌های نقد قراردادی اعلام‌شده‌اند؛ ارزش دفتری، مبلغ تسویه زودهنگام یا برنامه قطعی پرداخت را اثبات نمی‌کنند.'};
 
   const ebitda=e?.ebitda;
