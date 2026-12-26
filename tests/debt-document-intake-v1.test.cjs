@@ -41,6 +41,14 @@ test('partial OCR coverage remains partial even when relevant rows were found',(
  assert.equal(result.ocrCoverageComplete,false);
  assert.equal(result.candidateCount,1);
 });
+test('duplicate PDF page provenance is marked partial rather than complete',()=>{
+ const result=intake.analyzePdfResult(pdf(['سررسید تسهیلات تا یک سال','سررسید تسهیلات تا یک سال'],{pageTexts:[
+  {page:1,source:'PDF_TEXT_LAYER',text:'سررسید تسهیلات تا یک سال'},
+  {page:1,source:'PDF_TEXT_LAYER',text:'سررسید تسهیلات تا یک سال'}
+ ]}));
+ assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(result.ocrCoverageComplete,false);
+});
 test('invalid PDF extraction, excessive pages and excessive text fail closed',()=>{
  assert.equal(intake.analyzePdfResult(null).status,'INSUFFICIENT_SOURCE');
  assert.equal(intake.analyzePdfResult({status:'LOCAL_PDF_OCR_FAILED',pageTexts:[],pageCount:1}).status,'INSUFFICIENT_SOURCE');
