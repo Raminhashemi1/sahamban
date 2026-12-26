@@ -60,10 +60,10 @@
   for(const scenario of Array.isArray(scenarios)?scenarios.slice(0,MAX_SCENARIOS):[]){
    const id=String(scenario?.id??'').trim(),label=String(scenario?.label??'').trim();
    if(!/^[A-Z0-9_]{1,32}$/.test(id)||ids.has(id)||!label||label.length>100||
-    !Number.isFinite(scenario.ebitda_shock_pct)||scenario.ebitda_shock_pct<0||scenario.ebitda_shock_pct>100||
-    !Number.isFinite(scenario.free_cash_flow_shock_pct)||scenario.free_cash_flow_shock_pct<0||scenario.free_cash_flow_shock_pct>100||
-    !Number.isInteger(scenario.rate_shock_bps)||scenario.rate_shock_bps<0||scenario.rate_shock_bps>5000||
-    !Number.isFinite(scenario.rollover_rate_pct)||scenario.rollover_rate_pct<0||scenario.rollover_rate_pct>100){
+    !Number.isFinite(scenario?.ebitda_shock_pct)||scenario.ebitda_shock_pct<0||scenario.ebitda_shock_pct>100||
+    !Number.isFinite(scenario?.free_cash_flow_shock_pct)||scenario.free_cash_flow_shock_pct<0||scenario.free_cash_flow_shock_pct>100||
+    !Number.isInteger(scenario?.rate_shock_bps)||scenario.rate_shock_bps<0||scenario.rate_shock_bps>5000||
+    !Number.isFinite(scenario?.rollover_rate_pct)||scenario.rollover_rate_pct<0||scenario.rollover_rate_pct>100){
     errors.push('INVALID_OR_DUPLICATE_STRESS_SCENARIO');continue;
    }
    ids.add(id);validScenarios.push({id,label,ebitdaShockPct:scenario.ebitda_shock_pct,
