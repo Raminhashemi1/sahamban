@@ -81,6 +81,10 @@ test('partial maturity disclosure remains partial and cannot produce a debt-serv
  data.debt_risk_evidence.maturity_schedule={status:'PARTIAL',rows:maturityRows().slice(0,2)};
  const result=analyzeDebtRisk(data,'ونوين',ratios);
  assert.equal(result.status,'PARTIAL_EVIDENCE');
+ assert.equal(result.maturitySchedule.totalPrincipalRial,null);
+ assert.equal(result.maturitySchedule.totalInterestRial,null);
+ assert.equal(result.maturitySchedule.next12MonthContractualDebtServiceRial,null);
+ assert.ok(result.maturitySchedule.disclosedPrincipalRial>0);
  assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
  assert.ok(result.missingInputs.includes('COMPLETE_CONTRACTUAL_MATURITY_SCHEDULE'));
 });
