@@ -22,15 +22,16 @@
   return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
  }
  function safeAmount(value,{negative=false}={}){
+  const scaled=typeof value==='number'?value*1000:NaN;
   return typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER&&
-   Number.isSafeInteger(Math.trunc(value*1000))&&(negative||value>=0);
+   Number.isSafeInteger(Math.round(scaled))&&Math.abs(scaled-Math.round(scaled))<1e-7&&(negative||value>=0);
  }
  function sourceValid(row){
   return row&&typeof row.source_row==='string'&&row.source_row.trim().length>0&&row.source_row.length<=240&&
    !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
  }
  function source(row){return {row:row.source_row.trim(),page:row.source_page};}
- function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)?value:null;}
+ function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol,financialRatios={}){
   if(!core?.checkFinancialEvidence||!core?.marketOrdinal)return fail(['FUNDAMENTAL_EVIDENCE_ENGINE_UNAVAILABLE']);
@@ -103,6 +104,10 @@
   const totalInterestRial=completeSchedule?disclosedInterestRial:null;
   const totalContractualDebtServiceRial=completeSchedule?disclosedPrincipalRial+disclosedInterestRial:null;
   const withinOneYear=bucketTotals.find(row=>row.bucket==='WITHIN_1_YEAR');
+  if(scheduleStatus!=='NOT_PROVIDED'&&[
+   disclosedPrincipalRial,disclosedInterestRial,...bucketTotals.map(row=>row.disclosedPrincipalRial??0),
+   ...bucketTotals.map(row=>row.disclosedInterestRial??0)
+  ].some(value=>!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER))errors.push('MATURITY_SCHEDULE_TOTAL_OUT_OF_RANGE');
   const maturitySchedule={status:scheduleStatus||'NOT_PROVIDED',rows:normalizedRows,buckets:bucketTotals,
    totalPrincipalRial,totalInterestRial,totalContractualDebtServiceRial,
    disclosedPrincipalRial:scheduleStatus==='NOT_PROVIDED'?null:disclosedPrincipalRial,
@@ -124,10 +129,16 @@
    if(!safeAmount(ebitda.amount,{negative:true})||ebitda.unit!==data.unit||
     normalizedDate(ebitda.period_start)!==baseStart||normalizedDate(ebitda.period_end)!==baseEnd||!sourceValid(ebitda))
     errors.push('INVALID_OR_UNMATCHED_EBITDA_EVIDENCE');
-   else ebitdaRial=rial(ebitda.amount,ebitda.unit);
+   else{
+    ebitdaRial=rial(ebitda.amount,ebitda.unit);
+    if(ebitdaRial===null)errors.push('EBITDA_AMOUNT_OUT_OF_RANGE');
+   }
   }
   const financeField=base.fields.find(row=>row.name==='finance_costs');
-  if(financeField)financeCostsRial=rial(financeField.amount,financeField.unit);
+  if(financeField){
+   financeCostsRial=rial(financeField.amount,financeField.unit);
+   if(financeCostsRial===null)errors.push('FINANCE_COSTS_AMOUNT_OUT_OF_RANGE');
+  }
   else missingInputs.push('FINANCE_COSTS');
   if(ebitdaRial!==null&&financeCostsRial!==null){
    if(financeCostsRial>0)ebitdaToFinanceCostsProxy=ebitdaRial/financeCostsRial;
@@ -168,9 +179,12 @@
     normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row)){
     errors.push('INVALID_CONTINGENT_LIABILITY_ROW');continue;
    }
+   const amountRial=rial(row.amount,row.unit),provisionRial=row.provision_amount===undefined?null:rial(row.provision_amount,row.unit);
+   if(amountRial===null||(row.provision_amount!==undefined&&provisionRial===null)){
+    errors.push('CONTINGENT_LIABILITY_AMOUNT_OUT_OF_RANGE');continue;
+   }
    contingencyItems.push({category:row.category,amountBasis:row.amount_basis,status:row.status,
-    amountRial:rial(row.amount,row.unit),provisionRial:row.provision_amount===undefined?null:rial(row.provision_amount,row.unit),
-    source:source(row)});
+    amountRial,provisionRial,source:source(row)});
   }
   const collateralDisclosure=disclosure('collateral_disclosure',e?.collateral,'COLLATERAL');
   const collateralItems=[];
@@ -182,6 +196,7 @@
     errors.push('INVALID_COLLATERAL_ROW');continue;
    }
    const carryingRial=rial(row.carrying_amount,row.unit),securedRial=rial(row.secured_obligation_amount,row.unit);
+   if(carryingRial===null||securedRial===null){errors.push('COLLATERAL_AMOUNT_OUT_OF_RANGE');continue;}
    collateralItems.push({collateralType:row.collateral_type,carryingAmountRial:carryingRial,
     securedObligationRial:securedRial,coverageProxy:securedRial>0?carryingRial/securedRial:null,source:source(row)});
   }
