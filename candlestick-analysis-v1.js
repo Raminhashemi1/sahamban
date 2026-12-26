@@ -151,7 +151,7 @@
   }
   for(let i=0;i<bars.length;i++){
    const c=bars[i],m=metrics(c),trend=trendBefore(i);
-   if(m.bodyToRange<=dojiMaxBodyToRange)add('DOJI','NEUTRAL',i,i);
+   if(m.range>0&&m.bodyToRange!==null&&m.bodyToRange<=dojiMaxBodyToRange)add('DOJI','NEUTRAL',i,i);
    if(trend.direction==='DOWN'&&m.body>0&&m.lowerShadow>=2*m.body&&
     m.upperShadow<=0.25*m.range&&Math.max(c.open,c.close)>=c.low+0.6*m.range)
     add('HAMMER','BULLISH',i,i);
