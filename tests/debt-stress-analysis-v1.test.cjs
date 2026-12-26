@@ -146,6 +146,11 @@ test('negative EBITDA and negative free cash flow remain signed and worsen under
  assert.equal(result.scenarios[0].outputs.stressedEbitdaRial,-120000000);
  assert.equal(result.scenarios[0].outputs.stressedFreeCashFlowRial,-62500000);
 });
+test('interim reporting periods are not annualized into a twelve-month stress base',()=>{
+ const risk=debtRisk();risk.coverage.fullYearPeriod=false;
+ const result=analyzeDebtStress(risk,packet());
+ assert.ok(result.errors.includes('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION'));
+});
 test('base evidence must be fully ready and include a positive contractual service schedule',()=>{
  const risk=debtRisk();risk.status='PARTIAL_EVIDENCE';
  assert.ok(analyzeDebtStress(risk,packet()).errors.includes('BASE_DEBT_RISK_REVIEW_NOT_READY'));
