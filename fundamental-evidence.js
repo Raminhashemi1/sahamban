@@ -78,8 +78,10 @@ function checkFinancialEvidence(data,expectedSymbol){
    else if(toAsciiDigits(reportSerial).trim()!==declaredLetterSerial)errors.push('REPORT_LETTER_SERIAL_MISMATCH');
   }
  }
- const pub=day(data.publication_date),end=day(data.period_end);
+ const pub=day(data.publication_date),start=day(data.period_start),end=day(data.period_end);
  if(!pub||!end)errors.push('INVALID_DATES');
+ if(data.period_start!==undefined&&data.period_start!==null&&String(data.period_start).trim()!==''&&!start)errors.push('INVALID_PERIOD_START');
+ if(start&&end&&start>end)errors.push('PERIOD_START_AFTER_END');
  if(pub&&end&&end>pub)errors.push('PERIOD_AFTER_PUBLICATION');
  if(!UNITS.has(data.unit))errors.push('INVALID_UNIT');
  if(!AUDITS.has(data.audit_status))errors.push('INVALID_AUDIT_STATUS');
