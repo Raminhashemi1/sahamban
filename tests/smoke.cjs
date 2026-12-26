@@ -54,8 +54,8 @@ test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.ok(sw.includes('fundamental-evidence.js?v=150.8'));
-  assert.ok(sw.includes('fundamental-peer-comparison-v1.js?v=1.1'));
-  assert.ok(html.includes('fundamental-peer-comparison-v1.js?v=1.1'));
+  assert.ok(sw.includes('fundamental-peer-comparison-v1.js?v=1.2'));
+  assert.ok(html.includes('fundamental-peer-comparison-v1.js?v=1.2'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.33'));
   assert.ok(html.includes('codal-audit-review-v159.js?v=159.2'));
   assert.ok(sw.includes('codal-audit-review-v159.js?v=159.2'));
@@ -63,7 +63,7 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.0'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-105'));
+  assert.ok(sw.includes('sahamban-static-v150-106'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
@@ -94,7 +94,7 @@ test('App script and service worker version match',()=>{
 });
 test('Fundamental peer comparison and daily candlestick review are wired as local-only modules',()=>{
  new vm.Script(fundamentalPeer);new vm.Script(fundamentalPeerUi);new vm.Script(candlestick);new vm.Script(candlestickUi);
- for(const asset of ['fundamental-peer-comparison-v1.js?v=1.1','fundamental-peer-comparison-ui-v1.js?v=1.0','candlestick-analysis-v1.js?v=1.1','candlestick-analysis-ui-v1.js?v=1.0']){
+ for(const asset of ['fundamental-peer-comparison-v1.js?v=1.2','fundamental-peer-comparison-ui-v1.js?v=1.0','candlestick-analysis-v1.js?v=1.1','candlestick-analysis-ui-v1.js?v=1.0']){
   assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
  }
  for(const id of ['fundamentalPeerFileV1','fundamentalPeerAttestationV1','fundamentalPeerRunV1','fundamentalPeerStatusV1','fundamentalPeerDetailV1','candlestickFileV1','candlestickAttestationV1','candlestickRunV1','candlestickStatusV1','candlestickDetailV1'])
