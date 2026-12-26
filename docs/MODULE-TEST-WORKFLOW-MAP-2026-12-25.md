@@ -44,7 +44,7 @@
 - تنها check skipped در این commit، job زنده Module 3 است که طبق guard عمداً اجرا نشد. این snapshot به‌خودی‌خود هیچ live quote یا source authentication را ثابت نمی‌کند.
 - PWA asset inventory و build/deploy موفق، دسترسی فایل‌های عمومی را تأیید می‌کنند؛ TalkBack بومی، نصب/اجرای گوشی مالک و صحت داده بازار جداگانه باز هستند.
 - PR336، PR337 و PR338 روی main/PWA منتشر شده‌اند؛ PR348 هنوز Draft است و هیچ asset آن روی Production/PWA عمومی منتشر نشده.
-- PR348 CI روی شاخه جداگانه head `4161a01fe5136a0c5b2ecc4e0d892d49b58ac942` برابر ۱۹ موفق، صفر شکست، صفر pending و سه skipped عمدی است؛ این نتیجه به main تعمیم داده نمی‌شود.
+- PR348 CI روی شاخه جداگانه head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` برابر ۱۹ موفق، صفر شکست، صفر pending و سه skipped عمدی است. guard تاریخ دوره نیز برای رد start نامعتبر/معکوس اضافه و در smoke آزموده شد؛ این نتیجه به main تعمیم داده نمی‌شود.
 
 ## ماتریس ۱۶ ماژول
 
@@ -96,7 +96,7 @@
 | #339 | CLOSED / SUPERSEDED | unmerged | opening-assets/PPE-capex intake به PR348 منتقل شد؛ بدون merge بسته شد. |
 | #340 | OPEN / DRAFT | docs-only، branch `docs/module8-full-fundamental-gap-analysis-20261225` | gap analysis به‌روز شده؛ main baseline را از candidate ۳۵ متریکی PR348 جدا می‌کند. |
 | #341–#347 | CLOSED / SUPERSEDED | unmerged | cash-flow/gross-margin, finance/tax, cost-of-revenue و average-balance ROA/ROE به PR348 منتقل شدند؛ هیچ component PR جداگانه merge نشد. |
-| #348 | OPEN / DRAFT | base `main`؛ head `4161a01fe5136a0c5b2ecc4e0d892d49b58ac942` | candidate یکپارچه ۳۵ metric؛ CI شاخه ۱۹ موفق، صفر شکست، سه skipped عمدی؛ نیازمند بازبینی/مجوز مالک پیش از merge یا انتشار. |
+| #348 | OPEN / DRAFT | base `main`؛ head `220d81ffb11f89da99f22fb5f4b802bdc00a0a55` | candidate یکپارچه ۳۵ metric؛ CI شاخه ۱۹ موفق، صفر شکست، صفر pending، سه skipped عمدی؛ guard start/end دوره نیز اضافه و تست شده؛ نیازمند بازبینی/مجوز مالک پیش از merge یا انتشار. |
 | #326 | MERGED | documentation-only | snapshot قبلی؛ وضعیت جاری با این سند supersede شده است. |
 | #328 | MERGED | squash merge در main | انتخاب دستی دقیق بین TSE DB و TSETMC CORS؛ پیش‌فرض TSE DB؛ live probeها فقط با انتخاب صریح اجرا می‌شوند. |
 | #329 | MERGED | در main | guard اجرای یکتای Module 11 فعال است. |
