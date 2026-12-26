@@ -25,7 +25,7 @@ test('renders Persian explanations, context strength, volume and confirmation wi
    confirmation:{status:'CONFIRMED'}}]
  });
  assert.ok(summary.includes('چکش'));
- assert.ok(summary.includes('\\n'));
+ assert.ok(summary.split('\n').length>5);
  assert.ok(summary.includes('قدرت زمینه‌ای (کیفی)'));
  assert.ok(summary.includes('1.80 برابر'));
  assert.ok(summary.includes('تأیید شد'));
