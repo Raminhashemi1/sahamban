@@ -286,11 +286,11 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
-test('audit review accepts expanded income and cash-flow metrics within the 35-row packet bound',()=>{
+test('audit review accepts all 39 supported financial metrics within the 39-row packet bound',()=>{
  const f=current();
  const metrics=[
   'revenue','gross_profit','operating_profit','net_income','net_income_attributable_to_parent',
-  'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses',
+  'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses',
   'cash_and_cash_equivalents','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','capital_expenditures_ppe','equity',
   'equity_attributable_to_parent','operating_cash_flow','investing_cash_flow','financing_cash_flow',
   'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense'
@@ -306,11 +306,11 @@ test('audit review accepts expanded income and cash-flow metrics within the 35-r
    ...(['cost_of_revenue','finance_costs'].includes(metric)?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
    ...(metric==='income_tax_expense'?{reportedAmount:'-150',signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{}),
    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
-   ...(['trade_receivables','trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
+   ...(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
- assert.equal(checked.rows.length,35);
+ assert.equal(checked.rows.length,39);
  const oversized={...packet,fields:[...packet.fields,...packet.fields.slice(0,3)]};
  assert.equal(review.validateFinancialPacket(oversized,f).reason,'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE');
 });
