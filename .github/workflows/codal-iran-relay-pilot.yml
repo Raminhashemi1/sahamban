@@ -11,10 +11,16 @@ on:
       - feat/modules-11-16-market-data-validation-v1
     paths:
       - .github/workflows/codal-iran-relay-pilot.yml
-  # One-shot 2026-12-27 live TSETMC capture at 10:00 Tehran; the runtime guard
-  # rejects every other year/date or an invocation outside the regular session.
+  # One-shot 2026-12-27 live TSETMC capture. The first delivered schedule event
+  # wins; bounded backup ticks cover a dropped/delayed GitHub schedule event.
+  # A run-level dedupe guard below permits only one actual egress-test attempt.
+  # Tehran times: 10:00, 10:15, 10:30, 10:45 and 11:00.
   schedule:
     - cron: '30 6 27 12 *'
+    - cron: '45 6 27 12 *'
+    - cron: '0 7 27 12 *'
+    - cron: '15 7 27 12 *'
+    - cron: '30 7 27 12 *'
   workflow_dispatch:
     inputs:
       approval:
@@ -22,13 +28,51 @@ on:
         required: true
         type: string
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: sahamban-codal-iran-relay-test
   cancel-in-progress: false
 jobs:
+  schedule-dedupe:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_capture: ${{ steps.dedupe.outputs.run_capture }}
+    steps:
+      - name: Allow non-schedule invocations and deduplicate the one-shot scheduled capture
+        id: dedupe
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "schedule" ]]; then
+            echo "run_capture=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          runs_json="$(gh api "repos/$REPOSITORY/actions/workflows/codal-iran-relay-pilot.yml/runs?event=schedule&per_page=100")"
+          prior_ids="$(jq -r --arg run "$RUN_ID" --arg sha "$CURRENT_SHA" --arg date "2026-12-27" \
+            '[.workflow_runs[] | select((.id|tostring) != $run and .head_branch == "main" and .head_sha == $sha and (.created_at|startswith($date)) and .run_started_at != null)] | .[].id' <<< "$runs_json")"
+          while IFS= read -r prior_id; do
+            [[ -n "$prior_id" ]] || continue
+            jobs_json="$(gh api "repos/$REPOSITORY/actions/runs/$prior_id/jobs?per_page=100")"
+            attempted="$(jq '[.jobs[] | select(.name == "egress-test" and .conclusion != "skipped")] | length' <<< "$jobs_json")"
+            if [[ "$attempted" -gt 0 ]]; then
+              echo "run_capture=false" >> "$GITHUB_OUTPUT"
+              echo "SKIP duplicate backup tick: an earlier scheduled run already started the single egress-test attempt."
+              exit 0
+            fi
+          done <<< "$prior_ids"
+          echo "run_capture=true" >> "$GITHUB_OUTPUT"
+          echo "No earlier scheduled egress-test attempt exists; this is the one permitted capture attempt."
+
   egress-test:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]')
+    needs: schedule-dedupe
+    if: needs.schedule-dedupe.outputs.run_capture != 'false' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.head_commit.message, '[RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
