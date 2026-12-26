@@ -31,6 +31,18 @@
   const sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
   return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
  }
+ function valuationEvidence(record){
+  const value=record.valuation||{};
+  return {status:value.status??'NOT_PROVIDED',marketDate:value.marketDate??null,
+   marketPriceRialPerShare:Number.isFinite(value.marketPriceRialPerShare)?value.marketPriceRialPerShare:null,
+   priceSource:typeof value.source==='string'?value.source:null,
+   financialFlowCoverageDays:value.financialFlowCoverageDays??null,
+   financialFlowPeriodStart:value.financialFlowPeriodStart??null,
+   financialFlowPeriodEnd:value.financialFlowPeriodEnd??null,
+   valuationSharesAsOfDate:value.valuationSharesAsOfDate??null,
+   valuationSharesSource:value.valuationSharesSource??null,
+   provenanceStatus:'USER_SUPPLIED_UNVERIFIED'};
+ }
  function invalid(errors){
   return {status:'INSUFFICIENT_EVIDENCE',schema:SCHEMA,errors:[...new Set(errors)],target:null,
    peers:[],metrics:{},industryClassificationStatus:'UNVERIFIED_USER_SUPPLIED',
@@ -44,10 +56,11 @@
   const target=input.target,peers=input.peers,industry=input.industry;
   if(!target||typeof target!=='object'||!Array.isArray(peers)||peers.length<2||peers.length>20)
    return invalid(['TARGET_AND_TWO_TO_TWENTY_PEERS_REQUIRED']);
-  if(!industry||typeof industry!=='object'||typeof industry.scheme!=='string'||!industry.scheme.trim()||
-   typeof industry.code!=='string'||!industry.code.trim()||!safeHttps(industry.source)||
+  if(!industry||typeof industry!=='object'||typeof industry.scheme!=='string'||!industry.scheme.trim()||industry.scheme.length>80||
+   typeof industry.code!=='string'||!industry.code.trim()||industry.code.length>120||!safeHttps(industry.source)||
    !normalizeDate(industry.asOfDate))
    return invalid(['INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED']);
+  const industryAsOfDate=normalizeDate(industry.asOfDate);
   const all=[target,...peers],seen=new Set(),records=[];
   let periodStart=null,periodEnd=null,statementBasis=null,unit=null,auditStatus=null,assuranceConclusion=null;
   for(let index=0;index<all.length;index++){
@@ -59,6 +72,19 @@
    const financialData=company.financialData;
    if(!symbol||seen.has(symbol)){errors.push(seen.has(symbol)?'DUPLICATE_COMPANY_SYMBOL':'INVALID_COMPANY_SYMBOL');continue;}
    seen.add(symbol);
+   const companyIndustry=company.industryClassification;
+   if(!companyIndustry||typeof companyIndustry!=='object'||Array.isArray(companyIndustry)||
+    typeof companyIndustry.scheme!=='string'||typeof companyIndustry.code!=='string'||
+    !companyIndustry.scheme.trim()||!companyIndustry.code.trim()||!safeHttps(companyIndustry.source)||
+    !normalizeDate(companyIndustry.asOfDate)){
+    errors.push('INDUSTRY_CLASSIFICATION_EVIDENCE_INCOMPLETE_'+symbol);continue;
+   }
+   if(companyIndustry.scheme.trim()!==industry.scheme.trim()||companyIndustry.code.trim()!==industry.code.trim()){
+    errors.push('INDUSTRY_CLASSIFICATION_MISMATCH_'+symbol);continue;
+   }
+   if(normalizeDate(companyIndustry.asOfDate)!==industryAsOfDate){
+    errors.push('INDUSTRY_CLASSIFICATION_ASOF_MISMATCH_'+symbol);continue;
+   }
    if(!financialData||typeof financialData!=='object'||Array.isArray(financialData)||
     evidence.normalizeSymbol(financialData.symbol)!==symbol){
     errors.push('FINANCIAL_DOCUMENT_SYMBOL_MISMATCH_'+symbol);continue;
@@ -91,8 +117,10 @@
    records.push({
     symbol,periodStart:start,periodEnd:end,statementBasis:currentBasis,unit:currentUnit,
     auditStatus:currentAudit,assuranceConclusion:currentAssurance,
+    industryClassification:{scheme:companyIndustry.scheme.trim(),code:companyIndustry.code.trim(),
+     source:safeHttps(companyIndustry.source),asOfDate:normalizeDate(companyIndustry.asOfDate)},
     ratios:ratioResult.ratios||{},valuation:ratioResult.valuation||{status:'NOT_PROVIDED'},
-    flags:ratioResult.flags||[],
+    financialSources:ratioResult.sources||[],flags:ratioResult.flags||[],
     report:{tracingNo:String(financialData.tracing_no),letterSerial:financialData.letter_serial??null,
      reportUrl:financialData.report_url,documentSha256:financialData.document_sha256}
    });
@@ -136,8 +164,11 @@
   return {
    status:'PEER_COMPARISON_READY_FOR_REVIEW',schema:SCHEMA,
    target:{symbol:targetRecord.symbol,periodStart,periodEnd,statementBasis,unit,
-    auditStatus,assuranceConclusion,report:targetRecord.report,flags:targetRecord.flags},
-   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,flags:x.flags})),
+    auditStatus,assuranceConclusion,report:targetRecord.report,
+    industryClassification:targetRecord.industryClassification,financialSources:targetRecord.financialSources,
+    valuationEvidence:valuationEvidence(targetRecord),flags:targetRecord.flags},
+   peers:peerRecords.map(x=>({symbol:x.symbol,report:x.report,industryClassification:x.industryClassification,
+    financialSources:x.financialSources,valuationEvidence:valuationEvidence(x),flags:x.flags})),
    industry:{scheme:industry.scheme.trim(),code:industry.code.trim(),source:safeHttps(industry.source),asOfDate:normalizeDate(industry.asOfDate)},
    industryClassificationStatus:'USER_SUPPLIED_UNVERIFIED',
    sourceStatus:'USER_SUPPLIED_UNVERIFIED',financialSourceStatus:'USER_SUPPLIED_UNVERIFIED',
@@ -148,6 +179,8 @@
     audit:'Audit status and assurance conclusion must match across target and peers',
     aggregation:'Unweighted median of available peer ratios; missing metrics are never imputed as zero',
     valuation:'P/E, P/B and P/S are compared only when all records have review-ready multiples on the same market date; no intrinsic value or fair-value target is calculated',
+    industry:'Each issuer must supply a dated industry membership record matching the group scheme/code and classification date; membership remains user-supplied and unverified',
+    provenance:'Per-issuer CODAL line-item references and market/share-basis valuation metadata are returned for human audit; they are not independently authenticated',
     limitations:'Industry classification, CODAL origin and financial figures remain user-supplied and independently unverified. No sector adjustment, outlier winsorization, scoring or recommendation is applied.'},
    entryEligible:false,tradingSignalsEnabled:false,
    note:'Descriptive peer comparison for human review only. A higher or lower multiple is not inherently favorable; no investment recommendation or trading signal is produced.'
