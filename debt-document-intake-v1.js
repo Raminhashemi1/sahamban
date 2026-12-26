@@ -60,13 +60,16 @@
  function analyzePdfResult(result){
   if(!result||!['LOCAL_PDF_OCR_COMPLETE_UNVERIFIED','LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED',
    'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED'].includes(result.status)||
-   !Array.isArray(result.pageTexts)||!Number.isInteger(result.pageCount)||result.pageCount<1||result.pageCount>MAX_PAGES)
+   !Array.isArray(result.pageTexts)||result.pageTexts.length>MAX_PAGES||!Number.isInteger(result.pageCount)||result.pageCount<1||result.pageCount>MAX_PAGES)
    return {status:'INSUFFICIENT_SOURCE',errors:['VALID_LOCAL_PDF_EXTRACTION_RESULT_REQUIRED'],candidates:[],note:NOTE};
-  let total=0;const candidates=[];
-  const pages=result.pageTexts.slice(0,MAX_PAGES);
+  let total=0,sourceCoverageComplete=true;const candidates=[],seenPages=new Set();
+  const pages=result.pageTexts;
   for(const page of pages){
    if(!page||!Number.isInteger(page.page)||page.page<1||page.page>result.pageCount||
-    !['PDF_TEXT_LAYER','LOCAL_PERSIAN_OCR'].includes(page.source)||typeof page.text!=='string')continue;
+    !['PDF_TEXT_LAYER','LOCAL_PERSIAN_OCR'].includes(page.source)||typeof page.text!=='string'||seenPages.has(page.page)){
+    sourceCoverageComplete=false;continue;
+   }
+   seenPages.add(page.page);
    total+=page.text.length;if(total>MAX_TEXT)return {status:'INSUFFICIENT_SOURCE',errors:['PDF_TEXT_LIMIT_EXCEEDED'],candidates:[],note:NOTE};
    const lines=page.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
    for(let i=0;i<lines.length&&candidates.length<MAX_CANDIDATES;i++){
@@ -80,7 +83,7 @@
      needsManualReview:true,eligibleForFinancialEvidence:false});
    }
   }
-  const coverageComplete=result.ocrCoverageComplete!==false&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
+  const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete!==false&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
   return {status:coverageComplete?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
    sourceType:'PDF',fileName:String(result.fileName||'').slice(0,180),pageCount:result.pageCount,
    ocrCoverageComplete:coverageComplete,candidateCount:candidates.length,
@@ -101,11 +104,11 @@
   const candidates=[];let truncated=false;
   for(let sheetIndex=0;sheetIndex<preview.sheets.length;sheetIndex++){
    const sheet=preview.sheets[sheetIndex];
-   if(!sheet||!Array.isArray(sheet.cells)||sheet.cells.length>MAX_CELLS)continue;
+   if(!sheet||!Array.isArray(sheet.cells)||sheet.cells.length>MAX_CELLS){truncated=true;continue;}
    if(sheet.truncated)truncated=true;
    const rows=new Map();
    for(const cell of sheet.cells){
-    const address=cellAddress(cell?.cell);if(!address||typeof cell.text!=='string')continue;
+    const address=cellAddress(cell?.cell);if(!address||typeof cell.text!=='string'){truncated=true;continue;}
     if(!rows.has(address.row))rows.set(address.row,[]);
     rows.get(address.row).push({...cell,...address});
    }
