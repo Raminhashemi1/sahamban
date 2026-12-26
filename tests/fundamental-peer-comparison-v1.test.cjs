@@ -90,6 +90,7 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const sameDate=comparePeerGroup(payload);
  assert.equal(sameDate.metrics.pb.status,'READY_FOR_REVIEW');
  assert.equal(sameDate.metrics.pb.peerMedian,2.25);
+ assert.equal(sameDate.target.valuationEvidence.priceBasis,'RAW');
  assert.equal(sameDate.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
  const mixedDate=input();
  for(const company of [mixedDate.target,...mixedDate.peers]){
