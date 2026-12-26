@@ -395,10 +395,11 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    const eps=calculateEPS(data,expectedSymbol,adjustedShareBasis);
    // P/B and P/S require an explicitly dated market-date share basis; EPS uses its own denominator.
    const basis=valuationShareBasis;
+   const sharePriceBasisMatches=['RAW','ADJUSTED'].includes(price.priceBasis)&&basis?.priceBasis===price.priceBasis;
    const validShareBasis=basis&&typeof basis==='object'&&!Array.isArray(basis)&&
     normalizeSymbol(basis.symbol)===normalizeSymbol(expectedSymbol)&&
     Number.isSafeInteger(basis.sharesOutstanding)&&basis.sharesOutstanding>0&&basis.unit==='SHARES'&&
-    marketOrdinal(basis.asOfDate)!==null&&marketOrdinal(basis.asOfDate)===marketOrdinal(price.marketDate)&&
+    sharePriceBasisMatches&&marketOrdinal(basis.asOfDate)!==null&&marketOrdinal(basis.asOfDate)===marketOrdinal(price.marketDate)&&
     typeof basis.sourceRow==='string'&&basis.sourceRow.trim().length>0&&basis.sourceRow.length<=240&&
     Number.isInteger(basis.sourcePage)&&basis.sourcePage>0&&basis.sourcePage<=99999;
    // P/E and P/S are 12-month flow multiples. Do not silently treat an interim
@@ -412,11 +413,13 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    const bookValuePerShare=returnEquity!==null&&datedShares?returnEquity/datedShares:null;
    const salesPerShare=revenue!==null&&datedShares?revenue/datedShares:null;
    if(!validShareBasis)flags.push('PB_PS_REQUIRE_DATED_MARKET_SHARE_BASIS');
+   if(basis&&!sharePriceBasisMatches)flags.push('PB_PS_REQUIRE_MATCHING_PRICE_AND_SHARE_BASES');
    valuation={status:'VALUATION_MULTIPLES_READY_FOR_REVIEW',
     pe:isFullYearCoverage&&eps.status==='EPS_READY_FOR_REVIEW'&&eps.eps.valueRialPerShare>0?price.closeRialPerShare/eps.eps.valueRialPerShare:null,
     pb:bookValuePerShare!==null&&bookValuePerShare>0?price.closeRialPerShare/bookValuePerShare:null,
     ps:isFullYearCoverage&&salesPerShare!==null&&salesPerShare>0?price.closeRialPerShare/salesPerShare:null,
     marketPriceRialPerShare:price.closeRialPerShare,marketDate:price.marketDate,source:price.source,
+    priceBasis:price.priceBasis??null,priceBasisProvenance:price.priceBasisProvenance??'USER_SUPPLIED_UNVERIFIED',
     financialFlowCoverageDays:coverageDays,financialFlowPeriodStart:data.period_start??null,financialFlowPeriodEnd:data.period_end,
     valuationSharesAsOfDate:validShareBasis?basis.asOfDate:null,valuationSharesSource:validShareBasis?{row:basis.sourceRow,page:basis.sourcePage}:null,
     note:'P/E, P/B and P/S are arithmetic multiples, not intrinsic value estimates or buy/sell thresholds.'};
