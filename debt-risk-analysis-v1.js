@@ -54,6 +54,7 @@
 
   const schedule=e?.maturity_schedule;
   const scheduleStatus=schedule?.status;
+  if(!Array.isArray(schedule?.rows))errors.push('INVALID_MATURITY_SCHEDULE_ROWS');
   const scheduleRows=Array.isArray(schedule?.rows)?schedule.rows:[];
   if(!['COMPLETE','PARTIAL','NOT_PROVIDED'].includes(scheduleStatus))errors.push('INVALID_MATURITY_SCHEDULE_STATUS');
   if(scheduleRows.length>8)errors.push('TOO_MANY_MATURITY_SCHEDULE_ROWS');
