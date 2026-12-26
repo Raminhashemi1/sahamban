@@ -24,6 +24,7 @@ const fundamentalPeer=fs.readFileSync('fundamental-peer-comparison-v1.js','utf8'
 const fundamentalPeerUi=fs.readFileSync('fundamental-peer-comparison-ui-v1.js','utf8');
 const candlestick=fs.readFileSync('candlestick-analysis-v1.js','utf8');
 const candlestickUi=fs.readFileSync('candlestick-analysis-ui-v1.js','utf8');
+const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
 test('JavaScript parses',()=>{new vm.Script(app);new vm.Script(sw);new vm.Script(brokerImport);new vm.Script(portfolioLive);});
 const persianUi=fs.readFileSync('persian-ui.js','utf8');
 test('Rial-only portfolio examples and Persian numerical display are wired',()=>{
