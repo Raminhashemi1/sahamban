@@ -147,7 +147,7 @@
   try{
    if(!window.SahambanDebtDocumentIntakeV1)throw Error('موتور استخراج نامزدهای بدهی بارگذاری نشده است.');
    let candidateResult=null;
-   if(/\\.pdf$/i.test(file.name||'')){
+   if(/\.pdf$/i.test(file.name||'')){
     const pdfjs=await window.SahambanCodalPdfV155?.loadPdfJs?.(window);
     if(stamp!==debtDocRevision)return;
     if(!pdfjs||!window.SahambanCodalPdfOcrV156?.extractAndOcr)throw Error('موتور PDF/OCR در دسترس نیست.');
@@ -158,7 +158,7 @@
     if(stamp!==debtDocRevision)return;
     if(extraction.status==='LOCAL_PDF_OCR_FAILED')throw Error('استخراج PDF/OCR انجام نشد: '+extraction.reason+'. اگر بیش از ۲۴ صفحه اسکن‌شده وجود دارد، صفحات مرتبط را در کنترل OCR انتخاب کنید.');
     candidateResult=window.SahambanDebtDocumentIntakeV1.analyzePdfResult(extraction);
-   }else if(/\\.xlsx$/i.test(file.name||'')){
+   }else if(/\.xlsx$/i.test(file.name||'')){
     if(!window.SahambanCodalXlsxV141?.extract)throw Error('موتور خواندن XLSX در دسترس نیست.');
     const preview=await window.SahambanCodalXlsxV141.extract(file);
     if(stamp!==debtDocRevision)return;
@@ -219,7 +219,7 @@
    }
    lines.push(result.note);
    debtStressStatus.textContent='آزمون تنش برای '+fmt(result.scenarios.length)+' سناریوی قطعی آماده بررسی شد؛ هیچ احتمال وقوع یا احتمال نکول محاسبه نشده است.';
-   debtStressDetail.textContent=lines.join('\\n')+'\\n\\nخروجی ساختاریافته:\\n'+JSON.stringify(result,null,2);
+   debtStressDetail.textContent=lines.join('\n')+'\n\nخروجی ساختاریافته:\n'+JSON.stringify(result,null,2);
   }catch(error){if(stamp===debtStressRevision){debtStressStatus.textContent='آزمون تنش انجام نشد: '+error.message;debtStressDetail.textContent='هیچ داده‌ای ذخیره یا ارسال نشد.';}}
  }
  function clearFundamentalReview(){
