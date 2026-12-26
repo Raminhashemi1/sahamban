@@ -38,9 +38,18 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  const liveBlock=monitor.slice(liveAt,nextStep<0?monitor.length:nextStep);
  assert.ok(liveBlock.includes("if: steps.one-shot-guard.outputs.skip_live_probe != 'true'"));
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
- assert.ok(pilot.includes("cron: '30 6 27 12 *'"));
+ const scheduledCrons=[...pilot.matchAll(/cron: '([^']+)'/g)].map(match=>match[1]);
+ assert.deepEqual(scheduledCrons,[
+  '30 6 27 12 *','45 6 27 12 *','0 7 27 12 *','15 7 27 12 *','30 7 27 12 *'
+ ]);
  assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261227'));
  assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261227) [[ "$GITHUB_EVENT_NAME" == "schedule" ]] || { echo "The 27 Dec Module 11 capture is schedule-only; manual dispatch is disabled."; exit 1; };'));
+ assert.ok(pilot.includes('actions: read'));
+ assert.ok(pilot.includes('schedule-dedupe:'));
+ assert.ok(pilot.includes("needs.schedule-dedupe.outputs.run_capture != 'false'"));
+ assert.ok(pilot.includes('run_started_at != null'));
+ assert.ok(pilot.includes('name == "egress-test" and .conclusion != "skipped"'));
+ assert.ok(pilot.includes('No earlier scheduled egress-test attempt exists'));
 });
 
 test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{
