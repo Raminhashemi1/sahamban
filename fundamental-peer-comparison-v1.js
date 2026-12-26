@@ -61,6 +61,9 @@
    !normalizeDate(industry.asOfDate))
    return invalid(['INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED']);
   const industryAsOfDate=normalizeDate(industry.asOfDate);
+  const comparisonAsOfDate=normalizeDate(input.asOfDate);
+  if(!comparisonAsOfDate)return invalid(['PEER_COMPARISON_AS_OF_DATE_REQUIRED']);
+  if(industryAsOfDate>comparisonAsOfDate)return invalid(['INDUSTRY_CLASSIFICATION_AFTER_COMPARISON_DATE']);
   const all=[target,...peers],seen=new Set(),records=[];
   let periodStart=null,periodEnd=null,statementBasis=null,unit=null,auditStatus=null,assuranceConclusion=null;
   for(let index=0;index<all.length;index++){
@@ -133,8 +136,11 @@
   const valuationDates=records.map(x=>x.valuation?.status==='VALUATION_MULTIPLES_READY_FOR_REVIEW'?String(x.valuation.marketDate):null);
   const valuationDate=valuationDates[0];
   const valuationBases=records.map(x=>x.marketPriceBasis);
-  const valuationComparable=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate)&&
-   ['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
+  const sameMarketDate=Boolean(valuationDate)&&valuationDates.every(x=>x===valuationDate);
+  const samePriceBasis=['RAW','ADJUSTED'].includes(valuationBases[0])&&valuationBases.every(x=>x===valuationBases[0]);
+  const normalizedMarketDate=normalizeDate(valuationDate);
+  const industryKnownByMarketDate=sameMarketDate&&normalizedMarketDate!==null&&industryAsOfDate<=normalizedMarketDate;
+  const valuationComparable=sameMarketDate&&samePriceBasis&&industryKnownByMarketDate;
   const metrics={};
   for(const name of RATIO_METRICS){
    const values=peerRecords.filter(x=>Number.isFinite(x.ratios[name])).map(x=>x.ratios[name]);
@@ -157,7 +163,9 @@
    if(!valuationComparable||values.length<2){
     metrics[name]={status:'VALUATION_COMPARISON_WITHHELD',targetValue,peerMedian:null,peerCount:values.length,
      differenceFromMedian:null,differenceFromMedianPct:null,unit:'MULTIPLE',
-     reason:!valuationComparable?'ALL_COMPANIES_REQUIRE_MULTIPLES_ON_THE_SAME_MARKET_DATE_AND_PRICE_BASIS':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
+     reason:!sameMarketDate?'ALL_COMPANIES_REQUIRE_MULTIPLES_ON_THE_SAME_MARKET_DATE':
+       !samePriceBasis?'ALL_COMPANIES_REQUIRE_THE_SAME_EXPLICIT_RAW_OR_ADJUSTED_PRICE_BASIS':
+       !industryKnownByMarketDate?'INDUSTRY_CLASSIFICATION_MUST_PRE_DATE_THE_MARKET_DATE':'AT_LEAST_TWO_PEER_MULTIPLES_REQUIRED'};
     continue;
    }
    const peerMedian=median(values),difference=targetValue===null?null:targetValue-peerMedian;
