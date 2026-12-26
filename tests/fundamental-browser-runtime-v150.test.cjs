@@ -80,14 +80,14 @@ test('fundamental intake is wired into the PWA and decision detail without persi
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('fundamental-evidence.js?v=150.18')<html.indexOf('debt-risk-analysis-v1.js?v=1.1'));
  assert.ok(html.indexOf('debt-risk-analysis-v1.js?v=1.1')<html.indexOf('debt-document-intake-v1.js?v=1.0'));
- assert.ok(html.indexOf('debt-document-intake-v1.js?v=1.0')<html.indexOf('debt-stress-analysis-v1.js?v=1.1'));
- assert.ok(html.indexOf('debt-stress-analysis-v1.js?v=1.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
+ assert.ok(html.indexOf('debt-document-intake-v1.js?v=1.0')<html.indexOf('debt-stress-analysis-v1.js?v=1.2'));
+ assert.ok(html.indexOf('debt-stress-analysis-v1.js?v=1.2')<html.indexOf('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(ui.includes('runDebtDocumentExtraction'));
  assert.ok(ui.includes('runDebtStressReview'));
  assert.ok(html.includes('schema برابر sahamban.debt-stress-scenarios.v1'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.0'));
- assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.1'));
- assert.ok(sw.includes('sahamban-static-v150-128'));
+ assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.2'));
+ assert.ok(sw.includes('sahamban-static-v150-129'));
  assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('fundamentalDebtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
@@ -95,7 +95,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('measurement_date:row.measurementDate'));
  assert.ok(html.includes('schema برابر sahamban.debt-risk-evidence.v1'));
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.1'));
- assert.ok(sw.includes('sahamban-static-v150-128'));
+ assert.ok(sw.includes('sahamban-static-v150-129'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.11')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.6')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.43'));
