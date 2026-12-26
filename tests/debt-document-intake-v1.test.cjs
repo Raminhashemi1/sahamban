@@ -81,6 +81,8 @@ test('XLSX extraction preserves worksheet, cell, header and formula provenance',
  const collateral=result.candidates.find(x=>x.rowNumber===4);
  assert.ok(collateral.candidateTypes.includes('COLLATERAL_DISCLOSURE'));
  assert.equal(collateral.candidateTypes.includes('MATURITY_SCHEDULE_ROW'),false,'a previous data row must not leak into header context');
+ assert.equal(collateral.valueCells[0].columnHeaders.length,0,'headers from a preceding table must not be reused for collateral rows');
+ assert.equal(collateral.valueCells[0].amountRoleHint,'UNSPECIFIED');
  assert.equal(collateral.eligibleForFinancialEvidence,false);
 });
 test('truncated XLSX preview is explicitly partial and malformed previews are rejected',()=>{
