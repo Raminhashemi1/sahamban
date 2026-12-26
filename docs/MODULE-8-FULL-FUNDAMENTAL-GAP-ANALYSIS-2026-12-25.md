@@ -11,6 +11,14 @@ This note translates the approved Module 8 scope in Issue #318 into a code-backe
 - PR #348 is a single review candidate originally based on main SHA `86b7909d...`; current main has since advanced to `327ddd92...` through three Module 11-only commits. The candidate expands the evidence and local intake/audit-review catalog to 35 metrics, including gross-profit/cost-of-revenue checks, cash-flow reconciliation, working-capital rows, finance/tax evidence and dated opening equity. Its current head `389dfd8f8027947f8890beee9ac27fd3e07825a4` has 19 successful checks, zero failures, zero pending and three intentionally skipped manual/live gates. It also rejects malformed or reversed single-period start dates and preserves signed CODAL row details/measurement dates. It remains Draft and unmerged; rebase/refresh against current main and owner approval are required before merge or PWA publication.
 - This review used repository source and tests only. No live CODAL/TSETMC request, private financial document, Production deployment, Worker/D1 mutation, or user data was used.
 
+## Owner decision update — parallel implementation approved (26 Dec 2026)
+
+The owner approved coding Fundamental Analysis and Daily Candlestick in parallel with Phase A, rather than waiting for all 16-module determinations to close. Phase A remains active; this changes the development dependency only, not the source, acceptance or release gates.
+
+- PR #353 (Draft, not main) adds a review-only local peer-comparison engine and a daily OHLCV candlestick engine with nine pattern families. It does not authenticate CODAL origin, industry classification, OHLCV licensing or adjusted-price basis. Candlestick alerts and trading signals remain disabled.
+- PR #348 remains a separate 35-metric Fundamental evidence/intake candidate; it is not merged and must be refreshed against current main before any merge decision.
+- PR #352 remains the design-preparation document; PR #353 is the code implementation tranche.
+
 ## Current normalized evidence coverage
 
 The main-baseline `fundamental-evidence.js` allowlist contains 20 metrics:
@@ -126,10 +134,10 @@ No arbitrary growth, discount-rate, terminal-growth, or peer assumptions may be 
 ## Recommended next implementation sequence
 
 1. **Owner review of PR #348:** the integrated 35-metric candidate at head `389dfd8f8027947f8890beee9ac27fd3e07825a4` has green CI but remains Draft and is three commits behind current main. Refresh it against main, rerun affected CI, then obtain explicit owner approval before merge or PWA publication. Neither CI nor published assets authenticate CODAL sources or figures.
-2. **Return to the approved 16-module priority order in Issue #318:** update the module matrix against actual main after the owner decides whether to merge PR #348. Do not start another Module 8 tranche before resolving the current candidate and Phase A matrix.
+2. **Continue Phase A and parallel Module 8/9 development:** keep the 16-module matrix current while reviewing PR #348 and the new review-only peer-comparison tranche in PR #353. The owner has explicitly approved this parallel development; do not treat either Draft PR as main functionality.
 3. **Implement one coherent intake-to-evidence tranche:** update row intake, audit-review allowlist, structured links, evidence validation, trend handling, UI, versioned assets, and adversarial tests in one draft PR. Keep all output unverified/manual-only.
 4. **Add calculations only after data coverage:** gross margin, interest coverage, turnover/days metrics, and cash-flow composition require their full numerator/denominator and matched opening/closing balances. Missing inputs must withhold the result.
-5. **Keep peer comparison blocked** until the official classification-source checklist is satisfied.
+5. **Peer comparison code is present in Draft PR #353**, but any authenticated industry comparison remains blocked until an official, time-aware industry classification source and comparable peer financial evidence are independently established.
 6. **Keep fair-value output blocked** until methodology and assumptions are explicitly approved and tested.
 7. **Only after software coverage and owner/source gates** classify Module 8 for acceptance; CI success alone is not financial-data acceptance.
 
