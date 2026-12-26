@@ -1,0 +1,39 @@
+# Parallel Fundamental and Candlestick Implementation — 2026-12-26
+
+## Owner decision
+
+On 26 December 2026, the owner explicitly approved starting implementation of the Fundamental Analysis and Daily Candlestick modules in parallel, before all Phase A module determinations are closed. This is an addendum to Issue #318; it does not erase the existing Phase A workstream.
+
+## Fundamental tranche delivered in this branch
+
+- Adds a local-only, deterministic peer-group comparison engine.
+- Requires exact issuer identity, valid CODAL evidence schema, matching period start/end, statement basis, currency unit, audit status and assurance conclusion.
+- Requires an explicitly dated industry classification reference and at least two peers.
+- Calculates unweighted peer medians for available operating margin, net margin, ROE, ROA, leverage, liquidity and cash-flow quality ratios.
+- Compares P/E, P/B and P/S only when every company has review-ready multiples on the same market date.
+- Never imputes missing values, applies a sector score, calls a multiple cheap/expensive, or estimates intrinsic value.
+- Includes a local JSON review panel; no financial file is uploaded or transmitted.
+
+## Candlestick tranche delivered in this branch
+
+- Adds a pure daily OHLCV analysis engine and a local JSON review panel.
+- Supports Doji, Hammer, Shooting Star, Bullish/Bearish Engulfing, Morning/Evening Star, Three White Soldiers and Three Black Crows.
+- Validates exact symbol/InsCode, date order, OHLC range, integer volume, row price basis, source metadata and stated basis coverage.
+- Preserves explicit no-trade sessions and excludes them from pattern calculations; no sessions are interpolated.
+- Adds prior-trend, support/resistance and relative-volume context only when the required lookback is complete.
+- Reports next-candle confirmation separately and does not backdate detection.
+- All source and basis metadata remains user-supplied/unverified. Pattern alerts and trading signals remain disabled.
+
+## Boundaries
+
+- No live TSETMC/CODAL requests, Worker, D1, Secrets, payment, Checkout, Liara, production or deployment changes.
+- No external notification, push, SMS, email, auto-order or buy/sell instruction.
+- No intrinsic fair-value model is added; methodology approval and validated source data remain required.
+- These local review engines do not authenticate original CODAL documents, industry classifications or OHLCV provider licensing.
+- The existing PR #348 35-metric fundamental candidate remains separate and unmerged; this branch is based on current main and does not copy unmerged candidate code.
+
+## Validation
+
+- New Node test suites cover peer comparison constraints and all nine candlestick pattern families, data-quality rejection, no-trade handling, confirmation and alert fail-closed behavior.
+- The repository smoke workflow is extended to run the new suites and syntax checks.
+- No production acceptance is claimed until CI, source licensing, independent price-basis evidence and owner/device review are complete.
