@@ -57,6 +57,10 @@ test('compares same-period same-basis peer ratios with an unweighted median',()=
  assert.equal(result.metrics.operatingMarginPct.targetValue,20);
  assert.equal(result.metrics.operatingMarginPct.peerMedian,12.5);
  assert.equal(result.metrics.operatingMarginPct.differenceFromMedian,7.5);
+ assert.equal(result.target.ratios.operatingMarginPct,20);
+ assert.equal(result.peers[0].ratios.operatingMarginPct,10);
+ assert.equal(result.peers[1].ratios.operatingMarginPct,15);
+ assert.equal(result.target.valuationMultiples.peerComparisonEligible.pb,false);
  assert.equal(result.industryClassificationStatus,'USER_SUPPLIED_UNVERIFIED');
  assert.equal(result.sourceStatus,'USER_SUPPLIED_UNVERIFIED');
  assert.equal(result.target.industryClassification.code,'31');
@@ -92,6 +96,10 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  const sameDate=comparePeerGroup(payload);
  assert.equal(sameDate.metrics.pb.status,'READY_FOR_REVIEW');
  assert.equal(sameDate.metrics.pb.peerMedian,2.25);
+ assert.equal(sameDate.target.valuationMultiples.pb,2);
+ assert.equal(sameDate.peers[0].valuationMultiples.pb,3);
+ assert.equal(sameDate.peers[1].valuationMultiples.pb,1.5);
+ assert.equal(sameDate.target.valuationMultiples.peerComparisonEligible.pb,true);
  assert.equal(sameDate.target.valuationEvidence.priceBasis,'RAW');
  assert.equal(sameDate.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
  const mixedDate=input();
@@ -179,6 +187,8 @@ test('withholds a valuation median when any peer lacks that multiple',()=>{
  assert.equal(result.metrics.pb.peerCount,2);
  assert.equal(result.metrics.pb.peerMedian,null);
  assert.equal(result.metrics.pb.reason,'TARGET_AND_EVERY_PEER_REQUIRE_A_POSITIVE_PB_MULTIPLE');
+ assert.equal(result.target.valuationMultiples.peerComparisonEligible.pb,false);
+ assert.equal(result.peers[2].valuationMultiples.pb,null);
 });
 test('requires dated issuer-level industry membership matching the peer-group classification',()=>{
  const missing=input();delete missing.peers[0].industryClassification;
