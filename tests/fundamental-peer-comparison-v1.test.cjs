@@ -1,0 +1,88 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {comparePeerGroup,SCHEMA}=require('../fundamental-peer-comparison-v1.js');
+
+function report(symbol,serial,{revenue=1000,operatingProfit=200,netIncome=150,assets=2000,liabilities=800,
+ equity=1200,currentAssets=900,currentLiabilities=500,inventory=100,prepaids=50,cash=200,
+ operatingCashFlow=130,capex=40,audit='AUDITED',assurance='UNMODIFIED',basis='STANDALONE',unit='MILLION_IRR',
+ start='1405/01/01',end='1405/03/31'}={}){
+ const fields={
+  revenue:{amount:revenue,source_row:'درآمد عملیاتی',source_page:3},
+  operating_profit:{amount:operatingProfit,source_row:'سود عملیاتی',source_page:4},
+  net_income:{amount:netIncome,source_row:'سود خالص',source_page:4},
+  net_income_attributable_to_parent:{amount:netIncome,source_row:'سود خالص متعلق به مالکان',source_page:4},
+  total_assets:{amount:assets,source_row:'جمع دارایی‌ها',source_page:5},
+  total_liabilities:{amount:liabilities,source_row:'جمع بدهی‌ها',source_page:5},
+  equity:{amount:equity,source_row:'حقوق مالکانه',source_page:5},
+  equity_attributable_to_parent:{amount:equity,source_row:'حقوق مالکانه متعلق به مالکان',source_page:5},
+  current_assets:{amount:currentAssets,source_row:'دارایی جاری',source_page:5},
+  current_liabilities:{amount:currentLiabilities,source_row:'بدهی جاری',source_page:5},
+  inventories:{amount:inventory,source_row:'موجودی',source_page:5},
+  prepaid_expenses:{amount:prepaids,source_row:'پیش‌پرداخت',source_page:5},
+  cash_and_cash_equivalents:{amount:cash,source_row:'نقد',source_page:5},
+  operating_cash_flow:{amount:operatingCashFlow,source_row:'جریان نقد عملیاتی',source_page:6},
+  capital_expenditures_ppe:{amount:capex,reported_amount:-capex,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:6},
+  shares_outstanding:{amount:1000000,unit:'SHARES',source_row:'تعداد سهام',source_page:2},
+  weighted_average_shares:{amount:1000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:2}
+ };
+ return {symbol,tracing_no:serial,letter_serial:serial,
+  report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial='+serial,
+  publication_date:'1405/04/15',period_start:start,period_end:end,unit,
+  audit_status:audit,assurance_conclusion:assurance,statement_basis:basis,
+  document_sha256:String(serial).padStart(64,'a').slice(-64),original_document_read:true,fields};
+}
+function input(overrides={}){
+ const companies={
+  target:{symbol:'هدف',financialData:report('هدف','12345')},
+  peers:[
+   {symbol:'همتا۱',financialData:report('همتا۱','12346',{revenue:1000,operatingProfit:100,netIncome:80})},
+   {symbol:'همتا۲',financialData:report('همتا۲','12347',{revenue:1000,operatingProfit:150,netIncome:100})}
+  ]
+ };
+ return {schema:SCHEMA,asOfDate:'1405/04/20',
+  industry:{scheme:'TSE_INDUSTRY',code:'31',source:'https://example.com/industry/31',asOfDate:'1405/04/20'},
+  ...companies,...overrides};
+}
+test('compares same-period same-basis peer ratios with an unweighted median',()=>{
+ const result=comparePeerGroup(input());
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.target.symbol,'هدف');
+ assert.equal(result.peers.length,2);
+ assert.equal(result.metrics.operatingMarginPct.status,'READY_FOR_REVIEW');
+ assert.equal(result.metrics.operatingMarginPct.targetValue,20);
+ assert.equal(result.metrics.operatingMarginPct.peerMedian,12.5);
+ assert.equal(result.metrics.operatingMarginPct.differenceFromMedian,7.5);
+ assert.equal(result.industryClassificationStatus,'USER_SUPPLIED_UNVERIFIED');
+ assert.equal(result.sourceStatus,'USER_SUPPLIED_UNVERIFIED');
+ assert.equal(result.entryEligible,false);
+ assert.equal(result.tradingSignalsEnabled,false);
+});
+test('requires a target and at least two peers plus dated industry classification',()=>{
+ assert.equal(comparePeerGroup({...input(),peers:[]}).status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(comparePeerGroup({...input(),industry:{scheme:'TSE',code:'31',source:'http://example.com',asOfDate:'1405/04/20'}}).errors.includes('INDUSTRY_CLASSIFICATION_SOURCE_AND_DATE_REQUIRED'));
+});
+test('rejects mismatched periods, statement bases, units and assurance basis',()=>{
+ const a=input();a.peers[0].financialData.period_end='1405/06/31';
+ assert.ok(comparePeerGroup(a).errors.some(x=>String(x).startsWith('PEER_FINANCIAL_PERIOD_MISMATCH_')));
+ const b=input();b.peers[0].financialData.statement_basis='CONSOLIDATED';
+ assert.ok(comparePeerGroup(b).errors.some(x=>String(x).startsWith('PEER_STATEMENT_BASIS_MISMATCH_')));
+ const c=input();c.peers[0].financialData.unit='IRR';
+ assert.ok(comparePeerGroup(c).errors.some(x=>String(x).startsWith('PEER_CURRENCY_UNIT_MISMATCH_')));
+ const d=input();d.peers[0].financialData.assurance_conclusion='QUALIFIED';
+ assert.ok(comparePeerGroup(d).errors.some(x=>String(x).startsWith('PEER_AUDIT_ASSURANCE_BASIS_MISMATCH_')));
+});
+test('rejects duplicate symbols and financial documents belonging to another issuer',()=>{
+ const duplicate=input();duplicate.peers[1].symbol='هدف';
+ assert.ok(comparePeerGroup(duplicate).errors.includes('DUPLICATE_COMPANY_SYMBOL'));
+ const wrong=input();wrong.peers[0].financialData.symbol='نماد دیگر';
+ assert.ok(comparePeerGroup(wrong).errors.some(x=>String(x).startsWith('FINANCIAL_DOCUMENT_SYMBOL_MISMATCH_')));
+});
+test('missing financial metrics remain unavailable rather than becoming zero',()=>{
+ const value=input();delete value.peers[0].financialData.fields.operating_profit;
+ delete value.peers[1].financialData.fields.operating_profit;
+ const result=comparePeerGroup(value);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(result.metrics.operatingMarginPct.status,'INSUFFICIENT_PEER_COVERAGE');
+ assert.equal(result.metrics.operatingMarginPct.peerMedian,null);
+});
