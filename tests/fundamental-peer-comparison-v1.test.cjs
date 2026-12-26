@@ -130,6 +130,48 @@ test('compares P/B only with same-date market prices and a dated share-count bas
  assert.equal(basisWithheld.metrics.pb.status,'VALUATION_COMPARISON_WITHHELD');
  assert.equal(basisWithheld.marketDate,null);
 });
+test('calculates P/E and P/S only from a full-year flow period with aligned dated price and share bases',()=>{
+ const payload=input();
+ payload.asOfDate='1404/01/20';
+ payload.industry.asOfDate='1404/01/18';
+ for(const company of [payload.target,...payload.peers]){
+  company.financialData.period_start='1403/01/01';
+  company.financialData.period_end='1403/12/30';
+  company.financialData.publication_date='1404/01/10';
+  company.industryClassification.asOfDate='1404/01/18';
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1404/01/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   priceBasis:'RAW',asOfDate:'1404/01/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const fullYear=comparePeerGroup(payload);
+ assert.equal(fullYear.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ assert.equal(fullYear.metrics.pe.status,'READY_FOR_REVIEW');
+ assert.equal(fullYear.metrics.pe.targetValue,16);
+ assert.equal(fullYear.metrics.pe.peerMedian,27);
+ assert.equal(fullYear.metrics.ps.status,'READY_FOR_REVIEW');
+ assert.equal(fullYear.metrics.ps.targetValue,2.4);
+ assert.equal(fullYear.metrics.ps.peerMedian,2.4);
+ assert.equal(fullYear.target.valuationMultiples.pe,16);
+ assert.equal(fullYear.target.valuationMultiples.ps,2.4);
+ assert.equal(fullYear.target.epsEvidence.eps.shareBasisType,'REPORTED_WEIGHTED_AVERAGE_SHARES');
+ const interim=input();
+ interim.asOfDate='1405/04/20';
+ interim.industry.asOfDate='1405/04/18';
+ for(const company of [interim.target,...interim.peers]){
+  company.industryClassification.asOfDate='1405/04/18';
+  company.marketPriceEvidence={status:'VERIFIED_MARKET_CLOSE',symbol:company.symbol,
+   closeRialPerShare:2400,marketDate:'1405/04/19',priceBasis:'RAW',source:'SYNTHETIC_TEST_FIXTURE'};
+  company.valuationShareBasis={symbol:company.symbol,sharesOutstanding:1000000,unit:'SHARES',
+   priceBasis:'RAW',asOfDate:'1405/04/19',sourceRow:'تعداد سهام در تاریخ قیمت',sourcePage:8};
+ }
+ const interimResult=comparePeerGroup(interim);
+ assert.equal(interimResult.metrics.pe.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(interimResult.metrics.ps.status,'VALUATION_COMPARISON_WITHHELD');
+ assert.equal(interimResult.target.valuationMultiples.pe,null);
+ assert.equal(interimResult.target.valuationMultiples.ps,null);
+ assert.ok(interimResult.target.flags.includes('PE_PS_REQUIRE_COMPLETE_TWELVE_MONTH_EARNINGS_AND_REVENUE'));
+});
 test('withholds P/B and P/S when dated share-count basis does not match the market quote basis',()=>{
  const payload=input();
  payload.industry.asOfDate='1405/04/18';
