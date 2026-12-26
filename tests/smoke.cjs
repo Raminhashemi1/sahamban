@@ -54,8 +54,8 @@ test('App script and service worker version match',()=>{
  const v=html.match(/app\.js\?v=(\d+)/)?.[1];
  assert.ok(v);assert.ok(sw.includes('app.js?v='+v));assert.match(sw,/const CACHE='sahamban-static-v[0-9]+-[0-9]+'/);
  assert.ok(sw.includes('fundamental-evidence.js?v=150.18'));
- assert.ok(html.includes('debt-risk-analysis-v1.js?v=1.0'));
- assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.0'));
+ assert.ok(html.includes('debt-risk-analysis-v1.js?v=1.1'));
+ assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.1'));
  assert.ok(html.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.6'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.40'));
@@ -65,7 +65,7 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.11'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-124'));
+  assert.ok(sw.includes('sahamban-static-v150-125'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
