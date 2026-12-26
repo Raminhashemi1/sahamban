@@ -7,8 +7,8 @@ This note translates the approved Module 8 scope in Issue #318 into a code-backe
 - Repository: `Raminhashemi1/sahamban`
 - Main baseline reviewed: `327ddd92da8fce213db8b56651ab7f01e11e7b7b` (26 Dec 2026; the three commits after `86b7909d...` modify only Module 11 scheduling/dedupe, not Module 8/9 code).
 - Main includes the Module 8 evidence engine, decision gate, matched-period trend engine, and the local trend UI integrated by PR #338.
-- PR #339 was closed as superseded (unmerged) after its opening-assets/PPE-capex intake work was carried into consolidated Draft PR #348. PRs #341–#347 were also closed as superseded; no component PR was merged.
-- PR #348 is a single review candidate originally based on main SHA `86b7909d...`; current main has since advanced to `327ddd92...` through three Module 11-only commits. The candidate expands the evidence and local intake/audit-review catalog to 35 metrics, including gross-profit/cost-of-revenue checks, cash-flow reconciliation, working-capital rows, finance/tax evidence and dated opening equity. Its refreshed head `ae5b66d6d617896afafbec7568b3ce46b129bcc6` is synchronized with current main (164 commits ahead, zero behind) and has 19 successful checks, zero failures, zero pending and three intentionally skipped manual/live gates. The actual live DNS/HTTP, CODAL, mirror, browser-origin, Worker and Module 3 probes were skipped by guards. It also rejects malformed or reversed single-period start dates and preserves signed CODAL row details/measurement dates. It remains Draft and unmerged; owner approval and reconciliation with PR #353 are required before merge or PWA publication.
+- PR #339 was closed as superseded (unmerged); its opening-assets/PPE-capex intake work was carried into the 35-metric PR #348 foundation, which is now consolidated into Draft PR #354. PRs #341–#347 were also closed as superseded; no component PR was merged.
+- Consolidated PR #354 is the active review candidate. It combines the 35-metric evidence and local intake/audit-review work from PR #348 with the peer/candlestick code from PR #353. Exact head `a03483efc12dbcb5cfb0e683fc61fd6a5922441e`, 170 commits ahead and zero behind current main, 37 changed files; exact PR-head checks 21 success, 4 intentionally skipped, 0 failure and 0 pending. All 18 PR-triggered workflow runs succeeded. PR #348 and #353 remain open only for traceability and must not be merged separately.
 - This review used repository source and tests only. No live CODAL/TSETMC request, private financial document, Production deployment, Worker/D1 mutation, or user data was used.
 
 ## Owner decision update — parallel implementation approved (26 Dec 2026)
@@ -20,8 +20,8 @@ The owner approved coding Fundamental Analysis and Daily Candlestick in parallel
 - The local Persian UI explains each pattern and displays qualitative context-strength, prior trend, prior-20-session support/resistance, relative-volume interpretation and next-candle confirmation alongside the audit JSON. Engine rule version `1.2.0`, UI asset version `1.3`, and static cache `sahamban-static-v150-120` are in the exact PR head. Context-strength is evidence completeness, not a probability or expected-return score.
 - Fail-closed boundaries remain: peer UI disabled; P/E/P/B/P/S withheld absent independently attested quote basis; candlestick session finalization is user-declared, Tehran calendar is `NOT_CONNECTED`, and alerts/trading signals remain disabled. CODAL origin, official industry classification, OHLCV licensing and adjusted-price basis are not authenticated.
 - PR #348 and PR #353 remain open for traceability; neither is to be merged separately. PR #352 remains the separate design-preparation document; PR #354 is the consolidated code-review candidate. All remain Draft/unmerged and require owner review before merge or PWA publication.
-- PR #348 remains a separate 35-metric Fundamental evidence/intake candidate; it is now synchronized with current main but remains unmerged and requires owner approval plus shared-file reconciliation with PR #353 before any merge decision.
-- PR #352 remains a separate one-file design-preparation PR (head `0123e173159ead842ac74ffe30d5981da3ab224e`); its exact-head checks report 13 success and one intentionally skipped Module 3 live gate. PR #353 is the code implementation tranche and remains Draft/unmerged.
+- PR #348 and PR #353 remain open only as historical traceability references; PR #354 is the single consolidated code-review candidate. Do not merge either original branch independently.
+- PR #352 remains a separate one-file design-preparation PR (head `0123e173159ead842ac74ffe30d5981da3ab224e`); its exact-head checks report 13 success and one intentionally skipped Module 3 live gate. PR #354 is the consolidated code candidate; it remains Draft/unmerged.
 
 ### Integration constraint
 
@@ -38,7 +38,7 @@ The main-baseline `fundamental-evidence.js` allowlist contains 20 metrics:
 | Cash flow / investment | `operating_cash_flow`, `capital_expenditures_ppe` |
 | Share / dividend data | `shares_outstanding`, `weighted_average_shares`, `cash_dividend_approved_total`, `dividend_eligible_shares` |
 
-The main-branch Module 9 row-intake allowlist still exposes 18 of those 20 baseline metrics. The integrated PR #348 candidate expands both evidence and local intake/audit-review to 35 supported metrics, with matching source-date and provenance handling. Because PR #348 is not merged, the main-branch gap remains unchanged; do not describe the candidate's 35 metrics as current main functionality.
+The main-branch Module 9 row-intake allowlist still exposes 18 of those 20 baseline metrics. Consolidated PR #354 expands both evidence and local intake/audit-review to 35 supported metrics, with matching source-date and provenance handling. Because PR #354 is not merged, the main-branch gap remains unchanged; do not describe the candidate's 35 metrics as current main functionality.
 
 ### Existing calculations and safeguards
 
@@ -53,7 +53,7 @@ The code currently provides:
 
 Missing values are not silently treated as zero. Invalid or incomplete inputs withhold calculations. The current gate does not produce DCF, intrinsic value, fair-value targets, forecasts, or buy/sell recommendations.
 
-## Coverage update after the integrated PR #348 candidate
+## Coverage update after consolidated PR #354
 
 Keep two baselines separate:
 
@@ -62,47 +62,43 @@ Keep two baselines separate:
 - ROA uses total net income divided by average opening/closing total assets. Standalone ROE uses total net income divided by average opening/closing total equity. Consolidated ROE uses parent-attributable net income divided by average opening/closing parent equity. Opening-balance dates must match `period_start`; missing inputs and non-positive average denominators withhold the result. Period returns are not annualized.
 - PR #354 is the consolidated candidate at head `a03483efc12dbcb5cfb0e683fc61fd6a5922441e`, 170 commits ahead and zero behind current main. Exact PR-head checks finished at 21 success, 4 intentionally skipped, 0 failure and 0 pending; all 18 PR-triggered workflow runs succeeded. Push Smoke passed, including 18/18 candlestick engine/UI tests. The 35-metric candidate is not a main-branch capability or source-authentication claim.
 
-The detailed gap lists below should therefore be read as **main-baseline gaps**. For implementation planning after PR #348, only items not covered by the 35-metric candidate remain candidate additions.
+The detailed gap lists below separate main-baseline gaps from candidate gaps: items covered by PR #354 are candidate-covered but remain absent from main; items identified as missing from both remain future work.
 
-## Remaining software coverage gaps
+## Remaining software coverage gaps on main and consolidated PR #354
 
-The following rows remain outside the main-baseline evidence-engine allowlist. Some of these are now covered by the unmerged PR #348 candidate, as noted below. The list is a candidate normalized catalog, not a claim that every issuer reports every line under the same title.
+The distinction between current `main` and the unmerged candidate is material. Current `main` remains at the 20-metric evidence engine and 18-row local intake baseline. Draft PR #354 carries a 35-metric candidate but is not merged or production-accepted. The gaps below identify what the candidate now covers and what still remains outside it.
 
-### 1. Income statement
+### 1. Income statement coverage
 
-Current coverage is limited to revenue, operating profit, and net income variants. Candidate additions for broader profitability and interest/tax analysis:
+PR #354 adds `cost_of_revenue` and `gross_profit` with arithmetic reconciliation, `finance_costs`, `profit_before_tax` and normalized `income_tax_expense`. Its candidate calculations include gross margin, operating-profit-to-finance-cost coverage (an interest-coverage proxy) and effective tax rate.
 
-- `cost_of_revenue` and/or `gross_profit` (if both are present, reconcile them rather than double-counting).
-- `finance_costs` / interest expense.
-- `income_tax_expense`.
-- `other_operating_income_expense` and `other_non_operating_income_expense`, only with an explicit sign/definition contract.
-- `selling_general_admin_expense` and `research_development_expense`, where separately disclosed.
+Still missing from both main and the candidate are separately traceable other operating income/expenses, other non-operating income/expenses, selling/general/administrative expense, research and development expense, exceptional-item normalization and a full tax-note reconciliation. Do not infer missing rows from net profit or from a generic expense total.
 
-Without cost of revenue or gross profit, gross margin and cost structure cannot be calculated. Without finance costs, interest coverage cannot be calculated. These rows must not be inferred from free-text labels or substituted with another issuer's accounting presentation.
+### 2. Balance-sheet coverage
 
-### 2. Balance sheet and working capital
+PR #354 retains total assets/liabilities/equity and current assets/liabilities, cash, inventories and prepaids; it adds dated trade receivables/payables with opening balances, beginning total assets, beginning equity and parent equity, and tangible PPE capex evidence.
 
-Current coverage includes totals, current assets/liabilities, three current-asset components, equity, shares, and (pending PR #339) opening total assets. Candidate additions:
+Still missing are a fuller non-current asset breakdown (including PPE net and intangible assets), current/non-current borrowings by maturity, provisions, retained earnings and other equity movements, opening inventory, receivable/payable aging, lease liabilities and detailed related-party balances. Inventory turnover and inventory days must remain unavailable until opening inventory and an appropriate cost/purchases basis are evidenced.
 
-- `trade_receivables` and separately disclosed `other_receivables`.
-- `trade_payables` and separately disclosed `other_payables`.
-- `non_current_assets`, `property_plant_equipment_net`, and `intangible_assets_net`.
-- `non_current_liabilities`, `current_borrowings`, and `non_current_borrowings`.
-- `provisions` and `retained_earnings`, where relevant and separately disclosed.
-- Opening balances for inventory, receivables, payables, and other stock metrics if turnover or average-balance ratios are later introduced.
+### 3. Cash-flow coverage
 
-Without these rows, receivables/payables/inventory turnover, days-sales-outstanding, days-payables-outstanding, debt maturity composition, and more complete asset-quality analysis remain unavailable. A point-in-time closing balance must not be used as an average balance without a matched opening balance.
+PR #354 adds operating, investing and financing cash flow, net change in cash and exchange-rate effect, with an arithmetic reconciliation. Its free-cash-flow measure is intentionally narrow: operating cash flow less disclosed tangible PPE purchases.
 
-### 3. Cash-flow statement and investment
+It does not yet include separately evidenced intangible-asset purchases, acquisitions, lease principal, financial investments or dividends paid. The current FCF figure must not be presented as fully comprehensive FCFF/FCFE.
 
-Current coverage includes operating cash flow and tangible-PPE capex. Candidate additions:
+### 4. Ratios and working capital
 
-- `investing_cash_flow` and `financing_cash_flow`.
-- `purchases_of_intangible_assets`.
-- Separately disclosed acquisition, lease-principal, and financial-investment cash flows, each with its own definition and sign contract.
-- Dividends paid, if needed for cash-distribution and coverage analysis.
+The candidate includes operating/gross/net margins, cost-of-revenue percentage, operating-profit-to-finance-cost coverage, effective tax rate, liquidity ratios, liabilities-to-assets/equity, average-balance ROA/ROE, FCF margin, operating-cash-flow-to-net-income, FCF-to-net-income and accrual-intensity indicators. It also calculates DSO and DPO proxies from dated opening/closing receivables/payables.
 
-The existing FCF calculation is intentionally narrow. It must not be relabeled as total free cash flow when intangible purchases, acquisitions, leases, or financial investments are omitted.
+DSO uses revenue as a proxy for credit sales; DPO uses cost of revenue as a proxy for credit purchases. Neither is a contractual payment-day measure. Inventory turnover, cash conversion cycle and more complete debt-service/maturity analysis remain unavailable until the missing balance-sheet and flow inputs are supported.
+
+### 5. Earnings quality and risk interpretation
+
+The candidate provides descriptive accrual intensity, cash conversion and FCF conversion, plus review flags for negative earnings/cash flow, reconciliation mismatches and leverage. These are non-scoring indicators. They do not establish manipulation, fraud, distress or a buy/sell recommendation; exceptional items, accounting-policy changes and industry comparability still require review.
+
+### 6. Multi-period analysis
+
+The existing same-period trend engine supports 2–12 periods and remains in the candidate. Full period-over-period comparison across every one of the 35 fields, restatement-aware history, seasonality normalization and peer-normalized growth analysis are not yet established. Missing periods must not be interpolated or silently treated as zero.
 
 ## Required schema contract before expanding the metric catalog
 
@@ -143,8 +139,8 @@ No arbitrary growth, discount-rate, terminal-growth, or peer assumptions may be 
 
 1. **Owner review of consolidated PR #354:** complete exact-head CI and review the 35-metric + peer + daily-candlestick integration. It remains Draft; obtain explicit owner approval before merge or PWA publication. PR #348/#353 remain traceability references and should not be merged separately. Neither CI nor published assets authenticate CODAL sources or figures.
 2. **Continue Phase A and parallel Module 8/9 + candlestick development:** keep the 16-module matrix current while reviewing PR #354. The owner has explicitly approved parallel development; do not treat the Draft candidate as main functionality.
-3. **Implement one coherent intake-to-evidence tranche:** update row intake, audit-review allowlist, structured links, evidence validation, trend handling, UI, versioned assets, and adversarial tests in one draft PR. Keep all output unverified/manual-only.
-4. **Add calculations only after data coverage:** gross margin, interest coverage, turnover/days metrics, and cash-flow composition require their full numerator/denominator and matched opening/closing balances. Missing inputs must withhold the result.
+3. **Do not repeat the 35-metric intake already present in PR #354.** Any additional fields must be added as one coherent tranche across row intake, audit-review allowlist, structured links, evidence validation, trend handling, UI, versioned assets and adversarial tests. Keep all output unverified/manual-only.
+4. **Add remaining calculations only after missing inputs exist:** inventory turnover and cash-conversion-cycle measures require opening inventory and defensible purchases/credit-sales inputs. Gross margin, operating-profit-to-finance-cost coverage and DSO/DPO proxies are already in the unmerged candidate; do not reimplement them.
 5. **Peer comparison code is present in Draft PR #354**, but any authenticated industry comparison remains blocked until an official, time-aware industry classification source and comparable peer financial evidence are independently established.
 6. **Keep fair-value output blocked** until methodology and assumptions are explicitly approved and tested.
 7. **Only after software coverage and owner/source gates** classify Module 8 for acceptance; CI success alone is not financial-data acceptance.
