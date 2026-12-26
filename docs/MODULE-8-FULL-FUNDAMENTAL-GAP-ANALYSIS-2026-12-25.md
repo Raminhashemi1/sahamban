@@ -19,13 +19,11 @@ The owner approved coding Fundamental Analysis and Daily Candlestick in parallel
 - The candlestick engine on PR #354 is rule version `1.2.0` and exposes 14 deterministic pattern identifiers: Doji, Hammer, Hanging Man, Shooting Star, bullish/bearish Engulfing, bullish/bearish Harami, Piercing Line, Dark Cloud Cover, Morning Star, Evening Star, Three White Soldiers and Three Black Crows. The exact push Smoke run passed, including **18/18 candlestick engine/UI tests**; exact PR-head checks finished at 21 success, 4 intentionally skipped, 0 failure and 0 pending; all 18 PR-triggered workflow runs succeeded. This is CI acceptance only, not source/data or physical-device acceptance.
 - The local Persian UI explains each pattern and displays qualitative context-strength, prior trend, prior-20-session support/resistance, relative-volume interpretation and next-candle confirmation alongside the audit JSON. Engine rule version `1.2.0`, UI asset version `1.3`, and static cache `sahamban-static-v150-120` are in the exact PR head. Context-strength is evidence completeness, not a probability or expected-return score.
 - Fail-closed boundaries remain: peer UI disabled; P/E/P/B/P/S withheld absent independently attested quote basis; candlestick session finalization is user-declared, Tehran calendar is `NOT_CONNECTED`, and alerts/trading signals remain disabled. CODAL origin, official industry classification, OHLCV licensing and adjusted-price basis are not authenticated.
-- PR #348 and PR #353 remain open for traceability; neither is to be merged separately. PR #352 remains the separate design-preparation document; PR #354 is the consolidated code-review candidate. All remain Draft/unmerged and require owner review before merge or PWA publication.
-- PR #348 and PR #353 remain open only as historical traceability references; PR #354 is the single consolidated code-review candidate. Do not merge either original branch independently.
-- PR #352 remains a separate one-file design-preparation PR (head `0123e173159ead842ac74ffe30d5981da3ab224e`); its exact-head checks report 13 success and one intentionally skipped Module 3 live gate. PR #354 is the consolidated code candidate; it remains Draft/unmerged.
+- PR #348 and PR #353 remain open only for traceability; do not merge either original branch separately. PR #352 remains the separate design-preparation Draft (head `0123e173159ead842ac74ffe30d5981da3ab224e`; 13 successful checks and one intentionally skipped Module 3 live gate). PR #354 is the only consolidated code candidate and remains Draft/unmerged.
 
 ### Integration constraint
 
-PR #348 and PR #353 had diverged histories and shared changes in `fundamental-evidence.js`, `index.html`, `sw.js`, and their regression tests. Rather than merge/cherry-pick either branch directly, consolidated PR #354 now provides the reconciliation candidate (37 changed files; head `a03483efc12dbcb5cfb0e683fc61fd6a5922441e`; 170 ahead / 0 behind main). Its merged tree retains the 35-metric CODAL evidence work, shared date ordinal, independent quote/share basis gate, peer UI disabled until official source approval, candlestick engine/UI and cache-busted assets (`sahamban-static-v150-120`). PR #348 and #353 remain open only for traceability. PR #354 is still Draft; all 18 PR-triggered workflow runs and exact-head checks are green apart from four intentional skips. No merge or PWA publication is authorized.
+PR #348 and PR #353 had diverged histories and shared changes in `fundamental-evidence.js`, `index.html`, `sw.js`, and their regression tests. Rather than merge/cherry-pick either branch directly, consolidated PR #354 now provides the reconciliation candidate (37 changed files; head `a03483efc12dbcb5cfb0e683fc61fd6a5922441e`; 170 ahead / 0 behind main). Its tree retains the 35-metric CODAL evidence work, shared date ordinal, independent quote/share basis gate, peer UI disabled until official source approval, candlestick engine/UI and cache-busted assets (`sahamban-static-v150-120`). PR #348 and #353 remain open only for traceability. PR #354 is still Draft; all 18 PR-triggered workflow runs and exact-head checks are green apart from four intentional skips. No merge or PWA publication is authorized.
 
 ## Current normalized evidence coverage
 
@@ -42,7 +40,7 @@ The main-branch Module 9 row-intake allowlist still exposes 18 of those 20 basel
 
 ### Existing calculations and safeguards
 
-The code currently provides:
+Current `main` provides:
 
 - EPS from parent-attributable net income and weighted-average shares, with an optional independently traceable capital-adjusted share basis.
 - DPS only from AGM-approved cash dividend total, record-date eligible shares, and separately referenced approval/record-date evidence.
@@ -50,6 +48,7 @@ The code currently provides:
 - Operating-cash-flow conversion, narrow free cash flow (operating cash flow less disclosed tangible-PPE purchases), FCF margin, FCF/net-income conversion, and a descriptive accrual-intensity proxy.
 - Matched-duration year-over-year analysis for 2–12 periods, with same-symbol, statement-basis, unit, period-duration, audit-basis, and source-location checks.
 - Conditional P/E, P/B, and P/S descriptive multiples only when the market-price evidence, market-date share basis, and complete twelve-month period requirements pass.
+- The unmerged PR #354 candidate adds gross margin, cost-of-revenue percentage, operating-profit-to-finance-cost coverage, effective tax rate, cash-flow reconciliation, dated DSO/DPO proxies, average-balance ROA/ROE, and a stricter independent quote/share-basis gate for P/B and P/S. These are candidate capabilities only, not current main functionality.
 
 Missing values are not silently treated as zero. Invalid or incomplete inputs withhold calculations. The current gate does not produce DCF, intrinsic value, fair-value targets, forecasts, or buy/sell recommendations.
 
