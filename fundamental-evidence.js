@@ -43,6 +43,30 @@ function day(value){
  const m=s.match(/^(1[34]\d\d)[/\-](\d\d?)[/\-](\d\d?)/);
  return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
 }
+
+function marketOrdinal(value){
+ const s=toAsciiDigits(value).trim();
+ const g=s.match(/^(\d{4})(\d{2})(\d{2})$/);
+ if(g){
+  const d=new Date(Date.UTC(Number(g[1]),Number(g[2])-1,Number(g[3])));
+  if(d.getUTCFullYear()!==Number(g[1])||d.getUTCMonth()+1!==Number(g[2])||d.getUTCDate()!==Number(g[3]))return null;
+  return Math.floor(d.getTime()/86400000);
+ }
+ const normalized=day(s);if(!normalized)return null;
+ const [year,month,dayNum]=normalized.split('/').map(Number);
+ try{
+  const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+  let start=null;
+  for(let d=19;d<=22;d++){
+   const candidate=new Date(Date.UTC(year+621,2,d));
+   const parts=Object.fromEntries(fmt.formatToParts(candidate).map(p=>[p.type,p.value]));
+   if(parts.year===String(year)&&parts.month==='1'&&parts.day==='1'){start=candidate;break;}
+  }
+  if(!start)return null;
+  const offset=(month<=6?(month-1)*31:month<=11?186+(month-7)*30:336)+dayNum-1;
+  return Math.floor(start.getTime()/86400000)+offset;
+ }catch{return null;}
+}
 function jalaliOrdinal(value){
  const normalized=day(value);if(!normalized)return null;
  const [year,month,dayNum]=normalized.split('/').map(Number);
@@ -494,29 +518,6 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  let valuation={status:'NOT_PROVIDED',pe:null,pb:null,ps:null,marketDate:null};
  if(marketPriceEvidence!==undefined){
   const price=marketPriceEvidence;
-  const marketOrdinal=value=>{
-   const s=toAsciiDigits(value).trim();
-   const g=s.match(/^(\d{4})(\d{2})(\d{2})$/);
-   if(g){
-    const d=new Date(Date.UTC(Number(g[1]),Number(g[2])-1,Number(g[3])));
-    if(d.getUTCFullYear()!==Number(g[1])||d.getUTCMonth()+1!==Number(g[2])||d.getUTCDate()!==Number(g[3]))return null;
-    return Math.floor(d.getTime()/86400000);
-   }
-   const normalized=day(s);if(!normalized)return null;
-   const [year,month,dayNum]=normalized.split('/').map(Number);
-   try{
-    const fmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
-    let start=null;
-    for(let d=19;d<=22;d++){
-     const candidate=new Date(Date.UTC(year+621,2,d));
-     const parts=Object.fromEntries(fmt.formatToParts(candidate).map(p=>[p.type,p.value]));
-     if(parts.year===String(year)&&parts.month==='1'&&parts.day==='1'){start=candidate;break;}
-    }
-    if(!start)return null;
-    const offset=(month<=6?(month-1)*31:month<=11?186+(month-7)*30:336)+dayNum-1;
-    return Math.floor(start.getTime()/86400000)+offset;
-   }catch{return null;}
-  };
   const sourceOk=price&&price.status==='VERIFIED_MARKET_CLOSE'&&
    normalizeSymbol(price.symbol)===normalizeSymbol(expectedSymbol)&&
    Number.isFinite(price.closeRialPerShare)&&price.closeRialPerShare>0&&
@@ -580,5 +581,5 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   sources:checked.fields.map(x=>({metric:x.name,...sourceReference(x)})),
   note:'Ratios are calculated from one supplied reporting period and source rows. Free cash flow is narrowly defined as operating cash flow less disclosed tangible PPE purchases; intangible purchases, acquisitions, lease principal and financial investments are excluded. ROA uses total net income divided by average opening and closing total assets. Standalone ROE uses net income divided by average opening and closing total equity; consolidated ROE uses parent-attributable net income divided by average opening and closing parent equity. Opening-balance dates must equal period_start. These period returns are not annualized; ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
 }
-  return {normalizeSymbol,toAsciiDigits,validPublicationDate,safeReportUrl,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios};
+  return {normalizeSymbol,toAsciiDigits,validPublicationDate,marketOrdinal,safeReportUrl,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios};
 });

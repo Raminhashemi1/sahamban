@@ -372,7 +372,12 @@ test('all disclosed current-asset components reconcile to current assets',()=>{
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS'));
 });
 test('free cash flow requires explicit positive-outflow normalization and traceable PPE capex',()=>{
- const {checkFinancialEvidence,calculateFinancialRatios}=require('../fundamental-evidence.js');
+ const {checkFinancialEvidence,calculateFinancialRatios,marketOrdinal}=require('../fundamental-evidence.js');
+test('exports a shared market date ordinal for Jalali and compact Gregorian dates',()=>{
+ assert.equal(typeof marketOrdinal,'function');
+ assert.equal(marketOrdinal('1405/04/19'),marketOrdinal('20260710'));
+ assert.equal(marketOrdinal('20260230'),null);
+});
  const a=sample();
  a.fields.revenue={amount:1000,source_row:'درآمد عملیاتی',source_page:4};
  a.fields.operating_cash_flow={amount:100,source_row:'جریان نقد عملیاتی',source_page:6};
