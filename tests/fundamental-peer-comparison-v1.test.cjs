@@ -416,3 +416,25 @@ test('missing financial metrics remain unavailable rather than becoming zero',()
  assert.equal(result.metrics.operatingMarginPct.peerMedian,null);
  assert.equal(result.peers[0].ratios.operatingMarginPct,null);
 });
+
+
+test('peer ROA and ROE use dated average opening and closing balances from the evidence engine',()=>{
+ const payload=input();
+ for(const company of [payload.target,...payload.peers]){
+  const fields=company.financialData.fields;
+  fields.beginning_total_assets={amount:fields.total_assets.amount*0.8,
+   measurement_date:company.financialData.period_start,source_row:'دارایی کل ابتدای دوره',source_page:7};
+  fields.beginning_equity={amount:fields.equity.amount*0.8,
+   measurement_date:company.financialData.period_start,source_row:'حقوق مالکانه ابتدای دوره',source_page:7};
+ }
+ const result=comparePeerGroup(payload);
+ assert.equal(result.status,'PEER_COMPARISON_READY_FOR_REVIEW');
+ const expectedRoa=150/((2000*0.8+2000)/2)*100;
+ const expectedRoe=150/((1200*0.8+1200)/2)*100;
+ assert.ok(Math.abs(result.target.ratios.roaPct-expectedRoa)<1e-12);
+ assert.ok(Math.abs(result.target.ratios.roePct-expectedRoe)<1e-12);
+ assert.equal(result.metrics.roaPct.targetValue,result.target.ratios.roaPct);
+ assert.equal(result.metrics.roePct.targetValue,result.target.ratios.roePct);
+ assert.match(result.methodology.ratioBasis,/average dated opening and closing/);
+ assert.match(result.methodology.ratioBasis,/measurement dates must equal period_start/);
+});
