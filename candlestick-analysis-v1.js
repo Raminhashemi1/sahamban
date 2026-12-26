@@ -22,7 +22,7 @@
   try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port;}
   catch{return false;}
  }
- function validTimestamp(value){return typeof value==='string'&&Number.isFinite(Date.parse(value))&&/^\d{4}-\d\d-\d\dT/.test(value);}
+ function validTimestamp(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value));}
  function finitePositive(value){return typeof value==='number'&&Number.isFinite(value)&&value>0;}
  function metrics(row){
   const range=row.high-row.low,body=Math.abs(row.close-row.open);
