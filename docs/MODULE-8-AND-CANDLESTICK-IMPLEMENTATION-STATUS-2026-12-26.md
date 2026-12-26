@@ -19,7 +19,7 @@ On 26 December 2026, the owner explicitly approved starting implementation of th
 
 - Adds a pure daily OHLCV analysis engine and a local JSON review panel.
 - Supports Doji, Hammer, Shooting Star, Bullish/Bearish Engulfing, Morning/Evening Star, Three White Soldiers and Three Black Crows.
-- Validates exact symbol/InsCode, date order, OHLC range, integer volume, row price basis, source metadata and stated basis coverage.
+- Validates exact symbol/InsCode, date order, OHLC range, integer volume, consistent row price and volume bases, source metadata and full price/volume-basis coverage.
 - Preserves explicit no-trade sessions and excludes them from pattern calculations; no sessions are interpolated.
 - Adds prior-trend, support/resistance and relative-volume context only when the required lookback is complete.
 - Reports next-candle confirmation separately and does not backdate detection.
