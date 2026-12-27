@@ -67,14 +67,14 @@
   if(!source||typeof source!=='object'||!source.sourceId||!validHttps(source.sourceUrl)||
    !validTimestamp(source.retrievedAt)||!/^[a-f0-9]{64}$/i.test(String(source.contentSha256??'')))
    errors.push('SOURCE_EVIDENCE_METADATA_INCOMPLETE');
-  if(!basis||typeof basis!=='object'||basis.basis!==input.priceBasis||
+  if(!basis||typeof basis!=='object'||Array.isArray(basis)||basis.basis!==input.priceBasis||
    basis.priceUnit!==input.priceUnit||basis.priceScale!==input.priceScale||
-   typeof basis.reference!=='string'||!basis.reference.trim()||
+   typeof basis.reference!=='string'||!basis.reference.trim()||basis.reference.length>240||
    !quality||typeof quality.normalizeDate!=='function')
    errors.push('PRICE_BASIS_EVIDENCE_INCOMPLETE');
   const volumeEvidence=input.volumeBasisEvidence;
-  if(!volumeEvidence||typeof volumeEvidence!=='object'||volumeEvidence.basis!==input.volumeBasis||
-   typeof volumeEvidence.reference!=='string'||!volumeEvidence.reference.trim())
+  if(!volumeEvidence||typeof volumeEvidence!=='object'||Array.isArray(volumeEvidence)||volumeEvidence.basis!==input.volumeBasis||
+   typeof volumeEvidence.reference!=='string'||!volumeEvidence.reference.trim()||volumeEvidence.reference.length>240)
    errors.push('VOLUME_BASIS_EVIDENCE_INCOMPLETE');
   if(!Array.isArray(input.rows)||input.rows.length<3||input.rows.length>MAX_ROWS)
    errors.push('DAILY_CANDLE_ROW_COUNT_OUT_OF_RANGE');
@@ -263,7 +263,11 @@
    coverage:{firstDate,lastDate,tradedRows:bars.length,noTradeRows:rows.length-bars.length},
    priceBasis:input.priceBasis,priceUnit:input.priceUnit,priceScale:input.priceScale,
    priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
+   priceBasisEvidence:{basis:input.priceBasis,priceUnit:input.priceUnit,priceScale:input.priceScale,
+    reference:basis.reference.trim(),coverageStart,coverageEnd,status:'UNVERIFIED_USER_SUPPLIED'},
    volumeBasis:input.volumeBasis,volumeBasisStatus:'UNVERIFIED_USER_SUPPLIED',
+   volumeBasisEvidence:{basis:input.volumeBasis,reference:volumeEvidence.reference.trim(),
+    coverageStart:volumeCoverageStart,coverageEnd:volumeCoverageEnd,status:'UNVERIFIED_USER_SUPPLIED'},
    source:{sourceId:String(source.sourceId).slice(0,120),sourceUrl:source.sourceUrl,
     retrievedAt:source.retrievedAt,contentSha256:String(source.contentSha256).toLowerCase(),
     status:'UNVERIFIED_USER_SUPPLIED'},

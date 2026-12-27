@@ -220,3 +220,24 @@ test('requires an unambiguous ISO-8601 source retrieval timestamp with an explic
  const offset=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-12-26T11:30:00+03:30'}});
  assert.equal(analyzeDailyCandles(offset).status,'CANDLESTICK_REVIEW_READY');
 });
+
+test('retains price and volume basis references and normalized coverage as unverified evidence',()=>{
+ const result=analyzeDailyCandles(input([bar(1,100,110,90,105),bar(2,100,110,90,105),bar(3,100,110,90,105)]));
+ assert.deepEqual(result.priceBasisEvidence,{
+  basis:'RAW',priceUnit:'IRR',priceScale:1,reference:'fixture-only',
+  coverageStart:'20261201',coverageEnd:'20261231',status:'UNVERIFIED_USER_SUPPLIED'
+ });
+ assert.deepEqual(result.volumeBasisEvidence,{
+  basis:'RAW_SHARES',reference:'fixture-only',
+  coverageStart:'20261201',coverageEnd:'20261231',status:'UNVERIFIED_USER_SUPPLIED'
+ });
+ assert.equal(result.priceBasisStatus,'UNVERIFIED_USER_SUPPLIED');
+ assert.equal(result.volumeBasisStatus,'UNVERIFIED_USER_SUPPLIED');
+});
+test('rejects oversized price or volume basis references',()=>{
+ const rows=[bar(1,100,110,90,105),bar(2,100,110,90,105),bar(3,100,110,90,105)];
+ const price=input(rows,{priceBasisEvidence:{...input(rows).priceBasisEvidence,reference:'x'.repeat(241)}});
+ assert.ok(analyzeDailyCandles(price).errors.includes('PRICE_BASIS_EVIDENCE_INCOMPLETE'));
+ const volume=input(rows,{volumeBasisEvidence:{...input(rows).volumeBasisEvidence,reference:'x'.repeat(241)}});
+ assert.ok(analyzeDailyCandles(volume).errors.includes('VOLUME_BASIS_EVIDENCE_INCOMPLETE'));
+});

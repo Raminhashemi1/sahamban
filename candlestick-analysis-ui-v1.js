@@ -45,6 +45,11 @@
    'مبنای حجم: '+String(result.volumeBasis??'نامشخص')+' (اظهاری و تأییدنشده)',
    'وضعیت تقویم معاملاتی تهران: متصل نیست'
   ];
+  const priceEvidence=result.priceBasisEvidence,volumeEvidence=result.volumeBasisEvidence;
+  lines.push('مرجع مبنای قیمت: '+String(priceEvidence?.reference??'ناموجود')+' | پوشش: '+
+   String(priceEvidence?.coverageStart??'نامعلوم')+' تا '+String(priceEvidence?.coverageEnd??'نامعلوم')+' (اظهاری و تأییدنشده)');
+  lines.push('مرجع مبنای حجم: '+String(volumeEvidence?.reference??'ناموجود')+' | پوشش: '+
+   String(volumeEvidence?.coverageStart??'نامعلوم')+' تا '+String(volumeEvidence?.coverageEnd??'نامعلوم')+' (اظهاری و تأییدنشده)');
   if(!Array.isArray(result.patterns)||result.patterns.length===0)
    lines.push('در این داده، الگوی پشتیبانی‌شده‌ای شناسایی نشد.');
   for(const p of result.patterns||[]){

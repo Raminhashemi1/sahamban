@@ -74,3 +74,9 @@ The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an
 ## Working-capital cycle extension — 2026-12-27
 
 The fundamental evidence contract now carries a 40th metric, `beginning_inventories`, with an exact `period_start` measurement date. The existing closing `inventories` amount is used for DIO only when its explicit measurement date equals `period_end`. DIO and the DSO + DIO − DPO cash-conversion-cycle proxy are displayed only with the required evidence; the UI preserves the proxy limitations. Intake, audit review and calculation allowlists are kept in set parity. This extension does not authenticate CODAL origin or authorize valuation/trading decisions.
+
+## Price/volume basis provenance retention — 2026-12-27
+
+The candlestick engine now retains the validated user-supplied price-basis and volume-basis references and their normalized coverage dates in the review result. The Persian summary exposes both references and coverage windows. References are bounded to 240 characters and array-shaped evidence objects are rejected.
+
+This improves traceability only: both evidence objects remain `UNVERIFIED_USER_SUPPLIED`; no source authenticity, licence, price/volume adjustment basis, or Tehran trading-calendar status is inferred. Pattern rules are unchanged (`RULE_VERSION=1.5.0`). Engine asset is `1.10`, UI asset is `1.7`, and static cache is `sahamban-static-v150-139`.

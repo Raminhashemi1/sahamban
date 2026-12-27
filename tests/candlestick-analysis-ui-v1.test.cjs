@@ -40,3 +40,16 @@ test('renders the inverted-hammer Persian explanation',()=>{
  assert.ok(summary.includes('چکش وارونه'));
  assert.ok(summary.includes('تأیید کندل بعدی'));
 });
+
+test('renders price and volume basis references and coverage while keeping both explicitly unverified',()=>{
+ const summary=renderSummary({
+  status:'CANDLESTICK_REVIEW_READY',instrument:{symbol:'فولاد'},coverage:{firstDate:'20261201',lastDate:'20261222'},
+  priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',
+  priceBasisEvidence:{reference:'TSE raw-price note',coverageStart:'20261201',coverageEnd:'20261222',status:'UNVERIFIED_USER_SUPPLIED'},
+  volumeBasisEvidence:{reference:'TSE raw-volume note',coverageStart:'20261201',coverageEnd:'20261222',status:'UNVERIFIED_USER_SUPPLIED'},
+  patterns:[]
+ });
+ assert.match(summary,/مرجع مبنای قیمت: TSE raw-price note/);
+ assert.match(summary,/مرجع مبنای حجم: TSE raw-volume note/);
+ assert.equal((summary.match(/اظهاری و تأییدنشده/g)||[]).length,4);
+});
