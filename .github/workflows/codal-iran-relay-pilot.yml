@@ -40,7 +40,7 @@ jobs:
     outputs:
       run_capture: ${{ steps.dedupe.outputs.run_capture }}
     steps:
-      - name: Allow non-schedule invocations and deduplicate the one-shot scheduled capture
+      - name: Allow non-target invocations and deduplicate the Module 11 schedule/manual fallback
         id: dedupe
         shell: bash
         env:
@@ -69,12 +69,12 @@ jobs:
             attempted="$(jq '[.jobs[] | select(.name == "egress-test" and .started_at != null)] | length' <<< "$jobs_json")"
             if [[ "$attempted" -gt 0 ]]; then
               echo "run_capture=false" >> "$GITHUB_OUTPUT"
-              echo "SKIP duplicate backup tick: an earlier scheduled run already started the single egress-test attempt."
+              echo "SKIP duplicate Module 11 tick/fallback: an earlier schedule or manual fallback already started egress-test."
               exit 0
             fi
           done <<< "$prior_ids"
           echo "run_capture=true" >> "$GITHUB_OUTPUT"
-          echo "No earlier scheduled egress-test attempt exists; this is the one permitted capture attempt."
+          echo "No earlier Module 11 schedule/manual egress-test attempt exists; this is the one permitted capture attempt."
 
   egress-test:
     needs: schedule-dedupe
@@ -440,8 +440,8 @@ jobs:
             node tests/codal-folad-registration-attachments-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
             node tests/tsetmc-iran-relay-capture-v1.cjs attachment13663
-          elif [[ "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228" ]]; then
-            node tests/tsetmc-iran-relay-capture-v1.cjs nextsession27
+          elif [[ "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK" ]]; then
+            node tests/tsetmc-iran-relay-capture-v1.cjs nextsession28
           elif [[ "$APPROVAL" == "RUN_FOLAD_WATCH_20261220" ]]; then
             node tests/tsetmc-iran-relay-capture-v1.cjs watch20
           elif [[ "$APPROVAL" == "RUN_FOLAD_LIVE_20261220" ]]; then
