@@ -21,13 +21,14 @@ test('renders Persian explanations, context strength, volume and confirmation wi
   priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',
   patterns:[{patternId:'HAMMER',date:'20261221',direction:'BULLISH',
    reviewStrength:{status:'CONTEXT_CONFIRMED'},
-   context:{priorTrend:{direction:'DOWN'},support:179,resistance:201,relativeVolume:1.8},
+   context:{priorTrend:{direction:'DOWN',directionalEfficiency:0.72},support:179,resistance:201,relativeVolume:1.8},
    confirmation:{status:'CONFIRMED'}}]
  });
  assert.ok(summary.includes('چکش'));
  assert.ok(summary.includes('واحد و ضریب قیمت: ریال × 1'));
  assert.ok(summary.split('\n').length>5);
  assert.ok(summary.includes('قدرت زمینه‌ای (کیفی)'));
+ assert.ok(summary.includes('کارایی جهت روند: 72٪'));
  assert.ok(summary.includes('1.80 برابر'));
  assert.ok(summary.includes('تأیید شد'));
  assert.ok(summary.includes('احتمال موفقیت یا بازده را اندازه‌گیری نمی‌کند'));

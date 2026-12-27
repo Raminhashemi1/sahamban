@@ -151,11 +151,26 @@ test('detects piercing line and dark cloud cover only with the required gap and 
  assert.ok(analyzeDailyCandles(input(piercing)).patterns.some(x=>x.patternId==='PIERCING_LINE'&&x.direction==='BULLISH'));
  assert.ok(analyzeDailyCandles(input(darkCloud)).patterns.some(x=>x.patternId==='DARK_CLOUD_COVER'&&x.direction==='BEARISH'));
 });
+test('filters choppy price paths from directional trend context using directional efficiency',()=>{
+ const rows=[
+  bar(1,99,111,98,100),bar(2,100,111,99,110),bar(3,110,111,94,95),
+  bar(4,95,109,94,108),bar(5,108,109,102,103),bar(6,100,110,90,100.2)
+ ];
+ const result=analyzeDailyCandles(input(rows));
+ const doji=result.patterns.find(x=>x.patternId==='DOJI'&&x.date==='20261206');
+ assert.ok(doji);
+ assert.ok(doji.context.priorTrend.changePct>1.5);
+ assert.ok(doji.context.priorTrend.directionalEfficiency<0.35);
+ assert.equal(doji.context.priorTrend.direction,'SIDEWAYS');
+ assert.equal(doji.context.priorTrend.directionalEfficiencyThreshold,0.35);
+ const invalid=analyzeDailyCandles(input(rows),{trendEfficiencyThreshold:1.1});
+ assert.ok(invalid.errors.includes('INVALID_PATTERN_RULE_OPTIONS'));
+});
 test('publishes the supported classical pattern catalog and increments the rule version',()=>{
  for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
   'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
- assert.equal(RULE_VERSION,'1.3.0');
+ assert.equal(RULE_VERSION,'1.4.0');
  const result=analyzeDailyCandles(input([bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)]));
  assert.deepEqual(result.patternCatalog,PATTERN_NAMES);
 });

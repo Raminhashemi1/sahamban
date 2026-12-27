@@ -47,3 +47,11 @@ The peer-comparison methodology description now matches the evidence engine: ROA
 ## Candlestick provenance timestamp hardening — 2026-12-26
 
 The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an ISO-8601 timestamp with an explicit timezone (`Z` or numeric offset). Timezone-free local timestamps and invalid calendar dates fail closed as incomplete source metadata. This only validates timestamp syntax; source identity, URL ownership, content hash correctness, OHLCV licensing and data authenticity remain unverified and alerts/signals remain disabled.
+
+## Directional-efficiency refinement — 2026-12-27
+
+- Trend context now requires both the existing minimum net-change threshold and a minimum directional-efficiency ratio: absolute close-to-close net displacement divided by the sum of absolute close-to-close movements over the prior lookback.
+- Default directional-efficiency threshold is 0.35; the configurable range is 0.10–1.00. Choppy paths no longer qualify as UP/DOWN context solely because the first and last closes differ.
+- The result exposes the ratio and threshold in the prior-trend evidence; the Persian summary labels it as a path-efficiency measure, not a probability or success score.
+- Candlestick rule version is 1.4.0; engine asset is 1.8, UI asset is 1.5, and PWA static cache is 133.
+- The change remains deterministic and review-only. It does not authenticate OHLCV data, verify Tehran session finalization or price/volume basis, enable alerts, or generate trading signals.

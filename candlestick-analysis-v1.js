@@ -6,7 +6,7 @@
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
  const SCHEMA='sahamban.candlestick.daily-ohlcv.v2';
- const RULE_VERSION='1.3.0';
+ const RULE_VERSION='1.4.0';
  const MAX_ROWS=10000;
  const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER',
@@ -125,10 +125,12 @@
    return fail(['VOLUME_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY']);
   const trendLookback=options.trendLookback??5,contextLookback=options.contextLookback??20;
   const trendThresholdPct=options.trendThresholdPct??1.5;
+  const trendEfficiencyThreshold=options.trendEfficiencyThreshold??0.35;
   const dojiMaxBodyToRange=options.dojiMaxBodyToRange??0.1;
   if(!Number.isInteger(trendLookback)||trendLookback<3||trendLookback>20||
    !Number.isInteger(contextLookback)||contextLookback<5||contextLookback>60||
    !Number.isFinite(trendThresholdPct)||trendThresholdPct<0.1||trendThresholdPct>20||
+   !Number.isFinite(trendEfficiencyThreshold)||trendEfficiencyThreshold<0.1||trendEfficiencyThreshold>1||
    !Number.isFinite(dojiMaxBodyToRange)||dojiMaxBodyToRange<=0||dojiMaxBodyToRange>=0.3)
    return fail(['INVALID_PATTERN_RULE_OPTIONS']);
   const bars=tradingRows;
@@ -136,7 +138,13 @@
    if(index<trendLookback)return {status:'INSUFFICIENT_HISTORY',direction:'UNKNOWN',changePct:null};
    const sample=bars.slice(index-trendLookback,index),first=sample[0].close,last=sample.at(-1).close;
    const changePct=(last/first-1)*100;
-   return {status:'READY_FOR_REVIEW',direction:changePct>=trendThresholdPct?'UP':changePct<=-trendThresholdPct?'DOWN':'SIDEWAYS',changePct};
+   const pathLength=sample.slice(1).reduce((sum,row,i)=>sum+Math.abs(row.close-sample[i].close),0);
+   const directionalEfficiency=Number.isFinite(pathLength)&&pathLength>0?
+    Math.min(1,Math.abs(last-first)/pathLength):0;
+   const direction=Number.isFinite(changePct)&&directionalEfficiency>=trendEfficiencyThreshold?
+    changePct>=trendThresholdPct?'UP':changePct<=-trendThresholdPct?'DOWN':'SIDEWAYS':'SIDEWAYS';
+   return {status:'READY_FOR_REVIEW',direction,changePct,directionalEfficiency,
+    directionalEfficiencyThreshold:trendEfficiencyThreshold};
   }
   function contextBefore(index,endIndex){
    const previous=bars.slice(Math.max(0,index-contextLookback),index);
@@ -260,8 +268,8 @@
    patterns:found,alertCandidates:found.map(x=>({key:x.alertKey,patternId:x.patternId,date:x.date,
     direction:x.direction,eligible:false,reason:'SOURCE_AND_PRICE_BASIS_GATES_NOT_AUTHENTICATED'})),
    alertsEnabled:false,tradingSignalsEnabled:false,
-   methodology:{trendLookback,trendThresholdPct,contextLookback,dojiMaxBodyToRange,
-    trend:'Uses only traded candles before the pattern start date',
+   methodology:{trendLookback,trendThresholdPct,trendEfficiencyThreshold,contextLookback,dojiMaxBodyToRange,
+    trend:'Uses only traded candles before the pattern start date; requires both the net-change threshold and minimum directional efficiency (absolute net displacement divided by total absolute close-to-close path length)',
     supportResistance:'Rolling min low/max high from prior traded sessions only; omitted when lookback is incomplete',
     relativeVolume:'Pattern-ending candle volume divided by the mean of prior traded-session volume using one declared volume basis across the full covered history; omitted when lookback is incomplete. Volume-basis provenance remains unverified.',
     priceScale:'Input OHLC values multiplied by priceScale are expressed in priceUnit; unit and scale must match every row and the basis evidence',

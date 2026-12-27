@@ -60,6 +60,9 @@
    lines.push('توضیح: '+info.description);
    lines.push('قدرت زمینه‌ای (کیفی): '+strength);
    lines.push('روند پیشین: '+trend);
+   const efficiency=p.context?.priorTrend?.directionalEfficiency;
+   lines.push('کارایی جهت روند: '+(Number.isFinite(efficiency)?(efficiency*100).toFixed(0)+'٪':'ناموجود')+
+    ' (نسبت جابه‌جایی خالص به مجموع تغییرات قیمت؛ نه احتمال موفقیت)');
    lines.push('حمایت: '+(p.context?.support??'در دسترس نیست')+' | مقاومت: '+(p.context?.resistance??'در دسترس نیست'));
    lines.push('حجم نسبی: '+relativeVolume);
    lines.push('تأیید کندل بعدی: '+confirmation);
