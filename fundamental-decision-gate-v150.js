@@ -9,7 +9,7 @@
  if(root)root.SahambanFundamentalGateV150=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence,capital){
  const {normalizeSymbol,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios}=evidence;
- const NOTE='Financial arithmetic is review-only. Neither a user-entered origin_verified flag, a file hash, nor a checked attestation proves official CODAL provenance. Entry review remains blocked until independently verified source evidence exists. No valuation target or investment recommendation is made.';
+ const NOTE='Financial arithmetic is review-only. Neither a user-entered origin_verified flag, a file hash, nor a checked attestation proves official CODAL provenance. Entry review remains blocked until independently verified source evidence exists. No valuation or investment recommendation is made.';
  function dividendReview(data,expectedSymbol,byName,dividendCapitalReconciliation){
   let dps={status:'NOT_PROVIDED',valueRialPerShare:null,errors:[],capitalReconciliation:null};
   if(data.dividend_status!==undefined||byName.cash_dividend_approved_total||byName.dividend_eligible_shares){
