@@ -55,3 +55,10 @@ The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an
 - The result exposes the ratio and threshold in the prior-trend evidence; the Persian summary labels it as a path-efficiency measure, not a probability or success score.
 - Candlestick rule version is 1.4.0; engine asset is 1.8, UI asset is 1.5, and PWA static cache is 133.
 - The change remains deterministic and review-only. It does not authenticate OHLCV data, verify Tehran session finalization or price/volume basis, enable alerts, or generate trading signals.
+
+## Inverted-hammer pattern addition — 2026-12-27
+
+- Added the bullish Inverted Hammer as the fifteenth deterministic daily-candlestick pattern. It is recognized only after a qualifying prior downtrend, with a long upper shadow and a short lower shadow; the same geometry after an uptrend remains a Shooting Star, not an Inverted Hammer.
+- Added Persian UI explanation and positive/negative-context regression coverage.
+- Candlestick rule version is 1.5.0; engine asset is 1.9, UI asset is 1.6, and PWA static cache is 134.
+- Pattern detection remains review-only; a next-candle confirmation is reported separately and never enables alerts or trading signals.

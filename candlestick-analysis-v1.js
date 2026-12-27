@@ -6,9 +6,9 @@
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
  const SCHEMA='sahamban.candlestick.daily-ohlcv.v2';
- const RULE_VERSION='1.4.0';
+ const RULE_VERSION='1.5.0';
  const MAX_ROWS=10000;
- const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
+ const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','INVERTED_HAMMER','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER',
   'MORNING_STAR','EVENING_STAR','THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'];
  function fail(errors){
@@ -207,6 +207,9 @@
    if(trend.direction==='UP'&&m.body>0&&m.upperShadow>=2*m.body&&
     m.lowerShadow<=0.25*m.range&&Math.min(c.open,c.close)<=c.low+0.4*m.range)
     add('SHOOTING_STAR','BEARISH',i,i);
+   if(trend.direction==='DOWN'&&m.body>0&&m.upperShadow>=2*m.body&&
+    m.lowerShadow<=0.25*m.range&&Math.min(c.open,c.close)<=c.low+0.4*m.range)
+    add('INVERTED_HAMMER','BULLISH',i,i);
    if(i>=1){
     const p=bars[i-1],pm=metrics(p),priorTrend=trendBefore(i-1);
     const previousBodyHigh=Math.max(p.open,p.close),previousBodyLow=Math.min(p.open,p.close);

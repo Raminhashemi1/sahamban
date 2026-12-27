@@ -131,6 +131,13 @@ test('uses later finalized candles only as a separate confirmation and never ena
  assert.equal(hammer.alertEligible,false);
 });
 
+test('detects inverted hammer only after a prior downtrend',()=>{
+ const down=[...downtrend(),bar(6,94,112,92,95),bar(7,95,98,91,92)];
+ const downResult=analyzeDailyCandles(input(down));
+ assert.ok(downResult.patterns.some(x=>x.patternId==='INVERTED_HAMMER'&&x.direction==='BULLISH'));
+ const up=[...uptrend(),bar(6,111,130,109,113),bar(7,113,116,110,112)];
+ assert.ok(!analyzeDailyCandles(input(up)).patterns.some(x=>x.patternId==='INVERTED_HAMMER'));
+});
 test('detects hanging man only after a prior uptrend',()=>{
  const rows=[...uptrend(),bar(6,111,113,104,112),bar(7,112,115,111,114)];
  const result=analyzeDailyCandles(input(rows));
@@ -167,7 +174,7 @@ test('filters choppy price paths from directional trend context using directiona
  assert.ok(invalid.errors.includes('INVALID_PATTERN_RULE_OPTIONS'));
 });
 test('publishes the supported classical pattern catalog and increments the rule version',()=>{
- for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
+ for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','INVERTED_HAMMER','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
   'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
  assert.equal(RULE_VERSION,'1.4.0');

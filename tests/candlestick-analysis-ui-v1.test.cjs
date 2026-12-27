@@ -34,3 +34,9 @@ test('renders Persian explanations, context strength, volume and confirmation wi
  assert.ok(summary.includes('احتمال موفقیت یا بازده را اندازه‌گیری نمی‌کند'));
  assert.ok(summary.includes('سیگنال خرید یا فروش نیست'));
 });
+
+test('renders the inverted-hammer Persian explanation',()=>{
+ const summary=renderSummary({status:'CANDLESTICK_REVIEW_READY',instrument:{symbol:'فولاد'},coverage:{firstDate:'20261201',lastDate:'20261222'},priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',patterns:[{patternId:'INVERTED_HAMMER',date:'20261221',direction:'BULLISH',reviewStrength:{status:'LIMITED_CONTEXT'},context:{priorTrend:{direction:'DOWN'},support:null,resistance:null,relativeVolume:null},confirmation:{status:'PENDING_NEXT_FINALIZED_CANDLE'}}]});
+ assert.ok(summary.includes('چکش وارونه'));
+ assert.ok(summary.includes('تأیید کندل بعدی'));
+});
