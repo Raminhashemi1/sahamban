@@ -182,7 +182,7 @@ This addendum supersedes earlier snapshot values in this document where the 26-D
 - Current `main`: `8f7b4f8caae702d3c2def58be123db2b7425fdac` after PR #356.
 - On that main SHA, 15 push-triggered workflow runs are recorded: 13 success and 2 failures. Both failures are the Module 11 workflow parser error and both ended before creating any Job; they are not market-probe failures.
 - PR #357 contains the folded-scalar YAML fix plus a Ruby YAML parser regression in `smoke-tests.yml`. Exact head `869e27a6de6fad1a804882f4565fdcf310bd89da`: 13/13 workflow runs succeeded. All live CODAL/TSETMC/Worker probes were skipped by manual-only gates. PR #357 remains open and unmerged.
-- PR #354 remains the only consolidated Module 8/9 + candlestick code candidate; PR #348 and #353 are traceability references and must not be merged separately. Current head: `08738dc5b1940868f90106d0a62f03053f062ef3`; 344 commits ahead / 1 behind current main; 49 changed files; Draft and unmerged. Exact-head CI currently has 19 PR workflows: 17 queued and 2 in progress at the time of this addendum; no failure has been recorded yet.
+- PR #354 remains the only consolidated Module 8/9 + candlestick code candidate; PR #348 and #353 are traceability references and must not be merged separately. Current head: `08738dc5b1940868f90106d0a62f03053f062ef3`; 344 commits ahead / 1 behind current main; 49 changed files; Draft and unmerged. Exact-head CI completed with 19/19 successful workflow runs, zero failures and zero pending.
 
 ### Current evidence and asset counts
 - Current `main` still has a 20-field financial evidence allowlist; CODAL row-intake and audit-review each have 18 fields. The two missing intake/audit fields are `capital_expenditures_ppe` and `beginning_total_assets`.
