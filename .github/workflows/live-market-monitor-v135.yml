@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           tehran_date="$(TZ=Asia/Tehran date +%F)"
-          if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" ]]; then
+          if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" || "$tehran_date" == "2026-12-28" ]]; then
             echo "skip_live_probe=true" >> "$GITHUB_OUTPUT"
             echo "SKIP recurring TSETMC monitor: 26 and 27 Dec are reserved for the one-shot Module 11 reschedule; no recurring live probe."
           else
