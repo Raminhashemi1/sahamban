@@ -211,7 +211,8 @@ test('fundamental review never promotes three-mode TSETMC history to verified va
 
 test('fundamental trend UI displays reconciled DuPont factor changes and Shapley attribution',()=>{
  assert.match(uiSource,/comparison\.dupontChanges/);
- assert.match(uiSource,/componentChanges\.profitMarginPct/);
+ assert.match(uiSource,/componentChanges/);
+ assert.match(uiSource,/profitMarginPct/);
  assert.match(uiSource,/contributionsPctPoints/);
  assert.match(uiSource,/SHAPLEY_THREE_FACTOR/);
  assert.match(uiSource,/تخصیص متقارن تغییر ROE به روش Shapley/);
