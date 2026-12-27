@@ -1,4 +1,5 @@
 'use strict';
+/* v1.1: require explicit PDF OCR coverage attestation and mark candidate-cap truncation partial. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
