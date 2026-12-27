@@ -57,6 +57,14 @@ test('duplicate PDF page provenance is marked partial rather than complete',()=>
  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(result.ocrCoverageComplete,false);
 });
+test('PDF candidate cap is explicitly partial rather than complete',()=>{
+ const line='تسهیلات بانکی کوتاه‌مدت تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
+ const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\\n')]));
+ assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(result.candidateCount,intake.MAX_CANDIDATES);
+ assert.equal(result.truncated,true);
+ assert.equal(result.ocrCoverageComplete,true);
+});
 test('invalid PDF extraction, excessive pages and excessive text fail closed',()=>{
  assert.equal(intake.analyzePdfResult(null).status,'INSUFFICIENT_SOURCE');
  assert.equal(intake.analyzePdfResult({status:'LOCAL_PDF_OCR_FAILED',pageTexts:[],pageCount:1}).status,'INSUFFICIENT_SOURCE');

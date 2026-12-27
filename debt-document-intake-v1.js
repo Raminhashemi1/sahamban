@@ -84,10 +84,11 @@
    }
   }
   const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete===true&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
-  return {status:coverageComplete?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
+  const candidateTruncated=candidates.length>=MAX_CANDIDATES;
+  return {status:coverageComplete&&!candidateTruncated?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
    sourceType:'PDF',fileName:String(result.fileName||'').slice(0,180),pageCount:result.pageCount,
    ocrCoverageComplete:coverageComplete,candidateCount:candidates.length,
-   candidates,truncated:candidates.length>=MAX_CANDIDATES,note:NOTE};
+   candidates,truncated:candidateTruncated,note:NOTE};
  }
  function cellAddress(value){
   const m=String(value??'').match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
