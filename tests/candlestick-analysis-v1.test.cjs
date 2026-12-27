@@ -67,6 +67,14 @@ test('detects three white soldiers and three black crows after opposite prior tr
  assert.ok(analyzeDailyCandles(input(soldiers)).patterns.some(x=>x.patternId==='THREE_WHITE_SOLDIERS'));
  assert.ok(analyzeDailyCandles(input(crows)).patterns.some(x=>x.patternId==='THREE_BLACK_CROWS'));
 });
+test('three white soldiers and three black crows require long bodies and short shadows on every candle',()=>{
+ const weakSoldiers=[...downtrend(),bar(6,91,93.5,80,93.5),bar(7,92,94,91.5,93.5),bar(8,93,95,92.5,94.5),bar(9,94.5,96,94,95)];
+ const weakCrows=[...uptrend(),bar(6,111,125,108,108),bar(7,109,109.5,107.5,108),bar(8,108,108.5,106.5,107),bar(9,107,108,106,106.5)];
+ const soldierResult=analyzeDailyCandles(input(weakSoldiers));
+ const crowResult=analyzeDailyCandles(input(weakCrows));
+ assert.ok(!soldierResult.patterns.some(x=>x.patternId==='THREE_WHITE_SOLDIERS'));
+ assert.ok(!crowResult.patterns.some(x=>x.patternId==='THREE_BLACK_CROWS'));
+});
 test('rejects invalid OHLC, noninteger volume, duplicate/out-of-order dates and wrong instrument',()=>{
  const invalid=input([bar(1,100,90,80,95),bar(2,100,110,90,105),bar(3,100,110,90,105)]);
  assert.ok(analyzeDailyCandles(invalid).errors.includes('INVALID_OHLC_RANGE_20261201'));
@@ -132,7 +140,7 @@ test('publishes the supported classical pattern catalog and increments the rule 
  for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
   'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
- assert.equal(RULE_VERSION,'1.2.0');
+ assert.equal(RULE_VERSION,'1.3.0');
  const result=analyzeDailyCandles(input([bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)]));
  assert.deepEqual(result.patternCatalog,PATTERN_NAMES);
 });
