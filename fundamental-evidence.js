@@ -255,7 +255,9 @@ function calculateEPS(data,expectedSymbol,adjustedShareBasis){
  const checked=checkFinancialEvidence(data,expectedSymbol);
  if(checked.status!=='READY_FOR_REVIEW')return {status:'INSUFFICIENT_EVIDENCE',errors:checked.errors,eps:null};
  const byName=Object.fromEntries(checked.fields.map(x=>[x.name,x]));
- const income=byName.net_income_attributable_to_parent;
+ const incomeMetric=data.statement_basis==='STANDALONE'?'net_income':
+  data.statement_basis==='CONSOLIDATED'?'net_income_attributable_to_parent':null;
+ const income=incomeMetric?byName[incomeMetric]:null;
  let shares=byName.weighted_average_shares,shareBasisType='REPORTED_WEIGHTED_AVERAGE_SHARES';
  if(adjustedShareBasis!==undefined){
   const source=adjustedShareBasis?.source;
@@ -273,7 +275,12 @@ function calculateEPS(data,expectedSymbol,adjustedShareBasis){
    source_row:'Restated weighted-average shares: '+source.row,source_page:source.page};
   shareBasisType=Array.isArray(adjustedShareBasis.actions)?'CAPITAL_ACTION_SEQUENCE_RESTATED_WEIGHTED_AVERAGE_SHARES':'CAPITAL_ACTION_RESTATED_WEIGHTED_AVERAGE_SHARES';
  }
- if(!income||!shares)return {status:'INSUFFICIENT_EVIDENCE',errors:['EPS_REQUIRES_PARENT_ATTRIBUTABLE_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'],eps:null};
+ if(!income||!shares){
+  const requiredIncome=incomeMetric==='net_income'?'EPS_REQUIRES_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES':
+   incomeMetric==='net_income_attributable_to_parent'?'EPS_REQUIRES_PARENT_ATTRIBUTABLE_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES':
+   'EPS_REQUIRES_VALID_STATEMENT_BASIS';
+  return {status:'INSUFFICIENT_EVIDENCE',errors:[requiredIncome],eps:null};
+ }
  if(shares.unit!=='SHARES'||!Number.isFinite(shares.amount)||shares.amount<=0)
   return {status:'INSUFFICIENT_EVIDENCE',errors:['INVALID_WEIGHTED_AVERAGE_SHARES'],eps:null};
  const scale={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000}[income.unit];
@@ -283,13 +290,13 @@ function calculateEPS(data,expectedSymbol,adjustedShareBasis){
  const eps=numerator/shares.amount;
  if(!Number.isFinite(eps))return {status:'INSUFFICIENT_EVIDENCE',errors:['EPS_RESULT_OUT_OF_RANGE'],eps:null};
  return {status:'EPS_READY_FOR_REVIEW',eps:{valueRialPerShare:eps,currency:'IRR',periodEnd:data.period_end,
-  statementBasis:data.statement_basis,netIncomeSource:sourceReference(income),
+  statementBasis:data.statement_basis,incomeMetric,netIncomeSource:sourceReference(income),
   weightedAverageSharesSource:sourceReference(shares),
   shareBasisType,
   capitalAdjustmentPeriodEnd:adjustedShareBasis?.periodEnd??null,
   capitalAdjustmentCount:Array.isArray(adjustedShareBasis?.actions)?adjustedShareBasis.actions.length:(adjustedShareBasis?1:0),
   capitalAdjustmentSources:Array.isArray(adjustedShareBasis?.sources)?adjustedShareBasis.sources:null,
-  formula:'net_income_attributable_to_parent_in_IRR / weighted_average_shares'},
+  formula:incomeMetric+'_in_IRR / weighted_average_shares'},
   note:'EPS is an arithmetic derivation from user-supplied, traceable rows; it is not independently verified against CODAL and is not a trading signal.'};
 }
 

@@ -115,7 +115,7 @@ test('requires finalized sessions, source metadata, price-basis coverage and con
 });
 test('retains explicit no-trade rows without interpolating or feeding them to patterns',()=>{
  const rows=[bar(1,100,110,90,105),{date:'20261202',symbol:'فولاد',insCode:'12345678',
-  priceBasis:'RAW',volumeBasis:'RAW_SHARES',traded:false,volume:0,open:null,high:null,low:null,close:null},bar(3,100,110,90,105),bar(4,100,110,90,105)];
+  priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',traded:false,volume:0,open:null,high:null,low:null,close:null},bar(3,100,110,90,105),bar(4,100,110,90,105)];
  const result=analyzeDailyCandles(input(rows));
  assert.equal(result.status,'CANDLESTICK_REVIEW_READY');
  assert.equal(result.coverage.noTradeRows,1);

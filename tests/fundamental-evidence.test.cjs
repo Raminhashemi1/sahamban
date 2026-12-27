@@ -136,55 +136,57 @@ test('CODAL LetterSerial is distinct from TracingNo and only matches its own dec
  // READY_FOR_REVIEW remains review-only; it does not authenticate CODAL origin.
 });
 
-test('EPS requires parent-attributable income and weighted-average shares with explicit units',()=>{
- const {calculateEPS}=require('../fundamental-evidence.js');
+test('EPS selects the correct earnings numerator for standalone and consolidated statements',()=>{
  const a=sample();
- assert.equal(calculateEPS(a,'ونوین').status,'INSUFFICIENT_EVIDENCE');
- assert.ok(calculateEPS(a,'ونوین').errors.includes('EPS_REQUIRES_PARENT_ATTRIBUTABLE_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'));
- a.fields.net_income_attributable_to_parent={amount:2500,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:4};
+ a.fields.net_income_attributable_to_parent={amount:1500,source_row:'سود قابل انتساب به مالکان شرکت اصلی',source_page:5};
  a.fields.weighted_average_shares={amount:500000000,unit:'SHARES',source_row:'میانگین موزون تعداد سهام',source_page:8};
- const result=calculateEPS(a,'ونوین');
- assert.equal(result.status,'EPS_READY_FOR_REVIEW');
- assert.equal(result.eps.valueRialPerShare,5);
- assert.equal(result.eps.currency,'IRR');
- assert.equal(result.eps.periodEnd,a.period_end);
- assert.match(result.note,/not independently verified/);
+ const standalone=calculateEPS(a,'ونوین');
+ assert.equal(standalone.status,'EPS_READY_FOR_REVIEW');
+ assert.equal(standalone.eps.valueRialPerShare,4);
+ assert.equal(standalone.eps.incomeMetric,'net_income');
+ assert.deepEqual(standalone.eps.netIncomeSource,{row:'سود خالص',page:4});
+ assert.equal(standalone.eps.formula,'net_income_in_IRR / weighted_average_shares');
+ a.statement_basis='CONSOLIDATED';
+ const consolidated=calculateEPS(a,'ونوین');
+ assert.equal(consolidated.status,'EPS_READY_FOR_REVIEW');
+ assert.equal(consolidated.eps.valueRialPerShare,3);
+ assert.equal(consolidated.eps.incomeMetric,'net_income_attributable_to_parent');
+ assert.deepEqual(consolidated.eps.netIncomeSource,{row:'سود قابل انتساب به مالکان شرکت اصلی',page:5});
+ assert.equal(consolidated.eps.formula,'net_income_attributable_to_parent_in_IRR / weighted_average_shares');
+ const missingParent={...a,fields:{...a.fields}};delete missingParent.fields.net_income_attributable_to_parent;
+ assert.ok(calculateEPS(missingParent,'ونوين').errors.includes('EPS_REQUIRES_PARENT_ATTRIBUTABLE_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'));
+ const missingStandalone={...a,statement_basis:'STANDALONE',fields:{...a.fields}};delete missingStandalone.fields.net_income;
+ assert.ok(calculateEPS(missingStandalone,'ونوين').errors.includes('EPS_REQUIRES_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'));
 });
-test('EPS scales filing units correctly and preserves losses as negative EPS',()=>{
- const {calculateEPS}=require('../fundamental-evidence.js');
- const a=sample();a.fields.net_income_attributable_to_parent={amount:-2,source_row:'زیان قابل انتساب',source_page:4};
+test('EPS scales filing units correctly and preserves standalone losses as negative EPS',()=>{
+ const a=sample();a.fields.net_income={amount:-2,source_row:'زیان خالص',source_page:4};
  a.fields.weighted_average_shares={amount:1000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:8};
- const r=calculateEPS(a,'ونوین');
+ const r=calculateEPS(a,'ونوين');
  assert.equal(r.status,'EPS_READY_FOR_REVIEW');
  assert.equal(r.eps.valueRialPerShare,-2);
 });
 test('EPS rejects missing or invalid weighted-average share evidence',()=>{
- const {calculateEPS}=require('../fundamental-evidence.js');
- const a=sample();a.fields.net_income_attributable_to_parent={amount:2500,source_row:'سود قابل انتساب',source_page:4};
+ const a=sample();a.fields.net_income={amount:2500,source_row:'سود خالص',source_page:4};
  a.fields.weighted_average_shares={amount:0,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:8};
- const r=calculateEPS(a,'ونوین');
+ const r=calculateEPS(a,'ونوين');
  assert.equal(r.status,'INSUFFICIENT_EVIDENCE');
  assert.ok(r.errors.includes('INVALID_WEIGHTED_AVERAGE_SHARES'));
  assert.equal(r.eps,null);
 });
 test('EPS never substitutes closing shares outstanding for weighted-average shares',()=>{
- const {calculateEPS}=require('../fundamental-evidence.js');
- const a=sample();a.fields.net_income_attributable_to_parent={amount:2500,source_row:'سود قابل انتساب',source_page:4};
+ const a=sample();a.fields.net_income={amount:2500,source_row:'سود خالص',source_page:4};
  a.fields.shares_outstanding={amount:500000000,unit:'SHARES',source_row:'تعداد سهام پایان دوره',source_page:8};
- const r=calculateEPS(a,'ونوین');
+ const r=calculateEPS(a,'ونوين');
  assert.equal(r.status,'INSUFFICIENT_EVIDENCE');
- assert.ok(r.errors.includes('EPS_REQUIRES_PARENT_ATTRIBUTABLE_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'));
+ assert.ok(r.errors.includes('EPS_REQUIRES_NET_INCOME_AND_WEIGHTED_AVERAGE_SHARES'));
 });
 test('EPS requires monetary income unit to match the filing unit',()=>{
- const {calculateEPS}=require('../fundamental-evidence.js');
- const a=sample();a.fields.net_income_attributable_to_parent={amount:2500,unit:'IRR',source_row:'سود قابل انتساب',source_page:4};
+ const a=sample();a.fields.net_income={amount:2500,unit:'IRR',source_row:'سود خالص',source_page:4};
  a.fields.weighted_average_shares={amount:500000000,unit:'SHARES',source_row:'میانگین موزون سهام',source_page:8};
- const r=calculateEPS(a,'ونوین');
+ const r=calculateEPS(a,'ونوين');
  assert.equal(r.status,'INSUFFICIENT_EVIDENCE');
  assert.ok(r.errors.includes('INVALID_FIELD_UNIT'));
 });
-
-
 test('DPS requires AGM-approved total cash dividend and record-date eligible shares',()=>{
  const {calculateDPS}=require('../fundamental-evidence.js');
  const a=sample();a.dividend_status='APPROVED_BY_AGM';a.dividend_record_date='۱۴۰۵/۰۸/۱۰';
@@ -558,7 +560,7 @@ test('incomplete, conflicting or malformed XLSX cell references remain untraceab
 });
 
 test('derived EPS, DPS and ratio outputs preserve exact XLSX source coordinates',()=>{
- const x=sample();
+ const x=sample();x.statement_basis='CONSOLIDATED';
  x.fields.net_income_attributable_to_parent={amount:2000,source_row:'سود منتسب',
   source_sheet_index:2,source_sheet_name:'صورت مالی',source_label_cell:'A17',source_value_cell:'D17'};
  x.fields.weighted_average_shares={amount:100000000,unit:'SHARES',source_row:'میانگین موزون سهام',
