@@ -176,4 +176,5 @@ All outputs remain unauthenticated decision-support artifacts. Independent revie
 - PDF debt intake now requires `ocrCoverageComplete === true` before it reports a complete candidate set; missing or non-boolean coverage metadata is returned as partial.
 - Reaching the 400-candidate bound is explicitly `PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW`, while the separate OCR coverage attestation remains truthful.
 - The debt-intake asset is versioned as `debt-document-intake-v1.js?v=1.2`; the Service Worker cache is bumped to `sahamban-static-v150-141` so existing clients do not retain the prior parser.
+- PDF completeness now also requires one unique, valid extracted text record for every declared page `1..pageCount`; a missing, duplicated, invalid or out-of-range page forces `PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW`, even if the caller's OCR coverage attestation says `true`. Regression coverage includes an omitted page.
 - Regression coverage includes missing/malformed OCR coverage metadata and candidate-cap exhaustion. Candidate extraction remains local, unauthenticated and manual-review-only.
