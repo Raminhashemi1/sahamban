@@ -171,3 +171,36 @@ The consolidated PR #354 head is now `7fb5792b3924b22cf04294932cc183b387094a25` 
 - Candlestick source retrieval timestamps require ISO-8601 with an explicit timezone; timezone-free or invalid timestamps fail closed.
 
 The PWA asset/cache versions are `decision-support-ui-v129.js?v=129.37` and `sahamban-static-v150-121`. All 18 PR-triggered workflow runs have now completed successfully with zero failures and zero pending. The separate push-triggered browser smoke run is still in progress. The smoke job's focused Node suites passed, including 19/19 candlestick engine/UI tests and 19/19 peer engine/UI tests; Chromium, WebKit and Android test-only debug build proxies also passed.
+
+
+## Current status addendum — 27 Dec 2026
+
+
+This addendum supersedes earlier snapshot values in this document where the 26-Dec candidate head, metric count, candlestick count, asset versions or Module 11 date differ.
+
+### Repository and CI
+- Current `main`: `8f7b4f8caae702d3c2def58be123db2b7425fdac` after PR #356.
+- On that main SHA, 15 push-triggered workflow runs are recorded: 13 success and 2 failures. Both failures are the Module 11 workflow parser error and both ended before creating any Job; they are not market-probe failures.
+- PR #357 contains the folded-scalar YAML fix plus a Ruby YAML parser regression in `smoke-tests.yml`. Exact head `869e27a6de6fad1a804882f4565fdcf310bd89da`: 13/13 workflow runs succeeded. All live CODAL/TSETMC/Worker probes were skipped by manual-only gates. PR #357 remains open and unmerged.
+- PR #354 remains the only consolidated Module 8/9 + candlestick code candidate; PR #348 and #353 are traceability references and must not be merged separately. Current head: `08738dc5b1940868f90106d0a62f03053f062ef3`; 344 commits ahead / 1 behind current main; 49 changed files; Draft and unmerged. Exact-head CI currently has 19 PR workflows: 17 queued and 2 in progress at the time of this addendum; no failure has been recorded yet.
+
+### Current evidence and asset counts
+- Current `main` still has a 20-field financial evidence allowlist; CODAL row-intake and audit-review each have 18 fields. The two missing intake/audit fields are `capital_expenditures_ppe` and `beginning_total_assets`.
+- PR #354 has 40 source-evidence fields (not 40 derived ratios). The evidence, intake and audit-review allowlists each contain 40 unique fields, with zero set differences.
+- The PR #354 candlestick engine exposes 15 deterministic patterns, including `INVERTED_HAMMER`; rule version `1.5.0`, UI asset `1.7`, fundamental review UI `129.46`, and static cache `sahamban-static-v150-139`.
+- Peer comparison remains disabled pending owner approval of an official, time-aware industry-classification source. P/E/P/B/P/S remain withheld in the fundamental UI until independent quote provenance and compatible price/share basis evidence are connected.
+- Candlestick remains review-only: OHLCV source authenticity/licensing, RAW/ADJUSTED price basis, RAW_SHARES/ADJUSTED_SHARES volume basis, Tehran session finalization and corporate-action coverage are not independently verified. Alerts and trading signals remain disabled.
+- Debt-document extraction only emits candidates for manual review; it does not promote extracted values into the financial evidence contract. Debt stress remains conditional on a complete maturity schedule and matched full-year evidence.
+
+### Module 11 schedule
+- The 27-Dec scheduled window was not delivered; no capture or live egress attempt was completed.
+- The next one-shot schedule is 28-Dec-2026 at 10:00, 10:15, 10:30, 10:45 and 11:00 Tehran.
+- The owner-only manual fallback is permitted only from `main`, by the repository owner, after 11:10 Tehran on 28-Dec, and only if no scheduled `egress-test` has started. No manual dispatch or retry is authorized ahead of that condition.
+- PR #357 must be reviewed and merged by the owner before the scheduled window. No merge, live probe, Liara start/deploy, Worker/D1 mutation or Production operation has been performed in this review.
+
+### Outstanding acceptance gates
+- Modules 8 and 9 remain `INCOMPLETE`: no real issuer filing package for the requested `کهر` symbol was found in the candidate repository tree. Do not equate it with `کهرام`; exact issuer identity/InsCode and original official CODAL documents are still required before numeric analysis.
+- Official CODAL origin, issuer identity, publication/version, statement basis, period, unit, assurance and source-row correctness require original-document review.
+- Peer classification source/reuse terms and valuation methodology require owner approval.
+- Candlestick OHLCV source/reuse rights, price/volume basis and authenticated Tehran calendar remain open.
+- No financial data has been invented, and no live market/CODAL request or production action was performed.
