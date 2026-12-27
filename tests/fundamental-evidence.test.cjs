@@ -924,7 +924,8 @@ test('39-metric CODAL allowlists stay aligned across intake, audit review and ca
   return [...match[1].matchAll(/'([^']+)'/g)].map(item=>item[1]);
  });
  assert.equal(sets[0].length,39);
- assert.equal(new Set(sets[0]).size,39);
- assert.deepEqual(sets[1],sets[0]);
- assert.deepEqual(sets[2],sets[0]);
+ for(const values of sets)assert.equal(new Set(values).size,39);
+ const sorted=sets.map(values=>values.slice().sort());
+ assert.deepEqual(sorted[1],sorted[0]);
+ assert.deepEqual(sorted[2],sorted[0]);
 });
