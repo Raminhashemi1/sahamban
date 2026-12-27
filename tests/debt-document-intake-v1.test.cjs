@@ -59,7 +59,7 @@ test('duplicate PDF page provenance is marked partial rather than complete',()=>
 });
 test('PDF candidate cap is explicitly partial rather than complete',()=>{
  const line='تسهیلات بانکی کوتاه‌مدت تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
- const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\\n')]));
+ const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\n')]));
  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(result.candidateCount,intake.MAX_CANDIDATES);
  assert.equal(result.truncated,true);
