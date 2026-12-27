@@ -61,6 +61,14 @@ jobs:
             echo "Manual Module 11 fallback is restricted to repository owner Raminhashemi1."
             exit 0
           fi
+          if [[ "$EVENT_NAME" == "schedule" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK" ]]; then
+            tehran_date="$(TZ=Asia/Tehran date +%F)"
+            if [[ "$tehran_date" != "2026-12-28" ]]; then
+              echo "run_capture=false" >> "$GITHUB_OUTPUT"
+              echo "SKIP expired one-shot Module 11 capture: Tehran date is not 2026-12-28."
+              exit 0
+            fi
+          fi
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "run_capture=false" >> "$GITHUB_OUTPUT"
             echo "Manual Module 11 fallback must be dispatched from main."
