@@ -208,3 +208,13 @@ test('fundamental review never promotes three-mode TSETMC history to verified va
  assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/بدهی ناخالص بهره‌دار و اجاره‌ای/);
  assert.match(app.elements.get('fundamentalReviewDetailV150').textContent,/سهم طبقه جاری/);
 });
+
+test('fundamental trend UI displays reconciled DuPont factor changes and Shapley attribution',()=>{
+ assert.match(uiSource,/comparison\.dupontChanges/);
+ assert.match(uiSource,/componentChanges\.profitMarginPct/);
+ assert.match(uiSource,/contributionsPctPoints/);
+ assert.match(uiSource,/SHAPLEY_THREE_FACTOR/);
+ assert.match(uiSource,/تخصیص متقارن تغییر ROE به روش Shapley/);
+ assert.match(uiSource,/نه رابطه علّی/);
+ assert.match(uiSource,/period\.dupontAnalysis/);
+});

@@ -334,3 +334,62 @@ test('matched-period trend output retains average-balance ROA and ROE with dated
  assert.ok(Math.abs(period.ratios.roePct-(100/900*100))<1e-12);
  assert.equal(period.metrics.beginning_equity.source.measurementDate,'1405/01/01');
 });
+
+
+test('matched standalone periods compare DuPont factors and allocate ROE change with reconciled Shapley contributions',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:2000,netIncome:200,assets:11000,beginningAssets:9000,liabilities:5000,equity:6000,beginningEquity:4000});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:2500,netIncome:375,assets:12000,beginningAssets:10000,liabilities:5500,equity:6500,beginningEquity:5500});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.dupontAnalysis.status,'READY_FOR_REVIEW');
+ assert.equal(period.dupontAnalysis.annualized,false);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ const d=comparison.dupontChanges;
+ assert.equal(d.status,'READY_FOR_REVIEW');
+ assert.equal(d.method,'SHAPLEY_THREE_FACTOR');
+ assert.equal(d.componentChanges.profitMarginPct.change,5);
+ assert.ok(d.componentChanges.assetTurnover.change>0);
+ assert.ok(d.componentChanges.equityMultiplier.change<0);
+ assert.ok(Math.abs(d.roeChangePctPoints-2.25)<1e-10);
+ assert.ok(Math.abs(d.contributionSumPctPoints-d.roeChangePctPoints)<1e-10);
+ assert.ok(Math.abs(d.contributionsPctPoints.profitMargin+d.contributionsPctPoints.assetTurnover+
+  d.contributionsPctPoints.equityMultiplier-d.roeChangePctPoints)<1e-10);
+ assert.equal(d.contributionReconciles,true);
+});
+test('matched consolidated periods use parent-attributable DuPont factors and Shapley bridge',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  basis:'CONSOLIDATED',revenue:2000,netIncome:240,assets:11000,beginningAssets:9000,
+  liabilities:7000,equity:4000,beginningParentEquity:2500});
+ prior.fields.net_income_attributable_to_parent.amount=120;
+ prior.fields.equity_attributable_to_parent.amount=3500;
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  basis:'CONSOLIDATED',revenue:2400,netIncome:300,assets:12000,beginningAssets:10000,
+  liabilities:8000,equity:4000,beginningParentEquity:3000});
+ current.fields.net_income_attributable_to_parent.amount=180;
+ current.fields.equity_attributable_to_parent.amount=3600;
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.dupontAnalysis.profitNumeratorMetric,'net_income_attributable_to_parent');
+ assert.equal(period.dupontAnalysis.equityDenominatorMetric,'equity_attributable_to_parent');
+ const d=result.comparisons.find(x=>x.periodEnd==='1405/03/31').dupontChanges;
+ assert.equal(d.status,'READY_FOR_REVIEW');
+ assert.ok(Math.abs(d.roeChangePctPoints-(180/3300*100-120/3000*100))<1e-10);
+ assert.ok(Math.abs(d.contributionSumPctPoints-d.roeChangePctPoints)<1e-10);
+});
+test('DuPont trend attribution is withheld when either matched period lacks dated opening balances',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:2000,netIncome:200,assets:11000,beginningAssets:9000,liabilities:5000,equity:6000,beginningEquity:4000});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:2500,netIncome:375,assets:12000,liabilities:5500,equity:6500});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.dupontAnalysis.status,'PARTIAL_EVIDENCE');
+ const d=result.comparisons.find(x=>x.periodEnd==='1405/03/31').dupontChanges;
+ assert.equal(d.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(d.contributionsPctPoints,null);
+ assert.equal(d.currentStatus,'PARTIAL_EVIDENCE');
+});

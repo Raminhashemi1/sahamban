@@ -72,11 +72,11 @@ test('App script and service worker version match',()=>{
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.44'));
   assert.ok(html.includes('codal-audit-review-v159.js?v=159.11'));
   assert.ok(sw.includes('codal-audit-review-v159.js?v=159.11'));
-  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.11'));
-  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.11'));
+  assert.ok(html.includes('fundamental-trend-analysis-v151.js?v=151.12'));
+  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.12'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-135'));
+  assert.ok(sw.includes('sahamban-static-v150-136'));
   assert.ok(html.includes('candlestick-analysis-v1.js?v=1.9'));
   assert.ok(sw.includes('candlestick-analysis-v1.js?v=1.9'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));

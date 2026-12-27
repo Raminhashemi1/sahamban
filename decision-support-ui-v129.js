@@ -445,6 +445,12 @@
      const ratios=Object.entries(comparison.ratioChanges).filter(([,v])=>v.status==='READY_FOR_REVIEW')
       .map(([k,v])=>(ratioLabels[k]||k)+': '+(v.unit==='PERCENTAGE_POINTS'?fmt(v.change)+' واحد درصد':fmt(v.change))).join(' | ');
      lines.push(comparison.periodStart+' تا '+comparison.periodEnd+' در مقایسه با '+comparison.comparedTo.periodStart+' تا '+comparison.comparedTo.periodEnd+': '+(changes||'اقلام جریانی قابل مقایسه ارائه نشده‌اند.')+(stocks?' | تغییر ترازنامه: '+stocks:'')+(ratios?' | تغییر نسبت‌ها: '+ratios:''));
+     const dupont=comparison.dupontChanges;
+     if(dupont?.status==='READY_FOR_REVIEW'){
+      const c=dupont.componentChanges||{},a=dupont.contributionsPctPoints||{};
+      lines.push('تغییر عوامل دوپونت: حاشیه سود '+fmt(c.profitMarginPct.change)+' واحد درصد | گردش دارایی‌ها '+fmt(c.assetTurnover.change)+' | ضریب حقوق مالکانه '+fmt(c.equityMultiplier.change));
+      lines.push('تخصیص متقارن تغییر ROE به روش Shapley (تجزیه ریاضی، نه رابطه علّی): اثر حاشیه سود '+fmt(a.profitMargin)+' واحد درصد | اثر گردش دارایی '+fmt(a.assetTurnover)+' واحد درصد | اثر ضریب حقوق مالکانه '+fmt(a.equityMultiplier)+' واحد درصد | تغییر ROE '+fmt(dupont.roeChangePctPoints)+' واحد درصد | کنترل جمع آثار: '+(dupont.contributionReconciles?'PASS':'FAIL'));
+     }else if(dupont?.status)lines.push('تجزیه روند دوپونت ارائه نشد: '+(dupont.reason||dupont.status));
     }else lines.push(comparison.periodStart+' تا '+comparison.periodEnd+': مقایسه سال‌به‌سال انجام نشد ('+comparison.status+').');
    }
    for(const period of result.periods){
@@ -453,6 +459,10 @@
       'برگ '+source.sheetName+' '+source.labelCell+'/'+source.valueCell;
      return (labels[source.metric]||stockLabels[source.metric]||source.metric)+': '+source.row+' ('+location+')';
     });
+    if(period.dupontAnalysis){
+     const d=period.dupontAnalysis;
+     lines.push('دوپونت دوره '+period.periodStart+' تا '+period.periodEnd+': '+d.status+' | حاشیه سود '+(d.profitMarginPct==null?'ناموجود':fmt(d.profitMarginPct)+'٪')+' | گردش دارایی '+(d.assetTurnover==null?'ناموجود':fmt(d.assetTurnover))+' | ضریب حقوق مالکانه '+(d.equityMultiplier==null?'ناموجود':fmt(d.equityMultiplier))+' | ROE '+(d.roePct==null?'ناموجود':fmt(d.roePct)+'٪')+(d.missingInputs?.length?' | اقلام مفقود: '+d.missingInputs.join('، '):''));
+    }
     if(refs.length)lines.push('ردیابی منابع '+period.periodStart+' تا '+period.periodEnd+': '+refs.join('؛ '));
    }
    lines.push('محدودیت: نتیجه صرفاً محاسبه توصیفی بر پایه ورودی کاربر است؛ اصالت کدال یا صحت ارقام مستقل احراز نشده و هیچ رتبه‌بندی، ارزش‌گذاری یا سیگنال خرید/فروش تولید نمی‌شود.');

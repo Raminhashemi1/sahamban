@@ -67,6 +67,60 @@
   if(changePct!==null&&!Number.isFinite(changePct))changePct=null;
   return {status:'READY_FOR_REVIEW',current,prior,absoluteChange,changePct,unit,interpretation};
  }
+ function dupontTrendComparison(current,prior){
+  const c=current??null,p=prior??null;
+  const currentStatus=c?.status??'INSUFFICIENT_EVIDENCE';
+  const priorStatus=p?.status??'INSUFFICIENT_EVIDENCE';
+  const method='SHAPLEY_THREE_FACTOR';
+  if(currentStatus!=='READY_FOR_REVIEW'||priorStatus!=='READY_FOR_REVIEW')
+   return {status:'INSUFFICIENT_EVIDENCE',method,currentStatus,priorStatus,
+    reason:'BOTH_PERIODS_REQUIRE_FULL_RECONCILED_DUPONT_DECOMPOSITION',
+    componentChanges:null,contributionsPctPoints:null,roeChangePctPoints:null};
+  const keys=['profitMarginPct','assetTurnover','equityMultiplier'];
+  const currentFactors=keys.map(key=>c[key]),priorFactors=keys.map(key=>p[key]);
+  if([...currentFactors,...priorFactors,c.roePct,p.roePct,c.directRoePct,p.directRoePct].some(x=>!Number.isFinite(x)))
+   return {status:'INSUFFICIENT_EVIDENCE',method,currentStatus,priorStatus,
+    reason:'DUPONT_COMPONENT_OR_RECONCILED_ROE_MISSING',
+    componentChanges:null,contributionsPctPoints:null,roeChangePctPoints:null};
+  const currentTolerance=Number.isFinite(c.reconciliationTolerancePctPoints)?c.reconciliationTolerancePctPoints:Math.max(1e-10,Math.abs(c.directRoePct)*1e-10);
+  const priorTolerance=Number.isFinite(p.reconciliationTolerancePctPoints)?p.reconciliationTolerancePctPoints:Math.max(1e-10,Math.abs(p.directRoePct)*1e-10);
+  if(Math.abs(c.roePct-c.directRoePct)>currentTolerance||Math.abs(p.roePct-p.directRoePct)>priorTolerance)
+   return {status:'RECONCILIATION_MISMATCH',method,currentStatus,priorStatus,
+    reason:'DIRECT_AND_DUPONT_ROE_DO_NOT_RECONCILE_IN_BOTH_PERIODS',
+    componentChanges:null,contributionsPctPoints:null,roeChangePctPoints:null};
+  const componentChanges={
+   profitMarginPct:{prior:p.profitMarginPct,current:c.profitMarginPct,change:c.profitMarginPct-p.profitMarginPct,unit:'PERCENTAGE_POINTS'},
+   assetTurnover:{prior:p.assetTurnover,current:c.assetTurnover,change:c.assetTurnover-p.assetTurnover,unit:'MULTIPLE'},
+   equityMultiplier:{prior:p.equityMultiplier,current:c.equityMultiplier,change:c.equityMultiplier-p.equityMultiplier,unit:'MULTIPLE'}
+  };
+  const permutations=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const contributions=[0,0,0];
+  const product=values=>values[0]*values[1]*values[2];
+  for(const order of permutations){
+   const factors=[...priorFactors];
+   let previousProduct=product(factors);
+   for(const index of order){
+    factors[index]=currentFactors[index];
+    const nextProduct=product(factors);
+    contributions[index]+=nextProduct-previousProduct;
+    previousProduct=nextProduct;
+   }
+  }
+  const normalized=contributions.map(value=>value/permutations.length);
+  const contributionSumPctPoints=normalized.reduce((sum,value)=>sum+value,0);
+  const roeChangePctPoints=c.roePct-p.roePct;
+  const contributionReconciliationDifferencePctPoints=contributionSumPctPoints-roeChangePctPoints;
+  const contributionReconciliationTolerancePctPoints=Math.max(1e-10,Math.abs(roeChangePctPoints)*1e-10);
+  const contributionReconciles=Math.abs(contributionReconciliationDifferencePctPoints)<=contributionReconciliationTolerancePctPoints;
+  return {status:contributionReconciles?'READY_FOR_REVIEW':'RECONCILIATION_MISMATCH',method,
+   currentStatus,priorStatus,currentRoePct:c.roePct,priorRoePct:p.roePct,roeChangePctPoints,
+   componentChanges,
+   contributionsPctPoints:{profitMargin:normalized[0],assetTurnover:normalized[1],equityMultiplier:normalized[2]},
+   contributionSumPctPoints,contributionReconciliationDifferencePctPoints,
+   contributionReconciliationTolerancePctPoints,contributionReconciles,
+   reason:contributionReconciles?null:'SHAPLEY_CONTRIBUTIONS_DO_NOT_RECONCILE_TO_DUPONT_ROE_CHANGE',
+   note:'Order-independent three-factor Shapley attribution. Contributions add to the DuPont ROE change; this is a mathematical accounting bridge, not evidence of causal relationships.'};
+ }
  function analyzeFinancialTrends(periodDocuments,expectedSymbol,{maxPeriods=12}={}){
   const errors=[];
   if(!Array.isArray(periodDocuments)||periodDocuments.length<2)return {status:'INSUFFICIENT_EVIDENCE',errors:['AT_LEAST_TWO_FINANCIAL_PERIODS_REQUIRED'],periods:[],comparisons:[]};
@@ -132,6 +186,7 @@
     workingCapital:row.ratioSnapshot?.workingCapital??null,
     debtAnalysis:row.ratioSnapshot?.debtAnalysis??null,
     earningsQuality:row.ratioSnapshot?.earningsQuality??null,
+    dupontAnalysis:row.ratioSnapshot?.dupontAnalysis??null,
     sources:Object.values(row.fields).map(field=>({metric:field.name,...fieldSource(field)}))};
   });
   const comparisons=rows.map(current=>{
@@ -140,13 +195,16 @@
     current.endOrdinal-prior.endOrdinal>=364&&current.endOrdinal-prior.endOrdinal<=367&&
     Math.abs(current.durationDays-prior.durationDays)<=1);
    if(!matches.length)return {periodStart:current.periodStart,periodEnd:current.periodEnd,status:'NO_MATCHED_PRIOR_YEAR_PERIOD',
-    comparedTo:null,flowChanges:{},balanceSheetChanges:{},ratioChanges:{},flags:['NO_PRIOR_YEAR_PERIOD_WITH_MATCHED_START_END_AND_DURATION']};
+    comparedTo:null,flowChanges:{},balanceSheetChanges:{},ratioChanges:{},
+    dupontChanges:{status:'NOT_COMPUTED',reason:'NO_MATCHED_PRIOR_YEAR_PERIOD'},flags:['NO_PRIOR_YEAR_PERIOD_WITH_MATCHED_START_END_AND_DURATION']};
    if(matches.length>1)return {periodStart:current.periodStart,periodEnd:current.periodEnd,status:'AMBIGUOUS_PRIOR_YEAR_MATCH',
-    comparedTo:null,flowChanges:{},balanceSheetChanges:{},ratioChanges:{},flags:['MULTIPLE_PRIOR_YEAR_PERIOD_MATCHES']};
+    comparedTo:null,flowChanges:{},balanceSheetChanges:{},ratioChanges:{},
+    dupontChanges:{status:'NOT_COMPUTED',reason:'AMBIGUOUS_PRIOR_YEAR_MATCH'},flags:['MULTIPLE_PRIOR_YEAR_PERIOD_MATCHES']};
    const prior=matches[0];
    if(current.auditStatus!==prior.auditStatus||current.assuranceConclusion!==prior.assuranceConclusion)
     return {periodStart:current.periodStart,periodEnd:current.periodEnd,status:'COMPARISON_WITHHELD_AUDIT_BASIS_CHANGED',
      comparedTo:{periodStart:prior.periodStart,periodEnd:prior.periodEnd},flowChanges:{},balanceSheetChanges:{},ratioChanges:{},
+     dupontChanges:{status:'NOT_COMPUTED',reason:'AUDIT_STATUS_OR_ASSURANCE_CONCLUSION_CHANGED'},
      flags:['AUDIT_STATUS_OR_ASSURANCE_CONCLUSION_CHANGED']};
    const build=(names)=>{
     const out={};
@@ -170,10 +228,11 @@
     ratioChanges[name]=c===null||p===null?{status:'INSUFFICIENT_EVIDENCE',current:c,prior:p,change:null,unit,reason:'RATIO_MISSING_IN_ONE_OR_BOTH_PERIODS'}:
      {status:'READY_FOR_REVIEW',current:c,prior:p,change:c-p,unit};
    }
+   const dupontChanges=dupontTrendComparison(current.ratioSnapshot?.dupontAnalysis,prior.ratioSnapshot?.dupontAnalysis);
    return {periodStart:current.periodStart,periodEnd:current.periodEnd,status:'YEAR_OVER_YEAR_MATCHED_PERIODS',
     comparedTo:{periodStart:prior.periodStart,periodEnd:prior.periodEnd,durationDays:prior.durationDays},
     durationDays:current.durationDays,
-    flowChanges,balanceSheetChanges:build(STOCK_METRICS),ratioChanges,
+    flowChanges,balanceSheetChanges:build(STOCK_METRICS),ratioChanges,dupontChanges,
     flags:[]};
   });
   return {status:'FUNDAMENTAL_TREND_READY_FOR_REVIEW',symbol,statementBasis:[...bases][0],unit:[...units][0],
@@ -182,6 +241,7 @@
     excluded:'No quarter-on-quarter subtraction, no conversion of cumulative interim reports into standalone quarters, no annualization, no peer ranking, no intrinsic valuation and no buy/sell signal.',
     audit:'A year-over-year pair is withheld when audit status or assurance conclusion differs.',
     units:'Monetary amounts are normalized to IRR; share counts remain SHARES. Missing metrics are never imputed as zero.',
+    dupont:'A year-over-year comparison is emitted only when both matched periods have a full three-factor decomposition and direct-ROE reconciliation. ROE change is allocated with the order-independent three-factor Shapley method; contributions sum to the DuPont ROE change and are descriptive accounting attribution, not causal inference. No period is annualized.',
     provenance:'READY_FOR_REVIEW only confirms schema and arithmetic consistency. It does not authenticate CODAL origin or the underlying amounts.'},
    note:'Trend comparisons are descriptive review outputs only; they are not ratings, forecasts, valuation conclusions or investment recommendations.'};
  }
