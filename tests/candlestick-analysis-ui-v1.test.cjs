@@ -51,5 +51,5 @@ test('renders price and volume basis references and coverage while keeping both 
  });
  assert.match(summary,/مرجع مبنای قیمت: TSE raw-price note/);
  assert.match(summary,/مرجع مبنای حجم: TSE raw-volume note/);
- assert.equal((summary.match(/اظهاری و تأییدنشده/g)||[]).length,4);
+ assert.equal((summary.match(/اظهاری و تأییدنشده/g)||[]).length,5);
 });
