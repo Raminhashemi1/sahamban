@@ -40,6 +40,7 @@
    'نماد: '+String(result.instrument?.symbol??'نامشخص'),
    'بازه داده: '+String(result.coverage?.firstDate??'نامشخص')+' تا '+String(result.coverage?.lastDate??'نامشخص'),
    'مبنای قیمت: '+String(result.priceBasis??'نامشخص')+' (اظهاری و تأییدنشده)',
+   'واحد و ضریب قیمت: '+(result.priceUnit==='IRR'?'ریال':result.priceUnit==='TOMAN'?'تومان':'نامشخص')+' × '+String(result.priceScale??'نامشخص')+' (اظهاری و تأییدنشده)',
    'مبنای حجم: '+String(result.volumeBasis??'نامشخص')+' (اظهاری و تأییدنشده)',
    'وضعیت تقویم معاملاتی تهران: متصل نیست'
   ];
@@ -89,7 +90,7 @@
    button.disabled=true;status.textContent='در حال تحلیل کندل‌ها؛ هیچ درخواست شبکه‌ای انجام نمی‌شود...';
    try{
     const parsed=JSON.parse(await file.text()),engine=root.SahambanCandlestickV1;
-    if(!parsed||parsed.schema!=='sahamban.candlestick.daily-ohlcv.v1')throw new Error('schema فایل معتبر نیست.');
+    if(!parsed||parsed.schema!=='sahamban.candlestick.daily-ohlcv.v2')throw new Error('schema فایل معتبر نیست.');
     if(!engine||typeof engine.analyzeDailyCandles!=='function')throw new Error('موتور کندل‌شناسی در دسترس نیست.');
     const result=engine.analyzeDailyCandles(parsed);
     status.textContent=result.status==='CANDLESTICK_REVIEW_READY'?
