@@ -88,7 +88,7 @@ HEAD واقعی main برابر `8f7b4f8caae702d3c2def58be123db2b7425fdac` اس�
 | #337 | MERGED | merge commit `262cfffe...` در main | audit-review allowlist برای پنج ردیف نقدینگی به‌روز شد؛ provenance و regression حفظ شدند؛ PWA smoke موفق. |
 | #338 | MERGED | merge commit `16e4ce8c...` در main | رابط محلی trend review به پنل Module 8 وصل شد؛ CI ۱۸/۱۸ و تست‌های UI موفق؛ انتشار عمومی asset تأیید شد. |
 | #339 | CLOSED / SUPERSEDED | unmerged | opening-assets/PPE-capex intake به PR348 منتقل شد؛ بدون merge بسته شد. |
-| #340 | OPEN / DRAFT | docs-only؛ head `9e781c4df9ed14972338eddb830644d9151f04f0`؛ ۳۲ commit جلو و یک commit عقب از main؛ سه فایل مستنداتی | ماتریس و gap analysis با baseline جدید main، وضعیت PR354 و پنجره ۲۸ دسامبر به‌روز شده‌اند؛ هیچ کد محصول یا asset اجرایی تغییر نکرده است. |
+| #340 | OPEN / DRAFT | docs-only؛ branch `docs/module8-full-fundamental-gap-analysis-20261225`؛ سه فایل مستنداتی؛ mergeable=true | ماتریس و gap analysis با baseline جدید main، وضعیت PR354 و پنجره ۲۸ دسامبر به‌روز شده‌اند؛ هیچ کد محصول یا asset اجرایی تغییر نکرده است. |
 | #341–#347 | CLOSED / SUPERSEDED | unmerged | cash-flow/gross-margin, finance/tax, cost-of-revenue و average-balance ROA/ROE به PR348 منتقل شدند؛ هیچ component PR جداگانه merge نشد. |
 | #348 | OPEN / DRAFT | head `ae5b66d6d617896afafbec7568b3ce46b129bcc6`؛ compare با main: ۱۶۴ جلو و صفر عقب | candidate اصلی ۳۵ metric؛ در PR354 به‌عنوان مبنای کد حفظ شده است. برای traceability باز مانده؛ از ادغام مستقل آن خودداری شود. |
 | #349 | MERGED | در main | انتقال capture ماژول ۱۱ به ۲۷ دسامبر؛ زمان‌بندی قدیمی تکرار نشود. |
