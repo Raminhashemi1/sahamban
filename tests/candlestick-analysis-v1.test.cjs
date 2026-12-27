@@ -165,6 +165,13 @@ test('requires an unambiguous ISO-8601 source retrieval timestamp with an explic
  assert.ok(analyzeDailyCandles(noZone).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
  const invalidDate=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-13-26T08:00:00Z'}});
  assert.ok(analyzeDailyCandles(invalidDate).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
+ for(const impossible of ['2026-02-31T08:00:00Z','2025-02-29T08:00:00Z','2026-04-31T08:00:00Z',
+  '2026-12-27T25:00:00Z','2026-12-27T11:30:00+14:01']){
+  const invalid=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:impossible}});
+  assert.ok(analyzeDailyCandles(invalid).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'),impossible);
+ }
+ const leapDay=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2024-02-29T08:00:00Z'}});
+ assert.equal(analyzeDailyCandles(leapDay).status,'CANDLESTICK_REVIEW_READY');
  const offset=input(rows,{sourceEvidence:{...input(rows).sourceEvidence,retrievedAt:'2026-12-26T11:30:00+03:30'}});
  assert.equal(analyzeDailyCandles(offset).status,'CANDLESTICK_REVIEW_READY');
 });
