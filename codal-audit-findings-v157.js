@@ -220,8 +220,11 @@
      :mapped?'PARTIAL_NUMBERED_PARAGRAPH_CONTEXT_MATCH':'NOT_ESTABLISHED';
   }
   const pageSet=new Set(segments.map(x=>x.page).filter(Number.isInteger));
-  const coverage=Number.isInteger(pageCount)&&pageCount>0
-   ?(pageSet.size>=pageCount?'ALL_PAGES_HAVE_EXTRACTED_TEXT':'PARTIAL_OR_UNCONFIRMED')
+  // A matching count is not proof of coverage: require the exact page set 1..pageCount.
+  const completePageCoverage=Number.isSafeInteger(pageCount)&&pageCount>0&&pageSet.size===pageCount&&
+   [...pageSet].every(page=>page>=1&&page<=pageCount);
+  const coverage=Number.isSafeInteger(pageCount)&&pageCount>0
+   ?(completePageCoverage?'ALL_PAGES_HAVE_EXTRACTED_TEXT':'PARTIAL_OR_UNCONFIRMED')
    :'PAGE_COVERAGE_NOT_PROVIDED';
   const reportType=auditReport?.reportType??'UNDETERMINED';
   const conclusion=auditReport?.conclusion??'UNDETERMINED';
