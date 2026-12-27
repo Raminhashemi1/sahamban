@@ -204,7 +204,7 @@ test('13663 attachment sanitizer rejects duplicate, non-CODAL and non-DownloadFi
 test('next-session 2026-12-28 is accepted only during the approved live Tehran session',()=>{
  const {nextSessionWindowOpen}=require('./tsetmc-iran-relay-capture-v1.cjs');
  assert.equal(nextSessionWindowOpen(new Date('2026-12-28T06:30:00Z')),true); // 10:00 Tehran
- for(const iso of ['2026-12-28T05:29:59Z','2026-12-28T09:00:00Z','2026-12-28T09:00:01Z','2026-12-26T06:30:00Z','2026-12-28T06:30:00Z']){
+ for(const iso of ['2026-12-28T05:29:59Z','2026-12-28T09:00:00Z','2026-12-28T09:00:01Z','2026-12-26T06:30:00Z','2026-12-27T06:30:00Z']){
   assert.equal(nextSessionWindowOpen(new Date(iso)),false);
  }
 });
@@ -310,6 +310,6 @@ test('next-session mode refuses every network request outside the approved date 
  await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-28T05:29:59Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
  await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-26T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
  await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-28T09:00:01Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
- await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-28T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
+ await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-27T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
  assert.equal(calls,0);
 });
