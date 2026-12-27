@@ -53,6 +53,9 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('"${ACTOR,,}" != "raminhashemi1"'));
  assert.ok(pilot.includes('"${ACTOR,,}" == "raminhashemi1"'));
  assert.ok(pilot.includes('Manual Module 11 fallback is restricted to repository owner Raminhashemi1.'));
+ assert.ok(pilot.includes('tehran_date="$(TZ=Asia/Tehran date +%F)"'));
+ assert.ok(pilot.includes('[[ "$tehran_date" != "2026-12-28" ]]'));
+ assert.ok(pilot.includes('SKIP expired one-shot Module 11 capture'));
  assert.ok(pilot.includes('actions: read'));
  assert.ok(pilot.includes('schedule-dedupe:'));
  assert.ok(pilot.includes("needs.schedule-dedupe.outputs.run_capture != 'false'"));
