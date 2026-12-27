@@ -909,3 +909,22 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
  a.fields.beginning_equity.measurement_date='۱۴۰۵/۰۱/۰۲';
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('BEGINNING_EQUITY_DATE_MISMATCH'));
 });
+
+test('39-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
+ const fs=require('node:fs');
+ const definitions=[
+  {path:'../fundamental-evidence.js',pattern:/const METRICS=new Set\\(\\[([\\s\\S]*?)\\]\\)/},
+  {path:'../codal-source-rows-v139.js',pattern:/const METRICS=new Set\\(\\[([\\s\\S]*?)\\]\\)/},
+  {path:'../codal-audit-review-v159.js',pattern:/const metrics=new Set\\(\\[([\\s\\S]*?)\\]\\)/}
+ ];
+ const sets=definitions.map(definition=>{
+  const content=fs.readFileSync(require.resolve(definition.path),'utf8');
+  const match=content.match(definition.pattern);
+  assert.ok(match,'metric allowlist missing in '+definition.path);
+  return [...match[1].matchAll(/'([^']+)'/g)].map(item=>item[1]);
+ });
+ assert.equal(sets[0].length,39);
+ assert.equal(new Set(sets[0]).size,39);
+ assert.deepEqual(sets[1],sets[0]);
+ assert.deepEqual(sets[2],sets[0]);
+});
