@@ -84,6 +84,7 @@
      needsManualReview:true,eligibleForFinancialEvidence:false});
    }
   }
+  if(seenPages.size!==result.pageCount)sourceCoverageComplete=false;
   const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete===true&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
   const candidateTruncated=candidates.length>=MAX_CANDIDATES;
   return {status:coverageComplete&&!candidateTruncated?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
