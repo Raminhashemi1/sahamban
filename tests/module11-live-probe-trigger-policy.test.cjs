@@ -48,7 +48,7 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('run-name:'));
  assert.ok(pilot.includes('display_title == $title'));
  assert.ok(pilot.includes('.event == "schedule" or .event == "workflow_dispatch"'));
- assert.ok(pilot.includes('GITHUB_REF == "refs/heads/main"'));
+ assert.ok(pilot.includes('"$GITHUB_REF" == "refs/heads/main"'));
  assert.ok(pilot.includes('actions: read'));
  assert.ok(pilot.includes('schedule-dedupe:'));
  assert.ok(pilot.includes("needs.schedule-dedupe.outputs.run_capture != 'false'"));
