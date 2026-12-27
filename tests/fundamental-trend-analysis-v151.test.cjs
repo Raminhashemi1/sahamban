@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {analyzeFinancialTrends}=require('../fundamental-trend-analysis-v151.js');
 const {checkFinancialEvidence}=require('../fundamental-evidence.js');
 function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',serial='12345',
- revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,beginningEquity=null,beginningParentEquity=null,liabilities=900,
+ revenue=800,grossProfit=null,costOfRevenue=null,financeCosts=null,profitBeforeTax=null,incomeTaxExpense=null,beginningTradeReceivables=null,tradeReceivables=null,beginningTradePayables=null,tradePayables=null,beginningInventories=null,operatingProfit=100,netIncome=100,operatingCashFlow=90,investingCashFlow=null,financingCashFlow=null,netChangeInCash=null,exchangeRateEffect=null,capexPpe=null,assets=1800,beginningAssets=null,beginningEquity=null,beginningParentEquity=null,liabilities=900,
  equity=900,currentAssets=800,currentLiabilities=500,currentBorrowings=null,nonCurrentBorrowings=null,
  currentLeaseLiabilities=null,nonCurrentLeaseLiabilities=null,inventory=100,prepaids=50,cash=150,
  audit='UNAUDITED',assurance='UNKNOWN',basis='STANDALONE',unit='MILLION_IRR',includeRevenue=true}={}){
@@ -22,7 +22,7 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
   ...(beginningParentEquity===null?{}:{beginning_equity_attributable_to_parent:{amount:beginningParentEquity,measurement_date:start,source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:3}}),
   current_assets:{amount:currentAssets,source_row:'دارایی‌های جاری',source_page:3},
   current_liabilities:{amount:currentLiabilities,source_row:'بدهی‌های جاری',source_page:3},
-  inventories:{amount:inventory,source_row:'موجودی مواد و کالا',source_page:3},
+  inventories:{amount:inventory,...(beginningInventories===null?{}:{measurement_date:end}),source_row:'موجودی مواد و کالا',source_page:3},
   prepaid_expenses:{amount:prepaids,source_row:'پیش‌پرداخت‌ها',source_page:3},
   cash_and_cash_equivalents:{amount:cash,source_row:'نقد و معادل نقد',source_page:3},
   shares_outstanding:{amount:1000000,unit:'SHARES',source_row:'تعداد سهام',source_page:2},
@@ -38,6 +38,7 @@ function report({start='1404/01/01',end='1404/03/31',publication='1404/04/15',se
  if(financeCosts!==null)fields.finance_costs={amount:financeCosts,reported_amount:-financeCosts,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:5};
  if(profitBeforeTax!==null)fields.profit_before_tax={amount:profitBeforeTax,source_row:'سود قبل از مالیات',source_page:5};
  if(incomeTaxExpense!==null)fields.income_tax_expense={amount:incomeTaxExpense,reported_amount:-incomeTaxExpense,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE',source_row:'هزینه مالیات بر درآمد',source_page:6};
+ if(beginningInventories!==null)fields.beginning_inventories={amount:beginningInventories,measurement_date:start,source_row:'موجودی مواد و کالا ابتدای دوره',source_page:3};
  if(beginningTradeReceivables!==null)fields.beginning_trade_receivables={amount:beginningTradeReceivables,measurement_date:start,source_row:'دریافتنی تجاری ابتدای دوره',source_page:3};
  if(tradeReceivables!==null)fields.trade_receivables={amount:tradeReceivables,measurement_date:end,source_row:'دریافتنی تجاری پایان دوره',source_page:3};
  if(beginningTradePayables!==null)fields.beginning_trade_payables={amount:beginningTradePayables,measurement_date:start,source_row:'پرداختنی تجاری ابتدای دوره',source_page:3};
@@ -395,4 +396,25 @@ test('DuPont trend attribution is withheld when either matched period lacks date
  assert.equal(d.status,'INSUFFICIENT_EVIDENCE');
  assert.equal(d.contributionsPctPoints,null);
  assert.equal(d.currentStatus,'PARTIAL_EVIDENCE');
+});
+
+test('matched-period trends compare DIO and cash-conversion-cycle proxies only with dated opening and closing inventories',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  revenue:800,costOfRevenue:500,beginningInventories:200,inventory:300,
+  beginningTradeReceivables:100,tradeReceivables:150,beginningTradePayables:80,tradePayables:120});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  revenue:1000,costOfRevenue:600,beginningInventories:300,inventory:400,
+  beginningTradeReceivables:150,tradeReceivables:180,beginningTradePayables:120,tradePayables:150});
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ assert.equal(result.status,'FUNDAMENTAL_TREND_READY_FOR_REVIEW');
+ const period=result.periods.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(period.workingCapital.status,'READY_FOR_REVIEW');
+ assert.equal(period.workingCapital.daysInventoryOutstandingCostOfRevenueProxy,54.25);
+ assert.equal(period.workingCapital.cashConversionCycleProxyDays,48.67);
+ const comparison=result.comparisons.find(x=>x.periodEnd==='1405/03/31');
+ assert.equal(comparison.ratioChanges.daysInventoryOutstandingCostOfRevenueProxy.unit,'DAYS');
+ assert.ok(Math.abs(comparison.ratioChanges.daysInventoryOutstandingCostOfRevenueProxy.change-7.75)<1e-10);
+ assert.equal(comparison.ratioChanges.cashConversionCycleProxyDays.unit,'DAYS');
+ assert.ok(Math.abs(comparison.ratioChanges.cashConversionCycleProxyDays.change-6.23875)<1e-10);
+ assert.ok(Math.abs(comparison.balanceSheetChanges.beginning_inventories.changePct-50)<1e-10);
 });
