@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
- const SCHEMA='sahamban.candlestick.daily-ohlcv.v1';
+ const SCHEMA='sahamban.candlestick.daily-ohlcv.v2';
  const RULE_VERSION='1.3.0';
  const MAX_ROWS=10000;
  const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
@@ -37,6 +37,7 @@
   return Number.isFinite(Date.parse(value));
  }
  function finitePositive(value){return typeof value==='number'&&Number.isFinite(value)&&value>0;}
+ function validPriceScale(value){return Number.isSafeInteger(value)&&value>=1&&value<=1000000&&/^10{0,6}$/.test(String(value));}
  function metrics(row){
   const range=row.high-row.low,body=Math.abs(row.close-row.open);
   return {range,body,bodyToRange:range>0?body/range:null,
@@ -57,6 +58,8 @@
   if(!symbol)errors.push('EXPECTED_SYMBOL_REQUIRED');
   if(!/^\d{8,25}$/.test(insCode))errors.push('INVALID_INSTRUMENT_CODE');
   if(typeof input.market!=='string'||!input.market.trim()||input.market.length>80)errors.push('MARKET_REQUIRED');
+  if(!['IRR','TOMAN'].includes(input.priceUnit))errors.push('INVALID_PRICE_UNIT');
+  if(!validPriceScale(input.priceScale))errors.push('INVALID_PRICE_SCALE');
   if(!['RAW','ADJUSTED'].includes(input.priceBasis))errors.push('INVALID_PRICE_BASIS');
   if(!['RAW_SHARES','ADJUSTED_SHARES'].includes(input.volumeBasis))errors.push('INVALID_VOLUME_BASIS');
   if(input.sessionFinalized!==true)errors.push('LATEST_DAILY_SESSION_NOT_FINALIZED');
@@ -65,6 +68,7 @@
    !validTimestamp(source.retrievedAt)||!/^[a-f0-9]{64}$/i.test(String(source.contentSha256??'')))
    errors.push('SOURCE_EVIDENCE_METADATA_INCOMPLETE');
   if(!basis||typeof basis!=='object'||basis.basis!==input.priceBasis||
+   basis.priceUnit!==input.priceUnit||basis.priceScale!==input.priceScale||
    typeof basis.reference!=='string'||!basis.reference.trim()||
    !quality||typeof quality.normalizeDate!=='function')
    errors.push('PRICE_BASIS_EVIDENCE_INCOMPLETE');
@@ -87,6 +91,8 @@
    if(quality.normalizeSymbol(raw.symbol)!==symbol||String(raw.insCode??'')!==insCode)
     errors.push('CANDLE_INSTRUMENT_IDENTITY_MISMATCH_'+date);
    if(raw.priceBasis!==input.priceBasis)errors.push('MIXED_OR_MISSING_CANDLE_PRICE_BASIS_'+date);
+   if(raw.priceUnit!==input.priceUnit||raw.priceScale!==input.priceScale)
+    errors.push('MIXED_OR_MISSING_CANDLE_PRICE_UNIT_OR_SCALE_'+date);
    if(raw.volumeBasis!==input.volumeBasis)errors.push('MIXED_OR_MISSING_CANDLE_VOLUME_BASIS_'+date);
    if(raw.traded===false){
     if(raw.volume!==0||![raw.open,raw.high,raw.low,raw.close].every(v=>v===null||v===undefined))
@@ -100,7 +106,7 @@
    if(raw.low>Math.min(raw.open,raw.close)||raw.high<Math.max(raw.open,raw.close)||raw.high<raw.low)
     errors.push('INVALID_OHLC_RANGE_'+date);
    if(!Number.isSafeInteger(raw.volume)||raw.volume<=0)errors.push('INVALID_TRADED_VOLUME_'+date);
-   rows.push({date,symbol,insCode,priceBasis:input.priceBasis,open:raw.open,high:raw.high,low:raw.low,
+   rows.push({date,symbol,insCode,priceBasis:input.priceBasis,priceUnit:input.priceUnit,priceScale:input.priceScale,open:raw.open,high:raw.high,low:raw.low,
     close:raw.close,volume:raw.volume,traded:true});
   }
   if(errors.length)return fail(errors);
@@ -244,7 +250,8 @@
   return {status:'CANDLESTICK_REVIEW_READY',schema:SCHEMA,ruleVersion:RULE_VERSION,
    patternCatalog:PATTERN_NAMES.slice(),instrument:{symbol,insCode,market:input.market.trim()},
    coverage:{firstDate,lastDate,tradedRows:bars.length,noTradeRows:rows.length-bars.length},
-   priceBasis:input.priceBasis,priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
+   priceBasis:input.priceBasis,priceUnit:input.priceUnit,priceScale:input.priceScale,
+   priceBasisStatus:'UNVERIFIED_USER_SUPPLIED',
    volumeBasis:input.volumeBasis,volumeBasisStatus:'UNVERIFIED_USER_SUPPLIED',
    source:{sourceId:String(source.sourceId).slice(0,120),sourceUrl:source.sourceUrl,
     retrievedAt:source.retrievedAt,contentSha256:String(source.contentSha256).toLowerCase(),
@@ -257,6 +264,7 @@
     trend:'Uses only traded candles before the pattern start date',
     supportResistance:'Rolling min low/max high from prior traded sessions only; omitted when lookback is incomplete',
     relativeVolume:'Pattern-ending candle volume divided by the mean of prior traded-session volume using one declared volume basis across the full covered history; omitted when lookback is incomplete. Volume-basis provenance remains unverified.',
+    priceScale:'Input OHLC values multiplied by priceScale are expressed in priceUnit; unit and scale must match every row and the basis evidence',
     confirmation:'Uses the next later finalized bar only as a separate confirmation field; never changes the original pattern date',
     noTradeRows:'Retained in coverage counts and excluded from pattern calculations; no missing candle is interpolated',
     limitations:'No Tehran trading-calendar binding or independent session-finalization check; no source authentication, corporate-action attestation, probability, profitability claim, buy/sell signal or automatic order.'},
