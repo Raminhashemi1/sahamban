@@ -22,7 +22,20 @@
   try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port;}
   catch{return false;}
  }
- function validTimestamp(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value));}
+ function validTimestamp(value){
+  if(typeof value!=='string')return false;
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/);
+  if(!match)return false;
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const hour=Number(match[4]),minute=Number(match[5]),second=Number(match[6]);
+  if(year<1||month<1||month>12||hour>23||minute>59||second>59)return false;
+  const leap=year%4===0&&(year%100!==0||year%400===0);
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  if(day<1||day>days[month-1])return false;
+  if(match[8]&&(Number(match[9])>14||Number(match[10])>59||
+   (Number(match[9])===14&&Number(match[10])!==0)))return false;
+  return Number.isFinite(Date.parse(value));
+ }
  function finitePositive(value){return typeof value==='number'&&Number.isFinite(value)&&value>0;}
  function metrics(row){
   const range=row.high-row.low,body=Math.abs(row.close-row.open);
