@@ -49,7 +49,7 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('display_title == $title'));
  assert.ok(pilot.includes('.event == "schedule" or .event == "workflow_dispatch"'));
  assert.ok(pilot.includes('"$GITHUB_REF" == "refs/heads/main"'));
- assert.equal((pilot.match(/ACTOR: \\$\\{\\{ github\\.actor \\}\\}/g)||[]).length,2);
+ assert.equal(pilot.split('ACTOR: ${{ github.actor }}').length-1,2);
  assert.ok(pilot.includes('"${ACTOR,,}" != "raminhashemi1"'));
  assert.ok(pilot.includes('"${ACTOR,,}" == "raminhashemi1"'));
  assert.ok(pilot.includes('Manual Module 11 fallback is restricted to repository owner Raminhashemi1.'));
