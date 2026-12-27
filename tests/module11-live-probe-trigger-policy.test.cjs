@@ -55,7 +55,8 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('run_started_at != null'));
  assert.ok(pilot.includes('name == "egress-test" and .started_at != null'));
  assert.equal(pilot.includes('name == "egress-test" and .conclusion != "skipped"'),false);
- assert.ok(pilot.includes('No earlier scheduled egress-test attempt exists'));
+ assert.ok(pilot.includes('No earlier Module 11 schedule/manual egress-test attempt exists'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
 });
 
 
