@@ -4,14 +4,14 @@ const assert=require('node:assert/strict');
 const {analyzeDailyCandles,SCHEMA,PATTERN_NAMES,RULE_VERSION}=require('../candlestick-analysis-v1.js');
 function bar(day,open,high,low,close,volume=1000,extra={}){
  return {date:'202612'+String(day).padStart(2,'0'),symbol:'فولاد',insCode:'12345678',
-  priceBasis:'RAW',volumeBasis:'RAW_SHARES',traded:true,open,high,low,close,volume,...extra};
+  priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',traded:true,open,high,low,close,volume,...extra};
 }
 function input(rows,patch={}){
  return {schema:SCHEMA,symbol:'فولاد',insCode:'12345678',market:'TSE',
-  priceBasis:'RAW',volumeBasis:'RAW_SHARES',sessionFinalized:true,
+  priceBasis:'RAW',priceUnit:'IRR',priceScale:1,volumeBasis:'RAW_SHARES',sessionFinalized:true,
   sourceEvidence:{sourceId:'LOCAL_FIXTURE',sourceUrl:'https://example.com/daily',
    retrievedAt:'2026-12-26T08:00:00.000Z',contentSha256:'a'.repeat(64)},
-  priceBasisEvidence:{basis:'RAW',reference:'fixture-only',coverageStart:'20261201',coverageEnd:'20261231'},
+  priceBasisEvidence:{basis:'RAW',priceUnit:'IRR',priceScale:1,reference:'fixture-only',coverageStart:'20261201',coverageEnd:'20261231'},
   volumeBasisEvidence:{basis:'RAW_SHARES',reference:'fixture-only',coverageStart:'20261201',coverageEnd:'20261231'},
   rows,...patch};
 }
@@ -23,10 +23,25 @@ function uptrend(){
  return [bar(1,99,101,98,100),bar(2,101,104,100,103),bar(3,104,106,103,105),
   bar(4,106,109,105,108),bar(5,109,112,108,111)];
 }
+test('requires explicit matching price unit and scale in packet, basis evidence and every candle',()=>{
+ const rows=[bar(1,100,102,99,101),bar(2,101,103,100,102),bar(3,102,104,101,103)];
+ const missingUnit=input(rows);delete missingUnit.priceUnit;
+ assert.ok(analyzeDailyCandles(missingUnit).errors.includes('INVALID_PRICE_UNIT'));
+ const invalidScale=input(rows,{priceScale:3});
+ assert.ok(analyzeDailyCandles(invalidScale).errors.includes('INVALID_PRICE_SCALE'));
+ const wrongBasis=input(rows,{priceBasisEvidence:{...input(rows).priceBasisEvidence,priceScale:1000}});
+ assert.ok(analyzeDailyCandles(wrongBasis).errors.includes('PRICE_BASIS_EVIDENCE_INCOMPLETE'));
+ const mixedRows=rows.map((row,index)=>index===1?{...row,priceUnit:'TOMAN'}:row);
+ assert.ok(analyzeDailyCandles(input(mixedRows)).errors.some(x=>x.startsWith('MIXED_OR_MISSING_CANDLE_PRICE_UNIT_OR_SCALE_')));
+ const scaled=input(rows,{priceScale:1000,priceBasisEvidence:{basis:'RAW',priceUnit:'IRR',priceScale:1000,reference:'fixture-scaled',coverageStart:'20261201',coverageEnd:'20261231'},rows:rows.map(row=>({...row,priceScale:1000}))});
+ assert.equal(analyzeDailyCandles(scaled).status,'CANDLESTICK_REVIEW_READY');
+});
 test('detects doji and keeps the result review-only with no enabled alerts',()=>{
  const rows=[bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)];
  const result=analyzeDailyCandles(input(rows));
  assert.equal(result.status,'CANDLESTICK_REVIEW_READY');
+ assert.equal(result.priceUnit,'IRR');
+ assert.equal(result.priceScale,1);
  assert.ok(result.patterns.some(x=>x.patternId==='DOJI'&&x.date==='20261202'));
  assert.equal(result.alertsEnabled,false);
  assert.equal(result.tradingSignalsEnabled,false);
@@ -92,7 +107,7 @@ test('requires finalized sessions, source metadata, price-basis coverage and con
  assert.ok(analyzeDailyCandles(input(rows,{sessionFinalized:false})).errors.includes('LATEST_DAILY_SESSION_NOT_FINALIZED'));
  assert.ok(analyzeDailyCandles(input(rows,{sourceEvidence:{}})).errors.includes('SOURCE_EVIDENCE_METADATA_INCOMPLETE'));
  assert.ok(analyzeDailyCandles(input(rows,{volumeBasisEvidence:{}})).errors.includes('VOLUME_BASIS_EVIDENCE_INCOMPLETE'));
- assert.ok(analyzeDailyCandles(input(rows,{priceBasisEvidence:{basis:'RAW',reference:'fixture-only',coverageStart:'20261202',coverageEnd:'20261231'}})).errors.includes('PRICE_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY'));
+ assert.ok(analyzeDailyCandles(input(rows,{priceBasisEvidence:{basis:'RAW',priceUnit:'IRR',priceScale:1,reference:'fixture-only',coverageStart:'20261202',coverageEnd:'20261231'}})).errors.includes('PRICE_BASIS_EVIDENCE_DOES_NOT_COVER_FULL_HISTORY'));
  const mixed=rows.map(x=>({...x}));mixed[1].priceBasis='ADJUSTED';
  assert.ok(analyzeDailyCandles(input(mixed)).errors.some(x=>String(x).startsWith('MIXED_OR_MISSING_CANDLE_PRICE_BASIS_')));
  const mixedVolume=rows.map(x=>({...x}));mixedVolume[1].volumeBasis='ADJUSTED_SHARES';
