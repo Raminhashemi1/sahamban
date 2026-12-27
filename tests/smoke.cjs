@@ -76,9 +76,9 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.11'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-131'));
-  assert.ok(html.includes('candlestick-analysis-v1.js?v=1.6'));
-  assert.ok(sw.includes('candlestick-analysis-v1.js?v=1.6'));
+  assert.ok(sw.includes('sahamban-static-v150-132'));
+  assert.ok(html.includes('candlestick-analysis-v1.js?v=1.7'));
+  assert.ok(sw.includes('candlestick-analysis-v1.js?v=1.7'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
   assert.ok(html.includes('codalRowsSheetIndexV139'));
   assert.ok(html.includes('codalXlsxTransferV142'));
@@ -206,7 +206,7 @@ test('Saved status rejects corrupted local portfolio',()=>{
 });
 test('Fundamental peer comparison and daily candlestick review are wired as local-only modules',()=>{
  new vm.Script(fundamentalPeer);new vm.Script(fundamentalPeerUi);new vm.Script(candlestick);new vm.Script(candlestickUi);
- for(const asset of ['fundamental-peer-comparison-v1.js?v=1.6','fundamental-peer-comparison-ui-v1.js?v=1.1','candlestick-analysis-v1.js?v=1.6','candlestick-analysis-ui-v1.js?v=1.3']){
+ for(const asset of ['fundamental-peer-comparison-v1.js?v=1.6','fundamental-peer-comparison-ui-v1.js?v=1.1','candlestick-analysis-v1.js?v=1.7','candlestick-analysis-ui-v1.js?v=1.4']){
   assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
  }
  for(const id of ['fundamentalPeerFileV1','fundamentalPeerAttestationV1','fundamentalPeerRunV1','fundamentalPeerStatusV1','fundamentalPeerDetailV1','candlestickFileV1','candlestickAttestationV1','candlestickRunV1','candlestickStatusV1','candlestickDetailV1'])
