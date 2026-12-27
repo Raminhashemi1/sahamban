@@ -41,6 +41,14 @@ test('partial OCR coverage remains partial even when relevant rows were found',(
  assert.equal(result.ocrCoverageComplete,false);
  assert.equal(result.candidateCount,1);
 });
+test('missing or non-boolean PDF OCR coverage attestation remains partial',()=>{
+ const missing=intake.analyzePdfResult(pdf(['سررسید تسهیلات تا یک سال'],{ocrCoverageComplete:undefined}));
+ assert.equal(missing.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(missing.ocrCoverageComplete,false);
+ const malformed=intake.analyzePdfResult(pdf(['سررسید تسهیلات تا یک سال'],{ocrCoverageComplete:'true'}));
+ assert.equal(malformed.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(malformed.ocrCoverageComplete,false);
+});
 test('duplicate PDF page provenance is marked partial rather than complete',()=>{
  const result=intake.analyzePdfResult(pdf(['سررسید تسهیلات تا یک سال','سررسید تسهیلات تا یک سال'],{pageTexts:[
   {page:1,source:'PDF_TEXT_LAYER',text:'سررسید تسهیلات تا یک سال'},

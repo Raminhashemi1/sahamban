@@ -83,7 +83,7 @@
      needsManualReview:true,eligibleForFinancialEvidence:false});
    }
   }
-  const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete!==false&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
+  const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete===true&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
   return {status:coverageComplete?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
    sourceType:'PDF',fileName:String(result.fileName||'').slice(0,180),pageCount:result.pageCount,
    ocrCoverageComplete:coverageComplete,candidateCount:candidates.length,
