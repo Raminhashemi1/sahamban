@@ -57,6 +57,13 @@ test('duplicate PDF page provenance is marked partial rather than complete',()=>
  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(result.ocrCoverageComplete,false);
 });
+test('missing PDF pages cannot be marked complete even with a positive OCR coverage attestation',()=>{
+ const result=intake.analyzePdfResult(pdf(['سررسید تسهیلات تا یک سال'],{
+  pageCount:2,pageTexts:[{page:1,source:'PDF_TEXT_LAYER',text:'سررسید تسهیلات تا یک سال'}],ocrCoverageComplete:true
+ }));
+ assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(result.ocrCoverageComplete,false);
+});
 test('PDF candidate cap is explicitly partial rather than complete',()=>{
  const line='تسهیلات بانکی کوتاه‌مدت تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
  const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\n')]));
