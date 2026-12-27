@@ -227,3 +227,10 @@ test('fundamental review UI exposes dated DIO and cash-conversion-cycle proxy li
  assert.match(uiSource,/چرخه تبدیل وجه نقد/);
  assert.match(uiSource,/نمایه بهای تمام‌شده/);
 });
+
+test('fundamental UI distinguishes reviewable financial calculations from a blocked entry gate',()=>{
+ assert.match(uiSource,/review\.financialAnalysisStatus/);
+ assert.match(uiSource,/محاسبات مالی برای بررسی آماده است؛ گیت ورود مسدود است/);
+ assert.match(uiSource,/وضعیت محاسبات:/);
+ assert.match(uiSource,/وضعیت گیت ورود:/);
+});

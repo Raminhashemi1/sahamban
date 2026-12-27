@@ -327,7 +327,9 @@
    fundamentalStatus.textContent=review.status==='FUNDAMENTAL_REVIEW_READY'?
     'محاسبات بنیادی صرفاً آماده بررسی هستند. EPS: '+fmt(review.epsRialPerShare)+' ریال/سهم | DPS: '+(review.dpsRialPerShare==null?'ارائه نشده':fmt(review.dpsRialPerShare)+' ریال/سهم')+
     ' | وضعیت نسبت‌ها: '+review.ratioStatus+' | مجوز بررسی ورود: مسدود؛ اصالت مستقل داده کدال احراز نشده است.':
-    'دروازه بنیادی مسدود است: '+(review.reasons||[]).join('، ');
+    review.financialRatios?
+     'محاسبات مالی برای بررسی آماده است؛ گیت ورود مسدود است: '+(review.reasons||[]).join('، '):
+     'دروازه بنیادی مسدود است: '+(review.reasons||[]).join('، ');
    const parts=[];
    if(review.financialRatios){
     const rr=review.financialRatios.ratios||{},v=review.financialRatios.valuation||{};
@@ -408,7 +410,9 @@
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
    }
    fundamentalDetail.textContent='نماد: '+review.symbol+' | دوره: '+(review.periodEnd||'نامشخص')+' | مبنا: '+(review.statementBasis||'نامشخص')+
-    ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | نتیجه گزارش: '+(review.assuranceConclusion||'نامشخص')+' | رویداد سرمایه: '+fmt(review.capitalAdjustmentCount||0)+' | EPS: '+(review.epsRialPerShare==null?'ناموجود':fmt(review.epsRialPerShare)+' ریال')+
+    ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | نتیجه گزارش: '+(review.assuranceConclusion||'نامشخص')+
+    ' | وضعیت محاسبات: '+(review.financialAnalysisStatus||'نامشخص')+' | وضعیت گیت ورود: '+(review.status==='FUNDAMENTAL_REVIEW_READY'?'بررسی بنیادی آماده؛ ورود همچنان مسدود':'مسدود')+
+    ' | رویداد سرمایه: '+fmt(review.capitalAdjustmentCount||0)+' | EPS: '+(review.epsRialPerShare==null?'ناموجود':fmt(review.epsRialPerShare)+' ریال')+
     (parts.length?'\n'+parts.join('\n'):'')+'\nتوجه: این نتایج از داده‌های کاربر و ردیف‌های ادعاشده محاسبه شده‌اند و اصالت سند/صحت رقم را مستقل اثبات نمی‌کنند.';
    if(reports.length&&select.value&&window.SahambanFundamentalEvidenceV150.normalizeSymbol(select.value)===norm)showDetail();
   }catch(e){if(revision!==fundamentalRevision)return;fundamentalStatus.textContent='بررسی انجام نشد: '+e.message;fundamentalDetail.textContent='هیچ سیگنال یا داده‌ای تغییر نکرد.';}
