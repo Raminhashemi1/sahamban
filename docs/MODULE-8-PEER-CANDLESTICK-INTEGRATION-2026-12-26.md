@@ -62,3 +62,11 @@ The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an
 - Added Persian UI explanation and positive/negative-context regression coverage.
 - Candlestick rule version is 1.5.0; engine asset is 1.9, UI asset is 1.6, and PWA static cache is 134.
 - Pattern detection remains review-only; a next-candle confirmation is reported separately and never enables alerts or trading signals.
+
+## DuPont ROE decomposition — 2026-12-27
+
+- Added a three-factor DuPont decomposition: profit margin × asset turnover × equity multiplier, using opening/closing average balance-sheet values dated to the reporting-period start.
+- Standalone statements use net income, revenue, average total assets and average total equity. Consolidated statements use parent-attributable net income and average parent-attributable equity with consolidated revenue/assets, so the product reconciles to parent-attributable ROE. The consolidated equity multiplier is explicitly identified as parent-attributable, not the conventional total-equity leverage multiplier.
+- The engine reports direct ROE, DuPont-implied ROE and the reconciliation difference. Missing opening balances, unsupported statement basis, or non-positive denominators withhold the affected component; no annualization is performed.
+- The Persian fundamental-review UI displays all three components, reconciliation and missing evidence.
+- Evidence engine asset is 150.19; decision-support UI asset is 129.44; PWA static cache is 135. The feature remains review-only and does not authorize an investment decision.

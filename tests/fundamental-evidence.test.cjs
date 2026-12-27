@@ -912,6 +912,72 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('BEGINNING_EQUITY_DATE_MISMATCH'));
 });
 
+test('standalone DuPont decomposition reconciles to direct ROE using average dated balances',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields={
+  revenue:{amount:2000,source_row:'درآمد',source_page:4},
+  net_income:{amount:200,source_row:'سود خالص',source_page:4},
+  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
+  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
+  beginning_equity:{amount:4000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق صاحبان سهام ابتدای دوره',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین'),d=r.dupontAnalysis;
+ assert.equal(d.status,'READY_FOR_REVIEW');
+ assert.equal(d.profitMarginPct,10);
+ assert.equal(d.assetTurnover,0.2);
+ assert.equal(d.equityMultiplier,2);
+ assert.equal(d.roePct,4);
+ assert.equal(d.directRoePct,4);
+ assert.ok(Math.abs(d.reconciliationDifferencePctPoints)<1e-10);
+ assert.equal(d.annualized,false);
+ assert.equal(d.profitNumeratorMetric,'net_income');
+ assert.equal(d.equityDenominatorMetric,'equity');
+});
+test('consolidated DuPont uses parent-attributable earnings and equity and reconciles to parent ROE',()=>{
+ const a=sample();a.statement_basis='CONSOLIDATED';a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields={
+  revenue:{amount:2000,source_row:'درآمد تلفیقی',source_page:4},
+  net_income:{amount:240,source_row:'سود خالص تلفیقی',source_page:4},
+  net_income_attributable_to_parent:{amount:120,source_row:'سود قابل انتساب به مالکان شرکت اصلی',source_page:4},
+  total_assets:{amount:11000,source_row:'جمع دارایی‌های تلفیقی پایان دوره',source_page:3},
+  beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌های تلفیقی ابتدای دوره',source_page:3},
+  equity_attributable_to_parent:{amount:3500,source_row:'حقوق مالکانه منتسب به مالکان شرکت اصلی پایان دوره',source_page:7},
+  beginning_equity_attributable_to_parent:{amount:2500,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه منتسب به مالکان شرکت اصلی ابتدای دوره',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین'),d=r.dupontAnalysis;
+ assert.equal(r.ratios.roaPct,2.4);
+ assert.equal(r.ratios.roePct,4);
+ assert.equal(d.status,'READY_FOR_REVIEW');
+ assert.equal(d.profitMarginPct,6);
+ assert.equal(d.assetTurnover,0.2);
+ assert.equal(d.equityMultiplier,10/3);
+ assert.ok(Math.abs(d.roePct-4)<1e-10);
+ assert.ok(Math.abs(d.reconciliationDifferencePctPoints)<1e-10);
+ assert.equal(d.profitNumeratorMetric,'net_income_attributable_to_parent');
+ assert.equal(d.equityDenominatorMetric,'equity_attributable_to_parent');
+ assert.match(d.note,/not the conventional total-equity leverage multiplier/);
+});
+test('DuPont withholds the full decomposition when opening balances or positive denominators are unavailable',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ a.fields={
+  revenue:{amount:2000,source_row:'درآمد',source_page:4},
+  net_income:{amount:200,source_row:'سود خالص',source_page:4},
+  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7}
+ };
+ const r=calculateFinancialRatios(a,'ونوین');
+ assert.equal(r.dupontAnalysis.status,'PARTIAL_EVIDENCE');
+ assert.equal(r.dupontAnalysis.assetTurnover,null);
+ assert.equal(r.dupontAnalysis.equityMultiplier,null);
+ assert.ok(r.dupontAnalysis.missingInputs.includes('beginning_total_assets'));
+ assert.ok(r.dupontAnalysis.missingInputs.includes('beginning_equity'));
+ const nonPositive={...a,fields:{...a.fields,revenue:{...a.fields.revenue,amount:0}}};
+ const withheld=calculateFinancialRatios(nonPositive,'ونوین');
+ assert.equal(withheld.dupontAnalysis.profitMarginPct,null);
+ assert.equal(withheld.dupontAnalysis.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(withheld.dupontAnalysis.missingInputs.includes('POSITIVE_REVENUE'));
+});
 test('39-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
  const fs=require('node:fs');
  const definitions=[

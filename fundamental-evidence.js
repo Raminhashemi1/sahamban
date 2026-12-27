@@ -437,6 +437,62 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   else flags.push('ROA_REQUIRES_POSITIVE_AVERAGE_ASSETS');
  }else if(netIncome!==null||parentIncome!==null||beginningAssets!==null||assets!==null)
   flags.push('ROA_REQUIRES_TOTAL_NET_INCOME_AND_BEGINNING_AND_ENDING_ASSETS');
+ const dupontMissingInputs=[];
+ const dupontProfitMetric=data.statement_basis==='STANDALONE'?'net_income':
+  data.statement_basis==='CONSOLIDATED'?'net_income_attributable_to_parent':null;
+ const dupontEquityMetric=data.statement_basis==='STANDALONE'?'equity':
+  data.statement_basis==='CONSOLIDATED'?'equity_attributable_to_parent':null;
+ const dupontOpeningEquityMetric=data.statement_basis==='STANDALONE'?'beginning_equity':
+  data.statement_basis==='CONSOLIDATED'?'beginning_equity_attributable_to_parent':null;
+ const dupontProfit=dupontProfitMetric?amount(dupontProfitMetric):null;
+ const dupontEndingEquity=dupontEquityMetric?amount(dupontEquityMetric):null;
+ const dupontBeginningEquity=dupontOpeningEquityMetric?amount(dupontOpeningEquityMetric):null;
+ if(!dupontProfitMetric)dupontMissingInputs.push('KNOWN_STANDALONE_OR_CONSOLIDATED_STATEMENT_BASIS');
+ else if(dupontProfit===null)dupontMissingInputs.push(dupontProfitMetric);
+ if(revenue===null)dupontMissingInputs.push('revenue');
+ else if(revenue<=0)dupontMissingInputs.push('POSITIVE_REVENUE');
+ if(beginningAssets===null)dupontMissingInputs.push('beginning_total_assets');
+ if(assets===null)dupontMissingInputs.push('total_assets');
+ if(dupontBeginningEquity===null&&dupontOpeningEquityMetric)dupontMissingInputs.push(dupontOpeningEquityMetric);
+ if(dupontEndingEquity===null&&dupontEquityMetric)dupontMissingInputs.push(dupontEquityMetric);
+ const dupontAverageAssets=beginningAssets!==null&&assets!==null?(beginningAssets+assets)/2:null;
+ const dupontAverageEquity=dupontBeginningEquity!==null&&dupontEndingEquity!==null?
+  (dupontBeginningEquity+dupontEndingEquity)/2:null;
+ if(dupontAverageAssets!==null&&dupontAverageAssets<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_TOTAL_ASSETS');
+ if(dupontAverageEquity!==null&&dupontAverageEquity<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_EQUITY');
+ const dupontProfitMarginPct=dupontProfit!==null&&revenue!==null&&revenue>0?
+  pct(dupontProfit,revenue):null;
+ const dupontAssetTurnover=dupontAverageAssets!==null&&dupontAverageAssets>0&&revenue!==null?
+  ratio(revenue,dupontAverageAssets):null;
+ const dupontEquityMultiplier=dupontAverageAssets!==null&&dupontAverageAssets>0&&
+  dupontAverageEquity!==null&&dupontAverageEquity>0?ratio(dupontAverageAssets,dupontAverageEquity):null;
+ const dupontComponents=[dupontProfitMarginPct,dupontAssetTurnover,dupontEquityMultiplier];
+ const dupontComponentCount=dupontComponents.filter(Number.isFinite).length;
+ const dupontRoePct=dupontComponentCount===3?
+  dupontProfitMarginPct*dupontAssetTurnover*dupontEquityMultiplier:null;
+ const directRoePct=ratios.roePct??null;
+ const reconciliationDifferencePctPoints=dupontRoePct!==null&&directRoePct!==null?
+  dupontRoePct-directRoePct:null;
+ const reconciliationTolerancePctPoints=directRoePct!==null?
+  Math.max(1e-10,Math.abs(directRoePct)*1e-10):null;
+ const dupontReconciles=reconciliationDifferencePctPoints!==null&&
+  Math.abs(reconciliationDifferencePctPoints)<=reconciliationTolerancePctPoints;
+ const dupontStatus=dupontComponentCount===3?
+  (dupontReconciles?'READY_FOR_REVIEW':'RECONCILIATION_MISMATCH'):
+  dupontComponentCount>0?'PARTIAL_EVIDENCE':'INSUFFICIENT_EVIDENCE';
+ if(dupontStatus==='RECONCILIATION_MISMATCH')flags.push('DUPONT_ROE_RECONCILIATION_MISMATCH');
+ const dupontAnalysis={status:dupontStatus,statementBasis:data.statement_basis,
+  profitNumeratorMetric:dupontProfitMetric,equityDenominatorMetric:dupontEquityMetric,
+  profitMarginPct:dupontProfitMarginPct,assetTurnover:dupontAssetTurnover,
+  equityMultiplier:dupontEquityMultiplier,roePct:dupontRoePct,directRoePct,
+  reconciliationDifferencePctPoints,reconciliationTolerancePctPoints,
+  averageTotalAssetsRial:dupontAverageAssets,averageEquityRial:dupontAverageEquity,
+  profitNumeratorRial:dupontProfit,revenueRial:revenue,
+  periodStart:data.period_start??null,periodEnd:data.period_end,annualized:false,
+  missingInputs:dupontMissingInputs,
+  note:data.statement_basis==='CONSOLIDATED'?
+   'Attributable DuPont decomposition: parent-attributable net income / consolidated revenue × consolidated revenue / average consolidated total assets × average consolidated total assets / average parent-attributable equity. The parent-attributable equity multiplier is deliberately used so the product reconciles to parent-attributable ROE; it is not the conventional total-equity leverage multiplier.':
+   'Standalone DuPont decomposition: net income / revenue × revenue / average total assets × average total assets / average total equity. All period returns are unannualized; missing or non-positive denominators withhold the affected component.'};
  if(liabilities!==null&&assets!==null&&assets>0)ratios.liabilitiesToAssetsPct=pct(liabilities,assets);
  if(liabilities!==null&&equity!==null){
   if(equity>0)ratios.liabilitiesToEquity=ratio(liabilities,equity);
@@ -626,9 +682,9 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    currentRatio:ratios.currentRatio??null,quickRatio:ratios.quickRatio??null,cashRatio:ratios.cashRatio??null,
    missingInputs:liquidityMissingInputs,
    note:'Current ratio = current assets/current liabilities; quick ratio = (current assets − inventories − prepaid expenses)/current liabilities; cash ratio = cash and cash equivalents/current liabilities. Missing line items are never treated as zero.'},
-  cashFlowQuality,cashFlowReconciliation,workingCapital,earningsQuality,debtAnalysis,valuation,flags,
+  cashFlowQuality,cashFlowReconciliation,workingCapital,earningsQuality,dupontAnalysis,debtAnalysis,valuation,flags,
   sources:checked.fields.map(x=>({metric:x.name,...sourceReference(x)})),
-  note:'Ratios are calculated from one supplied reporting period and source rows. Free cash flow is narrowly defined as operating cash flow less disclosed tangible PPE purchases; intangible purchases, acquisitions, lease principal and financial investments are excluded. ROA uses total net income divided by average opening and closing total assets. Standalone ROE uses net income divided by average opening and closing total equity; consolidated ROE uses parent-attributable net income divided by average opening and closing parent equity. Opening-balance dates must equal period_start. These period returns are not annualized; current/non-current borrowing and lease analysis uses disclosed carrying values only, not contractual maturity cash flows or debt-service capacity. Ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
+  note:'Ratios are calculated from one supplied reporting period and source rows. Free cash flow is narrowly defined as operating cash flow less disclosed tangible PPE purchases; intangible purchases, acquisitions, lease principal and financial investments are excluded. ROA uses total net income divided by average opening and closing total assets. Standalone ROE uses net income divided by average opening and closing total equity; consolidated ROE uses parent-attributable net income divided by average opening and closing parent equity. DuPont decomposition uses matching numerator/equity bases and reconciles algebraically to direct ROE; consolidated DuPont uses parent-attributable margin and a parent-equity multiplier, explicitly distinct from the conventional total-equity multiplier. Opening-balance dates must equal period_start. These period returns are not annualized; current/non-current borrowing and lease analysis uses disclosed carrying values only, not contractual maturity cash flows or debt-service capacity. Ratios are not normalized for seasonality, exceptional items, group structure or accounting policy. Flags are review prompts, not ratings.'};
 }
   return {normalizeSymbol,toAsciiDigits,validPublicationDate,marketOrdinal,safeReportUrl,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios};
 });

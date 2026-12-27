@@ -117,6 +117,14 @@ test('module 3 blocks a verifier rejection and never runs the holdout on rejecte
  assert.equal(app.holdoutCalls.length,0);
 });
 
+test('fundamental review UI exposes the three DuPont components and reconciliation',()=>{
+ assert.match(uiSource,/تجزیه سه‌عاملی دوپونت/);
+ assert.match(uiSource,/حاشیه سود مبنای دوپونت/);
+ assert.match(uiSource,/گردش دارایی‌ها/);
+ assert.match(uiSource,/ضریب حقوق مالکانه/);
+ assert.match(uiSource,/ROE حاصل از دوپونت/);
+ assert.match(uiSource,/reconciliationDifferencePctPoints/);
+});
 test('fundamental review UI displays liquidity ratios and missing input coverage',()=>{
  assert.match(uiSource,/نسبت جاری/);
  assert.match(uiSource,/نسبت آنی/);

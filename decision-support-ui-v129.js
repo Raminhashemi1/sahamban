@@ -334,6 +334,16 @@
     parts.push('حاشیه عملیاتی: '+(rr.operatingMarginPct==null?'ناموجود':fmt(rr.operatingMarginPct)+'٪'));
     parts.push('حاشیه خالص: '+(rr.netMarginPct==null?'ناموجود':fmt(rr.netMarginPct)+'٪'));
     parts.push('ROE: '+(rr.roePct==null?'ناموجود':fmt(rr.roePct)+'٪'));
+    const dupont=review.financialRatios.dupontAnalysis||{};
+    parts.push('تجزیه سه‌عاملی دوپونت: '+(dupont.status||'INSUFFICIENT_EVIDENCE'));
+    parts.push('حاشیه سود مبنای دوپونت: '+(dupont.profitMarginPct==null?'ناموجود':fmt(dupont.profitMarginPct)+'٪')+
+     ' | گردش دارایی‌ها: '+(dupont.assetTurnover==null?'ناموجود':fmt(dupont.assetTurnover))+
+     ' | ضریب حقوق مالکانه: '+(dupont.equityMultiplier==null?'ناموجود':fmt(dupont.equityMultiplier)));
+    parts.push('ROE حاصل از دوپونت: '+(dupont.roePct==null?'ناموجود':fmt(dupont.roePct)+'٪')+
+     ' | ROE مستقیم: '+(dupont.directRoePct==null?'ناموجود':fmt(dupont.directRoePct)+'٪')+
+     ' | اختلاف: '+(dupont.reconciliationDifferencePctPoints==null?'ناموجود':fmt(dupont.reconciliationDifferencePctPoints)+' واحد درصد'));
+    if(dupont.missingInputs?.length)parts.push('اقلام لازم برای تکمیل دوپونت: '+dupont.missingInputs.join('، '));
+    if(dupont.note)parts.push(dupont.note);
     parts.push('ROA: '+(rr.roaPct==null?'ناموجود':fmt(rr.roaPct)+'٪'));
     parts.push('بدهی به حقوق مالکانه: '+(rr.liabilitiesToEquity==null?'ناموجود':fmt(rr.liabilitiesToEquity)));
     parts.push('جریان نقد عملیاتی/سود خالص: '+(rr.operatingCashFlowToNetIncome==null?'ناموجود':fmt(rr.operatingCashFlowToNetIncome)));
