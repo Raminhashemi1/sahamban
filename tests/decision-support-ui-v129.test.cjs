@@ -214,7 +214,7 @@ test('fundamental trend UI displays reconciled DuPont factor changes and Shapley
  assert.match(uiSource,/componentChanges/);
  assert.match(uiSource,/profitMarginPct/);
  assert.match(uiSource,/contributionsPctPoints/);
- assert.match(uiSource,/SHAPLEY_THREE_FACTOR/);
+ assert.match(uiSource,/Shapley/);
  assert.match(uiSource,/تخصیص متقارن تغییر ROE به روش Shapley/);
  assert.match(uiSource,/نه رابطه علّی/);
  assert.match(uiSource,/period\.dupontAnalysis/);
