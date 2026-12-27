@@ -913,9 +913,9 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
 test('39-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
  const fs=require('node:fs');
  const definitions=[
-  {path:'../fundamental-evidence.js',pattern:/const METRICS=new Set\\(\\[([\\s\\S]*?)\\]\\)/},
-  {path:'../codal-source-rows-v139.js',pattern:/const METRICS=new Set\\(\\[([\\s\\S]*?)\\]\\)/},
-  {path:'../codal-audit-review-v159.js',pattern:/const metrics=new Set\\(\\[([\\s\\S]*?)\\]\\)/}
+  {path:'../fundamental-evidence.js',pattern:/const METRICS=new Set\(\[([\s\S]*?)\]\)/},
+  {path:'../codal-source-rows-v139.js',pattern:/const METRICS=new Set\(\[([\s\S]*?)\]\)/},
+  {path:'../codal-audit-review-v159.js',pattern:/const metrics=new Set\(\[([\s\S]*?)\]\)/}
  ];
  const sets=definitions.map(definition=>{
   const content=fs.readFileSync(require.resolve(definition.path),'utf8');
