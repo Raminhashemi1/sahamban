@@ -219,3 +219,11 @@ test('fundamental trend UI displays reconciled DuPont factor changes and Shapley
  assert.match(uiSource,/نه رابطه علّی/);
  assert.match(uiSource,/period\.dupontAnalysis/);
 });
+
+test('fundamental review UI exposes dated DIO and cash-conversion-cycle proxy limitations',()=>{
+ assert.match(uiSource,/daysInventoryOutstandingCostOfRevenueProxy/);
+ assert.match(uiSource,/cashConversionCycleProxyDays/);
+ assert.match(uiSource,/روزهای نگهداری موجودی/);
+ assert.match(uiSource,/چرخه تبدیل وجه نقد/);
+ assert.match(uiSource,/نمایه بهای تمام‌شده/);
+});

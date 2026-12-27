@@ -640,12 +640,12 @@ test('gross margin is withheld when revenue is absent or non-positive',()=>{
  assert.equal(zero.ratios.grossMarginPct,undefined);
  assert.ok(zero.flags.includes('GROSS_MARGIN_REQUIRES_POSITIVE_REVENUE'));
 });
-test('all 39 supported CODAL metrics fit the evidence contract with dated opening and closing balances',()=>{
+test('all 40 supported CODAL metrics fit the evidence contract with dated opening and closing balances',()=>{
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۶/۳۱';
  const rows={
   revenue:1000,operating_profit:100,net_income:70,net_income_attributable_to_parent:60,
   total_assets:1000,total_liabilities:400,current_assets:300,current_liabilities:100,
-  current_borrowings:20,non_current_borrowings:30,current_lease_liabilities:5,non_current_lease_liabilities:10,inventories:50,
+  current_borrowings:20,non_current_borrowings:30,current_lease_liabilities:5,non_current_lease_liabilities:10,inventories:50,beginning_inventories:40,
   prepaid_expenses:20,cash_and_cash_equivalents:100,capital_expenditures_ppe:30,
   beginning_total_assets:900,beginning_equity:500,beginning_equity_attributable_to_parent:400,
   equity:600,equity_attributable_to_parent:450,operating_cash_flow:80,shares_outstanding:100000,
@@ -658,23 +658,23 @@ test('all 39 supported CODAL metrics fit the evidence contract with dated openin
  a.fields=Object.fromEntries(Object.entries(rows).map(([name,amount])=>[name,{
   amount,source_row:'ردیف '+name,source_page:3,
   ...(['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(name)?{unit:'SHARES'}:{}),
-  ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۱/۰۱'}:{}),
-  ...(['trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
+  ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(name)?{measurement_date:'۱۴۰۵/۰۱/۰۱'}:{}),
+  ...(['inventories','trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
   ...(name==='capital_expenditures_ppe'?{reported_amount:-30,sign_convention:'OUTFLOW_POSITIVE'}:{}),
   ...(name==='cost_of_revenue'?{reported_amount:-700,sign_convention:'EXPENSE_POSITIVE'}:{}),
   ...(name==='finance_costs'?{reported_amount:-5,sign_convention:'EXPENSE_POSITIVE'}:{}),
   ...(name==='income_tax_expense'?{reported_amount:-20,sign_convention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reported_sign_convention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{})
  }]));
- assert.equal(Object.keys(a.fields).length,39);
+ assert.equal(Object.keys(a.fields).length,40);
  const checked=checkFinancialEvidence(a,'ونوین');
  assert.equal(checked.status,'READY_FOR_REVIEW',JSON.stringify(checked.errors));
- assert.equal(checked.fields.length,39);
+ assert.equal(checked.fields.length,40);
  assert.equal(checked.incomeStatementCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
  assert.equal(checked.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
 });
 test('fundamental evidence bounds accepted financial fields to the 39-row intake contract',()=>{
  const a=sample();
- for(let i=0;i<40;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
+ for(let i=0;i<41;i++)a.fields['unknown_'+i]={amount:1,source_row:'ردیف '+i,source_page:1};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('TOO_MANY_FINANCIAL_FIELDS'));
  assert.equal(r.fields.length,0);
@@ -771,6 +771,8 @@ test('working-capital ratios require dated opening and closing balances and posi
  a.fields={
   revenue:{amount:1000,source_row:'درآمدهای عملیاتی',source_page:4},
   cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  beginning_inventories:{amount:200,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'موجودی کالا ابتدای دوره',source_page:3},
+  inventories:{amount:300,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'موجودی کالا پایان دوره',source_page:3},
   beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی تجاری ابتدای دوره',source_page:3},
   trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی تجاری پایان دوره',source_page:3},
   beginning_trade_payables:{amount:80,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی تجاری ابتدای دوره',source_page:3},
@@ -784,10 +786,37 @@ test('working-capital ratios require dated opening and closing balances and posi
  assert.equal(result.workingCapital.status,'READY_FOR_REVIEW');
  assert.equal(result.workingCapital.periodDurationDays,93);
  assert.equal(result.workingCapital.averageTradeReceivablesRial,125000000);
+ assert.equal(result.workingCapital.averageInventoriesRial,250000000);
  assert.equal(result.workingCapital.averageTradePayablesRial,100000000);
  assert.equal(result.ratios.daysSalesOutstandingRevenueProxy,11.625);
+ assert.equal(result.ratios.daysInventoryOutstandingCostOfRevenueProxy,38.75);
  assert.equal(result.ratios.daysPayablesOutstandingCostOfRevenueProxy,15.5);
+ assert.equal(result.workingCapital.cashConversionCycleProxyDays,34.875);
+ assert.equal(result.ratios.cashConversionCycleProxyDays,34.875);
  assert.match(result.workingCapital.note,/proxy/);
+});
+test('DIO and cash-conversion-cycle proxies require an explicitly dated closing inventory balance',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
+ a.fields={
+  revenue:{amount:1000,source_row:'درآمد',source_page:4},
+  cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  beginning_inventories:{amount:200,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'موجودی ابتدای دوره',source_page:3},
+  inventories:{amount:300,source_row:'موجودی پایان دوره',source_page:3},
+  beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی ابتدای دوره',source_page:3},
+  trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی پایان دوره',source_page:3},
+  beginning_trade_payables:{amount:80,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی ابتدای دوره',source_page:3},
+  trade_payables:{amount:120,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'پرداختنی پایان دوره',source_page:3}
+ };
+ const partial=calculateFinancialRatios(a,'ونوین');
+ assert.equal(partial.workingCapital.status,'PARTIAL_EVIDENCE');
+ assert.equal(partial.ratios.daysInventoryOutstandingCostOfRevenueProxy,undefined);
+ assert.equal(partial.workingCapital.cashConversionCycleProxyDays,null);
+ assert.ok(partial.workingCapital.missingInputs.includes('inventories_measurement_date'));
+ a.fields.inventories.measurement_date='۱۴۰۵/۰۳/۳۰';
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('CLOSING_INVENTORIES_DATE_MISMATCH'));
+ a.fields.inventories.measurement_date='۱۴۰۵/۰۳/۳۱';
+ a.fields.beginning_inventories.measurement_date='۱۴۰۵/۰۱/۰۲';
+ assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
 });
 test('working-capital evidence fails closed on date mismatches and invalid expense sign metadata',()=>{
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
@@ -982,7 +1011,7 @@ test('DuPont withholds the full decomposition when opening balances or positive 
  assert.equal(withheld.dupontAnalysis.status,'PARTIAL_EVIDENCE');
  assert.ok(withheld.dupontAnalysis.missingInputs.includes('POSITIVE_REVENUE'));
 });
-test('39-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
+test('40-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
  const fs=require('node:fs');
  const definitions=[
   {path:'../fundamental-evidence.js',pattern:/const METRICS=new Set\(\[([\s\S]*?)\]\)/},
@@ -995,8 +1024,8 @@ test('39-metric CODAL allowlists stay aligned across intake, audit review and ca
   assert.ok(match,'metric allowlist missing in '+definition.path);
   return [...match[1].matchAll(/'([^']+)'/g)].map(item=>item[1]);
  });
- assert.equal(sets[0].length,39);
- for(const values of sets)assert.equal(new Set(values).size,39);
+ assert.equal(sets[0].length,40);
+ for(const values of sets)assert.equal(new Set(values).size,40);
  const sorted=sets.map(values=>values.slice().sort());
  assert.deepEqual(sorted[1],sorted[0]);
  assert.deepEqual(sorted[2],sorted[0]);

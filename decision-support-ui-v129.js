@@ -1,5 +1,5 @@
 'use strict';
-/* v129 read-only decision assistant. Consumes only the separately verified history event. */
+/* v129.45 read-only decision assistant; includes evidence-gated working-capital proxies. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
  let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,fundamentalTrendRevision=0,lastFundamentalReviewSymbol=null;const exportButton=$('decisionExportV129');
@@ -345,6 +345,14 @@
     if(dupont.missingInputs?.length)parts.push('اقلام لازم برای تکمیل دوپونت: '+dupont.missingInputs.join('، '));
     if(dupont.note)parts.push(dupont.note);
     parts.push('ROA: '+(rr.roaPct==null?'ناموجود':fmt(rr.roaPct)+'٪'));
+    const workingCapital=review.financialRatios.workingCapital||{};
+    parts.push('سرمایه در گردش (نمایه): '+(workingCapital.status||'INSUFFICIENT_EVIDENCE'));
+    parts.push('روزهای وصول مطالبات (نمایه درآمد): '+(workingCapital.daysSalesOutstandingRevenueProxy==null?'ناموجود':fmt(workingCapital.daysSalesOutstandingRevenueProxy)+' روز')+
+     ' | روزهای نگهداری موجودی (نمایه بهای تمام‌شده): '+(workingCapital.daysInventoryOutstandingCostOfRevenueProxy==null?'ناموجود':fmt(workingCapital.daysInventoryOutstandingCostOfRevenueProxy)+' روز'));
+    parts.push('روزهای پرداختنی (نمایه بهای تمام‌شده): '+(workingCapital.daysPayablesOutstandingCostOfRevenueProxy==null?'ناموجود':fmt(workingCapital.daysPayablesOutstandingCostOfRevenueProxy)+' روز')+
+     ' | چرخه تبدیل وجه نقد (نمایه): '+(workingCapital.cashConversionCycleProxyDays==null?'ناموجود':fmt(workingCapital.cashConversionCycleProxyDays)+' روز'));
+    if(workingCapital.missingInputs?.length)parts.push('اقلام لازم برای تکمیل چرخه سرمایه در گردش: '+workingCapital.missingInputs.join('، '));
+    if(workingCapital.note)parts.push(workingCapital.note);
     parts.push('بدهی به حقوق مالکانه: '+(rr.liabilitiesToEquity==null?'ناموجود':fmt(rr.liabilitiesToEquity)));
     parts.push('جریان نقد عملیاتی/سود خالص: '+(rr.operatingCashFlowToNetIncome==null?'ناموجود':fmt(rr.operatingCashFlowToNetIncome)));
     const cashFlowQuality=review.financialRatios.cashFlowQuality||{};

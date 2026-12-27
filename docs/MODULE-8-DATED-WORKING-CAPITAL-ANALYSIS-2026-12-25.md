@@ -54,3 +54,21 @@ Tests cover:
 ## Dependency and safety boundary
 
 This PR is stacked on PR #342, which is stacked on PR #341 and prerequisite PR #339. All remain Draft pending owner approval. No merge or publication is performed. Peer comparison and fair-value valuation remain blocked on their separate official-source and owner-methodology gates. No live CODAL/TSETMC call, Worker/D1/secret mutation, user-data persistence, payment, Checkout or Production deployment is performed.
+
+## Extension — inventory days and cash-conversion-cycle proxies (2026-12-27)
+
+The evidence catalog now includes `beginning_inventories` as its 40th financial metric. It is an opening stock balance and must carry a measurement date exactly equal to `period_start`. The existing `inventories` closing balance may carry an explicit measurement date; DIO is withheld unless that date is present and exactly equals `period_end`. The manual intake and audit-review packet preserve both dates and source-row references.
+
+### Days inventory outstanding — cost-of-revenue proxy
+
+`average_inventory / cost_of_revenue × inclusive_period_duration_days`
+
+Average inventory is the arithmetic mean of the independently sourced opening and closing inventory balances. Both amounts must be non-negative, and the opening/closing dates must match the declared period boundaries. A missing closing measurement date withholds DIO rather than silently treating an undated inventory amount as period-end evidence.
+
+### Cash conversion cycle — proxy
+
+`DSO revenue proxy + DIO cost-of-revenue proxy − DPO cost-of-revenue proxy`
+
+CCC is emitted only when all three day proxies are available. The engine labels it as a proxy: cost of revenue is not credit purchases, and production mix, seasonality, inventory write-downs, cash sales, non-trade balances and payment terms can materially distort the estimate. It is not a cash forecast or a contractual collection/payment measure.
+
+The working-capital status is `READY_FOR_REVIEW` only when DSO, DIO and DPO are all available; otherwise it is partial or insufficient. No annualization, zero imputation or missing-date substitution is performed. Outputs remain user-supplied, unauthenticated review calculations.

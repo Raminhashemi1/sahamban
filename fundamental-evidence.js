@@ -26,7 +26,7 @@ const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
-const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
+const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','beginning_inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
 function safeReportUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw))return null;
  if(!raw.startsWith('/')&&!/^https:\/\//i.test(raw))return null;
@@ -114,7 +114,7 @@ function checkFinancialEvidence(data,expectedSymbol){
  if(!/^[a-f0-9]{64}$/i.test(String(data.document_sha256??'')))errors.push('MISSING_OR_INVALID_SHA256');
  if(data.original_document_read!==true)errors.push('ORIGINAL_DOCUMENT_NOT_READ');
  if(!data.fields||typeof data.fields!=='object'||Array.isArray(data.fields)||!Object.keys(data.fields).length)errors.push('MISSING_FIELDS');
- if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>39)errors.push('TOO_MANY_FINANCIAL_FIELDS');
+ if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>40)errors.push('TOO_MANY_FINANCIAL_FIELDS');
  const fields=[];
  for(const [name,row] of Object.entries(data.fields||{})){
   if(!METRICS.has(name)){errors.push('UNSUPPORTED_METRIC');continue;}
@@ -143,10 +143,10 @@ function checkFinancialEvidence(data,expectedSymbol){
    if(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_BALANCE_SHEET_TOTAL');continue;
    }
-   if(['inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&row.amount<0){
+   if(['inventories','beginning_inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_FINANCIAL_AMOUNT');continue;
    }
-   if(name==='beginning_total_assets'||name==='beginning_trade_receivables'||name==='beginning_trade_payables'){
+   if(name==='beginning_total_assets'||name==='beginning_trade_receivables'||name==='beginning_trade_payables'||name==='beginning_inventories'){
     const periodStart=day(data.period_start),measurementDate=day(row.measurement_date);
     if(name==='beginning_total_assets'&&row.amount<=0)errors.push('INVALID_BEGINNING_TOTAL_ASSETS');
     if(name!=='beginning_total_assets'&&row.amount<0)errors.push('NEGATIVE_OPENING_WORKING_CAPITAL_BALANCE');
@@ -167,6 +167,11 @@ function checkFinancialEvidence(data,expectedSymbol){
     const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
     if(!periodEnd)errors.push('CLOSING_DEBT_BALANCE_REQUIRES_VALID_PERIOD_END');
     if(!measurementDate||measurementDate!==periodEnd)errors.push('CLOSING_DEBT_BALANCE_DATE_MISMATCH');
+   }
+   if(name==='inventories'&&row.measurement_date!==undefined){
+    const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
+    if(!periodEnd)errors.push('CLOSING_INVENTORIES_REQUIRES_VALID_PERIOD_END');
+    if(!measurementDate||measurementDate!==periodEnd)errors.push('CLOSING_INVENTORIES_DATE_MISMATCH');
    }
    if(name==='trade_receivables'||name==='trade_payables'){
     const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
@@ -199,7 +204,7 @@ function checkFinancialEvidence(data,expectedSymbol){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
   }
   fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),
-   ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:day(row.measurement_date)}:{})});
+   ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','inventories','beginning_inventories','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:day(row.measurement_date)}:{})});
  }
  const byName=Object.fromEntries(fields.map(x=>[x.name,x.amount]));
  let accountingCheck=null;
@@ -358,7 +363,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const currentAssets=amount('current_assets'),currentLiabilities=amount('current_liabilities');
  const currentBorrowings=amount('current_borrowings'),nonCurrentBorrowings=amount('non_current_borrowings');
  const currentLeaseLiabilities=amount('current_lease_liabilities'),nonCurrentLeaseLiabilities=amount('non_current_lease_liabilities');
- const inventories=amount('inventories'),prepaids=amount('prepaid_expenses'),cash=amount('cash_and_cash_equivalents');
+ const inventories=amount('inventories'),beginningInventories=amount('beginning_inventories'),prepaids=amount('prepaid_expenses'),cash=amount('cash_and_cash_equivalents');
  const shares=fields.shares_outstanding?.amount??null;
  const ratios={},flags=[];
  const ratio=(n,d)=>Number.isFinite(n)&&Number.isFinite(d)&&d!==0&&Number.isFinite(n/d)?n/d:null;
@@ -370,19 +375,33 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  if(tradePayables===null)workingCapitalMissingInputs.push('trade_payables');
  if(beginningTradePayables===null)workingCapitalMissingInputs.push('beginning_trade_payables');
  if(costOfRevenue===null)workingCapitalMissingInputs.push('cost_of_revenue');
+ if(inventories===null)workingCapitalMissingInputs.push('inventories');
+ if(beginningInventories===null)workingCapitalMissingInputs.push('beginning_inventories');
  const periodStartOrdinal=jalaliOrdinal(data.period_start),periodEndOrdinal=jalaliOrdinal(data.period_end);
  const periodDurationDays=periodStartOrdinal!==null&&periodEndOrdinal!==null&&periodEndOrdinal>=periodStartOrdinal
   ?periodEndOrdinal-periodStartOrdinal+1:null;
  if(periodDurationDays===null)workingCapitalMissingInputs.push('VALID_PERIOD_START_AND_END');
  const averageTradeReceivables=tradeReceivables!==null&&beginningTradeReceivables!==null?(tradeReceivables+beginningTradeReceivables)/2:null;
  const averageTradePayables=tradePayables!==null&&beginningTradePayables!==null?(tradePayables+beginningTradePayables)/2:null;
- let daysSalesOutstandingRevenueProxy=null,daysPayablesOutstandingCostOfRevenueProxy=null;
+ const inventoryOpeningDate=fields.beginning_inventories?.measurement_date??null;
+ const inventoryClosingDate=fields.inventories?.measurement_date??null;
+ const inventoryBalancesDated=inventoryOpeningDate===day(data.period_start)&&inventoryClosingDate===day(data.period_end);
+ if(inventories!==null&&beginningInventories!==null&&!inventoryBalancesDated)workingCapitalMissingInputs.push('inventories_measurement_date');
+ const averageInventories=inventories!==null&&beginningInventories!==null&&inventoryBalancesDated?(inventories+beginningInventories)/2:null;
+ let daysSalesOutstandingRevenueProxy=null,daysInventoryOutstandingCostOfRevenueProxy=null,daysPayablesOutstandingCostOfRevenueProxy=null;
  if(averageTradeReceivables!==null&&revenue!==null&&periodDurationDays!==null){
   if(averageTradeReceivables>0&&revenue>0){
    daysSalesOutstandingRevenueProxy=averageTradeReceivables/revenue*periodDurationDays;
    if(Number.isFinite(daysSalesOutstandingRevenueProxy))ratios.daysSalesOutstandingRevenueProxy=daysSalesOutstandingRevenueProxy;
    else daysSalesOutstandingRevenueProxy=null;
   }else flags.push('DAYS_SALES_OUTSTANDING_NON_POSITIVE_BALANCE_OR_REVENUE');
+ }
+ if(averageInventories!==null&&costOfRevenue!==null&&periodDurationDays!==null){
+  if(averageInventories>0&&costOfRevenue>0){
+   daysInventoryOutstandingCostOfRevenueProxy=averageInventories/costOfRevenue*periodDurationDays;
+   if(Number.isFinite(daysInventoryOutstandingCostOfRevenueProxy))ratios.daysInventoryOutstandingCostOfRevenueProxy=daysInventoryOutstandingCostOfRevenueProxy;
+   else daysInventoryOutstandingCostOfRevenueProxy=null;
+  }else flags.push('DAYS_INVENTORY_OUTSTANDING_NON_POSITIVE_BALANCE_OR_COST_OF_REVENUE');
  }
  if(averageTradePayables!==null&&costOfRevenue!==null&&periodDurationDays!==null){
   if(averageTradePayables>0&&costOfRevenue>0){
@@ -391,11 +410,14 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
    else daysPayablesOutstandingCostOfRevenueProxy=null;
   }else flags.push('DAYS_PAYABLES_OUTSTANDING_NON_POSITIVE_BALANCE_OR_COST_OF_REVENUE');
  }
- const workingCapitalReady=[daysSalesOutstandingRevenueProxy,daysPayablesOutstandingCostOfRevenueProxy].filter(Number.isFinite).length;
- const workingCapital={status:workingCapitalReady===2?'READY_FOR_REVIEW':workingCapitalReady===1?'PARTIAL_EVIDENCE':'INSUFFICIENT_EVIDENCE',
-  periodDurationDays,averageTradeReceivablesRial:averageTradeReceivables,averageTradePayablesRial:averageTradePayables,
-  daysSalesOutstandingRevenueProxy,daysPayablesOutstandingCostOfRevenueProxy,missingInputs:workingCapitalMissingInputs,
-  note:'DSO uses revenue as a proxy for credit sales. DPO uses cost of revenue as a proxy for credit purchases; inventory movements, non-trade payables, cash sales and credit terms can materially affect both. These are descriptive estimates, not contractual payment-day measures.'};
+ const workingCapitalReady=[daysSalesOutstandingRevenueProxy,daysInventoryOutstandingCostOfRevenueProxy,daysPayablesOutstandingCostOfRevenueProxy].filter(Number.isFinite).length;
+ const cashConversionCycleProxyDays=workingCapitalReady===3?daysSalesOutstandingRevenueProxy+daysInventoryOutstandingCostOfRevenueProxy-daysPayablesOutstandingCostOfRevenueProxy:null;
+ if(cashConversionCycleProxyDays!==null&&Number.isFinite(cashConversionCycleProxyDays))ratios.cashConversionCycleProxyDays=cashConversionCycleProxyDays;
+ const workingCapital={status:workingCapitalReady===3?'READY_FOR_REVIEW':workingCapitalReady>0?'PARTIAL_EVIDENCE':'INSUFFICIENT_EVIDENCE',
+  periodDurationDays,averageTradeReceivablesRial:averageTradeReceivables,averageInventoriesRial:averageInventories,averageTradePayablesRial:averageTradePayables,
+  daysSalesOutstandingRevenueProxy,daysInventoryOutstandingCostOfRevenueProxy,daysPayablesOutstandingCostOfRevenueProxy,
+  cashConversionCycleProxyDays,missingInputs:workingCapitalMissingInputs,
+  note:'DSO uses revenue as a proxy for credit sales; DIO uses cost of revenue as a proxy for inventory consumption; DPO uses cost of revenue as a proxy for credit purchases. The cash-conversion-cycle proxy is DSO + DIO − DPO. Cost of revenue is not the same as credit purchases, and seasonality, inventory write-downs, non-trade balances, cash sales, production mix and payment terms can materially distort all proxies. DIO requires an explicitly dated opening and closing inventory balance. These are descriptive estimates, not contractual collection/payment days or a cash forecast.'};
  if(revenue!==null&&revenue>0){
   if(operatingProfit!==null)ratios.operatingMarginPct=pct(operatingProfit,revenue);
   if(costOfRevenue!==null)ratios.costOfRevenuePct=pct(costOfRevenue,revenue);

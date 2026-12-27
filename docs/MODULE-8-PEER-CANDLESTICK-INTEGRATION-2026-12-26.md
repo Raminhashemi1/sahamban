@@ -70,3 +70,7 @@ The daily OHLCV review engine now requires `sourceEvidence.retrievedAt` to be an
 - The engine reports direct ROE, DuPont-implied ROE and the reconciliation difference. Missing opening balances, unsupported statement basis, or non-positive denominators withhold the affected component; no annualization is performed.
 - The Persian fundamental-review UI displays all three components, reconciliation and missing evidence.
 - Evidence engine asset is 150.19; decision-support UI asset is 129.44; PWA static cache is 135. The feature remains review-only and does not authorize an investment decision.
+
+## Working-capital cycle extension — 2026-12-27
+
+The fundamental evidence contract now carries a 40th metric, `beginning_inventories`, with an exact `period_start` measurement date. The existing closing `inventories` amount is used for DIO only when its explicit measurement date equals `period_end`. DIO and the DSO + DIO − DPO cash-conversion-cycle proxy are displayed only with the required evidence; the UI preserves the proxy limitations. Intake, audit review and calculation allowlists are kept in set parity. This extension does not authenticate CODAL origin or authorize valuation/trading decisions.
