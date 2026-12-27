@@ -177,7 +177,7 @@ test('publishes the supported classical pattern catalog and increments the rule 
  for(const id of ['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','INVERTED_HAMMER','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER','MORNING_STAR','EVENING_STAR',
   'THREE_WHITE_SOLDIERS','THREE_BLACK_CROWS'])assert.ok(PATTERN_NAMES.includes(id),id);
- assert.equal(RULE_VERSION,'1.4.0');
+ assert.equal(RULE_VERSION,'1.5.0');
  const result=analyzeDailyCandles(input([bar(1,100,110,90,100),bar(2,100,110,90,100.5),bar(3,100,111,99,105)]));
  assert.deepEqual(result.patternCatalog,PATTERN_NAMES);
 });

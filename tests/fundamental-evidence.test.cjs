@@ -972,10 +972,14 @@ test('DuPont withholds the full decomposition when opening balances or positive 
  assert.equal(r.dupontAnalysis.equityMultiplier,null);
  assert.ok(r.dupontAnalysis.missingInputs.includes('beginning_total_assets'));
  assert.ok(r.dupontAnalysis.missingInputs.includes('beginning_equity'));
- const nonPositive={...a,fields:{...a.fields,revenue:{...a.fields.revenue,amount:0}}};
+ const nonPositive={...a,fields:{...a.fields,revenue:{...a.fields.revenue,amount:0},
+  beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دارایی ابتدای دوره',source_page:3},
+  beginning_equity:{amount:4000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه ابتدای دوره',source_page:7}}};
  const withheld=calculateFinancialRatios(nonPositive,'ونوین');
  assert.equal(withheld.dupontAnalysis.profitMarginPct,null);
- assert.equal(withheld.dupontAnalysis.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(withheld.dupontAnalysis.assetTurnover,null);
+ assert.equal(withheld.dupontAnalysis.equityMultiplier,2);
+ assert.equal(withheld.dupontAnalysis.status,'PARTIAL_EVIDENCE');
  assert.ok(withheld.dupontAnalysis.missingInputs.includes('POSITIVE_REVENUE'));
 });
 test('39-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{

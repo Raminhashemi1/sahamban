@@ -462,7 +462,7 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  if(dupontAverageEquity!==null&&dupontAverageEquity<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_EQUITY');
  const dupontProfitMarginPct=dupontProfit!==null&&revenue!==null&&revenue>0?
   pct(dupontProfit,revenue):null;
- const dupontAssetTurnover=dupontAverageAssets!==null&&dupontAverageAssets>0&&revenue!==null?
+ const dupontAssetTurnover=dupontAverageAssets!==null&&dupontAverageAssets>0&&revenue!==null&&revenue>0?
   ratio(revenue,dupontAverageAssets):null;
  const dupontEquityMultiplier=dupontAverageAssets!==null&&dupontAverageAssets>0&&
   dupontAverageEquity!==null&&dupontAverageEquity>0?ratio(dupontAverageAssets,dupontAverageEquity):null;
