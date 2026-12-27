@@ -31,7 +31,7 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(monitorTriggers.includes('schedule:'));
  assert.ok(monitor.includes('Guard recurring TSETMC monitor on the one-shot capture date'));
  assert.ok(monitor.includes('TZ=Asia/Tehran date +%F'));
- assert.ok(monitor.includes('if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" || "$tehran_date" == "2026-12-28" ]]'));
+ assert.ok(monitor.includes('if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" ]]'));
  const liveAt=monitor.indexOf('- name: Check live public quote (read-only; never reads portfolio)');
  assert.ok(liveAt>=0);
  const nextStep=monitor.indexOf('\n      - ',liveAt+1);
@@ -40,43 +40,17 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
  const scheduledCrons=[...pilot.matchAll(/cron: '([^']+)'/g)].map(match=>match[1]);
  assert.deepEqual(scheduledCrons,[
-  '30 6 28 12 *','45 6 28 12 *','0 7 28 12 *','15 7 28 12 *','30 7 28 12 *'
+  '30 6 27 12 *','45 6 27 12 *','0 7 27 12 *','15 7 27 12 *','30 7 27 12 *'
  ]);
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228'));
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
- assert.ok(pilot.includes('nextSessionManualFallbackOpen'));
- assert.ok(pilot.includes('run-name:'));
- assert.ok(pilot.includes('display_title == $title'));
- assert.ok(pilot.includes('.event == "schedule" or .event == "workflow_dispatch"'));
- assert.ok(pilot.includes('"$GITHUB_REF" == "refs/heads/main"'));
- assert.equal(pilot.split('ACTOR: ${{ github.actor }}').length-1,2);
- assert.ok(pilot.includes('"${ACTOR,,}" != "raminhashemi1"'));
- assert.ok(pilot.includes('"${ACTOR,,}" == "raminhashemi1"'));
- assert.ok(pilot.includes('Manual Module 11 fallback is restricted to repository owner Raminhashemi1.'));
- assert.ok(pilot.includes('tehran_date="$(TZ=Asia/Tehran date +%F)"'));
- assert.ok(pilot.includes('[[ "$tehran_date" != "2026-12-28" ]]'));
- assert.ok(pilot.includes('SKIP expired one-shot Module 11 capture'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261227'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261227) [[ "$GITHUB_EVENT_NAME" == "schedule" ]] || { echo "The 27 Dec Module 11 capture is schedule-only; manual dispatch is disabled."; exit 1; };'));
  assert.ok(pilot.includes('actions: read'));
  assert.ok(pilot.includes('schedule-dedupe:'));
  assert.ok(pilot.includes("needs.schedule-dedupe.outputs.run_capture != 'false'"));
  assert.ok(pilot.includes('run_started_at != null'));
  assert.ok(pilot.includes('name == "egress-test" and .started_at != null'));
  assert.equal(pilot.includes('name == "egress-test" and .conclusion != "skipped"'),false);
- assert.ok(pilot.includes('No earlier Module 11 schedule/manual egress-test attempt exists'));
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
-});
-
-
-test('Module 11 28 December capture has a guarded owner-only manual fallback after the scheduled window',()=>{
- const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
- const capture=require('./tsetmc-iran-relay-capture-v1.cjs');
- assert.equal(capture.nextSessionWindowOpen(new Date('2026-12-28T06:30:00.000Z')),true); // Monday 10:00 Tehran
- assert.equal(capture.nextSessionWindowOpen(new Date('2026-12-27T06:30:00.000Z')),false); // wrong date
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T07:39:59.000Z')),false); // before 11:10 Tehran
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T07:40:00.000Z')),true); // 11:10 Tehran
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T09:00:00.000Z')),false); // 12:30 Tehran, session closed
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
- assert.ok(pilot.includes('Manual Module 11 fallback must be dispatched from main.'));
+ assert.ok(pilot.includes('No earlier scheduled egress-test attempt exists'));
 });
 
 test('deployed Worker upstream diagnostic remains explicitly dispatchable',()=>{
