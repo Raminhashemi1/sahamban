@@ -6,7 +6,7 @@
  if(root)root.SahambanCandlestickV1=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(quality){
  const SCHEMA='sahamban.candlestick.daily-ohlcv.v1';
- const RULE_VERSION='1.2.0';
+ const RULE_VERSION='1.3.0';
  const MAX_ROWS=10000;
  const PATTERN_NAMES=['DOJI','HAMMER','HANGING_MAN','SHOOTING_STAR','BULLISH_ENGULFING','BEARISH_ENGULFING',
   'BULLISH_HARAMI','BEARISH_HARAMI','PIERCING_LINE','DARK_CLOUD_COVER',
@@ -45,6 +45,10 @@
    bullish:row.close>row.open,bearish:row.close<row.open};
  }
  function median(values){const s=values.slice().sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+ function longBodyWithShortShadows(value){
+  return value.range>0&&value.bodyToRange>=0.5&&
+   value.upperShadow<=value.range*0.25&&value.lowerShadow<=value.range*0.25;
+ }
  function analyzeDailyCandles(input,options={}){
   const errors=[];
   if(!input||typeof input!=='object'||Array.isArray(input)||input.schema!==SCHEMA)
@@ -227,12 +231,12 @@
     if(trendBefore(i-2).direction==='DOWN'&&am.bullish&&bm.bullish&&m.bullish&&
      b.close>a.close&&c.close>b.close&&b.open>=Math.min(a.open,a.close)&&b.open<=Math.max(a.open,a.close)&&
      c.open>=Math.min(b.open,b.close)&&c.open<=Math.max(b.open,b.close)&&
-     am.upperShadow<=am.range*0.25&&bm.upperShadow<=bm.range*0.25&&m.upperShadow<=m.range*0.25)
+     longBodyWithShortShadows(am)&&longBodyWithShortShadows(bm)&&longBodyWithShortShadows(m))
      add('THREE_WHITE_SOLDIERS','BULLISH',i-2,i);
     if(trendBefore(i-2).direction==='UP'&&am.bearish&&bm.bearish&&m.bearish&&
      b.close<a.close&&c.close<b.close&&b.open>=Math.min(a.open,a.close)&&b.open<=Math.max(a.open,a.close)&&
      c.open>=Math.min(b.open,b.close)&&c.open<=Math.max(b.open,b.close)&&
-     am.lowerShadow<=am.range*0.25&&bm.lowerShadow<=bm.range*0.25&&m.lowerShadow<=m.range*0.25)
+     longBodyWithShortShadows(am)&&longBodyWithShortShadows(bm)&&longBodyWithShortShadows(m))
      add('THREE_BLACK_CROWS','BEARISH',i-2,i);
    }
   }
