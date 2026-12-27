@@ -7,7 +7,7 @@ This tranche adds two isolated, browser-local capabilities to the existing debt 
 1. Candidate extraction from the selected CODAL PDF or XLSX.
 2. Deterministic stress scenarios for EBITDA, free cash flow, interest-rate exposure and principal refinancing.
 
-The primary 40-field financial evidence allowlist and the supplementary `sahamban.debt-risk-evidence.v1` contract remain unchanged except that the validated debt-risk result now exposes the matched tracing number and unit in its identity object. Neither new module changes the trading gate.
+The primary 40-field financial evidence allowlist (source fields, not 40 derived ratios) and the supplementary `sahamban.debt-risk-evidence.v1` contract remain unchanged except that the validated debt-risk result now exposes the matched tracing number and unit in its identity object. Neither new module changes the trading gate.
 
 ## A. Local PDF / XLSX candidate extraction
 
