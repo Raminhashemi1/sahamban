@@ -1,5 +1,5 @@
 'use strict';
-/* v142.4: require unique cell references and exact decimal round-trip for local unverified matches. */
+/* v142.5: require unique cell references and exact decimal round-trip for local unverified matches. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -21,6 +21,8 @@
   if(!/^[1-9][0-9]*$/.test(sheetRaw)||!Number.isSafeInteger(sheet)||sheet<1||sheet>preview.sheets.length||
    !/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelRef)||!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueRef)||
    labelRef===valueRef)return fail('INVALID_CELL_REFERENCE');
+  if(Number(labelRef.match(/[0-9]+$/)[0])!==Number(valueRef.match(/[0-9]+$/)[0]))
+   return fail('LABEL_VALUE_ROW_MISMATCH');
   const cells=preview.sheets[sheet-1]?.cells;
   if(!Array.isArray(cells)||cells.some(x=>!x||typeof x.cell!=='string'||typeof x.text!=='string'||!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(x.cell)))
    return fail('INVALID_WORKSHEET_CELLS');
