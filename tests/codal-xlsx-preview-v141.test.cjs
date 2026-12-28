@@ -74,7 +74,7 @@ test('blank worksheet cells do not falsely mark an otherwise complete XLSX previ
  for(let row=2;row<=900;row++)cells.push('<c r="A'+row+'"/>');
  files['xl/worksheets/sheet1.xml']='<worksheet><sheetData>'+cells.join('')+'</sheetData></worksheet>';
  const preview=await extractor.extract(file(zip(files)),{cellLimit:800,maxScannedCells:1000});
- assert.equal(preview.sheets[0].scanned,900);
+ assert.equal(preview.sheets[0].scanned,901);
  assert.equal(preview.sheets[0].cells.length,2);
  assert.equal(preview.sheets[0].truncated,false);
  assert.equal(intake.analyzeXlsxPreview(preview).status,'CANDIDATES_FOR_MANUAL_REVIEW');
