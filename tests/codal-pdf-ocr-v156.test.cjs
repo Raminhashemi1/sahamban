@@ -168,6 +168,21 @@ test('sparse-page OCR replaces the page primary text without duplicating audit o
  assert.ok(candidates.candidates.every(item=>item.sourceType==='LOCAL_PERSIAN_OCR'));
 });
 
+test('failed OCR on a sparse text-layer page preserves one primary source record and remains partial',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'۱',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'بدهی مالیاتی'}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.pageTexts.length,1);
+ assert.equal(result.pageTexts[0].source,'PDF_TEXT_LAYER');
+ assert.equal(result.pageTexts[0].text,'بدهی مالیاتی');
+ assert.equal(result.pageTexts[0].ocrAttemptText,'۱');
+ assert.equal(result.pageTexts[0].ocrAttemptConfidence,99);
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(debtIntake.analyzePdfResult(result).status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+});
+
 test('high-confidence but empty or very short OCR output does not count as complete coverage',async()=>{
  const engine={async createWorker(){return {async recognize(){return {data:{text:'۱',confidence:99}};},async terminate(){}};}};
  const result=await ocr.extractAndOcr(file(),{
