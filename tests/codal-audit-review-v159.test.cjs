@@ -215,7 +215,7 @@ test('financial packet rejects non-canonical page/sheet indices and impossible E
   const pageRow={metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage,sourceRow:'سود خالص'};
   assert.equal(review.validateFinancialPacket({...base,fields:[pageRow]},f).valid,false);
  }
- const boundary={...row,sourceLabelCell:'XFD1048576',sourceValueCell:'A1'};
+ const boundary={...row,sourceLabelCell:'XFD1048576',sourceValueCell:'A1048576'};
  assert.equal(review.validateFinancialPacket({...base,fields:[boundary]},f).valid,true);
 });
 
