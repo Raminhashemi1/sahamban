@@ -64,10 +64,10 @@ test('minimum fundamental gate exposes average-balance returns and fresh market 
   revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
   operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
   net_income:{amount:1900,source_row:'سود خالص',source_page:5},
-  total_assets:{amount:10000,source_row:'جمع دارایی‌ها',source_page:7},
-  total_liabilities:{amount:6000,source_row:'جمع بدهی‌ها',source_page:7},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
-  equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب',source_page:7},
+  total_assets:{amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:7},
+  total_liabilities:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
+  equity_attributable_to_parent:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه قابل انتساب',source_page:7},
   beginning_total_assets:{amount:8000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
   beginning_equity_attributable_to_parent:{amount:3000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7},
   operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
@@ -117,8 +117,8 @@ test('fundamental gate requires matching independent market-price and point-in-t
  const a=sample();
  Object.assign(a.fields,{
   revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
-  equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
+  equity_attributable_to_parent:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه قابل انتساب',source_page:7},
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'سهام پایان دوره',source_page:2}
  });
  const options={
@@ -201,10 +201,10 @@ test('unaudited negative-earnings statements retain descriptive margins and retu
   revenue:{amount:8000,source_row:'درآمد عملیاتی',source_page:3},
   operating_profit:{amount:-100,source_row:'زیان عملیاتی',source_page:4},
   net_income:{amount:-1900,source_row:'زیان خالص',source_page:5},
-  total_assets:{amount:10000,source_row:'جمع دارایی‌ها',source_page:7},
-  total_liabilities:{amount:6000,source_row:'جمع بدهی‌ها',source_page:7},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
-  equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب',source_page:7},
+  total_assets:{amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:7},
+  total_liabilities:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
+  equity_attributable_to_parent:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه قابل انتساب',source_page:7},
   beginning_total_assets:{amount:8000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
   beginning_equity_attributable_to_parent:{amount:3000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7}
  });
