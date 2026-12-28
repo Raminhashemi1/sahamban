@@ -13,11 +13,11 @@ function base(){
   audit_status:'UNAUDITED',assurance_conclusion:'UNKNOWN',statement_basis:'STANDALONE',
   document_sha256:'a'.repeat(64),original_document_read:true,
   fields:{
-   total_assets:{amount:2000,...src('جمع دارایی‌ها',3)},
-   total_liabilities:{amount:1000,...src('جمع بدهی‌ها',3)},
-   equity:{amount:1000,...src('حقوق مالکانه',3)},
-   current_assets:{amount:500,...src('دارایی جاری',3)},
-   current_liabilities:{amount:300,...src('بدهی جاری',3)},
+   total_assets:{amount:2000,measurement_date:END,...src('جمع دارایی‌ها',3)},
+   total_liabilities:{amount:1000,measurement_date:END,...src('جمع بدهی‌ها',3)},
+   equity:{amount:1000,measurement_date:END,...src('حقوق مالکانه',3)},
+   current_assets:{amount:500,measurement_date:END,...src('دارایی جاری',3)},
+   current_liabilities:{amount:300,measurement_date:END,...src('بدهی جاری',3)},
    finance_costs:{amount:50,reported_amount:-50,sign_convention:'EXPENSE_POSITIVE',...src('هزینه‌های مالی',8)},
    operating_cash_flow:{amount:200,...src('جریان نقد عملیاتی',10)},
    capital_expenditures_ppe:{amount:50,reported_amount:-50,sign_convention:'OUTFLOW_POSITIVE',...src('خرید دارایی ثابت',10)}
