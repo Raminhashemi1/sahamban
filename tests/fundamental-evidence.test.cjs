@@ -1065,3 +1065,57 @@ test('rejects monetary amounts that exceed safe integer precision after IRR norm
  const valid=sample();valid.fields.net_income.amount=2000;
  assert.equal(checkFinancialEvidence(valid,'ونوين').status,'READY_FOR_REVIEW');
 });
+
+test('exact review handles a large synthetic consolidated issuer without enabling legacy calculation',()=>{
+ const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
+ const data={...sample(),statement_basis:'CONSOLIDATED',period_start:'1405/01/01',fields:{}};
+ const add=(metric,amount,extra={})=>{data.fields[metric]={amount,source_page:1,source_row:metric,...extra};};
+ for(const [metric,amount] of Object.entries({total_assets:9580000000,total_liabilities:4450000000,equity:5130000000,current_assets:4980000000,current_liabilities:3560000000}))
+  add(metric,amount,{measurement_date:'1405/06/31'});
+ add('beginning_total_assets',8420000000,{measurement_date:'1405/01/01'});
+ add('net_income',1420000000);add('net_income_attributable_to_parent',1240000000);
+ add('weighted_average_shares',2000000000000,{unit:'SHARES'});
+ add('operating_cash_flow',1320000000);add('capital_expenditures_ppe',620000000,{reported_amount:-620000000,sign_convention:'OUTFLOW_POSITIVE'});
+ const result=calculateExactFinancialSummary(data,'ونوین');
+ assert.equal(result.status,'EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW');
+ assert.equal(result.moneyRial.total_assets,'9580000000000000');
+ assert.equal(result.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.deepEqual(result.ratios.currentRatio,{numerator:'249',denominator:'178'});
+ assert.deepEqual(result.ratios.liabilitiesToAssetsPct,{numerator:'22250',denominator:'479'});
+ assert.deepEqual(result.ratios.roaPct,{numerator:'142',denominator:'9'});
+ assert.deepEqual(result.eps.valueRialPerShare,{numerator:'620',denominator:'1'});
+ assert.equal(result.eps.incomeMetric,'net_income_attributable_to_parent');
+ assert.equal(result.freeCashFlowRial,'700000000000000');
+ assert.equal(result.grossDebtIncludingLeaseRial,null);
+ assert.equal(result.ratios.quickRatio,null);
+ assert.equal(result.originVerified,false);assert.equal(result.entryEligible,false);assert.equal(result.tradingSignalsEnabled,false);
+ assert.deepEqual(JSON.parse(JSON.stringify(result)),result);
+ assert.equal(checkFinancialEvidence(data,'ونوین').status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(calculateFinancialRatios(data,'ونوین').status,'INSUFFICIENT_EVIDENCE');
+ const mismatch={...data,fields:{...data.fields,equity:{...data.fields.equity,amount:4000000000}}};
+ assert.ok(calculateExactFinancialSummary(mismatch,'ونوین').errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
+ const wrongDate={...data,fields:{...data.fields,total_assets:{...data.fields.total_assets,measurement_date:'1405/06/30'}}};
+ assert.ok(calculateExactFinancialSummary(wrongDate,'ونوین').errors.includes('CLOSING_BALANCE_DATE_MISMATCH'));
+});
+test('exact review retains one reported unit after large cancellation and rejects unsupported numeric input',()=>{
+ const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
+ const data={...sample(),fields:{
+  operating_cash_flow:{amount:Number.MAX_SAFE_INTEGER,source_page:1,source_row:'CFO'},
+  capital_expenditures_ppe:{amount:Number.MAX_SAFE_INTEGER-1,reported_amount:-(Number.MAX_SAFE_INTEGER-1),sign_convention:'OUTFLOW_POSITIVE',source_page:1,source_row:'PPE'}
+ }};
+ assert.equal(calculateExactFinancialSummary(data,'ونوین').freeCashFlowRial,'1000000');
+ const reverse={...data,fields:{...data.fields,operating_cash_flow:{...data.fields.operating_cash_flow,amount:Number.MAX_SAFE_INTEGER-2}}};
+ assert.equal(calculateExactFinancialSummary(reverse,'ونوین').freeCashFlowRial,'-1000000');
+ for(const amount of [Number.MAX_SAFE_INTEGER+1,1.25]){
+  const altered={...data,fields:{...data.fields,operating_cash_flow:{...data.fields.operating_cash_flow,amount}}};
+  assert.ok(calculateExactFinancialSummary(altered,'ونوین').errors.includes('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER'));
+ }
+ assert.equal(calculateExactFinancialSummary(data,'فولاد').status,'INSUFFICIENT_EVIDENCE');
+});
+test('exact review does not lose a one-unit overflow when adding current asset components',()=>{
+ const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
+ const data={...sample(),fields:{}};
+ for(const [metric,amount] of Object.entries({current_assets:Number.MAX_SAFE_INTEGER,inventories:Number.MAX_SAFE_INTEGER-1,prepaid_expenses:2,cash_and_cash_equivalents:0}))
+  data.fields[metric]={amount,measurement_date:'1405/06/31',source_page:1,source_row:metric};
+ assert.ok(calculateExactFinancialSummary(data,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
+});
