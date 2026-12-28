@@ -196,6 +196,17 @@ test('high-confidence but empty or very short OCR output does not count as compl
  assert.equal(ocr.formClassification(result.auditReport),null);
 });
 
+test('an image-only page with empty OCR output has no primary text record and remains partial',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.pageTexts.length,0);
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(debtIntake.analyzePdfResult(result).status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+});
+
 test('weakest scanned-page confidence controls the gate; one weak page blocks transfer',async()=>{
  let index=0;
  const engine={async createWorker(){

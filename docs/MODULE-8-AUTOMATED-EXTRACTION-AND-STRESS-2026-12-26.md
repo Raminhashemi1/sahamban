@@ -28,7 +28,7 @@ The candidate engine accepts only those already-extracted structures. It does no
 
 The parser keeps raw number tokens and may add heuristic suggestions for instrument, maturity bucket and principal/interest role. It deliberately does not infer a monetary unit, scale, reporting date, accounting sign, table-column relationship or final debt amount.
 
-PDF candidates retain exactly one primary text record per physical page, with the selected text-layer/OCR source, OCR confidence where available, line index and excerpt. When OCR successfully replaces a sparse text layer, the original layer is preserved separately as page-level provenance; a failed OCR attempt retains the original layer and remains partial. XLSX candidates retain sheet index/name, row, label cells, numeric-looking cells, preceding column-header context and formula-cache flags.
+PDF candidates retain at most one primary text record per physical page, with the selected text-layer/OCR source, OCR confidence where available, line index and excerpt. A page with no extractable text and no usable OCR output has no primary text record and remains partial. When OCR successfully replaces a sparse text layer, the original layer is preserved separately as page-level provenance; a failed OCR attempt retains the original layer and remains partial. XLSX candidates retain sheet index/name, row, label cells, numeric-looking cells, preceding column-header context and formula-cache flags.
 
 ### Output contract
 

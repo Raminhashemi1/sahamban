@@ -171,7 +171,7 @@
       const existingIndex=pageTexts.findIndex(item=>item.page===n),previous=existingIndex>=0?pageTexts[existingIndex]:null;
       const ocrRecord={page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText};
       if(previous?.source==='PDF_TEXT_LAYER')ocrRecord.textLayerText=previous.text;
-      // Keep exactly one primary text record per physical page. Prefer OCR only when it
+      // Keep at most one primary text record per physical page. Prefer OCR only when it
       // produced a minimally usable result; retain the sparse PDF layer if OCR failed.
       if(recognizedChars>=MIN_OCR_TEXT_CHARS||!previous){
        if(existingIndex>=0)pageTexts[existingIndex]=ocrRecord;else pageTexts.push(ocrRecord);
