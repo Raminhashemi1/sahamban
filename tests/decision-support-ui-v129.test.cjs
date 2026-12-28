@@ -234,3 +234,12 @@ test('fundamental UI distinguishes reviewable financial calculations from a bloc
  assert.match(uiSource,/وضعیت محاسبات:/);
  assert.match(uiSource,/وضعیت گیت ورود:/);
 });
+
+test('debt-risk UI displays the page or worksheet/cell provenance retained by the evidence engine',()=>{
+ assert.match(uiSource,/formatDebtSource/);
+ assert.match(uiSource,/source\.sheetName/);
+ assert.match(uiSource,/source\.labelCell/);
+ assert.match(uiSource,/source\.valueCells/);
+ assert.match(uiSource,/ارجاعات منبع صفحه\/سلول/);
+ assert.match(uiSource,/اصالت سند را مستقلاً احراز نمی‌کنند/);
+});

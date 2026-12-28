@@ -70,6 +70,21 @@
     ' | دعاوی و ضمانت‌ها: '+(risk.contingencies?.status||'NOT_ASSESSED')+' ('+fmt(risk.contingencies?.items?.length||0)+')'+
     ' | وثایق: '+(risk.collateral?.status||'NOT_ASSESSED')+' ('+fmt(risk.collateral?.items?.length||0)+')';
    detail.append(riskLine);
+   const formatDebtSource=source=>{
+    if(Number.isInteger(source?.page))return 'صفحه '+source.page;
+    if(Number.isInteger(source?.sheetIndex)&&source.sheetName&&source.labelCell){
+     const values=Object.entries(source.valueCells||{}).map(([role,cell])=>role+': '+cell).join('، ');
+     return 'برگه '+source.sheetName+'!'+source.labelCell+(values?' ['+values+']':'');
+    }
+    return null;
+   };
+   const sourceRefs=[...(risk.maturitySchedule?.rows||[]).map(row=>row.source),risk.coverage?.ebitdaSource,
+    ...(risk.contingencies?.items||[]).map(item=>item.source),...(risk.collateral?.items||[]).map(item=>item.source)]
+    .map(formatDebtSource).filter(Boolean).slice(0,20);
+   const sourceLine=document.createElement('p');
+   sourceLine.textContent='ارجاعات منبع صفحه/سلول: '+(sourceRefs.join(' | ')||'ناموجود')+
+    ' | این ارجاع‌ها توسط کاربر ارائه شده‌اند و اصالت سند را مستقلاً احراز نمی‌کنند.';
+   detail.append(sourceLine);
   }
  }else{
   const fline=document.createElement('p');fline.textContent='دروازه بنیادی هنوز برای این نماد اجرا نشده است؛ نامزد تکنیکال به‌تنهایی مجوز بررسی ورود نیست.';detail.append(fline);
