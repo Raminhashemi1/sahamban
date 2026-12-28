@@ -64,9 +64,13 @@ test('missing PDF pages cannot be marked complete even with a positive OCR cover
  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(result.ocrCoverageComplete,false);
 });
-test('PDF candidate cap is explicitly partial rather than complete',()=>{
+test('PDF candidate cap distinguishes exactly 400 matches from actual overflow',()=>{
  const line='تسهیلات بانکی کوتاه‌مدت تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
- const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\n')]));
+ const exact=intake.analyzePdfResult(pdf([Array(400).fill(line).join('\\n')]));
+ assert.equal(exact.status,'CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(exact.candidateCount,intake.MAX_CANDIDATES);
+ assert.equal(exact.truncated,false);
+ const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\\n')]));
  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(result.candidateCount,intake.MAX_CANDIDATES);
  assert.equal(result.truncated,true);

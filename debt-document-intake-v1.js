@@ -1,5 +1,5 @@
 'use strict';
-/* v1.3: retain PDF coverage controls and reject ambiguous duplicate XLSX cell provenance. */
+/* v1.4: distinguish an exact PDF candidate cap from actual overflow. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -63,9 +63,10 @@
    'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED'].includes(result.status)||
    !Array.isArray(result.pageTexts)||result.pageTexts.length>MAX_PAGES||!Number.isInteger(result.pageCount)||result.pageCount<1||result.pageCount>MAX_PAGES)
    return {status:'INSUFFICIENT_SOURCE',errors:['VALID_LOCAL_PDF_EXTRACTION_RESULT_REQUIRED'],candidates:[],note:NOTE};
-  let total=0,sourceCoverageComplete=true;const candidates=[],seenPages=new Set();
+  let total=0,sourceCoverageComplete=true,candidateOverflow=false;const candidates=[],seenPages=new Set();
   const pages=result.pageTexts;
   for(const page of pages){
+   if(candidateOverflow)break;
    if(!page||!Number.isInteger(page.page)||page.page<1||page.page>result.pageCount||
     !['PDF_TEXT_LAYER','LOCAL_PERSIAN_OCR'].includes(page.source)||typeof page.text!=='string'||seenPages.has(page.page)){
     sourceCoverageComplete=false;continue;
@@ -73,9 +74,10 @@
    seenPages.add(page.page);
    total+=page.text.length;if(total>MAX_TEXT)return {status:'INSUFFICIENT_SOURCE',errors:['PDF_TEXT_LIMIT_EXCEEDED'],candidates:[],note:NOTE};
    const lines=page.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-   for(let i=0;i<lines.length&&candidates.length<MAX_CANDIDATES;i++){
+   for(let i=0;i<lines.length;i++){
     const line=sourceExcerpt(lines[i]);if(!line)continue;
     const types=classify(line);if(!types.length)continue;
+    if(candidates.length>=MAX_CANDIDATES){candidateOverflow=true;break;}
     const hint=suggestions(line);
     candidates.push({candidateId:'PDF:'+page.page+':'+(i+1),candidateTypes:types,
      sourceType:page.source,sourcePage:page.page,lineIndex:i+1,
@@ -86,7 +88,7 @@
   }
   if(seenPages.size!==result.pageCount)sourceCoverageComplete=false;
   const coverageComplete=sourceCoverageComplete&&result.ocrCoverageComplete===true&&result.status!=='LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED';
-  const candidateTruncated=candidates.length>=MAX_CANDIDATES;
+  const candidateTruncated=candidateOverflow;
   return {status:coverageComplete&&!candidateTruncated?'CANDIDATES_FOR_MANUAL_REVIEW':'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW',
    sourceType:'PDF',fileName:String(result.fileName||'').slice(0,180),pageCount:result.pageCount,
    ocrCoverageComplete:coverageComplete,candidateCount:candidates.length,
