@@ -127,7 +127,7 @@ test('Android CODAL bridge is wired to the PWA page loaded by the APK',()=>{
  assert.ok(gradle.includes("pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')"));
  const html=read('index.html');
  const js=read('codal-disclosure-v137.js');
- assert.ok(html.includes('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(html.includes('codal-disclosure-v137.js?v=163.2'));
  assert.ok(js.includes('nativeBridge:win.sahambanNativeCodal'));
  assert.ok(js.includes("response.transport==='ANDROID_NATIVE'"));
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
