@@ -94,7 +94,7 @@ test('browser UI and local cache available without portfolio or external network
  assert.ok(html.includes('fundamental-evidence.js?v=150.21'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.21'));
  assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.4'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.5')<html.indexOf('codal-xlsx-match-v142.js?v=142.4'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.6')<html.indexOf('codal-xlsx-match-v142.js?v=142.4'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
   assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');

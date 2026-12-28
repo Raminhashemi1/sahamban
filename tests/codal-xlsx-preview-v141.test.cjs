@@ -66,8 +66,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.5'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.5'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.6'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.6'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });
@@ -157,4 +157,19 @@ test('rejects local versus central directory CRC disagreement',async()=>{
 });
 test('CRC32 implementation matches the standard ZIP test vector',()=>{
  assert.equal(crc32(Buffer.from('123456789')).toString(16),'cbf43926');
+});
+
+test('two declared worksheets cannot alias the same physical XML target',async()=>{
+ for(const secondId of ['rId1','rId2']){
+  const files=base();
+  files['xl/workbook.xml']='<workbook><sheets><sheet name="A" sheetId="1" r:id="rId1"/><sheet name="B" sheetId="2" r:id="'+secondId+'"/></sheets></workbook>';
+  files['xl/_rels/workbook.xml.rels']='<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet1.xml"/></Relationships>';
+  await assert.rejects(extractor.extract(file(zip(files))),/DUPLICATE_WORKSHEET_TARGET/);
+ }
+});
+test('a missing declared worksheet without a relationship ID cannot silently shift later sheet indices',async()=>{
+ const files=base();
+ files['xl/workbook.xml']='<workbook><sheets><sheet name="A" sheetId="1"/><sheet name="Missing" sheetId="2"/><sheet name="C" sheetId="3"/></sheets></workbook>';
+ files['xl/worksheets/sheet3.xml']=files['xl/worksheets/sheet1.xml'];
+ await assert.rejects(extractor.extract(file(zip(files))),/MISSING_WORKSHEET_TARGET/);
 });

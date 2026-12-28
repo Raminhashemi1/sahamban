@@ -144,15 +144,18 @@
     relationships.set(id,path);
    }
   }
-  const sheets=[];let totalCells=0;
+  const sheets=[],seenSheetPaths=new Set();let totalCells=0;
   for(let i=0;i<Math.min(20,sheetMeta.length||10);i++){
    const meta=sheetMeta[i];
    // Explicit workbook relationships are authoritative. Never assign a sheet's
    // values to another displayed name when its relationship cannot be resolved.
    const path=meta?.id?relationships.get(meta.id):'xl/worksheets/sheet'+(i+1)+'.xml';
    if(meta?.id&&!path)err('UNRESOLVED_WORKSHEET_RELATIONSHIP');
+   // A physical worksheet cannot be attributed to two different workbook entries.
+   if(seenSheetPaths.has(path))err('DUPLICATE_WORKSHEET_TARGET');
+   seenSheetPaths.add(path);
    const xml=entries.get(path);
-   if(!xml){if(meta?.id)err('MISSING_WORKSHEET_TARGET');continue;}
+   if(!xml){if(meta)err('MISSING_WORKSHEET_TARGET');continue;}
    const parsed=parseXmlSheet(xml,strings,{limit:cellLimit,maxCells:maxScannedCells});
    sheets.push({name:meta?.name||'Sheet '+(i+1),path,
     cells:parsed.cells,scanned:parsed.scanned,truncated:parsed.truncated});
