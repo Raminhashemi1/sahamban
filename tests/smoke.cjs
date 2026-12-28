@@ -59,8 +59,8 @@ test('App script and service worker version match',()=>{
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.3'));
  assert.ok(html.includes('debt-document-intake-v1.js?v=1.4'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.4'));
- assert.ok(html.includes('debt-stress-analysis-v1.js?v=1.3'));
- assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.3'));
+ assert.ok(html.includes('debt-stress-analysis-v1.js?v=1.4'));
+ assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.4'));
  assert.ok(html.includes('decision-support-ui-v129.js?v=129.46'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.46'));
  assert.ok(html.includes('fundamentalDebtDocumentExtractV1'));
@@ -76,7 +76,7 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.13'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-150'));
+  assert.ok(sw.includes('sahamban-static-v150-151'));
   assert.ok(html.includes('candlestick-analysis-v1.js?v=1.10'));
   assert.ok(sw.includes('candlestick-analysis-v1.js?v=1.10'));
   assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));

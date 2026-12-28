@@ -193,3 +193,18 @@ test('unsafe aggregate contractual service is rejected before scenario arithmeti
  assert.ok(result.errors.includes('VALID_TOTAL_CONTRACTUAL_DEBT_SERVICE_REQUIRED'));
  assert.deepEqual(result.scenarios,[]);
 });
+
+
+test('matching invalid base and stress hashes or Persian dates are rejected independently',()=>{
+ const badHash=debtRisk();badHash.identity.documentSha256='not-a-hash';
+ const invalidHash=analyzeDebtStress(badHash,packet({document_sha256:'not-a-hash'}));
+ assert.equal(invalidHash.status,'INSUFFICIENT_EVIDENCE');assert.deepEqual(invalidHash.scenarios,[]);
+ for(const date of ['bad','1404/13/01','1404/07/31','1404/12/30']){
+  const risk=debtRisk();risk.identity.periodEnd=date;
+  const p=packet({period_end:date,measurement_date:date});
+  for(const key of ['floating_rate_exposure','opening_unrestricted_cash','cash_interest_treatment'])p[key].measurement_date=date;
+  const result=analyzeDebtStress(risk,p);
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');assert.deepEqual(result.scenarios,[]);
+ }
+ assert.equal(analyzeDebtStress(debtRisk(),packet({document_sha256:'A'.repeat(64)})).status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+});

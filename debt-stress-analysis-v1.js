@@ -1,9 +1,10 @@
 'use strict';
 (function(root,factory){
- const api=factory();
+ const core=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
+ const api=factory(core);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanDebtStressV1=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(){
+})(typeof globalThis!=='undefined'?globalThis:null,function(core){
  const SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const MAX_SCENARIOS=12;
  const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
@@ -18,7 +19,7 @@
   !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
  const date=value=>{
   const s=norm(value),m=s.match(/^(1[34]\d{2})[/\-](\d{1,2})[/\-](\d{1,2})$/);
-  return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
+  return m&&core?.validPublicationDate?.(s)?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
  };
  const scaleAmount=(amount,unit)=>{
   const scale=SCALE[unit],value=amount*scale;
@@ -31,7 +32,8 @@
   const maturity=debtRisk.maturitySchedule,coverage=debtRisk.coverage,identity=debtRisk.identity;
   if(maturity?.status!=='COMPLETE')errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRED');
   if(!identity||!identity.symbol||!identity.tracingNo||!identity.periodStart||!identity.periodEnd||
-   !identity.documentSha256||!SCALE[identity.unit])errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
+   typeof identity.documentSha256!=='string'||!(/^[a-f0-9]{64}$/i.test(identity.documentSha256))||
+   !date(identity.periodStart)||!date(identity.periodEnd)||!Object.hasOwn(SCALE,identity.unit))errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
   if(coverage?.fullYearPeriod!==true)errors.push('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION');
   if(!coverage||!safeSigned(coverage.ebitdaRial)||!safeRial(coverage.financeCostsRial)||
    !safeSigned(coverage.freeCashFlowRial))errors.push('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED');
