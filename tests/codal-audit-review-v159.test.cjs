@@ -358,3 +358,29 @@ test('audit finding links cannot change signed opening-equity amount or period-s
  assert.equal(review.validateEntry({...valid,financialRowLinks:[{...opening,amount:'-400'}]},
   'BALANCE_SHEET',finding,f),false);
 });
+
+test('declared financial statement basis survives row import and cannot be changed in a saved review',()=>{
+ const f=current(),packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'12345',publicationDate:'1405/08/12',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED',statementBasis:'STANDALONE'},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
+ const imported=review.validateFinancialPacket(packet,f);
+ assert.equal(imported.valid,true);assert.equal(imported.identity.statementBasis,'STANDALONE');
+ f.financialDocumentIdentity=imported.identity;f.financialRows=imported.rows;
+ const pkg=review.createPackage(f,[],null,'fixture');
+ assert.equal(review.validatePackage(pkg,f).valid,true);
+ for(const statementBasis of ['CONSOLIDATED','UNKNOWN',undefined]){
+  const altered={...f,financialDocumentIdentity:{...f.financialDocumentIdentity,statementBasis}};
+  assert.equal(review.validatePackage(pkg,altered).valid,false);
+ }
+ for(const statementBasis of ['CONSOLIDATED','UNKNOWN']){
+  const altered={...f,filingIdentity:{...f.filingIdentity,statementBasis}};
+  assert.equal(review.validateFinancialPacket(packet,altered).valid,false);
+ }
+ assert.equal(review.validateFinancialPacket({...packet,document:{...packet.document,statementBasis:'INVALID'}},f).valid,false);
+ const scoped={...f,filingIdentity:{...f.filingIdentity,statementBasis:'STANDALONE'}};
+ assert.equal(review.validateFinancialPacket(packet,scoped).valid,true);
+ const scopedPkg=review.createPackage(scoped,[],null,'fixture');
+ assert.equal(scopedPkg.identity.statementBasis,'STANDALONE');
+ assert.equal(review.validatePackage(scopedPkg,scoped).valid,true);
+ assert.equal(review.validatePackage({...scopedPkg,identity:{...scopedPkg.identity,statementBasis:'CONSOLIDATED'}},scoped).valid,false);
+});

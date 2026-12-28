@@ -108,3 +108,18 @@ test('browser global consumes current human review record and has no network or 
  const source=fs.readFileSync(require('node:path').join(__dirname,'..','fundamental-audit-findings-gate-v159.js'),'utf8');
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
+
+test('same notice and hashes cannot link a different or unknown declared financial statement basis',()=>{
+ const link=require('../fundamental-audit-findings-gate-v159.js').checkAuditFindingsLink;
+ const f=findings();f.financialDocumentIdentity.statementBasis='STANDALONE';
+ const result=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+ assert.equal(result.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.ok(result.reasons.includes('STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED'));
+ assert.equal(result.entryEligible,false);
+ assert.equal(link({...sample(),statement_basis:'STANDALONE'},'ونوین',f,reviewPackage(f)).linked,true);
+ f.filingIdentity.statementBasis='CONSOLIDATED';
+ assert.equal(link({...sample(),statement_basis:'STANDALONE'},'ونوین',f,reviewPackage(f)).linked,false);
+ delete f.filingIdentity.statementBasis;
+ f.financialDocumentIdentity.statementBasis='UNKNOWN';
+ assert.equal(link(sample(),'ونوین',f,reviewPackage(f)).linked,false);
+});

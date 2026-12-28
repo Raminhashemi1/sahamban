@@ -26,6 +26,11 @@
   const auditHashValid=/^[a-f0-9]{64}$/.test(auditReportHash);
   const financialHashValid=/^[a-f0-9]{64}$/.test(financialDocumentHash);
   const financialIdentity=auditFindings?.financialDocumentIdentity;
+  // New row packets carry a declared statement basis. Legacy packets lacking it remain review-only.
+  const basisDeclared=filing?.statementBasis!==undefined||financialIdentity?.statementBasis!==undefined;
+  const statementBasisMatches=!basisDeclared||(['STANDALONE','CONSOLIDATED'].includes(financialIdentity?.statementBasis)&&
+   financialIdentity.statementBasis===data?.statement_basis&&
+   (filing?.statementBasis===undefined||filing.statementBasis===financialIdentity.statementBasis));
   const financialDocumentMatches=Boolean(auditFindings?.financialDocumentStatus==='LOCAL_ROW_REFERENCES_UNVERIFIED'&&
    Array.isArray(auditFindings?.financialRows)&&auditFindings.financialRows.length>0&&financialIdentity&&
    evidence.normalizeSymbol(financialIdentity.symbol)===evidence.normalizeSymbol(expectedSymbol)&&
@@ -39,9 +44,9 @@
    auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
    auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false&&
    auditFindings.textCoverage==='ALL_PAGES_HAVE_EXTRACTED_TEXT'&&auditFindings.ocrConfidenceGate==='PASS';
-  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches;
+  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches&&statementBasisMatches;
   if(!linked)return {
-   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT'],
+   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT',...(!statementBasisMatches?['STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED']:[])],
    linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
    auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,metadataConflict:auditFindings.metadataConflict===true,
    findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],

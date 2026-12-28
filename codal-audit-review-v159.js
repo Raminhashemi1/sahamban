@@ -1,5 +1,5 @@
 'use strict';
-/* v159.14: require exact period-end dates for all closing balance rows in financial packet review. */
+/* v159.15: bind declared standalone/consolidated scope to financial and auditor-review identities. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -24,12 +24,15 @@
   const match=text.match(/^(\d{1,5})\s*(?:تا|الی|-)\s*(\d{1,5})$/);
   return Boolean(match&&Number(match[1])===1&&Number(match[2])===total);
  }
+ function validDeclaredBasis(value){return value===undefined||['STANDALONE','CONSOLIDATED','UNKNOWN'].includes(value);}
+ function sameDeclaredBasis(left,right){return validDeclaredBasis(left)&&validDeclaredBasis(right)&&left===right;}
  function identityOf(findings){
   const filing=findings?.filingIdentity;
   return filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
-   /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)
+   /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)&&validDeclaredBasis(filing.statementBasis)
    ?{symbol:normalize(filing.symbol),tracingNo:normalize(filing.tracingNo),published:normalize(filing.published||''),
-     auditReportSha256:String(findings.documentSha256).toLowerCase()}:null;
+     auditReportSha256:String(findings.documentSha256).toLowerCase(),
+     ...(filing.statementBasis!==undefined?{statementBasis:filing.statementBasis}:{})}:null;
  }
  function validExcelCell(value){
   const match=String(value??'').trim().toUpperCase().match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
@@ -76,6 +79,9 @@
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>40)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
+  if(!validDeclaredBasis(doc.statementBasis)||!validDeclaredBasis(filing.statementBasis)||
+   (filing.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(filing.statementBasis)||doc.statementBasis!==filing.statementBasis)))
+   return {valid:false,reason:'STATEMENT_BASIS_MISMATCH_OR_INVALID'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
    'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
@@ -123,7 +129,8 @@
     ...(measurementDateMetrics.has(row.metric)&&measurementDate?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
-   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
+   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase(),
+   ...(doc.statementBasis!==undefined?{statementBasis:doc.statementBasis}:{})},
    rows,unit:doc.unit||null,auditStatus:doc.auditStatus||'UNKNOWN',
    assuranceConclusion:doc.assuranceConclusion||'UNKNOWN',statementBasis:doc.statementBasis||'UNKNOWN'};
  }
@@ -170,7 +177,7 @@
    !pkg.identity||normalize(pkg.identity.symbol)!==identity.symbol||
    normalize(pkg.identity.tracingNo)!==identity.tracingNo||
    String(pkg.identity.auditReportSha256||'').toLowerCase()!==identity.auditReportSha256||
-   normalize(pkg.identity.published||'')!==identity.published||
+   normalize(pkg.identity.published||'')!==identity.published||!sameDeclaredBasis(pkg.identity.statementBasis,identity.statementBasis)||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
@@ -180,7 +187,9 @@
    String(pkg.financialDocumentIdentity.sha256||'').toLowerCase()!==String(currentFindings.financialDocumentIdentity.sha256||'').toLowerCase()||
    normalize(pkg.financialDocumentIdentity.symbol)!==normalize(currentFindings.financialDocumentIdentity.symbol)||
    normalize(pkg.financialDocumentIdentity.tracingNo)!==normalize(currentFindings.financialDocumentIdentity.tracingNo)||
-   normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+   normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published)||
+   !sameDeclaredBasis(pkg.financialDocumentIdentity.statementBasis,currentFindings.financialDocumentIdentity.statementBasis)||
+   (identity.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(identity.statementBasis)||identity.statementBasis!==currentFindings.financialDocumentIdentity.statementBasis)))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
   if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
