@@ -12,11 +12,11 @@ function base(){
   audit_status:'UNAUDITED',assurance_conclusion:'UNKNOWN',statement_basis:'STANDALONE',
   document_sha256:'a'.repeat(64),original_document_read:true,
   fields:{
-   total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
-   total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
-   equity:{amount:1000,source_row:'حقوق مالکانه',source_page:3},
-   current_assets:{amount:500,source_row:'دارایی جاری',source_page:3},
-   current_liabilities:{amount:300,source_row:'بدهی جاری',source_page:3},
+   total_assets:{amount:2000,measurement_date:END,source_row:'جمع دارایی‌ها',source_page:3},
+   total_liabilities:{amount:1000,measurement_date:END,source_row:'جمع بدهی‌ها',source_page:3},
+   equity:{amount:1000,measurement_date:END,source_row:'حقوق مالکانه',source_page:3},
+   current_assets:{amount:500,measurement_date:END,source_row:'دارایی جاری',source_page:3},
+   current_liabilities:{amount:300,measurement_date:END,source_row:'بدهی جاری',source_page:3},
    finance_costs:{amount:50,reported_amount:-50,sign_convention:'EXPENSE_POSITIVE',source_row:'هزینه‌های مالی',source_page:8},
    operating_cash_flow:{amount:200,source_row:'جریان نقد عملیاتی',source_page:10},
    capital_expenditures_ppe:{amount:50,reported_amount:-50,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت',source_page:10}
