@@ -1,5 +1,5 @@
 'use strict';
-/* v142.5: require unique cell references and exact decimal round-trip for local unverified matches. */
+/* v142.6: require unique cell references and exact decimal round-trip for local unverified matches. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -33,6 +33,7 @@
   }
   const label=cells.find(x=>x.cell===labelRef),value=cells.find(x=>x.cell===valueRef);
   if(!label||!value)return fail('CELL_MISSING_OR_PREVIEW_LIMIT');
+  if(label.formula===true||value.formula===true)return fail('FORMULA_CACHED_VALUE_NOT_RECALCULATED');
   const target=String(claim?.expectedLabel||'').trim();
   if(!target||target.length>160||String(label.text??'').length>160||!norm(label.text)||norm(label.text)!==norm(target))return fail('LABEL_MISMATCH');
   const amount=digits(claim?.expectedAmount).trim(),source=digits(value.text).trim();

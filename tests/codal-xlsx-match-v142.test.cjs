@@ -40,6 +40,16 @@ test('decimal values that lose precision during Number conversion fail closed',(
  assert.equal(compare(exactInteger,{...claim(),expectedAmount:'9007199254740991.0'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
 });
 
+test('formula cached values are not accepted as recalculated amounts',()=>{
+ for(const patch of [{cell:'B1',text:'123456.50',formula:true},{cell:'A1',text:'سود خالص',formula:true}]){
+  const preview=source();const index=patch.cell==='A1'?0:1;preview.sheets[0].cells[index]=patch;
+  const result=compare(preview,claim());
+  assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+  assert.equal(result.reason,'FORMULA_CACHED_VALUE_NOT_RECALCULATED');
+  assert.equal(result.figuresVerified,false);
+  assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ }
+});
 test('missing source preview never matches',()=>{
  assert.equal(compare(null,claim()).status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
 });
@@ -100,8 +110,8 @@ test('browser UI and local cache available without portfolio or external network
  assert.ok(sw.includes('codal-source-rows-v139.js?v=139.22'));
  assert.ok(html.includes('fundamental-evidence.js?v=150.21'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.21'));
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.5'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.7')<html.indexOf('codal-xlsx-match-v142.js?v=142.5'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.6'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.7')<html.indexOf('codal-xlsx-match-v142.js?v=142.6'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
   assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');
