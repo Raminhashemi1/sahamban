@@ -12,6 +12,8 @@
  const safeAmount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER&&
   Number.isSafeInteger(Math.round(value*1000))&&Math.abs(value*1000-Math.round(value*1000))<1e-7;
  const safeSigned=value=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
+ // Base amounts have already been converted to IRR; do not apply the raw input scale a second time.
+ const safeRial=value=>safeSigned(value)&&value>=0;
  const validSource=row=>row&&typeof row.source_row==='string'&&row.source_row.trim().length>0&&row.source_row.length<=240&&
   !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
  const date=value=>{
@@ -31,13 +33,23 @@
   if(!identity||!identity.symbol||!identity.tracingNo||!identity.periodStart||!identity.periodEnd||
    !identity.documentSha256||!SCALE[identity.unit])errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
   if(coverage?.fullYearPeriod!==true)errors.push('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION');
-  if(!coverage||!safeSigned(coverage.ebitdaRial)||!safeAmount(coverage.financeCostsRial)||
+  if(!coverage||!safeSigned(coverage.ebitdaRial)||!safeRial(coverage.financeCostsRial)||
    !safeSigned(coverage.freeCashFlowRial))errors.push('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED');
-  if(!safeAmount(maturity?.totalPrincipalRial)||!safeAmount(maturity?.totalInterestRial)||
-   !safeAmount(maturity?.next12MonthPrincipalRial)||!safeAmount(maturity?.next12MonthInterestRial)||
-   !safeAmount(maturity?.next12MonthContractualDebtServiceRial)||maturity.next12MonthContractualDebtServiceRial<=0)
+  if(!safeRial(maturity?.totalPrincipalRial)||!safeRial(maturity?.totalInterestRial)||
+   !safeRial(maturity?.next12MonthPrincipalRial)||!safeRial(maturity?.next12MonthInterestRial)||
+   !safeRial(maturity?.next12MonthContractualDebtServiceRial)||maturity.next12MonthContractualDebtServiceRial<=0)
    errors.push('VALID_POSITIVE_NEXT_12_MONTH_CONTRACTUAL_DEBT_SERVICE_REQUIRED');
+  if(!safeRial(maturity?.totalContractualDebtServiceRial))
+   errors.push('VALID_TOTAL_CONTRACTUAL_DEBT_SERVICE_REQUIRED');
   if(errors.length)return fail(errors);
+  // A complete schedule must reconcile before scenario arithmetic is performed.
+  if(maturity.totalPrincipalRial>Number.MAX_SAFE_INTEGER-maturity.totalInterestRial||
+   maturity.next12MonthPrincipalRial>Number.MAX_SAFE_INTEGER-maturity.next12MonthInterestRial||
+   maturity.totalContractualDebtServiceRial!==maturity.totalPrincipalRial+maturity.totalInterestRial||
+   maturity.next12MonthContractualDebtServiceRial!==maturity.next12MonthPrincipalRial+maturity.next12MonthInterestRial||
+   maturity.next12MonthPrincipalRial>maturity.totalPrincipalRial||
+   maturity.next12MonthInterestRial>maturity.totalInterestRial)
+   return fail(['CONTRACTUAL_DEBT_SERVICE_TOTALS_INCONSISTENT']);
   if(!packet||packet.schema!=='sahamban.debt-stress-scenarios.v1')errors.push('INVALID_STRESS_PACKET_SCHEMA');
   const matches=packet&&norm(packet.symbol)===norm(identity.symbol)&&
    norm(packet.tracing_no)===norm(identity.tracingNo)&&

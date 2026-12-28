@@ -161,3 +161,35 @@ test('module contains no network, persistent storage, probabilities or automated
  const code=require('node:fs').readFileSync(require.resolve('../debt-stress-analysis-v1.js'),'utf8');
  assert.doesNotMatch(code,/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|probability|expectedLoss|placeOrder|tradeSignal/);
 });
+
+test('stress rejects inconsistent principal, interest and contractual service summaries',()=>{
+ for(const patch of [
+  {next12MonthContractualDebtServiceRial:1},
+  {totalContractualDebtServiceRial:1},
+  {next12MonthPrincipalRial:500000000,next12MonthContractualDebtServiceRial:522000000},
+  {next12MonthInterestRial:100000000,next12MonthContractualDebtServiceRial:210000000}
+ ]){
+  const risk=debtRisk();Object.assign(risk.maturitySchedule,patch);
+  const result=analyzeDebtStress(risk,packet());
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('CONTRACTUAL_DEBT_SERVICE_TOTALS_INCONSISTENT'));
+  assert.deepEqual(result.scenarios,[]);
+ }
+});
+test('large already-scaled rial balances within the safe range do not fail a raw-input scale limit',()=>{
+ const risk=debtRisk(),factor=100000;
+ for(const key of ['totalPrincipalRial','totalInterestRial','totalContractualDebtServiceRial','next12MonthPrincipalRial','next12MonthInterestRial','next12MonthContractualDebtServiceRial'])risk.maturitySchedule[key]*=factor;
+ for(const key of ['ebitdaRial','financeCostsRial','freeCashFlowRial'])risk.coverage[key]*=factor;
+ const result=analyzeDebtStress(risk,packet());
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.base.next12MonthContractualDebtServiceRial,13200000000000);
+ assert.equal(result.scenarios[0].outputs.stressedNext12MonthDebtServiceRial,13200002000000);
+});
+test('unsafe aggregate contractual service is rejected before scenario arithmetic',()=>{
+ const risk=debtRisk();
+ Object.assign(risk.maturitySchedule,{totalPrincipalRial:5000000000000000,totalInterestRial:5000000000000000,totalContractualDebtServiceRial:10000000000000000});
+ const result=analyzeDebtStress(risk,packet());
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('VALID_TOTAL_CONTRACTUAL_DEBT_SERVICE_REQUIRED'));
+ assert.deepEqual(result.scenarios,[]);
+});
