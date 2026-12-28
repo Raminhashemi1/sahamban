@@ -50,7 +50,7 @@
   const matches=[...source.matchAll(/<(?:[\w.-]+:)?CodalLetterHeaderDto(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?CodalLetterHeaderDto\s*>/gi)];
   if(!/<(?:[\w.-]+:)?SearchReportListDto(?:\s|>)/i.test(source)&&!matches.length)throw new Error('UNRECOGNIZED_CODAL_XML');
   const letters=matches.map(m=>({
-   Symbol:xmlTag(m[1],'Symbol'),Title:xmlTag(m[1],'Title'),TracingNo:xmlTag(m[1],'TracingNo'),
+   Symbol:xmlTag(m[1],'Symbol'),CompanyName:xmlTag(m[1],'CompanyName'),Title:xmlTag(m[1],'Title'),TracingNo:xmlTag(m[1],'TracingNo'),
    PublishDateTime:xmlTag(m[1],'PublishDateTime'),SentDateTime:xmlTag(m[1],'SentDateTime'),
    HasExcel:/^true$/i.test(xmlTag(m[1],'HasExcel')),HasPdf:/^true$/i.test(xmlTag(m[1],'HasPdf')),
    Url:xmlTag(m[1],'Url'),ExcelUrl:xmlTag(m[1],'ExcelUrl'),AttachmentUrl:xmlTag(m[1],'AttachmentUrl')
@@ -81,25 +81,36 @@
   }catch{return null;}
  }
  function flag(value){return value===true||String(value??'').trim().toLowerCase()==='true'||String(value??'').trim()==='1';}
- function review(body,target){
+ function normalizeIssuerName(value){
+  if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
+  return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+ }
+ function review(body,target,{expectedIssuerName}={}){
+  const strictIssuer=expectedIssuerName!==undefined&&expectedIssuerName!==null&&expectedIssuerName!=='';
+  const expected=normalizeIssuerName(expectedIssuerName);
+  if(strictIssuer&&!expected)return {status:'INVALID_EXPECTED_ISSUER_NAME',items:[],rejected:0,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
   const total=Number(body?.Total),page=Number(body?.Page??1);
   if(!norm(target)||norm(target).length>MAX_SYMBOL||!Number.isSafeInteger(total)||total<0||
    !Number.isSafeInteger(page)||page<1||!Array.isArray(body?.Letters)||body.Letters.length>100||
    body.Letters.length>total)
    return {status:'UNVERIFIED_SEARCH_SCHEMA',items:[],rejected:0,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
-  const items=[],seen=new Set();let rejected=0;
+  const items=[],seen=new Set();let rejected=0,issuerRejected=0;
   for(const x of body.Letters){
    const symbol=norm(x?.Symbol),title=String(x?.Title??'').trim(),tracing=ascii(x?.TracingNo).trim();
    const published=ascii(x?.PublishDateTime||x?.SentDateTime||'').trim();
    if(symbol!==norm(target)||!title||title.length>500||!/^\d{1,20}$/.test(tracing)||
     BigInt(tracing)<=0n||!dateValid(published)||seen.has(tracing)){rejected++;continue;}
+   const issuerName=normalizeIssuerName(x?.CompanyName);
+   if(strictIssuer&&issuerName!==expected){rejected++;issuerRejected++;continue;}
    seen.add(tracing);
    items.push({symbol,title,tracingNo:tracing,published,
+    ...(issuerName?{issuerName}:{}),...(strictIssuer?{expectedIssuerName:expected,issuerNameStatus:'EXACT_METADATA_NAME_MATCH_UNVERIFIED'}:{}),
     originalUrl:reportUrl(x?.Url||x?.AttachmentUrl),excelUrl:excelUrl(x?.ExcelUrl),
     hasExcel:flag(x?.HasExcel),hasPdf:flag(x?.HasPdf)});
   }
   return {status:items.length?'SEARCH_METADATA_VALIDATED':body.Letters.length?'UNVERIFIED_NO_VALID_LETTERS':'UNVERIFIED_EMPTY_SEARCH',
-   items,rejected,financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
+   items,rejected,...(strictIssuer?{issuerRejected,issuerNameStatus:'STRICT_METADATA_FILTER_ONLY'}:{}),financialEvidence:'INSUFFICIENT_EVIDENCE',tradingSignalsEnabled:false};
  }
 
 
@@ -186,7 +197,7 @@
    return parts.year+'/'+String(parts.month).padStart(2,'0')+'/'+String(parts.day).padStart(2,'0');
   }catch{return '';}
  }
- async function searchBrowserMirror(symbol,{fetchImpl=fetch,primaryFailure='WORKER_UPSTREAM_UNAVAILABLE'}={}){
+ async function searchBrowserMirror(symbol,{fetchImpl=fetch,primaryFailure='WORKER_UPSTREAM_UNAVAILABLE',expectedIssuerName}={}){
   const instrumentResult=await browserMirrorJson('/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol),fetchImpl);
   const candidates=Array.isArray(instrumentResult.body.instrumentSearch)?instrumentResult.body.instrumentSearch:[];
   const exact=candidates.find(item=>norm(item?.lVal18AFC||item?.lVal18)===norm(symbol)&&
@@ -201,13 +212,13 @@
    const tracing=ascii(row?.tracingNo).trim();
    const published=gregorianToJalali(row?.publishDateTime_DEven??row?.publishDateTime_Gregorian);
    return {
-    Symbol:String(row?.symbol??''),Title:String(row?.title??''),TracingNo:tracing,
+    Symbol:String(row?.symbol??''),CompanyName:typeof row?.companyName==='string'?row.companyName:'',Title:String(row?.title??''),TracingNo:tracing,
     PublishDateTime:published,SentDateTime:published,
     HasExcel:Number(row?.hasExcelReport)===1,HasPdf:Number(row?.hasPDFReport)>0,
     Url:'',ExcelUrl:''
    };
   });
-  const reviewed=review({Total:letters.length,Page:1,Letters:letters},symbol);
+  const reviewed=review({Total:letters.length,Page:1,Letters:letters},symbol,{expectedIssuerName});
   const sourceUrl=prepared.host+preparedPath;
   const items=reviewed.items.map(item=>({...item,metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:sourceUrl,instrumentId}));
   return {...reviewed,items,source:'TSETMC_CODAL_MIRROR',sourceUrl,instrumentId,
@@ -288,7 +299,7 @@
    }
   });
  }
- async function searchNativeCodal(symbol,bridge,timeoutMs){
+ async function searchNativeCodal(symbol,bridge,timeoutMs,expectedIssuerName){
   const envelope=await nativeCodalRequest(bridge,symbol,Math.min(Math.max(timeoutMs,8000),25000));
   if(!envelope)return null;
   const status=Number(envelope.status||0),code=String(envelope.error||'');
@@ -305,7 +316,7 @@
    typeof envelope.raw!=='string'||typeof envelope.contentType!=='string')
    throw new Error('INVALID_NATIVE_CODAL_PROVENANCE');
   const body=parsePayload(envelope.raw,envelope.contentType);
-  const reviewed=review(body,symbol);
+  const reviewed=review(body,symbol,{expectedIssuerName});
   const sourceUrl='https://search.codal.ir/api/search/v2/q';
   const items=reviewed.items.map(item=>({...item,metadataSource:'CODAL_DIRECT',metadataSourceUrl:sourceUrl,instrumentId:null}));
   return {...reviewed,items,source:'CODAL_DIRECT',sourceUrl,instrumentId:null,
@@ -313,11 +324,11 @@
    primaryFailure:null,transport:'ANDROID_NATIVE'};
  }
 
- async function search(symbol,{fetchImpl=fetch,timeoutMs=30000,nativeBridge=null}={}){
+ async function search(symbol,{fetchImpl=fetch,timeoutMs=30000,nativeBridge=null,expectedIssuerName}={}){
   const clean=String(symbol??'').trim();
   if(!norm(clean)||clean.length>MAX_SYMBOL||/[\s\u0000-\u001f\u007f]/.test(clean))throw new Error('INVALID_SYMBOL');
   if(nativeBridge){
-   const nativeResult=await searchNativeCodal(clean,nativeBridge,timeoutMs);
+   const nativeResult=await searchNativeCodal(clean,nativeBridge,timeoutMs,expectedIssuerName);
    if(nativeResult)return nativeResult;
   }
   const endpoint=new URL('/api/v1/public/codal-search',WORKER_ROOT);
@@ -329,14 +340,14 @@
     response=await fetchImpl(endpoint.toString(),{method:'GET',cache:'no-store',redirect:'error',
      signal:controller.signal,headers:{Accept:'application/json'}});
    }catch(error){
-    if(canUseBrowserMirror(error))return await searchBrowserMirror(clean,{fetchImpl,primaryFailure:error?.code||error?.message||'WORKER_NETWORK_ERROR'});
+    if(canUseBrowserMirror(error))return await searchBrowserMirror(clean,{fetchImpl,expectedIssuerName,primaryFailure:error?.code||error?.message||'WORKER_NETWORK_ERROR'});
     throw error;
    }
    if(!response.ok){
     const failure=await response.json().catch(()=>({}));
     const error=new Error(typeof failure?.error==='string'?failure.error:'WORKER_HTTP_'+response.status);
     error.status=response.status;error.code=String(failure?.error||'');
-    if(canUseBrowserMirror(error))return await searchBrowserMirror(clean,{fetchImpl,primaryFailure:error.code||error.message});
+    if(canUseBrowserMirror(error))return await searchBrowserMirror(clean,{fetchImpl,expectedIssuerName,primaryFailure:error.code||error.message});
     throw error;
    }
    const envelope=await response.json();
@@ -354,7 +365,7 @@
    if(!direct&&!mirror)throw new Error('INVALID_WORKER_PROVENANCE');
    const sourceUrl=typeof envelope.sourceUrl==='string'?envelope.sourceUrl:null;
    const instrumentId=typeof envelope.instrumentId==='string'?envelope.instrumentId:null;
-   const reviewed=review(body,clean);
+   const reviewed=review(body,clean,{expectedIssuerName});
    const items=reviewed.items.map(item=>({...item,metadataSource:source,metadataSourceUrl:sourceUrl,instrumentId}));
    return {...reviewed,items,source,sourceUrl,instrumentId,
     directCodal:direct,originVerified:direct,fallbackUsed:mirror,
@@ -447,9 +458,10 @@
    if(!symbol||symbol.length>MAX_SYMBOL){status.textContent='نماد معتبر وارد کنید.';return;}
    button.disabled=true;status.textContent=win.sahambanNativeCodal?'در حال دریافت مستقیم اطلاعیه‌ها از کدال رسمی از طریق ارتباط بومی اندروید...':'در حال دریافت اطلاعیه‌ها از مسیر رسمی سهمینو...';
    try{
-    const response=await search(symbol,{nativeBridge:win.sahambanNativeCodal});
+    const expectedIssuerName=doc.getElementById('codalEvidenceIssuerV137')?.value?.trim()||undefined;
+    const response=await search(symbol,{nativeBridge:win.sahambanNativeCodal,expectedIssuerName});
     if(response.status!=='SEARCH_METADATA_VALIDATED'){
-     status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
+     status.textContent='اطلاعیه قابل بررسی تأیید نشد: '+response.status+(expectedIssuerName?' | تعداد موارد فاقد نام منطبق ناشر: '+(response.issuerRejected??0):'')+'. این وضعیت به معنی نبود اطلاعیه نیست. تحلیل بنیادی: اطلاعات ناکافی.';return;
     }
     status.textContent=(response.source==='TSETMC_CODAL_MIRROR'?'فراداده اطلاعیه‌های کدال از آینه TSETMC دریافت شد؛ اتصال مستقیم کدال برقرار نشد. ':response.transport==='ANDROID_NATIVE'?'اطلاعیه‌ها مستقیماً از کدال رسمی و از طریق اتصال بومی اندروید دریافت شدند. ':'اطلاعیه‌ها مستقیماً از کدال دریافت شدند. ')+response.items.length+' اطلاعیه با نماد، تاریخ و شناسه معتبر تطبیق یافت؛ اصل اسناد و ارقام مالی هنوز راستی‌آزمایی نشده‌اند.'+
      (response.source==='TSETMC_CODAL_MIRROR'?' فراداده و پیوست‌ها از آینه TSETMC هستند؛ دریافت فایل از آینه، اصالت مستقیم کدال را تأیید نمی‌کند.':' لینک‌های موجود به فایل‌ها و صفحات رسمی کدال هدایت می‌شوند.');
@@ -457,7 +469,7 @@
      const p=doc.createElement('p'),title=doc.createElement('strong'),meta=doc.createElement('small');
      title.textContent=item.title;
      meta.style.display='block';
-     meta.textContent=' | نماد: '+item.symbol+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
+     meta.textContent=' | نماد: '+item.symbol+' | نام ناشر در فراداده: '+(item.issuerName||'نامشخص')+' | تطبیق نام: '+(item.issuerNameStatus==='EXACT_METADATA_NAME_MATCH_UNVERIFIED'?'منطبق، تأییدنشده':'انجام نشده')+' | تاریخ انتشار: '+item.published+' | رهگیری: '+item.tracingNo+
       ' | Excel: '+(item.hasExcel?'دارد':'ندارد')+' | PDF: '+(item.hasPdf?'دارد':'ندارد')+(response.source==='TSETMC_CODAL_MIRROR'?' | منبع فراداده: آینه TSETMC؛ لینک/اصل فایل در این مسیر ارائه نشده':'');
      p.append(title,meta);
      if(item.originalUrl){
@@ -537,5 +549,5 @@
    }finally{button.disabled=false;}
   });
  }
- return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,decodeXml,parsePayload,reportUrl,excelUrl,review,search,listAttachments,downloadAttachment,mount});
+ return Object.freeze({WORKER_ROOT,norm,ascii,dateValid,normalizeIssuerName,decodeXml,parsePayload,reportUrl,excelUrl,review,search,listAttachments,downloadAttachment,mount});
 });

@@ -14,6 +14,17 @@ test('valid filing identity can be selected',()=>{
  assert.equal(intake.safeFiling(record()).tracingNo,'12345');
  assert.equal(intake.safeFiling(intake.safeFiling(record())).tracingNo,'12345');
 });
+test('strict selected filing preserves matched legal name and rejects mismatched or missing names',()=>{
+ const expectedIssuerName='شرکت فولاد مبارکه اصفهان';
+ const base={...record(),symbol:'فولاد',expectedIssuerName};
+ const matched=intake.safeFiling({...base,issuerName:'شرکت فولاد مباركه اصفهان'});
+ assert.equal(matched.issuerName,expectedIssuerName);
+ assert.equal(matched.expectedIssuerName,expectedIssuerName);
+ assert.equal(matched.issuerNameStatus,'EXACT_METADATA_NAME_MATCH_UNVERIFIED');
+ assert.equal(intake.safeFiling(matched).issuerName,expectedIssuerName);
+ assert.equal(intake.safeFiling({...base,issuerName:'صندوق پژوهش فولاد مبارکه اصفهان'}),null);
+ assert.equal(intake.safeFiling(base),null);
+});
 test('invalid issuer proof and unsafe URLs are rejected',()=>{
  for(const change of [{tracingNo:'0'},{symbol:''},{published:''},{originalUrl:null},
  {originalUrl:'https://codal.ir.evil.test/Reports/A.aspx?x=1'},
@@ -121,9 +132,9 @@ test('browser script parses, is before CODAL discovery and cached',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalOriginalV138','codalOriginalFileV138','codalOriginalCheckV138','codalOriginalStatusV138','codalOriginalSelectedV138'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.5')<html.indexOf('codal-disclosure-v137.js?v=163.1'));
- assert.ok(sw.includes('codal-original-intake-v138.js?v=138.5'));
- assert.ok(sw.includes('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(html.indexOf('codal-original-intake-v138.js?v=138.6')<html.indexOf('codal-disclosure-v137.js?v=163.2'));
+ assert.ok(sw.includes('codal-original-intake-v138.js?v=138.6'));
+ assert.ok(sw.includes('codal-disclosure-v137.js?v=163.2'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon/);
 });
 
