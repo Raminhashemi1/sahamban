@@ -243,3 +243,12 @@ test('debt-risk UI displays the page or worksheet/cell provenance retained by th
  assert.match(uiSource,/ارجاعات منبع صفحه\/سلول/);
  assert.match(uiSource,/اصالت سند را مستقلاً احراز نمی‌کنند/);
 });
+
+test('debt-stress UI renders page or worksheet/cell provenance and its non-authentication warning',()=>{
+ assert.match(uiSource,/result\.base\.sourceReferences/);
+ assert.match(uiSource,/ارجاع منبع مفروضات تنش/);
+ assert.match(uiSource,/floatingRateExposure/);
+ assert.match(uiSource,/openingUnrestrictedCash/);
+ assert.match(uiSource,/cashInterestTreatment/);
+ assert.match(uiSource,/اصالت فایل، محتوا یا مبالغ را مستقلاً احراز نمی‌کنند/);
+});

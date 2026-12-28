@@ -227,6 +227,18 @@
    const lines=['نماد: '+result.identity.symbol+' | دوره: '+result.identity.periodStart+' تا '+result.identity.periodEnd,
     'اصل سررسید ۱۲ماهه: '+fmt(result.base.next12MonthPrincipalRial)+' ریال | بهره قراردادی: '+fmt(result.base.next12MonthInterestRial)+' ریال | خدمت بدهی: '+fmt(result.base.next12MonthContractualDebtServiceRial)+' ریال',
     'مانده شناور اعلام‌شده: '+fmt(result.base.floatingRateExposureRial)+' ریال | وجه نقد آزاد اعلام‌شده: '+fmt(result.base.openingUnrestrictedCashRial)+' ریال | طبقه‌بندی بهره پرداختی: '+result.base.cashInterestTreatment];
+   const stressSourceLabels={floatingRateExposure:'مواجهه نرخ شناور',openingUnrestrictedCash:'وجه نقد آزاد',cashInterestTreatment:'طبقه‌بندی بهره پرداختی'};
+   const stressSourceLines=Object.entries(result.base.sourceReferences||{}).map(([key,source])=>{
+    let reference='ارجاع ناموجود';
+    if(Number.isInteger(source?.page))reference='صفحه '+source.page;
+    else if(Number.isInteger(source?.sheetIndex)&&source.sheetName&&source.labelCell){
+     const values=Object.entries(source.valueCells||{}).map(([role,cell])=>role+': '+cell).join('، ');
+     reference='برگه '+source.sheetName+'!'+source.labelCell+(values?' ['+values+']':'');
+    }
+    return (stressSourceLabels[key]||key)+': '+reference+(typeof source?.row==='string'?' — '+source.row:'');
+   });
+   lines.push('ارجاع منبع مفروضات تنش: '+(stressSourceLines.join(' | ')||'ناموجود'));
+   lines.push('این ارجاع‌ها توسط کاربر ارائه شده‌اند و اصالت فایل، محتوا یا مبالغ را مستقلاً احراز نمی‌کنند.');
    for(const scenario of result.scenarios){const o=scenario.outputs;
     lines.push('سناریو '+scenario.id+' — '+scenario.label+': EBITDA تنش‌یافته '+fmt(o.stressedEbitdaRial)+' ریال | هزینه مالی تنش‌یافته '+fmt(o.stressedFinanceCostsRial)+' ریال | EBITDA/هزینه مالی '+(o.ebitdaToFinanceCostsProxy==null?'ناموجود':fmt(o.ebitdaToFinanceCostsProxy))+
      ' | جریان نقد آزاد تنش‌یافته '+fmt(o.stressedFreeCashFlowRial)+' ریال | جریان نقد آزاد/خدمت بدهی (نمایه) '+(o.freeCashFlowToDebtServiceProxy==null?'ناموجود':fmt(o.freeCashFlowToDebtServiceProxy))+
