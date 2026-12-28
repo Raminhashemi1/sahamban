@@ -127,7 +127,7 @@
     const text=items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/[ \t]+/g,' ').trim();
     if(text){
      pageTexts.push({page:n,source:'PDF_TEXT_LAYER',text});textChars+=text.length;pagesWithText++;
-     if(normalize(text).replace(/\\s/g,'').length<MIN_TEXT_LAYER_CHARS){ocrTargets.push(n);sparseTextPages.push(n);}
+     if(normalize(text).replace(/\s/g,'').length<MIN_TEXT_LAYER_CHARS){ocrTargets.push(n);sparseTextPages.push(n);}
     }else ocrTargets.push(n);
     page.cleanup?.();
     if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
@@ -166,7 +166,7 @@
      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
      await page.render({canvasContext:ctx,viewport,background:'rgb(255,255,255)'}).promise;
      const recognized=await worker.recognize(canvas),ocrText=String(recognized?.data?.text||'').trim();
-     const confidence=Number(recognized?.data?.confidence),recognizedChars=normalize(ocrText).replace(/\\s/g,'').length;
+     const confidence=Number(recognized?.data?.confidence),recognizedChars=normalize(ocrText).replace(/\s/g,'').length;
      if(ocrText){pageTexts.push({page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText});textChars+=ocrText.length;}
      if(recognizedChars<MIN_OCR_TEXT_CHARS)ocrFailedPages.push(n);
      ocrPageConfidence.push({page:n,confidence:Number.isFinite(confidence)?confidence:null,textCharacters:recognizedChars});
