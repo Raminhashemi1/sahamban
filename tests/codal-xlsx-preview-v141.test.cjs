@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const zlib=require('node:zlib');
 const extractor=require('../codal-xlsx-preview-v141.js');
+const {compare}=require('../codal-xlsx-match-v142.js');
 function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function zip(files,{deflate=true}={}){
  const local=[],central=[];let offset=0;
@@ -42,6 +43,17 @@ test('handles uncompressed ZIP and stored formula results as not recalculated',a
  const r=await extractor.extract(file(zip(files,{deflate:false})));
  assert.deepEqual(r.sheets[0].cells.map(c=>c.text),['3']);
  assert.equal(r.sheets[0].cells[0].formula,true);
+});
+test('end-to-end XLSX formula cached amount is rejected by the cell matcher',async()=>{
+ const files=base();
+ files['xl/worksheets/sheet1.xml']='<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><f>SUM(1,2)</f><v>123456</v></c></row></sheetData></worksheet>';
+ const preview=await extractor.extract(file(zip(files)));
+ assert.equal(preview.sheets[0].cells.find(c=>c.cell==='B1').formula,true);
+ const result=compare(preview,{sheetIndex:'1',labelCell:'A1',valueCell:'B1',expectedLabel:'سود خالص',expectedAmount:'123456'});
+ assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+ assert.equal(result.reason,'FORMULA_CACHED_VALUE_NOT_RECALCULATED');
+ assert.equal(result.figuresVerified,false);
+ assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
 test('rejects masquerading extensions, invalid ZIP and unsupported old XLS',async()=>{
  for(const f of [file('bad'),file(zip(base()),'bad.xls'),file(zip(base()),'other.pdf')])
