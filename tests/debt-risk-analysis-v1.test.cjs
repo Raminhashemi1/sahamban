@@ -51,6 +51,12 @@ function evidence(overrides={}){
    unit:'MILLION_IRR',measurement_date:END,...source({source_row:'وثیقه ملکی',source_page:22})}],
   ...overrides};
 }
+function xlsxSource(row,roles,rowNumber,sheetIndex=1){
+ const result={...row,source_sheet_index:sheetIndex,source_sheet_name:'یادداشت تسهیلات',source_label_cell:'A'+rowNumber,source_value_cells:{}};
+ delete result.source_page;
+ roles.forEach((role,index)=>{result.source_value_cells[role]=String.fromCharCode(66+index)+rowNumber;});
+ return result;
+}
 function ready(){
  const data=base();data.debt_risk_evidence=evidence();
  const ratios=calculateFinancialRatios(data,'ونوين');
@@ -263,4 +269,54 @@ test('large combined maturity service inside safe range remains reviewable',()=>
  const result=analyzeDebtRisk(data,'ونوين');
  assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
  assert.equal(result.maturitySchedule.totalContractualDebtServiceRial,8000000000000000);
+});
+
+test('supplementary debt evidence accepts exact role-mapped XLSX cells and preserves their provenance',()=>{
+ const {data}=ready(),e=data.debt_risk_evidence;
+ e.maturity_schedule.rows=e.maturity_schedule.rows.map((row,index)=>xlsxSource(row,['principal_amount','interest_amount'],index+2));
+ e.ebitda=xlsxSource(e.ebitda,['amount'],12);
+ e.contingent_liabilities=e.contingent_liabilities.map((row,index)=>xlsxSource(row,
+  row.provision_amount===undefined?['amount']:['amount','provision_amount'],14+index));
+ e.collateral=e.collateral.map((row,index)=>xlsxSource(row,['carrying_amount','secured_obligation_amount'],18+index));
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.deepEqual(result.maturitySchedule.rows[0].source,{row:'جدول سررسید BORROWINGS WITHIN_1_YEAR',
+  sheetIndex:1,sheetName:'یادداشت تسهیلات',labelCell:'A2',
+  valueCells:{principal_amount:'B2',interest_amount:'C2'}});
+ assert.deepEqual(result.coverage.ebitdaSource,{row:'EBITDA گزارش‌شده',sheetIndex:1,
+  sheetName:'یادداشت تسهیلات',labelCell:'A12',valueCells:{amount:'B12'}});
+ assert.equal(result.contingencies.items[0].source.valueCells.provision_amount,'C14');
+ assert.equal(result.collateral.items[0].source.valueCells.secured_obligation_amount,'C18');
+});
+test('XLSX NONE_DISCLOSED evidence requires one label cell and no numeric role cells',()=>{
+ const {data}=ready(),e=data.debt_risk_evidence;
+ e.contingency_disclosure=xlsxSource({status:'NONE_DISCLOSED',measurement_date:END,
+  source_row:'طبق یادداشت، تعهد احتمالی گزارش نشده است'},[],25);
+ e.contingent_liabilities=[];
+ e.collateral_disclosure=xlsxSource({status:'NONE_DISCLOSED',measurement_date:END,
+  source_row:'طبق یادداشت، وثیقه‌ای افشا نشده است'},[],26);
+ e.collateral=[];
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.contingencies.status,'NONE_DISCLOSED');
+ assert.equal(result.collateral.status,'NONE_DISCLOSED');
+});
+test('XLSX debt evidence rejects mixed PDF/XLSX, duplicate, cross-row, missing and extra role cells',()=>{
+ const mutations=[
+  row=>{row.source_page=18;},
+  row=>{row.source_value_cells.interest_amount='C99';},
+  row=>{row.source_value_cells.interest_amount='B2';},
+  row=>{delete row.source_value_cells.interest_amount;},
+  row=>{row.source_value_cells.unexpected='D2';},
+  row=>{row.source_sheet_index=21;},
+  row=>{row.source_value_cells.principal_amount='XFE2';}
+ ];
+ for(const mutate of mutations){
+  const {data}=ready(),row=xlsxSource(data.debt_risk_evidence.maturity_schedule.rows[0],
+   ['principal_amount','interest_amount'],2);
+  mutate(row);data.debt_risk_evidence.maturity_schedule.rows[0]=row;
+  const result=analyzeDebtRisk(data,'ونوين');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW'),JSON.stringify(result.errors));
+ }
 });

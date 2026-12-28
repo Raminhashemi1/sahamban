@@ -26,11 +26,42 @@
   return typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER&&
    Number.isSafeInteger(Math.round(scaled))&&Math.abs(scaled-Math.round(scaled))<1e-7&&(negative||value>=0);
  }
- function sourceValid(row){
-  return row&&typeof row.source_row==='string'&&row.source_row.trim().length>0&&row.source_row.length<=240&&
-   !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
+ function cellReference(value){
+  const match=typeof value==='string'?value.match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/):null;
+  if(!match)return null;
+  let column=0;
+  for(const char of match[1])column=column*26+char.charCodeAt(0)-64;
+  const row=Number(match[2]);
+  return column<=16384&&row<=1048576?{cell:value,row}:null;
  }
- function source(row){return {row:row.source_row.trim(),page:row.source_page};}
+ function sourceValid(row,roles=[]){
+  if(!row||typeof row.source_row!=='string'||row.source_row.trim().length===0||row.source_row.length>240||
+   /[\u0000-\u001f\u007f]/.test(row.source_row)||!Array.isArray(roles)||new Set(roles).size!==roles.length)return false;
+  const xlsxKeys=['source_sheet_index','source_sheet_name','source_label_cell','source_value_cells'];
+  const hasPage=Object.hasOwn(row,'source_page'),hasXlsx=xlsxKeys.some(key=>Object.hasOwn(row,key));
+  if(hasPage===hasXlsx)return false;
+  if(hasPage)return Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
+  if(!xlsxKeys.every(key=>Object.hasOwn(row,key))||!Number.isInteger(row.source_sheet_index)||
+   row.source_sheet_index<1||row.source_sheet_index>20||typeof row.source_sheet_name!=='string'||
+   !row.source_sheet_name.trim()||row.source_sheet_name.length>80||/[\u0000-\u001f\u007f]/.test(row.source_sheet_name)||
+   !row.source_value_cells||typeof row.source_value_cells!=='object'||Array.isArray(row.source_value_cells))return false;
+  const expected=[...roles].sort(),actual=Object.keys(row.source_value_cells).sort();
+  if(JSON.stringify(expected)!==JSON.stringify(actual))return false;
+  const label=cellReference(row.source_label_cell);
+  if(!label)return false;
+  const refs=[label];
+  for(const role of expected){
+   const ref=cellReference(row.source_value_cells[role]);
+   if(!ref||ref.row!==label.row)return false;
+   refs.push(ref);
+  }
+  return new Set(refs.map(ref=>ref.cell)).size===refs.length;
+ }
+ function source(row,roles=[]){
+  if(Object.hasOwn(row,'source_page'))return {row:row.source_row.trim(),page:row.source_page};
+  return {row:row.source_row.trim(),sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name.trim(),
+   labelCell:row.source_label_cell,valueCells:Object.fromEntries(roles.map(role=>[role,row.source_value_cells[role]]))};
+ }
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol){
@@ -68,7 +99,7 @@
    const principal=row?.principal_amount,interest=row?.interest_amount;
    if(!row||!INSTRUMENTS.includes(row.instrument_type)||!BUCKETS.includes(row.bucket)||seen.has(key)||
     !safeAmount(principal)||!safeAmount(interest)||row.unit!==data.unit||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row)){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,['principal_amount','interest_amount'])){
     errors.push('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW');continue;
    }
    seen.add(key);
@@ -77,7 +108,7 @@
     errors.push('MATURITY_SCHEDULE_AMOUNT_OUT_OF_RANGE');continue;
    }
    normalizedRows.push({instrumentType:row.instrument_type,bucket:row.bucket,principalRial,interestRial,
-    contractualDebtServiceRial:principalRial+interestRial,source:source(row)});
+    contractualDebtServiceRial:principalRial+interestRial,source:source(row,['principal_amount','interest_amount'])});
   }
   if(scheduleStatus==='COMPLETE'){
    for(const instrument of INSTRUMENTS)for(const bucket of BUCKETS)
@@ -132,7 +163,7 @@
   if(!ebitda)missingInputs.push('EBITDA_WITH_MATCHED_PERIOD_AND_SOURCE');
   else{
    if(!safeAmount(ebitda.amount,{negative:true})||ebitda.unit!==data.unit||
-    normalizedDate(ebitda.period_start)!==baseStart||normalizedDate(ebitda.period_end)!==baseEnd||!sourceValid(ebitda))
+    normalizedDate(ebitda.period_start)!==baseStart||normalizedDate(ebitda.period_end)!==baseEnd||!sourceValid(ebitda,['amount']))
     errors.push('INVALID_OR_UNMATCHED_EBITDA_EVIDENCE');
    else{
     ebitdaRial=rial(ebitda.amount,ebitda.unit);
@@ -172,7 +203,7 @@
    if(!DISCLOSURE_STATUSES.includes(status)){errors.push('INVALID_'+kind+'_DISCLOSURE_STATUS');return {status:'INVALID',items:[]};}
    if(!Array.isArray(items)||items.length>(kind==='CONTINGENCY'?100:100)){errors.push('INVALID_'+kind+'_DISCLOSURE_ROWS');return {status:'INVALID',items:[]};}
    if(status==='NOT_ASSESSED'&&items.length)errors.push('UNEXPECTED_'+kind+'_ROWS_FOR_NOT_ASSESSED_DISCLOSURE');
-   if(status==='NONE_DISCLOSED'&&(items.length||!sourceValid(record)||normalizedDate(record.measurement_date)!==baseEnd))
+   if(status==='NONE_DISCLOSED'&&(items.length||!sourceValid(record,[])||normalizedDate(record.measurement_date)!==baseEnd))
     errors.push('NONE_DISCLOSED_'+kind+'_REQUIRES_DATED_SOURCE_REFERENCE');
    if(status==='ITEMS_DISCLOSED'&&!items.length)errors.push('ITEMS_DISCLOSED_'+kind+'_REQUIRES_ROWS');
    return {status,items};
@@ -184,7 +215,7 @@
    if(!row||!CONTINGENCY_CATEGORIES.includes(row.category)||!AMOUNT_BASES.includes(row.amount_basis)||
     !EXPOSURE_STATUSES.includes(row.status)||!safeAmount(row.amount)||row.unit!==data.unit||
     (row.provision_amount!==undefined&&!safeAmount(row.provision_amount))||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row)){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,row.provision_amount===undefined?['amount']:['amount','provision_amount'])){
     errors.push('INVALID_CONTINGENT_LIABILITY_ROW');continue;
    }
    const amountRial=rial(row.amount,row.unit),provisionRial=row.provision_amount===undefined?null:rial(row.provision_amount,row.unit);
@@ -192,7 +223,7 @@
     errors.push('CONTINGENT_LIABILITY_AMOUNT_OUT_OF_RANGE');continue;
    }
    contingencyItems.push({category:row.category,amountBasis:row.amount_basis,status:row.status,
-    amountRial,provisionRial,source:source(row)});
+    amountRial,provisionRial,source:source(row,row.provision_amount===undefined?['amount']:['amount','provision_amount'])});
   }
   const collateralDisclosure=disclosure('collateral_disclosure',e?.collateral,'COLLATERAL');
   const collateralItems=[];
@@ -200,13 +231,14 @@
   for(const row of collateralRows.slice(0,100)){
    if(!row||!COLLATERAL_TYPES.includes(row.collateral_type)||!safeAmount(row.carrying_amount)||
     !safeAmount(row.secured_obligation_amount)||row.unit!==data.unit||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row)){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,['carrying_amount','secured_obligation_amount'])){
     errors.push('INVALID_COLLATERAL_ROW');continue;
    }
    const carryingRial=rial(row.carrying_amount,row.unit),securedRial=rial(row.secured_obligation_amount,row.unit);
    if(carryingRial===null||securedRial===null){errors.push('COLLATERAL_AMOUNT_OUT_OF_RANGE');continue;}
    collateralItems.push({collateralType:row.collateral_type,carryingAmountRial:carryingRial,
-    securedObligationRial:securedRial,coverageProxy:securedRial>0?carryingRial/securedRial:null,source:source(row)});
+    securedObligationRial:securedRial,coverageProxy:securedRial>0?carryingRial/securedRial:null,
+    source:source(row,['carrying_amount','secured_obligation_amount'])});
   }
   if(contingencyDisclosure.status==='NOT_ASSESSED')missingInputs.push('CONTINGENT_LIABILITY_DISCLOSURE_REVIEW');
   if(collateralDisclosure.status==='NOT_ASSESSED')missingInputs.push('COLLATERAL_AND_PLEDGED_ASSET_DISCLOSURE_REVIEW');
@@ -216,11 +248,12 @@
    ?'READY_FOR_REVIEW':'PARTIAL_EVIDENCE';
   return {status,errors:[],identity:{symbol,tracingNo:tracing,periodStart:baseStart,periodEnd:baseEnd,documentSha256:String(e.document_sha256).toLowerCase(),unit:data.unit},
    maturitySchedule,coverage:{ebitdaRial,financeCostsRial,ebitdaToFinanceCostsProxy,
+    ebitdaSource:ebitda?source(ebitda,['amount']):null,
     freeCashFlowRial,periodDurationDays,fullYearPeriod,freeCashFlowToNext12MonthDebtServiceProxy,
     note:'EBITDA / هزینه‌های مالی یک نسبت پوشش تقریبی است، نه پوشش بهره خالص؛ هزینه مالی ممکن است شامل اقلامی غیر از بهره باشد. نسبت جریان نقد آزاد به خدمت بدهی نیز DSCR رسمی نیست و فقط برای دوره کامل ۳۶۵/۳۶۶ روزه و جدول سررسید کامل محاسبه می‌شود. اگر بهره پرداختی در جریان نقد عملیاتی طبقه‌بندی شده باشد، ممکن است در FCF منظور شده باشد؛ آزمون تنش برای جلوگیری از دوباره‌شماری، طبقه‌بندی بهره را جداگانه مطالبه می‌کند.'},
    contingencies:{status:contingencyDisclosure.status,items:contingencyItems},
    collateral:{status:collateralDisclosure.status,items:collateralItems},
    missingInputs:[...new Set(missingInputs)],note:NOTE};
  }
- return {analyzeDebtRisk,BUCKETS,INSTRUMENTS,CONTINGENCY_CATEGORIES,AMOUNT_BASES,EXPOSURE_STATUSES,COLLATERAL_TYPES};
+ return {analyzeDebtRisk,isValidSource:sourceValid,normalizeSource:source,BUCKETS,INSTRUMENTS,CONTINGENCY_CATEGORIES,AMOUNT_BASES,EXPOSURE_STATUSES,COLLATERAL_TYPES};
 });
