@@ -73,7 +73,7 @@
    }
    seen.add(key);
    const principalRial=rial(principal,row.unit),interestRial=rial(interest,row.unit);
-   if(principalRial===null||interestRial===null||!Number.isFinite(principalRial+interestRial)){
+   if(principalRial===null||interestRial===null||principalRial>Number.MAX_SAFE_INTEGER-interestRial){
     errors.push('MATURITY_SCHEDULE_AMOUNT_OUT_OF_RANGE');continue;
    }
    normalizedRows.push({instrumentType:row.instrument_type,bucket:row.bucket,principalRial,interestRial,
@@ -108,6 +108,11 @@
    disclosedPrincipalRial,disclosedInterestRial,...bucketTotals.map(row=>row.disclosedPrincipalRial??0),
    ...bucketTotals.map(row=>row.disclosedInterestRial??0)
   ].some(value=>!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER))errors.push('MATURITY_SCHEDULE_TOTAL_OUT_OF_RANGE');
+  // Principal and interest can each be in range while their combined service is not.
+  if(scheduleStatus!=='NOT_PROVIDED'&&(
+   disclosedPrincipalRial>Number.MAX_SAFE_INTEGER-disclosedInterestRial||
+   bucketTotals.some(row=>(row.disclosedPrincipalRial??0)>Number.MAX_SAFE_INTEGER-(row.disclosedInterestRial??0))
+  ))errors.push('MATURITY_SCHEDULE_TOTAL_OUT_OF_RANGE');
   const maturitySchedule={status:scheduleStatus||'NOT_PROVIDED',rows:normalizedRows,buckets:bucketTotals,
    totalPrincipalRial,totalInterestRial,totalContractualDebtServiceRial,
    disclosedPrincipalRial:scheduleStatus==='NOT_PROVIDED'?null:disclosedPrincipalRial,

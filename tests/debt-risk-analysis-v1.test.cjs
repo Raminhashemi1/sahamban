@@ -233,3 +233,33 @@ test('changed source cash-flow values override cached ratios for the same report
  assert.equal(result.coverage.freeCashFlowRial,-30000000);
  assert.ok(Math.abs(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy-(-30/132))<1e-12);
 });
+
+test('contractual maturity rejects a single combined principal and interest amount beyond the safe range',()=>{
+ const {data}=ready();
+ const rows=data.debt_risk_evidence.maturity_schedule.rows;
+ rows[0].principal_amount=5000000000;
+ rows[0].interest_amount=5000000000;
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('MATURITY_SCHEDULE_AMOUNT_OUT_OF_RANGE'));
+});
+test('combined maturity totals beyond safe range are rejected even when each row and each separate total is safe',()=>{
+ for(const status of ['COMPLETE','PARTIAL']){
+  const {data}=ready();
+  const rows=data.debt_risk_evidence.maturity_schedule.rows.map(row=>({...row,principal_amount:0,interest_amount:0}));
+  for(const index of [0,1]){rows[index].principal_amount=3000000000;rows[index].interest_amount=3000000000;}
+  data.debt_risk_evidence.maturity_schedule={status,rows:status==='COMPLETE'?rows:rows.slice(0,2)};
+  const result=analyzeDebtRisk(data,'ونوين');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('MATURITY_SCHEDULE_TOTAL_OUT_OF_RANGE'));
+ }
+});
+test('large combined maturity service inside safe range remains reviewable',()=>{
+ const {data}=ready();
+ const rows=data.debt_risk_evidence.maturity_schedule.rows.map(row=>({...row,principal_amount:0,interest_amount:0}));
+ rows[0].principal_amount=4000000000;rows[0].interest_amount=4000000000;
+ data.debt_risk_evidence.maturity_schedule={status:'COMPLETE',rows};
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.maturitySchedule.totalContractualDebtServiceRial,8000000000000000);
+});
