@@ -1,5 +1,5 @@
 'use strict';
-/* v159: bind distinct CODAL auditor-PDF and financial-XLSX attachments to one notice identity; require a source-bound human review. */
+/* v159.3: require a confirmed unmodified auditor conclusion and bind distinct CODAL auditor-PDF and financial-XLSX attachments to one notice identity; require a source-bound human review. */
 (function(root,factory){
  const gate=typeof module==='object'&&module.exports?require('./fundamental-decision-gate-v150.js'):root?.SahambanFundamentalGateV150;
  const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
@@ -98,7 +98,10 @@
   const assuranceReasons=[];
   if(linked.metadataConflict)assuranceReasons.push('CODAL_METADATA_TITLE_CONFLICTS_WITH_REPORT_TEXT');
   if(linked.reportType==='LIMITED_REVIEW')assuranceReasons.push('LIMITED_REVIEW_IS_NOT_A_FULL_AUDIT');
+  else if(linked.reportType!=='AUDIT_REPORT_CANDIDATE')assuranceReasons.push('AUDIT_REPORT_TYPE_UNCONFIRMED');
   if(linked.assuranceConclusion==='QUALIFIED')assuranceReasons.push('QUALIFIED_ASSURANCE_CONCLUSION_BLOCKS_ENTRY_REVIEW');
+  else if(['ADVERSE','DISCLAIMER'].includes(linked.assuranceConclusion))assuranceReasons.push('ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW');
+  else if(linked.assuranceConclusion!=='UNMODIFIED')assuranceReasons.push('ASSURANCE_CONCLUSION_NOT_CONFIRMED');
   if(linked.fullAuditOpinionExpressed!==true)assuranceReasons.push('FULL_AUDIT_OPINION_NOT_CONFIRMED');
   if(assuranceReasons.length)return blocked(data,expectedSymbol,linked,assuranceReasons);
   const result=original(data,expectedSymbol,options);

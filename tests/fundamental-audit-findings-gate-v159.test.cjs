@@ -139,3 +139,30 @@ test('same ticker and hashes cannot link mismatched or missing declared legal is
  const changed={...f,financialDocumentIdentity:{...f.financialDocumentIdentity,issuerName:sub,expectedIssuerName:sub}};
  assert.equal(link(data,'ونوین',changed,reviewPackage(f)).linked,false);
 });
+
+test('a clean financial declaration cannot override a non-clean or unconfirmed attached auditor opinion',()=>{
+ for(const [assuranceConclusion,reason] of [
+  ['ADVERSE','ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW'],
+  ['DISCLAIMER','ADVERSE_OR_DISCLAIMER_ASSURANCE_BLOCKS_ENTRY_REVIEW'],
+  ['UNDETERMINED','ASSURANCE_CONCLUSION_NOT_CONFIRMED'],
+  ['UNKNOWN','ASSURANCE_CONCLUSION_NOT_CONFIRMED'],
+  ['UNQUALIFIED_OR_NOT_DETECTED','ASSURANCE_CONCLUSION_NOT_CONFIRMED'],
+  [undefined,'ASSURANCE_CONCLUSION_NOT_CONFIRMED']
+ ]){
+  const f={...findings(),reportType:'AUDIT_REPORT_CANDIDATE',assuranceConclusion,fullAuditOpinionExpressed:true,metadataConflict:false};
+  const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED',String(assuranceConclusion));
+  assert.ok(r.reasons.includes(reason),String(assuranceConclusion));
+  assert.equal(r.epsRialPerShare,undefined);
+  assert.equal(r.entryEligible,false);
+ }
+});
+test('unconfirmed attached report type cannot be promoted by a clean declared conclusion',()=>{
+ for(const reportType of ['UNDETERMINED',undefined,'UNRECOGNIZED']){
+  const f={...findings(),reportType,assuranceConclusion:'UNMODIFIED',fullAuditOpinionExpressed:true,metadataConflict:false};
+  const r=gate.evaluateFundamentalGate(sample(),'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+  assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+  assert.ok(r.reasons.includes('AUDIT_REPORT_TYPE_UNCONFIRMED'));
+  assert.equal(r.entryEligible,false);
+ }
+});
