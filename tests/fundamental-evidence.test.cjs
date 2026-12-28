@@ -55,9 +55,9 @@ test('rejects negative balance-sheet totals and non-positive share counts',()=>{
 });
 test('checks balance-sheet equation with a documented rounding tolerance',()=>{
  const a=sample();
- a.fields.total_assets={amount:1000,source_row:'جمع دارایی‌ها',source_page:3};
- a.fields.total_liabilities={amount:600,source_row:'جمع بدهی‌ها',source_page:3};
- a.fields.equity={amount:400,source_row:'حقوق صاحبان سهام',source_page:3};
+ a.fields.total_assets={amount:1000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:3};
+ a.fields.total_liabilities={amount:600,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:3};
+ a.fields.equity={amount:400,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام',source_page:3};
  const pass=checkFinancialEvidence(a,'ونوین');
  assert.equal(pass.status,'READY_FOR_REVIEW');
  assert.equal(pass.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
@@ -103,9 +103,9 @@ test('cost-of-revenue ratio requires positive revenue and tax benefits are expli
 });
 test('rounding tolerance does not silently accept a material balance-sheet difference',()=>{
  const a=sample();
- a.fields.total_assets={amount:100000,source_row:'جمع دارایی‌ها',source_page:3};
- a.fields.total_liabilities={amount:60000,source_row:'جمع بدهی‌ها',source_page:3};
- a.fields.equity={amount:39800,source_row:'حقوق صاحبان سهام',source_page:3};
+ a.fields.total_assets={amount:100000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:3};
+ a.fields.total_liabilities={amount:60000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:3};
+ a.fields.equity={amount:39800,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام',source_page:3};
  const r=checkFinancialEvidence(a,'ونوین');
  assert.ok(r.errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
 });
@@ -429,7 +429,7 @@ test('earnings quality calculates accrual intensity only from dated opening and 
 test('earnings quality withholds accrual intensity when opening assets are undated or not at period start',()=>{
  const {checkFinancialEvidence}=require('../fundamental-evidence.js');
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
- a.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ a.fields.total_assets={amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
  a.fields.beginning_total_assets={amount:9000,measurement_date:'۱۴۰۴/۱۲/۲۹',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
  assert.ok(checkFinancialEvidence(a,'ونوين').errors.includes('BEGINNING_ASSETS_DATE_MISMATCH'));
  delete a.fields.beginning_total_assets.measurement_date;
@@ -600,7 +600,7 @@ test('earnings quality does not substitute parent-attributable net income for mi
  a.period_start='۱۴۰۵/۰۱/۰۱';
  a.fields.net_income_attributable_to_parent={amount:1900,source_row:'سود خالص قابل انتساب به مالکان شرکت اصلی',source_page:5};
  a.fields.operating_cash_flow={amount:1000,source_row:'جریان نقد عملیاتی',source_page:9};
- a.fields.total_assets={amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
+ a.fields.total_assets={amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:7};
  a.fields.beginning_total_assets={amount:9000,measurement_date:a.period_start,source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7};
  a.fields.capital_expenditures_ppe={amount:200,reported_amount:-200,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9};
  const r=calculateFinancialRatios(a,'ونوين');
