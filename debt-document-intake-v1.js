@@ -124,7 +124,6 @@
    if(ambiguousCellProvenance){truncated=true;continue;}
    const rowNumbers=[...rows.keys()].sort((a,b)=>a-b);
    for(const rowNumber of rowNumbers){
-    if(candidates.length>=MAX_CANDIDATES){truncated=true;break;}
     const rowCells=rows.get(rowNumber).sort((a,b)=>a.column.localeCompare(b.column));
     const labelCells=rowCells.filter(c=>c.text.trim()&&!isNumericLike(c.text));
     if(!labelCells.length)continue;
@@ -138,6 +137,7 @@
     const headerText=headerRows.flatMap(x=>x.cells.map(c=>c.text)).join(' | ');
     const combined=currentText+' | '+headerText;
     const types=classify(combined);if(!types.length)continue;
+    if(candidates.length>=MAX_CANDIDATES){truncated=true;break;}
     const values=rowCells.filter(c=>isNumericLike(c.text)).map(c=>{
      const columnHeaders=headerRows.flatMap(h=>h.cells.filter(x=>x.cell.replace(/[0-9]/g,'')===c.column).map(x=>({row:h.row,text:x.text})));
      return {cell:c.cell,rawValue:c.text,formulaCachedValue:c.formula===true,

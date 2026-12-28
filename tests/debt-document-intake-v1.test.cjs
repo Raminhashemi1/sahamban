@@ -164,3 +164,16 @@ test('the same cell address in distinct worksheets is not a duplicate',()=>{
  assert.equal(result.candidateCount,2);
  assert.deepEqual(result.candidates.map(c=>c.sheetIndex),[1,2]);
 });
+
+test('XLSX candidate cap only marks partial when a further candidate exists',()=>{
+ for(const [count,extra,partial] of [[399,false,false],[400,false,false],[400,true,false],[401,false,true]]){
+  const cells=Array.from({length:count},(_,i)=>[
+   {cell:'A'+(i+1),text:'EBITDA'},{cell:'B'+(i+1),text:'100'}
+  ]).flat();
+  if(extra)cells.push({cell:'A'+(count+1),text:'plain'},{cell:'B'+(count+1),text:'100'});
+  const result=intake.analyzeXlsxPreview({status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets:[{name:'Notes',cells}]});
+  assert.equal(result.candidateCount,Math.min(count,400));
+  assert.equal(result.truncated,partial);
+  assert.equal(result.status,partial?'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW':'CANDIDATES_FOR_MANUAL_REVIEW');
+ }
+});
