@@ -65,8 +65,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.4'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.4'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.5'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.5'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });
@@ -122,4 +122,20 @@ test('rejects traversal and external-style workbook worksheet targets',async()=>
 test('fingerprinted CODAL intake file takes precedence over a separately selected XLSX preview file',()=>{
  const source=fs.readFileSync('codal-xlsx-preview-v141.js','utf8');
  assert.ok(source.includes('win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]'));
+});
+
+test('duplicate worksheet cell references fail even beyond the preview limit or with empty/invalid values',async()=>{
+ for(const second of ['<c r="B1"><v>999</v></c>','<c r="B1"><v>123456</v></c>','<c r="B1"/>','<c r="B1" t="e"><v>#REF!</v></c>']){
+  const files=base();
+  files['xl/worksheets/sheet1.xml']=files['xl/worksheets/sheet1.xml'].replace('</row>',second+'</row>');
+  for(const cellLimit of [1,800])await assert.rejects(extractor.extract(file(zip(files)),{cellLimit}),/DUPLICATE_WORKSHEET_CELL_REFERENCE/);
+ }
+});
+test('identical addresses in separate worksheets remain independent',async()=>{
+ const files=base();
+ files['xl/workbook.xml']='<workbook><sheets><sheet name="A" sheetId="1"/><sheet name="B" sheetId="2"/></sheets></workbook>';
+ files['xl/worksheets/sheet2.xml']=files['xl/worksheets/sheet1.xml'];
+ const preview=await extractor.extract(file(zip(files)));
+ const {compare}=require('../codal-xlsx-match-v142.js');
+ for(const sheetIndex of ['1','2'])assert.equal(compare(preview,{sheetIndex,labelCell:'A1',valueCell:'B1',expectedLabel:'سود خالص',expectedAmount:'123456'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
 });

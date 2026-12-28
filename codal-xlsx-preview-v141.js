@@ -1,5 +1,5 @@
 'use strict';
-/* v141.3: local XLSX cell preview can reuse the selected CODAL intake file; untrusted source, no ratios. */
+/* v141.5: reject duplicate worksheet cell references before extracting local unverified values. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -24,13 +24,15 @@
   if(!Number.isSafeInteger(limit)||limit<1||limit>50000||!Number.isSafeInteger(maxCells)||maxCells<limit||maxCells>50000)err('INVALID_CELL_LIMIT');
   if(!/^\s*(?:<\?xml[^>]*>\s*)?<(?:[A-Za-z_][\w.-]*:)?worksheet(?:\s|>)/i.test(xml))err('INVALID_WORKSHEET_XML');
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))err('UNSUPPORTED_XML_DIRECTIVE');
-  const found=[];let count=0;
+  const found=[],seenRefs=new Set();let count=0;
   const rx=/<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/gi;
   let match;
   while((match=rx.exec(xml))!==null){
    if(++count>maxCells)err('TOO_MANY_CELLS');
    const ref=attr(match[1],'r'),typ=attr(match[1],'t'),body=match[2]||'';
    if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(ref))continue;
+   if(seenRefs.has(ref))err('DUPLICATE_WORKSHEET_CELL_REFERENCE');
+   seenRefs.add(ref);
    let value='';
    if(typ==='inlineStr')value=xmlText(tag(body,'is')||body);
    else if(typ==='s'){

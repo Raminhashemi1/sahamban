@@ -93,9 +93,25 @@ test('browser UI and local cache available without portfolio or external network
  assert.ok(sw.includes('codal-source-rows-v139.js?v=139.21'));
  assert.ok(html.includes('fundamental-evidence.js?v=150.20'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.20'));
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.3'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4')<html.indexOf('codal-xlsx-match-v142.js?v=142.3'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.4'));
+ assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.5')<html.indexOf('codal-xlsx-match-v142.js?v=142.4'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
   assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');
+});
+
+test('ambiguous duplicate label, value or other cell references cannot match a local claim',()=>{
+ for(const duplicate of [{cell:'B1',text:'999'},{cell:'B1',text:'123456.50'},{cell:'A1',text:'دارایی'},{cell:'C1',text:'بانک'}]){
+  const preview=source();preview.sheets[0].cells.push(duplicate);
+  const result=compare(preview,claim());
+  assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+  assert.equal(result.reason,'DUPLICATE_WORKSHEET_CELL_REFERENCE');
+  assert.equal(result.figuresVerified,false);
+ }
+});
+test('malformed worksheet cells return a structured failure instead of throwing',()=>{
+ for(const cells of [null,{},[null],[{cell:'B1',text:123}],[{cell:'bad',text:'123'}]]){
+  const preview=source();preview.sheets[0].cells=cells;
+  assert.equal(compare(preview,claim()).reason,'INVALID_WORKSHEET_CELLS');
+ }
 });
