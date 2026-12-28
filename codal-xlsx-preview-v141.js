@@ -1,11 +1,11 @@
 'use strict';
-/* v141.9: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
+/* v141.10: reject workbooks exceeding the supported worksheet count instead of silently omitting sheets; retain CRC32 and duplicate-cell guards. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root?.document){root.SahambanCodalXlsxV141=api;api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
- const MAX_FILE=15*1024*1024,MAX_TOTAL=6*1024*1024,MAX_ENTRY=3*1024*1024,MAX_ENTRIES=150;
+ const MAX_FILE=15*1024*1024,MAX_TOTAL=6*1024*1024,MAX_ENTRY=3*1024*1024,MAX_ENTRIES=150,MAX_SHEETS=20;
  const err=code=>{throw new Error(code);};
  function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
  const decoder=new TextDecoder('utf-8',{fatal:true});
@@ -138,6 +138,8 @@
    if(!name.trim())err('INVALID_WORKSHEET_NAME');
    sheetMeta.push({name:name.slice(0,80),id});
   }
+  // Never report a complete preview after silently dropping declared worksheets.
+  if(sheetMeta.length>MAX_SHEETS)err('WORKSHEET_LIMIT_EXCEEDED');
   const relXml=entries.get('xl/_rels/workbook.xml.rels')||'';
   if(/<!DOCTYPE|<!ENTITY/i.test(relXml))err('UNSUPPORTED_XML_DIRECTIVE');
   const relationships=new Map();
@@ -151,7 +153,7 @@
    }
   }
   const sheets=[],seenSheetPaths=new Set();let totalCells=0;
-  for(let i=0;i<Math.min(20,sheetMeta.length||10);i++){
+  for(let i=0;i<Math.min(MAX_SHEETS,sheetMeta.length||10);i++){
    const meta=sheetMeta[i];
    // Explicit workbook relationships are authoritative. Never assign a sheet's
    // values to another displayed name when its relationship cannot be resolved.

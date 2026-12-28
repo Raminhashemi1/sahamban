@@ -115,8 +115,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.9'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.9'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.10'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.10'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });
@@ -240,3 +240,21 @@ test('valid worksheet names preserve original indices and distinct values',async
  assert.deepEqual(result.sheets.map(s=>[s.name,s.path,s.cells[0].text]),[['First','xl/worksheets/sheet1.xml','سود خالص'],['Second','xl/worksheets/sheet2.xml','200']]);
  assert.equal(result.figuresVerified,false);
 });
+
+ test('worksheet limit never silently omits a declared sheet or reports complete candidates',async()=>{
+  const workbook=count=>{
+   const files=base();
+   files['xl/workbook.xml']='<workbook><sheets>'+Array.from({length:count},(_,i)=>'<sheet name="Sheet '+(i+1)+'" sheetId="'+(i+1)+'"/>').join('')+'</sheets></workbook>';
+   for(let i=1;i<=count;i++)files['xl/worksheets/sheet'+i+'.xml']='<worksheet><sheetData><c r="A1" t="inlineStr"><is><t>EBITDA</t></is></c><c r="B1"><v>'+i+'</v></c></sheetData></worksheet>';
+   return file(zip(files));
+  };
+  for(const count of [19,20]){
+   const preview=await extractor.extract(workbook(count));
+   assert.equal(preview.sheets.length,count);
+   const result=intake.analyzeXlsxPreview(preview);
+   assert.equal(result.status,'CANDIDATES_FOR_MANUAL_REVIEW');
+   assert.equal(result.candidateCount,count);
+   assert.equal(result.truncated,false);
+  }
+  await assert.rejects(extractor.extract(workbook(21)),/WORKSHEET_LIMIT_EXCEEDED/);
+ });
