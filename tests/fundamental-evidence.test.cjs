@@ -1119,3 +1119,40 @@ test('exact review does not lose a one-unit overflow when adding current asset c
   data.fields[metric]={amount,measurement_date:'1405/06/31',source_page:1,source_row:metric};
  assert.ok(calculateExactFinancialSummary(data,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
 });
+
+test('reported share metrics reject unsafe magnitude before EPS, DPS or financial ratios',()=>{
+ for(const metric of ['shares_outstanding','weighted_average_shares','dividend_eligible_shares']){
+  const data=sample();
+  data.fields[metric]={amount:Number.MAX_SAFE_INTEGER+1,unit:'SHARES',source_page:4,source_row:metric};
+  const checked=checkFinancialEvidence(data,'ونوین');
+  assert.equal(checked.status,'INSUFFICIENT_EVIDENCE',metric);
+  assert.ok(checked.errors.includes('UNSAFE_REPORTED_SHARE_AMOUNT'),metric);
+  assert.equal(calculateEPS(data,'ونوین').status,'INSUFFICIENT_EVIDENCE',metric);
+  assert.equal(calculateDPS(data,'ونوین').status,'INSUFFICIENT_EVIDENCE',metric);
+  assert.equal(calculateFinancialRatios(data,'ونوین').status,'INSUFFICIENT_EVIDENCE',metric);
+  data.fields[metric].amount=Number.MAX_SAFE_INTEGER;
+  assert.equal(checkFinancialEvidence(data,'ونوین').status,'READY_FOR_REVIEW',metric);
+ }
+});
+test('whole share counts reject fractions while legacy weighted averages retain valid fractions',()=>{
+ for(const metric of ['shares_outstanding','dividend_eligible_shares']){
+  const data=sample();
+  data.fields[metric]={amount:1000.5,unit:'SHARES',source_page:4,source_row:metric};
+  assert.ok(checkFinancialEvidence(data,'ونوین').errors.includes('UNSAFE_REPORTED_SHARE_AMOUNT'),metric);
+ }
+ const data=sample();
+ data.fields.weighted_average_shares={amount:1000.5,unit:'SHARES',source_page:4,source_row:'weighted average'};
+ assert.equal(checkFinancialEvidence(data,'ونوین').status,'READY_FOR_REVIEW');
+ assert.equal(calculateEPS(data,'ونوین').status,'EPS_READY_FOR_REVIEW');
+ assert.equal(require('../fundamental-evidence.js').calculateExactFinancialSummary(data,'ونوین').status,'INSUFFICIENT_EVIDENCE');
+});
+test('adjusted weighted-average share basis rejects unsafe magnitude without blocking valid fractions',()=>{
+ const data=sample();data.period_start='1405/01/01';
+ const basis={status:'CAPITAL_ADJUSTED_WA_SHARES_READY_FOR_REVIEW',symbol:'ونوین',
+  periodStart:'1405/01/01',periodEnd:'1405/06/31',unit:'SHARES',
+  weightedAverageShares:Number.MAX_SAFE_INTEGER+1,source:{row:'adjusted shares',page:4}};
+ const invalid=calculateEPS(data,'ونوین',basis);
+ assert.equal(invalid.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(invalid.errors.includes('INVALID_OR_MISMATCHED_CAPITAL_ADJUSTED_SHARE_BASIS'));
+ assert.equal(calculateEPS(data,'ونوین',{...basis,weightedAverageShares:1000.5}).status,'EPS_READY_FOR_REVIEW');
+});

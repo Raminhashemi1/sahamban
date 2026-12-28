@@ -1,4 +1,5 @@
 'use strict';
+/* v150.25: guard reported share-count precision and adjusted weighted-average magnitude. */
 /* v150.24: add isolated exact-integer review arithmetic while retaining the legacy Number precision gate. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
@@ -148,6 +149,11 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
   // It never relaxes the legacy Number-based calculation or its normalized-IRR guard.
   if(exactIntegerReview&&!Number.isSafeInteger(row.amount)){
    errors.push('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER');continue;
+  }
+  // Counts must be exact; reported weighted averages may be fractional, but not outside safe magnitude.
+  if(isShareMetric&&(Math.abs(row.amount)>Number.MAX_SAFE_INTEGER||
+    (name!=='weighted_average_shares'&&!Number.isSafeInteger(row.amount)))){
+   errors.push('UNSAFE_REPORTED_SHARE_AMOUNT');continue;
   }
   if(!exactIntegerReview&&!isShareMetric&&!Number.isSafeInteger(row.amount*MONEY_SCALE[fieldUnit])){
    errors.push('UNSAFE_NORMALIZED_FINANCIAL_AMOUNT');continue;
@@ -347,6 +353,7 @@ function calculateEPS(data,expectedSymbol,adjustedShareBasis){
    basisPeriodStart!==null&&basisPeriodEnd!==null&&basisPeriodStart===financialPeriodStart&&basisPeriodEnd===financialPeriodEnd&&
    adjustedShareBasis.unit==='SHARES'&&
    Number.isFinite(adjustedShareBasis.weightedAverageShares)&&adjustedShareBasis.weightedAverageShares>0&&
+   adjustedShareBasis.weightedAverageShares<=Number.MAX_SAFE_INTEGER&&
    source&&typeof source.row==='string'&&source.row.trim()&&Number.isInteger(source.page)&&source.page>0;
   if(!validBasis)return {status:'INSUFFICIENT_EVIDENCE',errors:['INVALID_OR_MISMATCHED_CAPITAL_ADJUSTED_SHARE_BASIS'],eps:null};
   shares={amount:adjustedShareBasis.weightedAverageShares,unit:'SHARES',
