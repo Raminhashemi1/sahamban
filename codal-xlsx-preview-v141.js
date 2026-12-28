@@ -1,5 +1,5 @@
 'use strict';
-/* v141.5: reject duplicate worksheet cell references before extracting local unverified values. */
+/* v141.6: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -7,6 +7,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const MAX_FILE=15*1024*1024,MAX_TOTAL=6*1024*1024,MAX_ENTRY=3*1024*1024,MAX_ENTRIES=150;
  const err=code=>{throw new Error(code);};
+ function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const ascii=v=>String(v??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const normalize=v=>ascii(v).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200e\u200f]/g,'').toLowerCase();
@@ -64,7 +65,7 @@
   const out=new Map();let p=off,total=0;
   for(let index=0;index<n;index++){
    if(p+46>off+size||u32(p)!==0x02014b50)err('ZIP_CENTRAL_INVALID');
-   const flags=u16(p+8),method=u16(p+10),comp=u32(p+20),uncomp=u32(p+24);
+   const flags=u16(p+8),method=u16(p+10),crc=u32(p+16),comp=u32(p+20),uncomp=u32(p+24);
    const nameLen=u16(p+28),extra=u16(p+30),comment=u16(p+32),loc=u32(p+42);
    if(p+46+nameLen+extra+comment>off+size)err('ZIP_CENTRAL_BOUNDS');
    const name=decoder.decode(bytes.subarray(p+46,p+46+nameLen));p+=46+nameLen+extra+comment;
@@ -75,6 +76,8 @@
    const lname=u16(loc+26),lextra=u16(loc+28);
    if(u16(loc+6)!==flags||u16(loc+8)!==method||loc+30+lname+lextra>off||
       decoder.decode(bytes.subarray(loc+30,loc+30+lname))!==name)err('ZIP_LOCAL_HEADER_MISMATCH');
+   const localCrc=u32(loc+14);
+   if((flags&8)?(localCrc!==0&&localCrc!==crc):(localCrc!==crc))err('ZIP_LOCAL_CRC_MISMATCH');
    if(!(flags&8)&&(u32(loc+18)!==comp||u32(loc+22)!==uncomp))err('ZIP_LOCAL_SIZE_MISMATCH');
    const begin=loc+30+lname+lextra,end=begin+comp;
    if(end>off)err('ZIP_COMPRESSED_BOUNDS');
@@ -99,6 +102,7 @@
     for(const chunk of chunks){decoded.set(chunk,cursor);cursor+=chunk.byteLength;}
    }
    if(decoded.byteLength!==uncomp||decoded.byteLength>MAX_ENTRY)err('ZIP_UNCOMPRESSED_MISMATCH');
+   if(crc32(decoded)!==crc)err('ZIP_CRC_MISMATCH');
    out.set(name,decoder.decode(decoded));
   }
   if(p!==off+size)err('ZIP_CENTRAL_TRAILING');

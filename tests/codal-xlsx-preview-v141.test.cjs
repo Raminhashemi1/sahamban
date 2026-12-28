@@ -2,14 +2,15 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const zlib=require('node:zlib');
 const extractor=require('../codal-xlsx-preview-v141.js');
+function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function zip(files,{deflate=true}={}){
  const local=[],central=[];let offset=0;
  const u16=(b,o,v)=>b.writeUInt16LE(v,o),u32=(b,o,v)=>b.writeUInt32LE(v>>>0,o);
  for(const [name,text] of Object.entries(files)){
   const n=Buffer.from(name),raw=Buffer.from(text,'utf8'),compressed=deflate?zlib.deflateRawSync(raw):raw;
   const method=deflate?8:0,lh=Buffer.alloc(30),ch=Buffer.alloc(46);
-  u32(lh,0,0x04034b50);u16(lh,8,method);u32(lh,18,compressed.length);u32(lh,22,raw.length);u16(lh,26,n.length);
-  u32(ch,0,0x02014b50);u16(ch,10,method);u32(ch,20,compressed.length);u32(ch,24,raw.length);
+  u32(lh,0,0x04034b50);u16(lh,8,method);u32(lh,14,crc32(raw));u32(lh,18,compressed.length);u32(lh,22,raw.length);u16(lh,26,n.length);
+  u32(ch,0,0x02014b50);u16(ch,10,method);u32(ch,16,crc32(raw));u32(ch,20,compressed.length);u32(ch,24,raw.length);
   u16(ch,28,n.length);u32(ch,42,offset);
   local.push(lh,n,compressed);central.push(ch,n);offset+=lh.length+n.length+compressed.length;
  }
@@ -138,4 +139,22 @@ test('identical addresses in separate worksheets remain independent',async()=>{
  const preview=await extractor.extract(file(zip(files)));
  const {compare}=require('../codal-xlsx-match-v142.js');
  for(const sheetIndex of ['1','2'])assert.equal(compare(preview,{sheetIndex,labelCell:'A1',valueCell:'B1',expectedLabel:'سود خالص',expectedAmount:'123456'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
+});
+
+test('rejects central and local ZIP CRC corruption even when declared sizes still match',async()=>{
+ const changed=Buffer.from(zip(base(),{deflate:true}));
+ const central=changed.indexOf(Buffer.from([0x50,0x4b,0x01,0x02]));
+ assert.ok(central>0);
+ const bad=(changed.readUInt32LE(central+16)^1)>>>0;
+ changed.writeUInt32LE(bad,14);
+ changed.writeUInt32LE(bad,central+16);
+ await assert.rejects(extractor.extract(file(changed)),/ZIP_CRC_MISMATCH/);
+});
+test('rejects local versus central directory CRC disagreement',async()=>{
+ const changed=Buffer.from(zip(base(),{deflate:false}));
+ changed.writeUInt32LE(changed.readUInt32LE(14)^1,14);
+ await assert.rejects(extractor.extract(file(changed)),/ZIP_LOCAL_CRC_MISMATCH/);
+});
+test('CRC32 implementation matches the standard ZIP test vector',()=>{
+ assert.equal(crc32(Buffer.from('123456789')).toString(16),'cbf43926');
 });
