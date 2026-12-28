@@ -55,6 +55,18 @@ test('end-to-end XLSX formula cached amount is rejected by the cell matcher',asy
  assert.equal(result.figuresVerified,false);
  assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
+test('end-to-end shared-formula follower with self-closing f tag is rejected by matcher',async()=>{
+ const files=base();
+ files['xl/worksheets/sheet1.xml']='<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><f t="shared" si="0"/><v>123456</v></c></row></sheetData></worksheet>';
+ const preview=await extractor.extract(file(zip(files)));
+ const formulaCell=preview.sheets[0].cells.find(c=>c.cell==='B1');
+ assert.equal(formulaCell.formula,true);
+ const result=compare(preview,{sheetIndex:'1',labelCell:'A1',valueCell:'B1',expectedLabel:'سود خالص',expectedAmount:'123456'});
+ assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+ assert.equal(result.reason,'FORMULA_CACHED_VALUE_NOT_RECALCULATED');
+ assert.equal(result.figuresVerified,false);
+ assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
+});
 test('rejects masquerading extensions, invalid ZIP and unsupported old XLS',async()=>{
  for(const f of [file('bad'),file(zip(base()),'bad.xls'),file(zip(base()),'other.pdf')])
   await assert.rejects(extractor.extract(f));
@@ -78,8 +90,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.7'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.7'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.8'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.8'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });

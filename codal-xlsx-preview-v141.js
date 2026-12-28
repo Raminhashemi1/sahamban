@@ -1,5 +1,5 @@
 'use strict';
-/* v141.7: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
+/* v141.8: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -49,7 +49,7 @@
     value=v; // raw numerical cell; no number-format/date/scale assumptions
    }
    if(value.length>500)continue;
-   if(value.trim() && found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula:!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s|>)/i.test(body)});
+   if(value.trim() && found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula:!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s[^>]*)?\/?>/i.test(body)});
   }
   return {cells:found,scanned:count,truncated:count>found.length};
  }
