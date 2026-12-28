@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('every raw CODAL document mode is blocked on a public repository', async () => {
   const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
@@ -44,10 +46,43 @@ test('mode allowlists are disjoint and duplicate-free', async () => {
   const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
   assert.equal(new Set(guard.RAW_CODAL_ARTIFACT_MODES).size, guard.RAW_CODAL_ARTIFACT_MODES.length);
   assert.equal(new Set(guard.PUBLIC_SAFE_CODAL_MODES).size, guard.PUBLIC_SAFE_CODAL_MODES.length);
-  assert.deepEqual(guard.RAW_CODAL_ARTIFACT_MODES.filter(mode => guard.PUBLIC_SAFE_CODAL_MODES.includes(mode)), []);
+  const all = [...guard.RAW_CODAL_ARTIFACT_MODES, ...guard.PUBLIC_SAFE_CODAL_MODES, ...guard.PRIVATE_MARKET_ARTIFACT_MODES];
+  assert.equal(new Set(all).size, all.length, 'all classification lists must be disjoint and duplicate-free');
 });
 
 test('an empty mode represents no approved operation and is harmless', async () => {
   const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
   assert.deepEqual(guard.evaluateCodalArtifactPrivacy({ mode: '', repositoryPrivate: false }), { allowed: true, reason: 'NO_APPROVED_OPERATION' });
+});
+
+test('Module 11 raw next-session market evidence is private-only', async () => {
+  const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
+  for (const repositoryPrivate of [false, 'false', undefined]) {
+    assert.deepEqual(guard.evaluateCodalArtifactPrivacy({ mode: 'foladnextsession28', repositoryPrivate }), {
+      allowed: false, code: 'RAW_MARKET_ARTIFACTS_FORBIDDEN_IN_PUBLIC_REPOSITORY'
+    });
+  }
+  for (const repositoryPrivate of [true, 'true']) {
+    assert.deepEqual(guard.evaluateCodalArtifactPrivacy({ mode: 'foladnextsession28', repositoryPrivate }), {
+      allowed: true, reason: 'PRIVATE_REPOSITORY'
+    });
+  }
+});
+
+test('every Iran relay workflow approval mode has an explicit privacy classification', async () => {
+  const guard = await import('../codal-iran-relay/artifact-privacy-guard.mjs');
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
+  const modes = new Set([...workflow.matchAll(/echo "mode=([a-z0-9]+)" >> "\$GITHUB_OUTPUT"/g)].map(match => match[1]));
+  assert.ok(modes.has('foladnextsession28'), 'must include the live capture mode');
+  assert.ok(modes.size >= 23, 'approval-mode extraction must cover the existing workflow');
+  const classified = new Set([...guard.RAW_CODAL_ARTIFACT_MODES, ...guard.PUBLIC_SAFE_CODAL_MODES, ...guard.PRIVATE_MARKET_ARTIFACT_MODES]);
+  for (const mode of modes) assert.ok(classified.has(mode), 'unclassified approval mode: ' + mode);
+});
+
+test('next-session raw artifact upload independently requires a private repository', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
+  const step = workflow.split('      - name: Preserve next-session live Folad evidence and SHA-256 manifest\n')[1]?.split('\n      - name:')[0];
+  assert.ok(step, 'expected raw upload step');
+  assert.match(step, /if: always\(\) && github\.event\.repository\.private == true && steps\.approval\.outputs\.mode == 'foladnextsession28'/);
+  assert.match(step, /path: test-artifacts\/tsetmc-iran-folad-live-20261228-v1\//);
 });
