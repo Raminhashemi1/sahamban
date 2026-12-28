@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const zlib=require('node:zlib');
 const extractor=require('../codal-xlsx-preview-v141.js');
 const {compare}=require('../codal-xlsx-match-v142.js');
+const intake=require('../debt-document-intake-v1.js');
 function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function zip(files,{deflate=true}={}){
  const local=[],central=[];let offset=0;
@@ -67,6 +68,30 @@ test('end-to-end shared-formula follower with self-closing f tag is rejected by 
  assert.equal(result.figuresVerified,false);
  assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
 });
+test('blank worksheet cells do not falsely mark an otherwise complete XLSX preview partial',async()=>{
+ const files=base(),cells=[];
+ cells.push('<c r="A1" t="inlineStr"><is><t>EBITDA</t></is></c>','<c r="B1"><v>100</v></c>');
+ for(let row=2;row<=900;row++)cells.push('<c r="A'+row+'"/>');
+ files['xl/worksheets/sheet1.xml']='<worksheet><sheetData>'+cells.join('')+'</sheetData></worksheet>';
+ const preview=await extractor.extract(file(zip(files)),{cellLimit:800,maxScannedCells:1000});
+ assert.equal(preview.sheets[0].scanned,900);
+ assert.equal(preview.sheets[0].cells.length,2);
+ assert.equal(preview.sheets[0].truncated,false);
+ assert.equal(intake.analyzeXlsxPreview(preview).status,'CANDIDATES_FOR_MANUAL_REVIEW');
+});
+test('XLSX preview marks actual omitted content and uncached formulas partial',async()=>{
+ const files=base(),cells=[];
+ for(let row=1;row<=801;row++)cells.push('<c r="A'+row+'"><v>'+row+'</v></c>');
+ files['xl/worksheets/sheet1.xml']='<worksheet><sheetData>'+cells.join('')+'</sheetData></worksheet>';
+ const overflow=await extractor.extract(file(zip(files)),{cellLimit:800,maxScannedCells:1000});
+ assert.equal(overflow.sheets[0].cells.length,800);
+ assert.equal(overflow.sheets[0].truncated,true);
+ const uncached=base();
+ uncached['xl/worksheets/sheet1.xml']='<worksheet><sheetData><c r="A1"><f>SUM(1,2)</f></c></sheetData></worksheet>';
+ const formula=await extractor.extract(file(zip(uncached)));
+ assert.equal(formula.sheets[0].cells.length,0);
+ assert.equal(formula.sheets[0].truncated,true);
+});
 test('rejects masquerading extensions, invalid ZIP and unsupported old XLS',async()=>{
  for(const f of [file('bad'),file(zip(base()),'bad.xls'),file(zip(base()),'other.pdf')])
   await assert.rejects(extractor.extract(f));
@@ -90,8 +115,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.8'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.8'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.9'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.9'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });

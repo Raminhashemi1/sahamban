@@ -1,5 +1,5 @@
 'use strict';
-/* v141.8: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
+/* v141.9: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -25,7 +25,7 @@
   if(!Number.isSafeInteger(limit)||limit<1||limit>50000||!Number.isSafeInteger(maxCells)||maxCells<limit||maxCells>50000)err('INVALID_CELL_LIMIT');
   if(!/^\s*(?:<\?xml[^>]*>\s*)?<(?:[A-Za-z_][\w.-]*:)?worksheet(?:\s|>)/i.test(xml))err('INVALID_WORKSHEET_XML');
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))err('UNSUPPORTED_XML_DIRECTIVE');
-  const found=[],seenRefs=new Set();let count=0;
+  const found=[],seenRefs=new Set();let count=0,truncated=false;
   const rx=/<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/gi;
   let match;
   while((match=rx.exec(xml))!==null){
@@ -38,11 +38,11 @@
    if(typ==='inlineStr')value=xmlText(tag(body,'is')||body);
    else if(typ==='s'){
     const v=tag(body,'v').trim();
-    if(!/^(?:0|[1-9][0-9]{0,7})$/.test(v)||Number(v)>=strings.length)continue;
+    if(!/^(?:0|[1-9][0-9]{0,7})$/.test(v)||Number(v)>=strings.length){if(v)truncated=true;continue;}
     value=strings[Number(v)];
    }else if(typ==='str')value=xmlDecode(tag(body,'v'));
    else if(typ==='b')value=tag(body,'v')==='1'?'TRUE':'FALSE';
-   else if(typ==='e')continue;
+   else if(typ==='e'){if(tag(body,'v').trim()||formula)truncated=true;continue;}
    else {
     const v=tag(body,'v').trim();
     if(v && !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]{1,3})?$/.test(v))continue;
@@ -51,7 +51,7 @@
    if(value.length>500)continue;
    if(value.trim() && found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula:!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s[^>]*)?\/?>/i.test(body)});
   }
-  return {cells:found,scanned:count,truncated:count>found.length};
+  return {cells:found,scanned:count,truncated};
  }
  async function unpack(bytes,{inflate}={}){
   if(!(bytes instanceof Uint8Array)||bytes.byteLength<22||bytes.byteLength>MAX_FILE)err('INVALID_ZIP_SIZE');
