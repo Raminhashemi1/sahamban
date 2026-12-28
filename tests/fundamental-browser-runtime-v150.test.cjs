@@ -93,7 +93,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(html.includes('schema برابر sahamban.debt-stress-scenarios.v1'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.5'));
  assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.5'));
- assert.ok(sw.includes('sahamban-static-v150-162'));
+ assert.ok(sw.includes('sahamban-static-v150-163'));
  assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('fundamentalDebtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
@@ -101,7 +101,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('measurement_date:row.measurementDate'));
  assert.ok(html.includes('schema برابر sahamban.debt-risk-evidence.v1'));
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.4'));
- assert.ok(sw.includes('sahamban-static-v150-162'));
+ assert.ok(sw.includes('sahamban-static-v150-163'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.14')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.7')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.49'));
