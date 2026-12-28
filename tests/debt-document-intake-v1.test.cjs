@@ -76,6 +76,12 @@ test('PDF candidate cap distinguishes exactly 400 matches from actual overflow',
  assert.equal(result.truncated,true);
  assert.equal(result.ocrCoverageComplete,true);
 });
+test('PDF text-size limit is still enforced after the 400-candidate cap is exceeded',()=>{
+ const line='تسهیلات بانکی کوتاه‌مدت تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
+ const result=intake.analyzePdfResult(pdf([Array(401).fill(line).join('\\n'),'x'.repeat(600001)]));
+ assert.equal(result.status,'INSUFFICIENT_SOURCE');
+ assert.equal(result.errors[0],'PDF_TEXT_LIMIT_EXCEEDED');
+});
 test('invalid PDF extraction, excessive pages and excessive text fail closed',()=>{
  assert.equal(intake.analyzePdfResult(null).status,'INSUFFICIENT_SOURCE');
  assert.equal(intake.analyzePdfResult({status:'LOCAL_PDF_OCR_FAILED',pageTexts:[],pageCount:1}).status,'INSUFFICIENT_SOURCE');

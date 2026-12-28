@@ -66,7 +66,6 @@
   let total=0,sourceCoverageComplete=true,candidateOverflow=false;const candidates=[],seenPages=new Set();
   const pages=result.pageTexts;
   for(const page of pages){
-   if(candidateOverflow)break;
    if(!page||!Number.isInteger(page.page)||page.page<1||page.page>result.pageCount||
     !['PDF_TEXT_LAYER','LOCAL_PERSIAN_OCR'].includes(page.source)||typeof page.text!=='string'||seenPages.has(page.page)){
     sourceCoverageComplete=false;continue;
@@ -74,7 +73,7 @@
    seenPages.add(page.page);
    total+=page.text.length;if(total>MAX_TEXT)return {status:'INSUFFICIENT_SOURCE',errors:['PDF_TEXT_LIMIT_EXCEEDED'],candidates:[],note:NOTE};
    const lines=page.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-   for(let i=0;i<lines.length;i++){
+   for(let i=0;i<lines.length&&!candidateOverflow;i++){
     const line=sourceExcerpt(lines[i]);if(!line)continue;
     const types=classify(line);if(!types.length)continue;
     if(candidates.length>=MAX_CANDIDATES){candidateOverflow=true;break;}
