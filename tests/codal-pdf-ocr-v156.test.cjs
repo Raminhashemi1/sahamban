@@ -148,7 +148,7 @@ test('sparse PDF text layers are OCRed instead of being counted as complete page
  assert.equal(recognized,1);
 });
 test('sparse-page OCR replaces the page primary text without duplicating audit or debt candidates',async()=>{
- const recognizedText='گزارش بررسی اجمالی حسابرس مستقل\\nمبانی نتیجه‌گیری مشروط\\n۳ - بدهی مالیاتی مورد مطالبه سازمان امور مالیاتی\\nجدول سررسید تسهیلات بانکی تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
+ const recognizedText='گزارش بررسی اجمالی حسابرس مستقل\nمبانی نتیجه‌گیری مشروط\n۳ - بدهی مالیاتی مورد مطالبه سازمان امور مالیاتی\nجدول سررسید تسهیلات بانکی تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
  const engine={async createWorker(){return {async recognize(){return {data:{text:recognizedText,confidence:84.2}};},async terminate(){}};}};
  const result=await ocr.extractAndOcr(file(),{
   pdfjs:mockPdfjs([{text:'بدهی مالیاتی'}]),tesseract:engine,win:fakeWindow()
