@@ -59,7 +59,7 @@ The packet requires two source-backed, period-end assumptions and one explicit c
 - `floating_rate_exposure`: principal exposed to the stated rate shock;
 - `opening_unrestricted_cash`: cash genuinely available for debt service, not simply the balance-sheet cash total.
 
-The two amount assumptions require `amount`, `unit`, `measurement_date`, `source_row` and `source_page`. Floating-rate exposure cannot exceed the complete contractual principal schedule total. The cash input is not presumed to equal reported cash and is not inferred from a balance-sheet line. `cash_interest_treatment` must be source-backed and set to `INCLUDED_IN_OPERATING_CASH_FLOW` or `EXCLUDED_FROM_OPERATING_CASH_FLOW`; this prevents incremental interest from being double-counted or omitted in the liquidity bridge.
+The two amount assumptions require `amount`, `unit`, `measurement_date` and `source_row`, plus exactly one source location: a PDF `source_page`, or XLSX `source_sheet_index`, `source_sheet_name`, `source_label_cell` and `source_value_cells` with the exact `amount` cell. The cash-interest classification uses the same location contract with a label cell and no numeric value cells. Floating-rate exposure cannot exceed the complete contractual principal schedule total. The cash input is not presumed to equal reported cash and is not inferred from a balance-sheet line. `cash_interest_treatment` must be source-backed and set to `INCLUDED_IN_OPERATING_CASH_FLOW` or `EXCLUDED_FROM_OPERATING_CASH_FLOW`; this prevents incremental interest from being double-counted or omitted in the liquidity bridge.
 
 ### Scenario parameters
 

@@ -68,9 +68,18 @@ The engine itemizes these records. It does **not** add heterogeneous or potentia
 
 The displayed carrying-value / secured-obligation ratio is a per-item arithmetic proxy only. It is not a liquidation value, recovery rate, loan-to-value covenant calculation, haircut, legal-priority analysis or evidence that the collateral is enforceable or unencumbered elsewhere. Rows are not aggregated because the same obligation may be secured by multiple assets.
 
+## Source provenance: PDF page or XLSX cells
+
+Every supplementary evidence row must use exactly one source-location mode; mixed or incomplete locations are rejected.
+
+- **PDF:** keep `source_row` and a positive integer `source_page`.
+- **XLSX:** use `source_row`, `source_sheet_index` (1–20), `source_sheet_name`, `source_label_cell`, and `source_value_cells`. The label and every value cell must be distinct cells on the same worksheet row. Cell addresses must be single cells within Excel bounds; ranges, cross-row mappings, duplicate cells, mixed `source_page` plus XLSX fields, and extra or missing value roles are rejected.
+
+`source_value_cells` keys are exact numeric field names: maturity rows require `principal_amount` and `interest_amount`; EBITDA requires `amount`; a contingency requires `amount` and, only when disclosed, `provision_amount`; collateral requires `carrying_amount` and `secured_obligation_amount`. For a `NONE_DISCLOSED` statement, use the label cell and an empty `source_value_cells` object. These references preserve user-provided traceability; they do not authenticate the workbook, sheet contents, formulas or amounts. The original workbook and the selected cells still require human comparison.
+
 ## JSON shape
 
-The following is a structural example, not issuer data. Amounts are illustrative and all source labels/pages must be replaced with exact references from the actual report.
+The following is a structural example, not issuer data. Amounts are illustrative and all source labels and PDF pages or XLSX cell references must be replaced with exact references from the actual report.
 
 ```json
 {

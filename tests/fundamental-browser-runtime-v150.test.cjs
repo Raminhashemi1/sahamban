@@ -11,6 +11,8 @@ test('fundamental evidence and decision gate load as browser globals without Com
  assert.equal(typeof context.SahambanDebtDocumentIntakeV1.analyzePdfResult,'function');
  assert.equal(typeof context.SahambanDebtDocumentIntakeV1.analyzeXlsxPreview,'function');
  assert.equal(typeof context.SahambanDebtStressV1.analyzeDebtStress,'function');
+ assert.equal(typeof context.SahambanDebtRiskV1.isValidSource,'function');
+ assert.equal(typeof context.SahambanDebtRiskV1.normalizeSource,'function');
  const data={symbol:'ونوین',tracing_no:'12345',
   report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
   publication_date:'1405/08/12',period_start:'1405/01/01',period_end:'1405/06/31',unit:'MILLION_IRR',
@@ -82,29 +84,29 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalDebtRiskEvidenceFileV1','fundamentalDebtRiskAttestationV1','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150','fundamentalDebtDocumentExtractV1','fundamentalDebtDocumentDownloadV1','fundamentalDebtDocumentStatusV1','fundamentalDebtDocumentDetailV1','fundamentalDebtStressFileV1','fundamentalDebtStressAttestationV1','fundamentalDebtStressRunV1','fundamentalDebtStressStatusV1','fundamentalDebtStressDetailV1'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.21')<html.indexOf('debt-risk-analysis-v1.js?v=1.3'));
- assert.ok(html.indexOf('debt-risk-analysis-v1.js?v=1.3')<html.indexOf('debt-document-intake-v1.js?v=1.4'));
- assert.ok(html.indexOf('debt-document-intake-v1.js?v=1.4')<html.indexOf('debt-stress-analysis-v1.js?v=1.4'));
- assert.ok(html.indexOf('debt-stress-analysis-v1.js?v=1.4')<html.indexOf('fundamental-decision-gate-v150.js?v=150.7'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.21')<html.indexOf('debt-risk-analysis-v1.js?v=1.4'));
+ assert.ok(html.indexOf('debt-risk-analysis-v1.js?v=1.4')<html.indexOf('debt-document-intake-v1.js?v=1.4'));
+ assert.ok(html.indexOf('debt-document-intake-v1.js?v=1.4')<html.indexOf('debt-stress-analysis-v1.js?v=1.5'));
+ assert.ok(html.indexOf('debt-stress-analysis-v1.js?v=1.5')<html.indexOf('fundamental-decision-gate-v150.js?v=150.7'));
  assert.ok(ui.includes('runDebtDocumentExtraction'));
  assert.ok(ui.includes('runDebtStressReview'));
  assert.ok(html.includes('schema برابر sahamban.debt-stress-scenarios.v1'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.4'));
- assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.4'));
- assert.ok(sw.includes('sahamban-static-v150-151'));
+ assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.5'));
+ assert.ok(sw.includes('sahamban-static-v150-152'));
  assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('fundamentalDebtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
  assert.ok(ui.includes('source_sheet_index:row.sourceSheetIndex'));
  assert.ok(ui.includes('measurement_date:row.measurementDate'));
  assert.ok(html.includes('schema برابر sahamban.debt-risk-evidence.v1'));
- assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.3'));
- assert.ok(sw.includes('sahamban-static-v150-151'));
+ assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.4'));
+ assert.ok(sw.includes('sahamban-static-v150-152'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.13')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.7')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0'));
- assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.46'));
+ assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.0')<html.indexOf('decision-support-ui-v129.js?v=129.47'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.21'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.46'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.47'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
  assert.ok(ui.includes('assurance_conclusion:doc.assuranceConclusion'));
@@ -185,5 +187,5 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.7'));
  assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.13'));
  assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
- assert.ok(sw.includes('decision-support-ui-v129.js?v=129.46'));
+ assert.ok(sw.includes('decision-support-ui-v129.js?v=129.47'));
 });
