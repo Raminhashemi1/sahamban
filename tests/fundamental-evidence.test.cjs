@@ -1058,6 +1058,9 @@ test('rejects monetary amounts that exceed safe integer precision after IRR norm
   assert.equal(result.status,'INSUFFICIENT_EVIDENCE',item.unit);
   assert.ok(result.errors.includes('UNSAFE_NORMALIZED_FINANCIAL_AMOUNT'),item.unit);
   assert.equal(result.fields.length,0,item.unit);
+  assert.equal(calculateEPS(data,'ونوين').status,'INSUFFICIENT_EVIDENCE',item.unit);
+  assert.equal(calculateDPS(data,'ونوين').status,'INSUFFICIENT_EVIDENCE',item.unit);
+  assert.equal(calculateFinancialRatios(data,'ونوين').status,'INSUFFICIENT_EVIDENCE',item.unit);
  }
  const valid=sample();valid.fields.net_income.amount=2000;
  assert.equal(checkFinancialEvidence(valid,'ونوين').status,'READY_FOR_REVIEW');
