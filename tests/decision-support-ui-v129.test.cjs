@@ -151,6 +151,9 @@ test('fundamental trend review is bounded, local and symbol-bound',()=>{
  assert.match(uiSource,/period\.sources/);
  assert.match(uiSource,/source\.metric/);
  assert.match(uiSource,/source\.sheetName/);
+ assert.match(uiSource,/source\.sheetIndex/);
+ assert.match(uiSource,/ارجاعات منبع صفحه\/سلول \('/);
+ assert.doesNotMatch(uiSource,/slice\(0,20\)/);
  assert.match(uiSource,/ردیابی منابع/);
 });
 test('module 3 explicitly selects adjusted TSETMC mode 1 and requires CODAL reconciliation before signals',()=>{
@@ -239,6 +242,7 @@ test('debt-risk UI displays the page or worksheet/cell provenance retained by th
  assert.match(uiSource,/formatDebtSource/);
  assert.match(uiSource,/source\.sheetName/);
  assert.match(uiSource,/source\.labelCell/);
+ assert.match(uiSource,/source\.sheetIndex/);
  assert.match(uiSource,/source\.valueCells/);
  assert.match(uiSource,/ارجاعات منبع صفحه\/سلول/);
  assert.match(uiSource,/اصالت سند را مستقلاً احراز نمی‌کنند/);
