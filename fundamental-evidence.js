@@ -1,4 +1,5 @@
 'use strict';
+/* v150.21: enforce exact period-end measurement dates for all closing balance-sheet metrics. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
   normalizeSymbol:value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase(),
@@ -27,6 +28,8 @@ const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
 const BASES=new Set(['STANDALONE','CONSOLIDATED']);
 const METRICS=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent','total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','beginning_inventories','prepaid_expenses','cash_and_cash_equivalents','capital_expenditures_ppe','beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','equity','equity_attributable_to_parent','operating_cash_flow','shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense']);
+const CLOSING_BALANCE_METRICS=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables']);
+const MEASUREMENT_DATE_METRICS=new Set([...CLOSING_BALANCE_METRICS,'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories']);
 function safeReportUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!raw.trim()||raw.startsWith('//')||/[\s\\\u0000-\u001f\u007f]/.test(raw))return null;
  if(!raw.startsWith('/')&&!/^https:\/\//i.test(raw))return null;
@@ -163,21 +166,13 @@ function checkFinancialEvidence(data,expectedSymbol){
     if(!periodStart)errors.push('BEGINNING_EQUITY_REQUIRES_VALID_PERIOD_START');
     if(!measurementDate||measurementDate!==periodStart)errors.push('BEGINNING_EQUITY_DATE_MISMATCH');
    }
-   if(['current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)){
+   if(CLOSING_BALANCE_METRICS.has(name)){
     const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
-    if(!periodEnd)errors.push('CLOSING_DEBT_BALANCE_REQUIRES_VALID_PERIOD_END');
-    if(!measurementDate||measurementDate!==periodEnd)errors.push('CLOSING_DEBT_BALANCE_DATE_MISMATCH');
-   }
-   if(name==='inventories'&&row.measurement_date!==undefined){
-    const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
-    if(!periodEnd)errors.push('CLOSING_INVENTORIES_REQUIRES_VALID_PERIOD_END');
-    if(!measurementDate||measurementDate!==periodEnd)errors.push('CLOSING_INVENTORIES_DATE_MISMATCH');
-   }
-   if(name==='trade_receivables'||name==='trade_payables'){
-    const periodEnd=day(data.period_end),measurementDate=day(row.measurement_date);
-    if(!periodEnd)errors.push('CLOSING_WORKING_CAPITAL_REQUIRES_VALID_PERIOD_END');
-    if(row.amount<0)errors.push('NEGATIVE_CLOSING_WORKING_CAPITAL_BALANCE');
-    if(!measurementDate||measurementDate!==periodEnd)errors.push('CLOSING_WORKING_CAPITAL_DATE_MISMATCH');
+    const debtMetric=['current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name);
+    const workingCapitalMetric=['trade_receivables','trade_payables'].includes(name);
+    if(!periodEnd)errors.push(debtMetric?'CLOSING_DEBT_BALANCE_REQUIRES_VALID_PERIOD_END':name==='inventories'?'CLOSING_INVENTORIES_REQUIRES_VALID_PERIOD_END':workingCapitalMetric?'CLOSING_WORKING_CAPITAL_REQUIRES_VALID_PERIOD_END':'CLOSING_BALANCE_REQUIRES_VALID_PERIOD_END');
+    if(!measurementDate||measurementDate!==periodEnd)errors.push(debtMetric?'CLOSING_DEBT_BALANCE_DATE_MISMATCH':name==='inventories'?'CLOSING_INVENTORIES_DATE_MISMATCH':workingCapitalMetric?'CLOSING_WORKING_CAPITAL_DATE_MISMATCH':'CLOSING_BALANCE_DATE_MISMATCH');
+    if(workingCapitalMetric&&row.amount<0)errors.push('NEGATIVE_CLOSING_WORKING_CAPITAL_BALANCE');
    }
    if(name==='capital_expenditures_ppe'&&(row.sign_convention!=='OUTFLOW_POSITIVE'||typeof row.reported_amount!=='number'||!Number.isFinite(row.reported_amount)||Math.abs(row.reported_amount)!==row.amount)){
     errors.push('INVALID_CAPEX_SIGN_NORMALIZATION');continue;
@@ -204,7 +199,7 @@ function checkFinancialEvidence(data,expectedSymbol){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
   }
   fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),
-   ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','inventories','beginning_inventories','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:day(row.measurement_date)}:{})});
+   ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(MEASUREMENT_DATE_METRICS.has(name)?{measurement_date:day(row.measurement_date)}:{})});
  }
  const byName=Object.fromEntries(fields.map(x=>[x.name,x.amount]));
  let accountingCheck=null;

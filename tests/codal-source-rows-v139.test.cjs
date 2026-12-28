@@ -89,8 +89,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.21'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.21')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.22'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.22')<html.indexOf('codal-original-intake-v138.js?v=138.5'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.21'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.21'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.22'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.22'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -235,11 +235,11 @@ test('incomplete or conflicting XLSX worksheet locations fail closed',()=>{
 test('local row intake supports the five liquidity statement lines consumed by the fundamental evidence engine',()=>{
  const x=sample();
  x.rows=[
-  {metric:'current_assets',amount:'۸۰۰۰',page:'۳',sourceRow:'دارایی‌های جاری'},
-  {metric:'current_liabilities',amount:'۵۰۰۰',page:'۳',sourceRow:'بدهی‌های جاری'},
-  {metric:'inventories',amount:'۱۲۰۰',page:'۳',sourceRow:'موجودی مواد و کالا'},
-  {metric:'prepaid_expenses',amount:'۳۰۰',page:'۳',sourceRow:'پیش‌پرداخت‌ها'},
-  {metric:'cash_and_cash_equivalents',amount:'۹۰۰',page:'۳',sourceRow:'وجه نقد و معادل وجه نقد'}
+  {metric:'current_assets',amount:'۸۰۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'دارایی‌های جاری'},
+  {metric:'current_liabilities',amount:'۵۰۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'بدهی‌های جاری'},
+  {metric:'inventories',amount:'۱۲۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'موجودی مواد و کالا'},
+  {metric:'prepaid_expenses',amount:'۳۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'پیش‌پرداخت‌ها'},
+  {metric:'cash_and_cash_equivalents',amount:'۹۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'وجه نقد و معادل وجه نقد'}
  ];
  const reviewed=rows.review(x);
  assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
@@ -263,7 +263,7 @@ test('PWA CODAL row selector exposes liquidity, opening balances, equity and PPE
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
  assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
  assert.ok(html.includes('id="codalRowsTaxSignConventionV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.21'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.22'));
 });
 
 
@@ -312,7 +312,7 @@ test('local CODAL row intake accepts all 40 supported metrics within the expande
   ['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(metric)?'100':'10',
   page:'۳',sourceRow:'ردیف '+metric,taxSignConvention:metric==='income_tax_expense'?'EXPENSE_NEGATIVE_BENEFIT_POSITIVE':'',
   ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
-  ...(['inventories','trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})}));
+  ...(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})}));
  const reviewed=rows.review(x);
  assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
  assert.equal(reviewed.evidence.fields.length,40);
@@ -339,6 +339,20 @@ test('local CODAL row intake accepts all 40 supported metrics within the expande
  assert.equal(packet.tradingSignalsEnabled,false);
 });
 
+test('all closing balance-sheet rows require exact period-end dates in manual PDF/XLSX intake',()=>{
+ const metrics=['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'];
+ for(const metric of metrics){
+  const good={...sample(),rows:[{metric,amount:'100',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'ردیف '+metric}]};
+  const reviewed=rows.review(good);
+  assert.equal(reviewed.status,'LOCAL_ROW_REFERENCES_UNVERIFIED',metric);
+  assert.equal(reviewed.evidence.fields[0].measurementDate,'1405/06/31',metric);
+  assert.equal(rows.auditPacket(good).packet.fields[0].measurementDate,'1405/06/31',metric);
+  for(const measurementDate of ['', '۱۴۰۵/۰۶/۳۰']){
+   const bad={...good,rows:[{...good.rows[0],measurementDate}]};
+   assert.equal(rows.review(bad).status,'INSUFFICIENT_EVIDENCE',metric+' '+measurementDate);
+  }
+ }
+});
 test('debt and lease intake requires nonnegative balances dated exactly at period end',()=>{
  const x={...sample(),periodStart:'۱۴۰۵/۰۱/۰۱',rows:[
   {metric:'current_borrowings',amount:'۲۰۰',measurementDate:'۱۴۰۵/۰۶/۳۱',page:'۳',sourceRow:'تسهیلات جاری'},
@@ -385,7 +399,7 @@ test('row-list details preserve raw and normalized signs plus all dated balance 
  assert.equal(rows.rowDetail({metric:'income_tax_expense',amount:'100',taxSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}),
   ' | مبلغ خام 100 | مبلغ نرمال‌شده -100 | قرارداد علامت EXPENSE_NEGATIVE_BENEFIT_POSITIVE');
  for(const metric of ['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent',
-  'beginning_trade_receivables','beginning_trade_payables','beginning_inventories','inventories','trade_receivables','trade_payables']){
+  'beginning_trade_receivables','beginning_trade_payables','beginning_inventories','total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables']){
   assert.equal(rows.rowDetail({metric,measurementDate:'1405/01/01'}),
    ' | تاریخ اندازه‌گیری 1405/01/01',metric);
  }

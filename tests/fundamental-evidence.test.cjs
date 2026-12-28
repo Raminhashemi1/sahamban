@@ -253,10 +253,10 @@ test('financial ratios disclose margins, returns, leverage and cash conversion f
   operating_profit:{amount:1600,source_row:'سود عملیاتی',source_page:4},
   net_income:{amount:1900,source_row:'سود خالص',source_page:5},
   net_income_attributable_to_parent:{amount:2000,source_row:'سود قابل انتساب به مالکان اصلی',source_page:5},
-  total_assets:{amount:10000,source_row:'جمع دارایی‌ها',source_page:7},
-  total_liabilities:{amount:6000,source_row:'جمع بدهی‌ها',source_page:7},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
-  equity_attributable_to_parent:{amount:4000,source_row:'حقوق مالکانه قابل انتساب به مالکان شرکت اصلی',source_page:7},
+  total_assets:{amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:7},
+  total_liabilities:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
+  equity_attributable_to_parent:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه قابل انتساب به مالکان شرکت اصلی',source_page:7},
   beginning_total_assets:{amount:8000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
   beginning_equity_attributable_to_parent:{amount:3000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7},
   operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
@@ -288,11 +288,11 @@ test('liquidity ratios require traceable same-unit current assets, liabilities, 
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();
  a.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
-  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
-  prepaid_expenses:{amount:60,source_row:'پیش‌پرداخت‌ها',source_page:7},
-  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:60,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'پیش‌پرداخت‌ها',source_page:7},
+  cash_and_cash_equivalents:{amount:120,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی نقد و بانک',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
  assert.equal(r.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
@@ -306,8 +306,8 @@ test('missing inventory or cash is never silently treated as zero in liquidity r
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();
  a.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌های جاری',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
  assert.equal(r.ratios.currentRatio,1.5);
@@ -321,10 +321,10 @@ test('liquidity ratios fail closed when current liabilities are zero',()=>{
  const {calculateFinancialRatios}=require('../fundamental-evidence.js');
  const a=sample();
  a.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  current_liabilities:{amount:0,source_row:'جمع بدهی‌های جاری',source_page:7},
-  inventories:{amount:180,source_row:'موجودی مواد و کالا',source_page:7},
-  cash_and_cash_equivalents:{amount:120,source_row:'موجودی نقد و بانک',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:0,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:180,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:120,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی نقد و بانک',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
  assert.equal(r.liquidity.status,'INSUFFICIENT_EVIDENCE');
@@ -337,18 +337,18 @@ test('liquidity evidence rejects negative components and impossible balance-shee
  const {checkFinancialEvidence}=require('../fundamental-evidence.js');
  const negative=sample();
  negative.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
-  inventories:{amount:-1,source_row:'موجودی مواد و کالا',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:-1,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7}
  };
  assert.ok(checkFinancialEvidence(negative,'ونوین').errors.includes('NEGATIVE_FINANCIAL_AMOUNT'));
  const impossible=sample();
  impossible.fields={
-  total_assets:{amount:1000,source_row:'جمع دارایی‌ها',source_page:7},
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  current_liabilities:{amount:600,source_row:'جمع بدهی‌های جاری',source_page:7},
-  inventories:{amount:950,source_row:'موجودی مواد و کالا',source_page:7},
-  cash_and_cash_equivalents:{amount:920,source_row:'موجودی نقد و بانک',source_page:7}
+  total_assets:{amount:1000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:7},
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  current_liabilities:{amount:600,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌های جاری',source_page:7},
+  inventories:{amount:950,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7},
+  cash_and_cash_equivalents:{amount:920,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی نقد و بانک',source_page:7}
  };
  const result=checkFinancialEvidence(impossible,'ونوین');
  assert.ok(result.errors.includes('INVENTORIES_EXCEED_CURRENT_ASSETS'));
@@ -356,9 +356,9 @@ test('liquidity evidence rejects negative components and impossible balance-shee
  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
  const overlap=sample();
  overlap.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  inventories:{amount:850,source_row:'موجودی مواد و کالا',source_page:7},
-  prepaid_expenses:{amount:100,source_row:'پیش‌پرداخت‌ها',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:850,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'پیش‌پرداخت‌ها',source_page:7}
  };
  assert.ok(checkFinancialEvidence(overlap,'ونوین').errors.includes('INVENTORY_AND_PREPAID_EXCEED_CURRENT_ASSETS'));
 });
@@ -366,10 +366,10 @@ test('all disclosed current-asset components reconcile to current assets',()=>{
  const {checkFinancialEvidence}=require('../fundamental-evidence.js');
  const a=sample();
  a.fields={
-  current_assets:{amount:900,source_row:'جمع دارایی‌های جاری',source_page:7},
-  inventories:{amount:400,source_row:'موجودی مواد و کالا',source_page:7},
-  prepaid_expenses:{amount:200,source_row:'پیش‌پرداخت‌ها',source_page:7},
-  cash_and_cash_equivalents:{amount:400,source_row:'موجودی نقد و بانک',source_page:7}
+  current_assets:{amount:900,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های جاری',source_page:7},
+  inventories:{amount:400,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی مواد و کالا',source_page:7},
+  prepaid_expenses:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'پیش‌پرداخت‌ها',source_page:7},
+  cash_and_cash_equivalents:{amount:400,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی نقد و بانک',source_page:7}
  };
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('DISCLOSED_CURRENT_ASSET_COMPONENTS_EXCEED_CURRENT_ASSETS'));
 });
@@ -414,7 +414,7 @@ test('earnings quality calculates accrual intensity only from dated opening and 
  Object.assign(a.fields,{
   net_income:{amount:1900,source_row:'سود خالص',source_page:5},
   operating_cash_flow:{amount:1000,source_row:'جریان نقد عملیاتی',source_page:9},
-  total_assets:{amount:10000,source_row:'جمع دارایی‌ها پایان دوره',source_page:7},
+  total_assets:{amount:10000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:7},
   beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:7},
   capital_expenditures_ppe:{amount:200,reported_amount:-200,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی ثابت مشهود',source_page:9}
  });
@@ -475,7 +475,7 @@ test('P/B and P/S require matching independent market-price and point-in-time sh
  const a=sample();a.audit_status='AUDITED';a.statement_basis='STANDALONE';
  Object.assign(a.fields,{
   revenue:{amount:8000,source_row:'درآمد',source_page:4},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
   net_income_attributable_to_parent:{amount:2000,source_row:'سود منتسب',source_page:5},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:3},
   shares_outstanding:{amount:100000000,unit:'SHARES',source_row:'تعداد پایان دوره',source_page:3}
@@ -506,7 +506,7 @@ test('P/E and P/S only use complete 12-month financial flows; P/B remains a date
  const a=sample();a.audit_status='AUDITED';a.statement_basis='STANDALONE';
  Object.assign(a.fields,{
   revenue:{amount:8000,source_row:'فروش',source_page:4},
-  equity:{amount:4000,source_row:'حقوق مالکانه',source_page:7},
+  equity:{amount:4000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
   net_income_attributable_to_parent:{amount:2000,source_row:'سود منتسب',source_page:5},
   weighted_average_shares:{amount:100000000,unit:'SHARES',source_row:'میانگین موزون',source_page:3}
  });
@@ -683,11 +683,11 @@ test('fundamental evidence bounds accepted financial fields to the 39-row intake
 test('dated debt analysis calculates leverage, current classification share and cash-offset proxy',()=>{
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
  a.fields={
-  total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
-  total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
-  current_liabilities:{amount:400,source_row:'بدهی‌های جاری',source_page:3},
-  equity:{amount:1000,source_row:'حقوق مالکانه',source_page:3},
-  cash_and_cash_equivalents:{amount:200,source_row:'وجه نقد',source_page:3},
+  total_assets:{amount:2000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:1000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:3},
+  current_liabilities:{amount:400,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'بدهی‌های جاری',source_page:3},
+  equity:{amount:1000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:3},
+  cash_and_cash_equivalents:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'وجه نقد',source_page:3},
   current_borrowings:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'تسهیلات جاری',source_page:3},
   non_current_borrowings:{amount:300,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'تسهیلات غیرجاری',source_page:3},
   current_lease_liabilities:{amount:50,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'بدهی اجاره جاری',source_page:3},
@@ -708,9 +708,9 @@ test('dated debt analysis calculates leverage, current classification share and 
 test('debt rows require exact period-end dates and cannot exceed their balance-sheet classifications',()=>{
  const base=sample();base.period_start='۱۴۰۵/۰۱/۰۱';
  base.fields={
-  total_assets:{amount:2000,source_row:'جمع دارایی‌ها',source_page:3},
-  total_liabilities:{amount:1000,source_row:'جمع بدهی‌ها',source_page:3},
-  current_liabilities:{amount:400,source_row:'بدهی جاری',source_page:3},
+  total_assets:{amount:2000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:1000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:3},
+  current_liabilities:{amount:400,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'بدهی جاری',source_page:3},
   current_borrowings:{amount:200,measurement_date:'۱۴۰۵/۰۶/۳۰',source_row:'تسهیلات جاری',source_page:3}
  };
  assert.ok(checkFinancialEvidence(base,'ونوین').errors.includes('CLOSING_DEBT_BALANCE_DATE_MISMATCH'));
@@ -801,20 +801,19 @@ test('DIO and cash-conversion-cycle proxies require an explicitly dated closing 
   revenue:{amount:1000,source_row:'درآمد',source_page:4},
   cost_of_revenue:{amount:600,reported_amount:-600,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
   beginning_inventories:{amount:200,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'موجودی ابتدای دوره',source_page:3},
-  inventories:{amount:300,source_row:'موجودی پایان دوره',source_page:3},
+  inventories:{amount:300,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'موجودی پایان دوره',source_page:3},
   beginning_trade_receivables:{amount:100,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی ابتدای دوره',source_page:3},
   trade_receivables:{amount:150,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'دریافتنی پایان دوره',source_page:3},
   beginning_trade_payables:{amount:80,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی ابتدای دوره',source_page:3},
   trade_payables:{amount:120,measurement_date:'۱۴۰۵/۰۳/۳۱',source_row:'پرداختنی پایان دوره',source_page:3}
  };
- const partial=calculateFinancialRatios(a,'ونوین');
- assert.equal(partial.workingCapital.status,'PARTIAL_EVIDENCE');
- assert.equal(partial.ratios.daysInventoryOutstandingCostOfRevenueProxy,undefined);
- assert.equal(partial.workingCapital.cashConversionCycleProxyDays,null);
- assert.ok(partial.workingCapital.missingInputs.includes('inventories_measurement_date'));
+ const missingDate=calculateFinancialRatios(a,'ونوین');
+ assert.equal(missingDate.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(missingDate.errors.includes('CLOSING_INVENTORIES_DATE_MISMATCH'));
  a.fields.inventories.measurement_date='۱۴۰۵/۰۳/۳۰';
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('CLOSING_INVENTORIES_DATE_MISMATCH'));
  a.fields.inventories.measurement_date='۱۴۰۵/۰۳/۳۱';
+ assert.equal(checkFinancialEvidence(a,'ونوین').status,'READY_FOR_REVIEW');
  a.fields.beginning_inventories.measurement_date='۱۴۰۵/۰۱/۰۲';
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('OPENING_BALANCE_DATE_MISMATCH'));
 });
@@ -925,9 +924,9 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
  a.fields={
   net_income:{amount:200,source_row:'سود خالص',source_page:4},
-  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  total_assets:{amount:11000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
   beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
-  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
+  equity:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
   beginning_equity:{amount:4000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق صاحبان سهام ابتدای دوره',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
@@ -946,9 +945,9 @@ test('standalone DuPont decomposition reconciles to direct ROE using average dat
  a.fields={
   revenue:{amount:2000,source_row:'درآمد',source_page:4},
   net_income:{amount:200,source_row:'سود خالص',source_page:4},
-  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  total_assets:{amount:11000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
   beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
-  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
+  equity:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام پایان دوره',source_page:7},
   beginning_equity:{amount:4000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق صاحبان سهام ابتدای دوره',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین'),d=r.dupontAnalysis;
@@ -969,9 +968,9 @@ test('consolidated DuPont uses parent-attributable earnings and equity and recon
   revenue:{amount:2000,source_row:'درآمد تلفیقی',source_page:4},
   net_income:{amount:240,source_row:'سود خالص تلفیقی',source_page:4},
   net_income_attributable_to_parent:{amount:120,source_row:'سود قابل انتساب به مالکان شرکت اصلی',source_page:4},
-  total_assets:{amount:11000,source_row:'جمع دارایی‌های تلفیقی پایان دوره',source_page:3},
+  total_assets:{amount:11000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌های تلفیقی پایان دوره',source_page:3},
   beginning_total_assets:{amount:9000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌های تلفیقی ابتدای دوره',source_page:3},
-  equity_attributable_to_parent:{amount:3500,source_row:'حقوق مالکانه منتسب به مالکان شرکت اصلی پایان دوره',source_page:7},
+  equity_attributable_to_parent:{amount:3500,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه منتسب به مالکان شرکت اصلی پایان دوره',source_page:7},
   beginning_equity_attributable_to_parent:{amount:2500,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه منتسب به مالکان شرکت اصلی ابتدای دوره',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین'),d=r.dupontAnalysis;
@@ -992,8 +991,8 @@ test('DuPont withholds the full decomposition when opening balances or positive 
  a.fields={
   revenue:{amount:2000,source_row:'درآمد',source_page:4},
   net_income:{amount:200,source_row:'سود خالص',source_page:4},
-  total_assets:{amount:11000,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
-  equity:{amount:6000,source_row:'حقوق صاحبان سهام پایان دوره',source_page:7}
+  total_assets:{amount:11000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+  equity:{amount:6000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام پایان دوره',source_page:7}
  };
  const r=calculateFinancialRatios(a,'ونوین');
  assert.equal(r.dupontAnalysis.status,'PARTIAL_EVIDENCE');
@@ -1010,6 +1009,20 @@ test('DuPont withholds the full decomposition when opening balances or positive 
  assert.equal(withheld.dupontAnalysis.equityMultiplier,2);
  assert.equal(withheld.dupontAnalysis.status,'PARTIAL_EVIDENCE');
  assert.ok(withheld.dupontAnalysis.missingInputs.includes('POSITIVE_REVENUE'));
+});
+test('closing balance-sheet metrics require exact period-end measurement dates before any calculation',()=>{
+ const metrics=['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'];
+ for(const metric of metrics){
+  const valid=sample();valid.fields[metric]={amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'ردیف '+metric,source_page:7};
+  const checked=checkFinancialEvidence(valid,'ونوین');
+  assert.equal(checked.status,'READY_FOR_REVIEW',metric+': '+JSON.stringify(checked.errors));
+  assert.equal(checked.fields[0].measurement_date,'1405/06/31',metric);
+  for(const date of [undefined,'۱۴۰۵/۰۶/۳۰']){
+   const bad={...valid,fields:{...valid.fields,[metric]:{...valid.fields[metric]}}};
+   if(date===undefined)delete bad.fields[metric].measurement_date;else bad.fields[metric].measurement_date=date;
+   assert.equal(checkFinancialEvidence(bad,'ونوین').status,'INSUFFICIENT_EVIDENCE',metric+' '+date);
+  }
+ }
 });
 test('40-metric CODAL allowlists stay aligned across intake, audit review and calculation',()=>{
  const fs=require('node:fs');

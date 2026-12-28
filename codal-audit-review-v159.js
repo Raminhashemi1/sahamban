@@ -1,5 +1,5 @@
 'use strict';
-/* v159.12: source-bound audit review supports dated opening inventory evidence. */
+/* v159.13: require exact period-end dates for all closing balance rows in financial packet review. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -82,6 +82,10 @@
    'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_inventories','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
+  const openingMetrics=new Set(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories']);
+  const closingMetrics=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables']);
+  const nonnegativeClosingMetrics=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','trade_payables']);
+  const measurementDateMetrics=new Set([...openingMetrics,...closingMetrics]);
   for(const row of payload.fields){
    const amount=normalize(row?.amount);
    const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
@@ -100,12 +104,10 @@
        (reportedSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-Number(reportedAmount):Number(reportedAmount))===Number(amount)
       : row?.reportedAmount===undefined&&row?.signConvention===undefined&&row?.reportedSignConvention===undefined;
    const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart),periodEnd=normalizeDate(doc.periodEnd);
-   const openingMetrics=new Set(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories']);
-   const closingMetrics=new Set(['inventories','trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities']);
    const stockDateMetadataValid=openingMetrics.has(row?.metric)
     ? (row.metric==='beginning_total_assets'?Number(amount)>0:['beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(row.metric)?Number(amount)>=0:true)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
     : closingMetrics.has(row?.metric)
-     ? Number(amount)>=0&&(row.metric==='inventories'&&!row?.measurementDate||!!measurementDate&&!!periodEnd&&measurementDate===periodEnd)
+     ? (!nonnegativeClosingMetrics.has(row.metric)||Number(amount)>=0)&&!!measurementDate&&!!periodEnd&&measurementDate===periodEnd
      : row?.measurementDate===undefined;
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
@@ -118,7 +120,7 @@
     ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
     ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
     ...(row.metric==='income_tax_expense'?{reportedAmount,signConvention:row.signConvention,reportedSignConvention}:{}),
-    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','inventories','beginning_inventories','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(row.metric)&&measurementDate?{measurementDate}:{})});
+    ...(measurementDateMetrics.has(row.metric)&&measurementDate?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
    published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},

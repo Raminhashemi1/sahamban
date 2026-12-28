@@ -218,13 +218,13 @@ test('financial packet rejects non-canonical page/sheet indices and impossible E
 
 test('financial packet accepts all five liquidity rows and preserves PDF and XLSX source locators',()=>{
  const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
-  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodEnd:'۱۴۰۵/۰۶/۳۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
   fields:[
-   {metric:'current_assets',amount:'8000',unit:'MILLION_IRR',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'},
-   {metric:'current_liabilities',amount:'5000',unit:'MILLION_IRR',sourcePage:7,sourceRow:'جمع بدهی‌های جاری'},
-   {metric:'inventories',amount:'1200',unit:'MILLION_IRR',sourcePage:8,sourceRow:'موجودی مواد و کالا'},
-   {metric:'prepaid_expenses',amount:'300',unit:'MILLION_IRR',sourcePage:8,sourceRow:'پیش‌پرداخت‌ها'},
-   {metric:'cash_and_cash_equivalents',amount:'900',unit:'MILLION_IRR',sourceSheetIndex:2,sourceSheetName:'ترازنامه',sourceLabelCell:'A21',sourceValueCell:'D21',sourceRow:'وجه نقد و معادل وجه نقد'}
+   {metric:'current_assets',amount:'8000',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'},
+   {metric:'current_liabilities',amount:'5000',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:7,sourceRow:'جمع بدهی‌های جاری'},
+   {metric:'inventories',amount:'1200',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:8,sourceRow:'موجودی مواد و کالا'},
+   {metric:'prepaid_expenses',amount:'300',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:8,sourceRow:'پیش‌پرداخت‌ها'},
+   {metric:'cash_and_cash_equivalents',amount:'900',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourceSheetIndex:2,sourceSheetName:'ترازنامه',sourceLabelCell:'A21',sourceValueCell:'D21',sourceRow:'وجه نقد و معادل وجه نقد'}
   ]};
  const result=review.validateFinancialPacket(base,f);
  assert.equal(result.valid,true);
@@ -241,8 +241,8 @@ test('financial packet accepts all five liquidity rows and preserves PDF and XLS
 });
 test('liquidity rows cannot be mislabeled as share-count units in audit packet review',()=>{
  const f=current(),base={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
-  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
-  fields:[{metric:'current_assets',amount:'8000',unit:'SHARES',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'}]};
+  document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodEnd:'۱۴۰۵/۰۶/۳۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+  fields:[{metric:'current_assets',amount:'8000',unit:'SHARES',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:7,sourceRow:'جمع دارایی‌های جاری'}]};
  assert.equal(review.validateFinancialPacket(base,f).valid,false);
 });
 
@@ -286,6 +286,20 @@ test('financial row links cannot alter opening-assets dates or PPE capex sign me
  ])assert.equal(review.validateEntry(changed,'CASH_FLOW_QUALITY',finding,f),false);
 });
 
+test('financial packet requires exact period-end dates for all closing balance-sheet rows',()=>{
+ const f=current(),metrics=['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'];
+ for(const metric of metrics){
+  const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+   document:{symbol:'ونوین',tracingNo:'۱۲۳۴۵',publicationDate:'۱۴۰۵/۰۸/۱۲',periodEnd:'۱۴۰۵/۰۶/۳۱',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED'},
+   fields:[{metric,amount:'100',unit:'MILLION_IRR',measurementDate:'۱۴۰۵/۰۶/۳۱',sourcePage:7,sourceRow:'ردیف '+metric}]};
+  assert.equal(review.validateFinancialPacket(packet,f).valid,true,metric);
+  for(const measurementDate of [undefined,'۱۴۰۵/۰۶/۳۰']){
+   const bad={...packet,fields:[{...packet.fields[0]}]};
+   if(measurementDate===undefined)delete bad.fields[0].measurementDate;else bad.fields[0].measurementDate=measurementDate;
+   assert.equal(review.validateFinancialPacket(bad,f).valid,false,metric+' '+measurementDate);
+  }
+ }
+});
 test('audit review accepts all 40 supported financial metrics within the 40-row packet bound',()=>{
  const f=current();
  const metrics=[
@@ -306,7 +320,7 @@ test('audit review accepts all 40 supported financial metrics within the 40-row 
    ...(['cost_of_revenue','finance_costs'].includes(metric)?{reportedAmount:'-5',signConvention:'EXPENSE_POSITIVE'}:{}),
    ...(metric==='income_tax_expense'?{reportedAmount:'-150',signConvention:'EXPENSE_POSITIVE_BENEFIT_NEGATIVE',reportedSignConvention:'EXPENSE_NEGATIVE_BENEFIT_POSITIVE'}:{}),
    ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(metric)?{measurementDate:'۱۴۰۵/۰۱/۰۱'}:{}),
-   ...(['inventories','trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
+   ...(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'].includes(metric)?{measurementDate:'۱۴۰۵/۰۶/۳۱'}:{})
   }))};
  const checked=review.validateFinancialPacket(packet,f);
  assert.equal(checked.valid,true);
