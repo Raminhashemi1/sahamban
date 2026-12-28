@@ -33,7 +33,7 @@
  function source(row){return {row:row.source_row.trim(),page:row.source_page};}
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
- function analyzeDebtRisk(data,expectedSymbol,financialRatios={}){
+ function analyzeDebtRisk(data,expectedSymbol){
   if(!core?.checkFinancialEvidence||!core?.marketOrdinal)return fail(['FUNDAMENTAL_EVIDENCE_ENGINE_UNAVAILABLE']);
   const base=core.checkFinancialEvidence(data,expectedSymbol);
   if(base.status!=='READY_FOR_REVIEW')return fail(['BASE_FINANCIAL_EVIDENCE_NOT_READY',...(base.errors||[])]);
@@ -147,8 +147,11 @@
   const startOrdinal=core.marketOrdinal(data.period_start),endOrdinal=core.marketOrdinal(data.period_end);
   const periodDurationDays=startOrdinal!==null&&endOrdinal!==null&&endOrdinal>=startOrdinal?endOrdinal-startOrdinal+1:null;
   const fullYearPeriod=periodDurationDays===365||periodDurationDays===366;
-  const freeCashFlowRial=financialRatios?.cashFlowQuality?.status==='READY_FOR_REVIEW'&&
-   Number.isFinite(financialRatios.cashFlowQuality.freeCashFlowRial)?financialRatios.cashFlowQuality.freeCashFlowRial:null;
+  // Derive FCF from this exact validated report, never a caller-supplied ratio
+  // packet that may belong to another issuer, statement basis or reporting period.
+  const cashFlowQuality=core.calculateFinancialRatios?.(data,expectedSymbol)?.cashFlowQuality;
+  const freeCashFlowRial=cashFlowQuality?.status==='READY_FOR_REVIEW'&&
+   Number.isFinite(cashFlowQuality.freeCashFlowRial)?cashFlowQuality.freeCashFlowRial:null;
   let freeCashFlowToNext12MonthDebtServiceProxy=null;
   if(scheduleStatus!=='COMPLETE')missingInputs.push('COMPLETE_CONTRACTUAL_MATURITY_SCHEDULE');
   if(!fullYearPeriod)missingInputs.push('MATCHED_FULL_YEAR_CASH_FLOW_PERIOD');

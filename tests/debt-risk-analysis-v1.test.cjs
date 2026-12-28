@@ -203,3 +203,33 @@ test('missing supplementary evidence is reported as not provided, never as zero 
  assert.equal(result.contingencies.status,'NOT_ASSESSED');
  assert.equal(result.collateral.status,'NOT_ASSESSED');
 });
+
+test('debt coverage derives free cash flow from the current report, not a foreign ratio packet',()=>{
+ const {data}=ready();
+ const other=base();
+ other.symbol='فولاد';
+ other.document_sha256='b'.repeat(64);
+ other.fields.operating_cash_flow.amount=950;
+ const foreign=calculateFinancialRatios(other,'فولاد');
+ assert.equal(foreign.cashFlowQuality.freeCashFlowRial,900000000);
+ const actual=analyzeDebtRisk(data,'ونوين',foreign);
+ assert.equal(actual.status,'READY_FOR_REVIEW');
+ assert.equal(actual.coverage.freeCashFlowRial,150000000);
+ assert.ok(Math.abs(actual.coverage.freeCashFlowToNext12MonthDebtServiceProxy-(150/132))<1e-12);
+ assert.deepEqual(analyzeDebtRisk(data,'ونوين').coverage,actual.coverage);
+});
+test('stale or fabricated ratios cannot fill a missing source cash-flow row',()=>{
+ const {data,ratios}=ready();
+ delete data.fields.operating_cash_flow;
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.coverage.freeCashFlowRial,null);
+ assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
+ assert.ok(result.missingInputs.includes('FREE_CASH_FLOW_FROM_MATCHED_FINANCIAL_PERIOD'));
+});
+test('changed source cash-flow values override cached ratios for the same report',()=>{
+ const {data,ratios}=ready();
+ data.fields.operating_cash_flow.amount=20;
+ const result=analyzeDebtRisk(data,'ونوين',ratios);
+ assert.equal(result.coverage.freeCashFlowRial,-30000000);
+ assert.ok(Math.abs(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy-(-30/132))<1e-12);
+});
