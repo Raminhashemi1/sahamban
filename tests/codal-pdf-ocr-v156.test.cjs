@@ -110,7 +110,7 @@ test('OCR processes only image-only pages locally and classifies the combined te
   };
  }};
  const result=await ocr.extractAndOcr(file(),{
-  pdfjs:mockPdfjs([{text:'متن لایه PDF'},{text:''}]),tesseract:engine,win:fakeWindow(),
+  pdfjs:mockPdfjs([{text:reportText},{text:''}]),tesseract:engine,win:fakeWindow(),
   metadataTitle:'گزارش حسابرسی شده',onProgress(){progress++;}
  });
  assert.equal(result.status,'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED');
@@ -125,6 +125,34 @@ test('OCR processes only image-only pages locally and classifies the combined te
  assert.equal(result.originVerified,false);
  assert.equal(result.tradingSignalsEnabled,false);
  assert.equal(created,1);assert.equal(terminated,1);assert.equal(progress,1);
+});
+
+test('sparse PDF text layers are OCRed instead of being counted as complete page coverage',async()=>{
+ let recognized=0;
+ const engine={async createWorker(){return {async recognize(){recognized++;return {data:{text:reportText,confidence:82.4}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'گزارش حسابرس مستقل'}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.deepEqual(result.sparseTextPages,[1]);
+ assert.deepEqual(result.ocrPages,[1]);
+ assert.equal(result.ocrRequiredCount,1);
+ assert.equal(result.pagesWithText,1);
+ assert.equal(result.ocrCoverageComplete,true);
+ assert.deepEqual(result.ocrFailedPages,[]);
+ assert.equal(result.auditReport.ocrCoverageComplete,true);
+ assert.equal(recognized,1);
+});
+test('high-confidence but empty or very short OCR output does not count as complete coverage',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'۱',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(result.status,'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED');
+ assert.equal(result.auditReport.ocrCoverageComplete,false);
+ assert.equal(result.auditReport.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(ocr.formClassification(result.auditReport),null);
 });
 
 test('weakest scanned-page confidence controls the gate; one weak page blocks transfer',async()=>{
