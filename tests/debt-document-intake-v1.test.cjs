@@ -129,3 +129,28 @@ test('candidate limits and no network/storage side effects remain explicit',()=>
  const code=require('node:fs').readFileSync(require.resolve('../debt-document-intake-v1.js'),'utf8');
  assert.doesNotMatch(code,/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
 });
+
+test('conflicting or identical duplicate XLSX cell addresses make the affected worksheet ambiguous',()=>{
+ for(const duplicateValue of ['100','999']){
+  const preview={status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets:[
+   {name:'Ambiguous',truncated:false,cells:[{cell:'A1',text:'EBITDA'},{cell:'B1',text:'100'},{cell:'B1',text:duplicateValue}]},
+   {name:'Independent',truncated:false,cells:[{cell:'A1',text:'EBITDA'},{cell:'B1',text:'200'}]}
+  ]};
+  const result=intake.analyzeXlsxPreview(preview);
+  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+  assert.equal(result.truncated,true);
+  assert.equal(result.candidateCount,1);
+  assert.equal(result.candidates[0].sheetIndex,2);
+  assert.equal(result.candidates[0].valueCells[0].rawValue,'200');
+  assert.equal(result.candidates[0].eligibleForFinancialEvidence,false);
+ }
+});
+test('the same cell address in distinct worksheets is not a duplicate',()=>{
+ const result=intake.analyzeXlsxPreview({status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets:[
+  {name:'A',truncated:false,cells:[{cell:'A1',text:'EBITDA'},{cell:'B1',text:'100'}]},
+  {name:'B',truncated:false,cells:[{cell:'A1',text:'EBITDA'},{cell:'B1',text:'200'}]}
+ ]});
+ assert.equal(result.status,'CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(result.candidateCount,2);
+ assert.deepEqual(result.candidates.map(c=>c.sheetIndex),[1,2]);
+});

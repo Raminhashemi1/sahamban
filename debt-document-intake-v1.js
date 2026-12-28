@@ -1,5 +1,5 @@
 'use strict';
-/* v1.2: require explicit PDF OCR coverage attestation, every declared page, and mark candidate-cap truncation partial. */
+/* v1.3: retain PDF coverage controls and reject ambiguous duplicate XLSX cell provenance. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -109,12 +109,18 @@
    const sheet=preview.sheets[sheetIndex];
    if(!sheet||!Array.isArray(sheet.cells)||sheet.cells.length>MAX_CELLS){truncated=true;continue;}
    if(sheet.truncated)truncated=true;
-   const rows=new Map();
+   const rows=new Map(),seenCells=new Set();
+   let ambiguousCellProvenance=false;
    for(const cell of sheet.cells){
     const address=cellAddress(cell?.cell);if(!address||typeof cell.text!=='string'){truncated=true;continue;}
+    if(seenCells.has(cell.cell)){ambiguousCellProvenance=true;break;}
+    seenCells.add(cell.cell);
     if(!rows.has(address.row))rows.set(address.row,[]);
     rows.get(address.row).push({...cell,...address});
    }
+   // A repeated address may corrupt a value or its header context anywhere in the sheet.
+   // Preserve candidates from other worksheets, but never choose one duplicate arbitrarily.
+   if(ambiguousCellProvenance){truncated=true;continue;}
    const rowNumbers=[...rows.keys()].sort((a,b)=>a-b);
    for(const rowNumber of rowNumbers){
     if(candidates.length>=MAX_CANDIDATES){truncated=true;break;}
