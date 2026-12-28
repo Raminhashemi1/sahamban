@@ -172,6 +172,7 @@ test('zero next-year service and non-annual periods never create a fabricated co
  assert.equal(result.coverage.freeCashFlowToNext12MonthDebtServiceProxy,null);
  assert.ok(result.missingInputs.includes('POSITIVE_NEXT_12_MONTH_CONTRACTUAL_DEBT_SERVICE'));
  const sixMonth=base();sixMonth.period_start='1404/01/01';sixMonth.period_end='1404/06/31';
+ for(const metric of ['total_assets','total_liabilities','current_assets','current_liabilities','equity'])sixMonth.fields[metric].measurement_date='1404/06/31';
  sixMonth.debt_risk_evidence=evidence({period_end:'1404/06/31',measurement_date:'1404/06/31',
   maturity_schedule:{status:'COMPLETE',rows:maturityRows().map(row=>({...row,measurement_date:'1404/06/31'}))},
   ebitda:{...evidence().ebitda,period_end:'1404/06/31'},
