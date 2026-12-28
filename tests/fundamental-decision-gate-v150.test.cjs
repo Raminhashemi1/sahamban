@@ -225,3 +225,38 @@ test('invalid financial evidence still blocks both analysis and entry rather tha
  assert.equal(r.financialRatios,null);
  assert.equal(r.entryEligible,false);
 });
+
+test('normalized IRR overflow exposes only an exact review preview and keeps the entry gate blocked',()=>{
+ const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
+ Object.assign(a.fields,{
+  total_assets:{amount:9580000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:7},
+  total_liabilities:{amount:4450000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:7},
+  equity:{amount:5130000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه',source_page:7},
+  beginning_total_assets:{amount:8420000000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دارایی ابتدای دوره',source_page:7},
+  equity_attributable_to_parent:{amount:4700000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق مالکانه قابل انتساب',source_page:7},
+  beginning_equity_attributable_to_parent:{amount:4500000000,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه قابل انتساب ابتدای دوره',source_page:7},
+  net_income:{amount:1420000000,source_row:'سود خالص',source_page:5},
+  revenue:{amount:5000000000,source_row:'درآمد',source_page:3},
+  operating_cash_flow:{amount:1320000000,source_row:'جریان نقد عملیاتی',source_page:8},
+  capital_expenditures_ppe:{amount:620000000,reported_amount:-620000000,sign_convention:'OUTFLOW_POSITIVE',source_row:'خرید دارایی',source_page:8}
+ });
+ const r=evaluateFundamentalGate(a,'ونوین');
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.financialAnalysisStatus,'EXACT_REVIEW_READY_NOT_LEGACY');
+ assert.equal(r.ratioStatus,'EXACT_REVIEW_ONLY');
+ assert.equal(r.financialRatios,null);
+ assert.equal(r.exactFinancialSummary.status,'EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW');
+ assert.equal(r.exactFinancialSummary.moneyRial.total_assets,'9580000000000000');
+ assert.equal(r.entryEligible,false);
+ assert.ok(r.entryBlockReasons.includes('UNSAFE_NORMALIZED_FINANCIAL_AMOUNT'));
+ assert.ok(r.entryBlockReasons.includes('CODAL_SOURCE_NOT_INDEPENDENTLY_VERIFIED'));
+});
+test('exact preview is not offered when any non-precision evidence error is present',()=>{
+ const a=sample();a.fields.total_assets={amount:9580000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'دارایی',source_page:7};
+ a.report_url='https://codal.ir.fake.test/Reports/Decision.aspx?x=1';
+ const r=evaluateFundamentalGate(a,'ونوین');
+ assert.equal(r.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+ assert.equal(r.exactFinancialSummary,undefined);
+ assert.equal(r.financialAnalysisStatus,'BLOCKED_INVALID_EVIDENCE');
+});

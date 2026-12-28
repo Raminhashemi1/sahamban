@@ -1,4 +1,5 @@
 'use strict';
+/* v150.8: surfaces exact-integer review-only previews for normalized-IRR overflow without relaxing the legacy entry gate. */
 /* v150: separates descriptive financial analysis from the conservative technical-entry prerequisite.
    Financial arithmetic remains review-only; this gate never authorizes an entry or a trade. */
 (function(root,factory){
@@ -8,7 +9,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanFundamentalGateV150=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(evidence,capital){
- const {normalizeSymbol,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios}=evidence;
+ const {normalizeSymbol,checkFinancialEvidence,calculateEPS,calculateDPS,calculateFinancialRatios,calculateExactFinancialSummary}=evidence;
  const NOTE='Financial arithmetic is review-only. Neither a user-entered origin_verified flag, a file hash, nor a checked attestation proves official CODAL provenance. Entry review remains blocked until independently verified source evidence exists. No valuation or investment recommendation is made.';
  function dividendReview(data,expectedSymbol,byName,dividendCapitalReconciliation){
   let dps={status:'NOT_PROVIDED',valueRialPerShare:null,errors:[],capitalReconciliation:null};
@@ -51,11 +52,21 @@
  }
  function evaluateFundamentalGate(data,expectedSymbol,{marketPriceEvidence,asOfDate,capitalActions,valuationShareBasis,dividendCapitalReconciliation}={}){
   const symbol=normalizeSymbol(expectedSymbol),checked=checkFinancialEvidence(data,expectedSymbol);
-  if(checked.status!=='READY_FOR_REVIEW')
+  if(checked.status!=='READY_FOR_REVIEW'){
+   // Only a normalized-IRR safe-integer overflow may use the isolated exact preview.
+   // Every other evidence error remains fail-closed; the legacy Number gate is unchanged.
+   const exactOnly=checked.errors.length>0&&checked.errors.every(error=>error==='UNSAFE_NORMALIZED_FINANCIAL_AMOUNT');
+   const exact=exactOnly&&typeof calculateExactFinancialSummary==='function'?
+    calculateExactFinancialSummary(data,expectedSymbol):null;
+   const exactReady=exact?.status==='EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW';
    return blocked(symbol,checked.errors,{financialEvidence:checked.status,
-    financialAnalysisStatus:'BLOCKED_INVALID_EVIDENCE',financialRatios:null,ratioStatus:'NOT_COMPUTED',
+    financialAnalysisStatus:exactReady?'EXACT_REVIEW_READY_NOT_LEGACY':'BLOCKED_INVALID_EVIDENCE',
+    financialRatios:null,ratioStatus:exactReady?'EXACT_REVIEW_ONLY':'NOT_COMPUTED',
+    ...(exactReady?{exactFinancialSummary:exact}:{}),
+    exactFinancialSummaryErrors:exact?.errors||[],
     ratioErrors:checked.errors||[],auditStatus:data?.audit_status??null,
     assuranceConclusion:data?.assurance_conclusion??'UNKNOWN',originStatus:'UNVERIFIED_USER_SUPPLIED'});
+  }
   const byName=Object.fromEntries(checked.fields.map(x=>[x.name,x]));
   let ratios=calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfDate,valuationShareBasis});
   let eps=calculateEPS(data,expectedSymbol);

@@ -262,3 +262,34 @@ test('fundamental row-packet import retains declared issuer metadata for the aud
  assert.ok(source.includes('issuer_name:doc.issuerName'));
  assert.ok(source.includes('expected_issuer_name:doc.expectedIssuerName'));
 });
+
+test('fundamental UI renders exact large-number preview while keeping entry blocked',async()=>{
+ const app=setup(),gateCalls=[];
+ const exact={status:'EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW',
+  moneyRial:{total_assets:'9580000000000000',total_liabilities:'4450000000000000',equity:'5130000000000000'},
+  ratios:{currentRatio:{numerator:'249',denominator:'178'},liabilitiesToAssetsPct:{numerator:'22250',denominator:'479'},
+   netMarginPct:{numerator:'1420',denominator:'5000'},roaPct:{numerator:'142',denominator:'9'},roePct:{numerator:'1240',denominator:'4600'}},
+  eps:{incomeMetric:'net_income_attributable_to_parent',valueRialPerShare:{numerator:'620',denominator:'1'}},
+  freeCashFlowRial:'700000000000000',grossDebtIncludingLeaseRial:null,
+  accountingCheck:{status:'PASS_WITH_ROUNDING_TOLERANCE'},incomeStatementCheck:null,
+  limitations:['NOT_CONNECTED_TO_LEGACY_GATE_OR_UI','NO_VALUATION_OR_DEBT_STRESS']};
+ app.window.SahambanFundamentalGateV150={evaluateFundamentalGate(data,symbol,options){
+  gateCalls.push({data,symbol,options});
+  return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol,periodEnd:'1405/06/31',statementBasis:'CONSOLIDATED',
+   auditStatus:'AUDITED',assuranceConclusion:'UNMODIFIED',financialEvidence:'INSUFFICIENT_EVIDENCE',
+   financialAnalysisStatus:'EXACT_REVIEW_READY_NOT_LEGACY',ratioStatus:'EXACT_REVIEW_ONLY',
+   reasons:['UNSAFE_NORMALIZED_FINANCIAL_AMOUNT'],entryEligible:false,exactFinancialSummary:exact};
+ }};
+ const file=app.elements.get('fundamentalEvidenceFileV150');
+ file.files=[{size:10,text:async()=>JSON.stringify({symbol:'TEST'})}];
+ app.elements.get('fundamentalOriginalAttestationV150').checked=true;
+ await app.elements.get('fundamentalReviewRunV150').listeners.click();
+ assert.equal(gateCalls.length,1);
+ assert.match(app.elements.get('fundamentalReviewStatusV150').textContent,/گیت ورود و معامله همچنان مسدود است/);
+ const detail=app.elements.get('fundamentalReviewDetailV150').textContent;
+ assert.match(detail,/پیش‌نمایش مستقل محاسبات دقیق اعداد بزرگ/);
+ assert.match(detail,/۹٬۵۸۰٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰/);
+ assert.match(detail,/۶۲۰٫۰۰ ریال\/سهم/);
+ assert.match(detail,/اصالت سند، صحت رقم/);
+ assert.equal(gateCalls[0].symbol,'TEST');
+});

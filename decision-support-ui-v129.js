@@ -1,9 +1,18 @@
 'use strict';
+/* v129.51: display exact large-number review preview without promoting the entry gate. */
 /* v129.45 read-only decision assistant; includes evidence-gated working-capital proxies. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
  let quotes=[],reports=[],blockedReports=[],fundamentalReviews=new Map(),fundamentalRevision=0,fundamentalTrendRevision=0,lastFundamentalReviewSymbol=null;const exportButton=$('decisionExportV129');
  const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
+ const fmtExactMoney=value=>{try{return typeof value==='string'&&/^-?\d+$/.test(value)?new Intl.NumberFormat('fa-IR').format(BigInt(value)):'ناموجود';}catch{return 'ناموجود';}};
+ const fmtExactFraction=value=>{try{
+  if(!value||typeof value.numerator!=='string'||typeof value.denominator!=='string'||! /^-?\d+$/.test(value.numerator)||! /^\d+$/.test(value.denominator))return 'ناموجود';
+  const n=BigInt(value.numerator),d=BigInt(value.denominator);if(d<=0n)return 'ناموجود';
+  const abs=n<0n?-n:n,scaled=(abs*100n+d/2n)/d;
+  return (n<0n?'−':'')+new Intl.NumberFormat('fa-IR').format(scaled/100n)+'٫'+
+   new Intl.NumberFormat('fa-IR',{useGrouping:false,minimumIntegerDigits:2}).format(scaled%100n);
+ }catch{return 'ناموجود';}};
  const dateTehran=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+p.month+p.day;};
  const pretty=d=>String(d||'').replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3').replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[Number(n)]);
  const badge=r=>r.code==='ENTRY_CANDIDATE'?'decision-wait':r.code==='RISK_EXIT'||r.code==='EXIT_REVIEW'?'decision-exit':r.code==='AVOID'?'decision-avoid':'decision-wait';
@@ -356,6 +365,8 @@
    fundamentalStatus.textContent=review.status==='FUNDAMENTAL_REVIEW_READY'?
     'محاسبات بنیادی صرفاً آماده بررسی هستند. EPS: '+fmt(review.epsRialPerShare)+' ریال/سهم | DPS: '+(review.dpsRialPerShare==null?'ارائه نشده':fmt(review.dpsRialPerShare)+' ریال/سهم')+
     ' | وضعیت نسبت‌ها: '+review.ratioStatus+' | مجوز بررسی ورود: مسدود؛ اصالت مستقل داده کدال احراز نشده است.':
+    review.exactFinancialSummary?.status==='EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW'?
+     'پیش‌نمایش محاسبات دقیق اعداد بزرگ آماده بررسی است؛ گیت ورود و معامله همچنان مسدود است: '+(review.reasons||[]).join('، '):
     review.financialRatios?
      'محاسبات مالی برای بررسی آماده است؛ گیت ورود مسدود است: '+(review.reasons||[]).join('، '):
      'دروازه بنیادی مسدود است: '+(review.reasons||[]).join('، ');
@@ -437,6 +448,17 @@
      parts.push('مبنای مظنه بازار به‌طور مستقل احراز نشده است؛ تاریخچه سه‌حالته TSETMC به‌تنهایی برای محاسبه P/E، P/B یا P/S کافی نیست.');
     if(v.valuationSharesAsOfDate)parts.push('مبنای تعداد سهام P/B و P/S: '+v.valuationSharesAsOfDate+' | ردیف سند: '+(v.valuationSharesSource?.row||'ناموجود'));
     if(review.financialRatios.flags?.length)parts.push('پرچم‌های بررسی: '+review.financialRatios.flags.join('، '));
+   }
+   if(review.exactFinancialSummary?.status==='EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW'){
+    const exact=review.exactFinancialSummary,m=exact.moneyRial||{},r=exact.ratios||{},eps=exact.eps||{};
+    parts.push('پیش‌نمایش مستقل محاسبات دقیق اعداد بزرگ — صرفاً برای بررسی؛ این مسیر به گیت حسابرس، ارزش‌گذاری، آزمون تنش یا مجوز ورود متصل نیست.');
+    parts.push('دارایی‌ها: '+fmtExactMoney(m.total_assets)+' ریال | بدهی‌ها: '+fmtExactMoney(m.total_liabilities)+' ریال | حقوق مالکانه: '+fmtExactMoney(m.equity)+' ریال');
+    parts.push('نسبت جاری: '+fmtExactFraction(r.currentRatio)+' | بدهی به دارایی: '+fmtExactFraction(r.liabilitiesToAssetsPct)+'٪ | حاشیه خالص: '+fmtExactFraction(r.netMarginPct)+'٪');
+    parts.push('ROA: '+fmtExactFraction(r.roaPct)+'٪ | ROE: '+fmtExactFraction(r.roePct)+'٪ | EPS ('+(eps.incomeMetric||'نامشخص')+'): '+fmtExactFraction(eps.valueRialPerShare)+' ریال/سهم');
+    parts.push('جریان نقد آزاد: '+fmtExactMoney(exact.freeCashFlowRial)+' ریال | بدهی ناخالص بهره‌دار/اجاره‌ای: '+fmtExactMoney(exact.grossDebtIncludingLeaseRial)+' ریال');
+    parts.push('تطبیق معادله ترازنامه: '+(exact.accountingCheck?.status||'انجام‌نشده')+' | تطبیق سود ناخالص: '+(exact.incomeStatementCheck?.status||'انجام‌نشده'));
+    if(exact.limitations?.length)parts.push('محدودیت‌های این پیش‌نمایش: '+exact.limitations.join('، '));
+    parts.push('این محاسبات فقط از ارقام صحیح امنِ واحد گزارش‌شده ساخته شده‌اند؛ اصالت سند، صحت رقم، میانگین موزون سهام مستقل و قابلیت معامله را تأیید نمی‌کنند.');
    }
    fundamentalDetail.textContent='نماد: '+review.symbol+' | دوره: '+(review.periodEnd||'نامشخص')+' | مبنا: '+(review.statementBasis||'نامشخص')+
     ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | نتیجه گزارش: '+(review.assuranceConclusion||'نامشخص')+
