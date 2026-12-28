@@ -395,7 +395,8 @@ test('requires five eligible peers plus dated industry classification',()=>{
 test('rejects mismatched periods, statement bases, units and assurance basis',()=>{
  const a=input();a.asOfDate='1405/08/16';a.peers[0].financialData.period_end='1405/07/30';a.peers[0].financialData.publication_date='1405/08/15';
  for(const metric of ['total_assets','total_liabilities','equity','equity_attributable_to_parent','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents'])a.peers[0].financialData.fields[metric].measurement_date='1405/07/30';
- assert.ok(comparePeerGroup(a).errors.some(x=>String(x).startsWith('PEER_FINANCIAL_PERIOD_MISMATCH_')));
+ const mismatchResult=comparePeerGroup(a);
+ assert.ok(mismatchResult.errors.some(x=>String(x).startsWith('PEER_FINANCIAL_PERIOD_MISMATCH_')),JSON.stringify(mismatchResult.errors));
  const b=input();b.peers[0].financialData.statement_basis='CONSOLIDATED';
  assert.ok(comparePeerGroup(b).errors.some(x=>String(x).startsWith('PEER_STATEMENT_BASIS_MISMATCH_')));
  const c=input();c.peers[0].financialData.unit='IRR';
