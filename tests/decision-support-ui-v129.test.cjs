@@ -256,3 +256,9 @@ test('debt-stress UI renders page or worksheet/cell provenance and its non-authe
  assert.match(uiSource,/cashInterestTreatment/);
  assert.match(uiSource,/اصالت فایل، محتوا یا مبالغ را مستقلاً احراز نمی‌کنند/);
 });
+
+test('fundamental row-packet import retains declared issuer metadata for the audit link gate',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','decision-support-ui-v129.js'),'utf8');
+ assert.ok(source.includes('issuer_name:doc.issuerName'));
+ assert.ok(source.includes('expected_issuer_name:doc.expectedIssuerName'));
+});

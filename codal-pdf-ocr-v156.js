@@ -287,7 +287,9 @@
      if(stamp!==generation)return;
      const auditFindingsRecord={
       ...auditFindings,
-      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published}:null,
+      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published,
+       ...(selectedFiling.issuerName!==undefined?{issuerName:selectedFiling.issuerName}:{}),
+       ...(selectedFiling.expectedIssuerName!==undefined?{expectedIssuerName:selectedFiling.expectedIssuerName}:{})}:null,
       documentSha256:localFingerprint?.status==='LOCAL_FILE_FINGERPRINT_ONLY'?localFingerprint.sha256:null,
       localFingerprintStatus:localFingerprint?.status||'UNAVAILABLE',
       fileName:result.fileName,fileSizeBytes:result.fileSizeBytes

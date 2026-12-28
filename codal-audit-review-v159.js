@@ -1,5 +1,5 @@
 'use strict';
-/* v159.15: bind declared standalone/consolidated scope to financial and auditor-review identities. */
+/* v159.16: bind declared issuer metadata and statement scope to audit-review identities. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -24,14 +24,29 @@
   const match=text.match(/^(\d{1,5})\s*(?:تا|الی|-)\s*(\d{1,5})$/);
   return Boolean(match&&Number(match[1])===1&&Number(match[2])===total);
  }
+ function normalizeIssuerName(value){
+  if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
+  return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+ }
+ function issuerMetadataOf(record){
+  const supplied=record?.issuerName!==undefined,expectedSupplied=record?.expectedIssuerName!==undefined;
+  const issuerName=normalizeIssuerName(record?.issuerName),expectedIssuerName=normalizeIssuerName(record?.expectedIssuerName);
+  if((supplied&&!issuerName)||(expectedSupplied&&(!expectedIssuerName||issuerName!==expectedIssuerName)))return null;
+  return {...(supplied?{issuerName}:{}),...(expectedSupplied?{expectedIssuerName}:{})};
+ }
+ function sameIssuerMetadata(left,right){
+  const a=issuerMetadataOf(left),b=issuerMetadataOf(right);
+  return a!==null&&b!==null&&a.issuerName===b.issuerName&&a.expectedIssuerName===b.expectedIssuerName;
+ }
  function validDeclaredBasis(value){return value===undefined||['STANDALONE','CONSOLIDATED','UNKNOWN'].includes(value);}
  function sameDeclaredBasis(left,right){return validDeclaredBasis(left)&&validDeclaredBasis(right)&&left===right;}
  function identityOf(findings){
-  const filing=findings?.filingIdentity;
-  return filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
+  const filing=findings?.filingIdentity,issuerMetadata=issuerMetadataOf(filing);
+  return issuerMetadata!==null&&filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
    /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)&&validDeclaredBasis(filing.statementBasis)
    ?{symbol:normalize(filing.symbol),tracingNo:normalize(filing.tracingNo),published:normalize(filing.published||''),
-     auditReportSha256:String(findings.documentSha256).toLowerCase(),
+     auditReportSha256:String(findings.documentSha256).toLowerCase(),...issuerMetadata,
      ...(filing.statementBasis!==undefined?{statementBasis:filing.statementBasis}:{})}:null;
  }
  function validExcelCell(value){
@@ -79,6 +94,7 @@
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
    !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>40)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
+  if(!sameIssuerMetadata(doc,filing))return {valid:false,reason:'ISSUER_NAME_MISMATCH_OR_UNCONFIRMED'};
   if(!validDeclaredBasis(doc.statementBasis)||!validDeclaredBasis(filing.statementBasis)||
    (filing.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(filing.statementBasis)||doc.statementBasis!==filing.statementBasis)))
    return {valid:false,reason:'STATEMENT_BASIS_MISMATCH_OR_INVALID'};
@@ -129,7 +145,7 @@
     ...(measurementDateMetrics.has(row.metric)&&measurementDate?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
-   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase(),
+   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase(),...issuerMetadataOf(doc),
    ...(doc.statementBasis!==undefined?{statementBasis:doc.statementBasis}:{})},
    rows,unit:doc.unit||null,auditStatus:doc.auditStatus||'UNKNOWN',
    assuranceConclusion:doc.assuranceConclusion||'UNKNOWN',statementBasis:doc.statementBasis||'UNKNOWN'};
@@ -177,7 +193,7 @@
    !pkg.identity||normalize(pkg.identity.symbol)!==identity.symbol||
    normalize(pkg.identity.tracingNo)!==identity.tracingNo||
    String(pkg.identity.auditReportSha256||'').toLowerCase()!==identity.auditReportSha256||
-   normalize(pkg.identity.published||'')!==identity.published||!sameDeclaredBasis(pkg.identity.statementBasis,identity.statementBasis)||
+   normalize(pkg.identity.published||'')!==identity.published||!sameIssuerMetadata(pkg.identity,identity)||!sameDeclaredBasis(pkg.identity.statementBasis,identity.statementBasis)||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
@@ -189,6 +205,8 @@
    normalize(pkg.financialDocumentIdentity.tracingNo)!==normalize(currentFindings.financialDocumentIdentity.tracingNo)||
    normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published)||
    !sameDeclaredBasis(pkg.financialDocumentIdentity.statementBasis,currentFindings.financialDocumentIdentity.statementBasis)||
+   !sameIssuerMetadata(pkg.financialDocumentIdentity,currentFindings.financialDocumentIdentity)||
+   !sameIssuerMetadata(identity,currentFindings.financialDocumentIdentity)||
    (identity.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(identity.statementBasis)||identity.statementBasis!==currentFindings.financialDocumentIdentity.statementBasis)))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
@@ -436,5 +454,5 @@
   win.addEventListener('sahamban:codal-audit-findings-cleared-v159',()=>{win.SahambanCurrentAuditReviewV159=null;setCurrent(null);});
   setCurrent(win.SahambanCurrentAuditFindingsV157||null);
  }
- return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
+ return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,sameIssuerMetadata,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
 });

@@ -89,8 +89,8 @@ test('module loaded in PWA and has no storage/network/exfiltration',()=>{
  new vm.Script(js);
  for(const id of ['codalRowsV139','codalRowsPeriodV139','codalRowsUnitV139','codalRowsAuditV139','codalRowsConclusionV139','codalRowsBasisV139','codalRowsMeasurementDateV139','codalRowsAddV139','codalRowsCheckV139'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.23'));
- assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.23')<html.indexOf('codal-original-intake-v138.js?v=138.6'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.24'));
+ assert.ok(html.indexOf('codal-source-rows-v139.js?v=139.24')<html.indexOf('codal-original-intake-v138.js?v=138.6'));
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
 });
 
@@ -125,8 +125,8 @@ test('local export button is present and app code contains no network access',()
  const src=fs.readFileSync('codal-source-rows-v139.js','utf8');
  const sw=fs.readFileSync('sw.js','utf8');
  assert.ok(html.includes('id="codalRowsExportV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.23'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.23'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.24'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.24'));
  assert.match(src,/createObjectURL/);
  assert.match(src,/revokeObjectURL/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
@@ -264,7 +264,7 @@ test('PWA CODAL row selector exposes liquidity, opening balances, equity and PPE
   assert.ok(html.includes('<option value="'+metric+'">'),metric);
  assert.ok(html.includes('id="codalRowsMeasurementDateV139"'));
  assert.ok(html.includes('id="codalRowsTaxSignConventionV139"'));
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.23'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.24'));
 });
 
 
@@ -405,4 +405,18 @@ test('row-list details preserve raw and normalized signs plus all dated balance 
    ' | تاریخ اندازه‌گیری 1405/01/01',metric);
  }
  assert.equal(rows.rowDetail({metric:'revenue',amount:'100'}),'');
+});
+
+test('row export retains unverified legal issuer metadata and rejects an inconsistent selection',()=>{
+ const x=sample(),name='شرکت فولاد مبارکه اصفهان';
+ Object.assign(x.fingerprint.filing,{symbol:'فولاد',issuerName:'شرکت فولاد مباركه اصفهان',expectedIssuerName:name});
+ const result=rows.auditPacket(x);
+ assert.equal(result.status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ assert.equal(result.packet.document.issuerName,name);
+ assert.equal(result.packet.document.expectedIssuerName,name);
+ assert.equal(result.packet.document.originVerified,false);
+ x.fingerprint.filing.issuerName='صندوق پژوهش فولاد مبارکه اصفهان';
+ assert.equal(rows.auditPacket(x).status,'INSUFFICIENT_EVIDENCE');
+ delete x.fingerprint.filing.issuerName;
+ assert.equal(rows.auditPacket(x).status,'INSUFFICIENT_EVIDENCE');
 });

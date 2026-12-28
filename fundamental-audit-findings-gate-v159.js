@@ -8,7 +8,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root){root.SahambanFundamentalGateV150=api.gate;root.SahambanAuditFindingsGateV159=api;}
 })(typeof globalThis!=='undefined'?globalThis:null,function(gate,evidence,reviewApi,root){
- if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits||!reviewApi?.validatePackage)
+ if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits||!reviewApi?.validatePackage||!reviewApi?.sameIssuerMetadata)
   throw new Error('FUNDAMENTAL_AUDIT_REVIEW_DEPENDENCY_MISSING');
  const original=gate.evaluateFundamentalGate.bind(gate);
  const digits=value=>evidence.toAsciiDigits(String(value??'')).replace(/\s/g,'');
@@ -26,6 +26,9 @@
   const auditHashValid=/^[a-f0-9]{64}$/.test(auditReportHash);
   const financialHashValid=/^[a-f0-9]{64}$/.test(financialDocumentHash);
   const financialIdentity=auditFindings?.financialDocumentIdentity;
+  // These names describe selected filing metadata, not authenticated document contents.
+  const issuerNameMatches=reviewApi.sameIssuerMetadata(filing,financialIdentity)&&
+   reviewApi.sameIssuerMetadata(filing,{issuerName:data?.issuer_name,expectedIssuerName:data?.expected_issuer_name});
   // New row packets carry a declared statement basis. Legacy packets lacking it remain review-only.
   const basisDeclared=filing?.statementBasis!==undefined||financialIdentity?.statementBasis!==undefined;
   const statementBasisMatches=!basisDeclared||(['STANDALONE','CONSOLIDATED'].includes(financialIdentity?.statementBasis)&&
@@ -44,9 +47,9 @@
    auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
    auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false&&
    auditFindings.textCoverage==='ALL_PAGES_HAVE_EXTRACTED_TEXT'&&auditFindings.ocrConfidenceGate==='PASS';
-  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches&&statementBasisMatches;
+  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches&&statementBasisMatches&&issuerNameMatches;
   if(!linked)return {
-   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT',...(!statementBasisMatches?['STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED']:[])],
+   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT',...(!statementBasisMatches?['STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED']:[]),...(!issuerNameMatches?['ISSUER_NAME_MISMATCH_OR_UNCONFIRMED']:[])],
    linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
    auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,metadataConflict:auditFindings.metadataConflict===true,
    findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],

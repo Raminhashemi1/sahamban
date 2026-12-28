@@ -293,6 +293,8 @@
       ...(row.measurementDate?{measurement_date:row.measurementDate}:{})};
     }
     data={symbol:doc.symbol,tracing_no:doc.tracingNo,report_url:doc.reportUrl,
+     ...(doc.issuerName!==undefined?{issuer_name:doc.issuerName}:{}),
+     ...(doc.expectedIssuerName!==undefined?{expected_issuer_name:doc.expectedIssuerName}:{}),
      publication_date:doc.publicationDate,period_start:doc.periodStart,period_end:doc.periodEnd,unit:doc.unit,
      audit_status:doc.auditStatus,assurance_conclusion:doc.assuranceConclusion,statement_basis:doc.statementBasis,
      document_sha256:doc.sha256,original_document_read:true,origin_verified:false,

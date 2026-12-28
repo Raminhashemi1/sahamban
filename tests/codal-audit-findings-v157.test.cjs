@@ -217,6 +217,6 @@ test('module is safe to load in browser and is wired after local OCR without net
  assert.ok(ocr.includes('finding.paragraphReferences'));
  assert.ok(ocr.includes('BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE'));
  assert.ok(ocr.includes('اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.'));
- assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.4')<html.indexOf('codal-audit-findings-v157.js?v=157.2'));
- assert.ok(html.indexOf('codal-audit-findings-v157.js?v=157.2')<html.indexOf('codal-audit-review-v159.js?v=159.15'));
+ assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.5')<html.indexOf('codal-audit-findings-v157.js?v=157.2'));
+ assert.ok(html.indexOf('codal-audit-findings-v157.js?v=157.2')<html.indexOf('codal-audit-review-v159.js?v=159.16'));
 });

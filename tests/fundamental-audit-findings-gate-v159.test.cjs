@@ -123,3 +123,19 @@ test('same notice and hashes cannot link a different or unknown declared financi
  f.financialDocumentIdentity.statementBasis='UNKNOWN';
  assert.equal(link(sample(),'ونوین',f,reviewPackage(f)).linked,false);
 });
+
+test('same ticker and hashes cannot link mismatched or missing declared legal issuer metadata',()=>{
+ const name='شرکت فولاد مبارکه اصفهان',sub='صندوق پژوهش فولاد مبارکه اصفهان',f=findings();
+ for(const target of [f.filingIdentity,f.financialDocumentIdentity])Object.assign(target,{issuerName:name,expectedIssuerName:name});
+ const data={...sample(),issuer_name:name,expected_issuer_name:name};
+ const link=require('../fundamental-audit-findings-gate-v159.js').checkAuditFindingsLink;
+ assert.equal(link(data,'ونوین',f,reviewPackage(f)).linked,true);
+ for(const issuer_name of [sub,undefined]){
+  const result=gate.evaluateFundamentalGate({...data,issuer_name},'ونوین',{auditFindings:f,auditReview:reviewPackage(f)});
+  assert.equal(result.status,'FUNDAMENTAL_REVIEW_BLOCKED');
+  assert.ok(result.reasons.includes('ISSUER_NAME_MISMATCH_OR_UNCONFIRMED'));
+  assert.equal(result.entryEligible,false);
+ }
+ const changed={...f,financialDocumentIdentity:{...f.financialDocumentIdentity,issuerName:sub,expectedIssuerName:sub}};
+ assert.equal(link(data,'ونوین',changed,reviewPackage(f)).linked,false);
+});

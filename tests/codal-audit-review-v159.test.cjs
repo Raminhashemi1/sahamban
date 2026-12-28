@@ -384,3 +384,24 @@ test('declared financial statement basis survives row import and cannot be chang
  assert.equal(review.validatePackage(scopedPkg,scoped).valid,true);
  assert.equal(review.validatePackage({...scopedPkg,identity:{...scopedPkg.identity,statementBasis:'CONSOLIDATED'}},scoped).valid,false);
 });
+
+test('audit row import and saved review reject a changed or removed declared legal issuer',()=>{
+ const name='شرکت فولاد مبارکه اصفهان',sub='صندوق پژوهش فولاد مبارکه اصفهان';
+ const f=current();
+ Object.assign(f.filingIdentity,{issuerName:name,expectedIssuerName:name});
+ const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
+  document:{symbol:'ونوین',tracingNo:'12345',publicationDate:'1405/08/12',sha256:'b'.repeat(64),format:'XLSX_ZIP_CONTAINER_UNINSPECTED',issuerName:'شرکت فولاد مباركه اصفهان',expectedIssuerName:name},
+  fields:[{metric:'net_income',amount:1234,unit:'MILLION_IRR',sourcePage:5,sourceRow:'سود خالص'}]};
+ const imported=review.validateFinancialPacket(packet,f);
+ assert.equal(imported.valid,true);assert.equal(imported.identity.issuerName,name);
+ f.financialDocumentIdentity=imported.identity;f.financialRows=imported.rows;
+ const pkg=review.createPackage(f,[],null,'fixture');
+ assert.equal(pkg.identity.issuerName,name);assert.equal(review.validatePackage(pkg,f).valid,true);
+ for(const issuerName of [sub,undefined,'']){
+  assert.equal(review.validateFinancialPacket({...packet,document:{...packet.document,issuerName}},f).valid,false);
+  assert.equal(review.validatePackage({...pkg,identity:{...pkg.identity,issuerName}},f).valid,false);
+  assert.equal(review.validatePackage({...pkg,financialDocumentIdentity:{...pkg.financialDocumentIdentity,issuerName}},f).valid,false);
+ }
+ assert.equal(review.validatePackage({...pkg,identity:{...pkg.identity,expectedIssuerName:undefined}},f).valid,false);
+ assert.equal(review.validateFinancialPacket({...packet,document:{...packet.document,issuerName:sub,expectedIssuerName:sub}},f).valid,false);
+});

@@ -1,5 +1,5 @@
 'use strict';
-/* v139.23: require exact period-end dates for all closing balance-sheet rows in unverified intake. */
+/* v139.24: retain declared issuer metadata in local row packets. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -40,12 +40,25 @@
   const n=Number(raw),places=raw.includes('.')?raw.length-raw.indexOf('.')-1:0;
   return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))&&n.toFixed(places)===raw?n:null;
  }
+ function normalizeIssuerName(value){
+  if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
+  return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+ }
+ function issuerMetadataOf(record){
+  const supplied=record?.issuerName!==undefined,expectedSupplied=record?.expectedIssuerName!==undefined;
+  const issuerName=normalizeIssuerName(record?.issuerName),expectedIssuerName=normalizeIssuerName(record?.expectedIssuerName);
+  if((supplied&&!issuerName)||(expectedSupplied&&(!expectedIssuerName||issuerName!==expectedIssuerName)))return null;
+  return {...(supplied?{issuerName}:{}),...(expectedSupplied?{expectedIssuerName}:{})};
+ }
  function review({fingerprint,periodStart,periodEnd,unit,auditStatus,assuranceConclusion='UNKNOWN',statementBasis,rows,dividendEvidence}={}){
   const errors=[];
   if(!fingerprint||fingerprint.status!=='LOCAL_FILE_FINGERPRINT_ONLY'||
      !/^[a-f0-9]{64}$/.test(String(fingerprint.sha256??''))||
      !fingerprint.filing||fingerprint.originVerified!==false||fingerprint.originalDocumentRead!==false)
     errors.push('FILE_FINGERPRINT_REQUIRED');
+  const issuerMetadata=issuerMetadataOf(fingerprint?.filing);
+  if(issuerMetadata===null)errors.push('ISSUER_NAME_MISMATCH_OR_INVALID');
   const start=periodStart?date(periodStart):null,end=date(periodEnd),published=date(ascii(fingerprint?.filing?.published||'').slice(0,10));
   if(!end||!published||end>published||(periodStart&&(!start||start>end)))errors.push('INVALID_PERIOD');
   if(!UNITS.has(unit))errors.push('INVALID_UNIT');
@@ -107,7 +120,7 @@
   if(errors.length)return {status:'INSUFFICIENT_EVIDENCE',errors:[...new Set(errors)],fields:[],tradingSignalsEnabled:false};
   const filing=fingerprint.filing;
   return {status:'LOCAL_ROW_REFERENCES_UNVERIFIED',errors:[],tradingSignalsEnabled:false,
-   evidence:{symbol:filing.symbol,tracingNo:filing.tracingNo,reportUrl:filing.reportUrl,
+   evidence:{symbol:filing.symbol,tracingNo:filing.tracingNo,reportUrl:filing.reportUrl,...issuerMetadata,
     metadataSource:filing.metadataSource||'CODAL_OFFICIAL_REPORT_LINK',
     metadataSourceUrl:filing.metadataSourceUrl||null,
     publicationDate:published,periodStart:start,periodEnd:end,unit,auditStatus,assuranceConclusion,statementBasis,
@@ -122,7 +135,7 @@
   // Explicit allowlist: never include raw file bytes, portfolio state, session values, or unknown input fields.
   const packet={schema:'sahamban.codal.row-audit.v1',status:'LOCAL_ROW_REFERENCES_UNVERIFIED',
    financialEvidence:'INSUFFICIENT_EVIDENCE',verifiedMarketPrice:false,tradingSignalsEnabled:false,
-   document:{symbol:e.symbol,tracingNo:e.tracingNo,reportUrl:e.reportUrl,
+   document:{symbol:e.symbol,tracingNo:e.tracingNo,reportUrl:e.reportUrl,...issuerMetadataOf(e),
     metadataSource:e.metadataSource,metadataSourceUrl:e.metadataSourceUrl,
     publicationDate:e.publicationDate,periodStart:e.periodStart,periodEnd:e.periodEnd,unit:e.unit,auditStatus:e.auditStatus,assuranceConclusion:e.assuranceConclusion,statementBasis:e.statementBasis,
     sha256:e.documentSha256,format:e.format,fileSizeBytes:e.fileSizeBytes,
