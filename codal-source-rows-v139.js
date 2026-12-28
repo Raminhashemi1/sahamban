@@ -1,5 +1,5 @@
 'use strict';
-/* v139.22: require exact period-end dates for all closing balance-sheet rows in unverified intake. */
+/* v139.23: require exact period-end dates for all closing balance-sheet rows in unverified intake. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -67,7 +67,7 @@
     hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
     validPage=Number.isSafeInteger(page)&&page>=1&&page<=99999&&/^[1-9][0-9]*$/.test(pageRaw),
     validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&/^[1-9][0-9]*$/.test(sheetIndexRaw)&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
-     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
+     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
    const metricMetadataValid=name==='income_tax_expense'
     ? reportedAmount!==null&&!measurementDateRaw&&['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(taxSignConvention)

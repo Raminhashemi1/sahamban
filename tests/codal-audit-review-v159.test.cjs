@@ -172,6 +172,8 @@ test('financial XLSX row packet preserves worksheet/cell locators and rejects in
  assert.equal(valid.rows[0].sourceValueCell,'D17');
  const incomplete={...packet,fields:[{...packet.fields[0],sourceValueCell:''}]};
  assert.equal(review.validateFinancialPacket(incomplete,f).valid,false);
+ const crossRow={...packet,fields:[{...packet.fields[0],sourceValueCell:'D18'}]};
+ assert.equal(review.validateFinancialPacket(crossRow,f).valid,false);
  const mixed={...packet,fields:[{...packet.fields[0],sourcePage:5}]};
  assert.equal(review.validateFinancialPacket(mixed,f).valid,false);
 });
@@ -184,6 +186,7 @@ test('structured finding-to-row links preserve and verify exact XLSX worksheet/c
  const linked={...entry('TAX_CONTINGENCY'),financialRowLinks:[row]};
  assert.equal(review.validateEntry(linked,'TAX_CONTINGENCY',f.findings[0],f),true);
  assert.equal(review.validateEntry({...linked,financialRowLinks:[{...row,sourceValueCell:'E17'}]},'TAX_CONTINGENCY',f.findings[0],f),false);
+ assert.equal(review.validateEntry({...linked,financialRowLinks:[{...row,sourceValueCell:'D18'}]},'TAX_CONTINGENCY',f.findings[0],f),false);
  assert.equal(review.validateEntry({...linked,financialRowLinks:[{...row,sourceSheetName:'صورت مالی تلفیقی'}]},'TAX_CONTINGENCY',f.findings[0],f),false);
 });
 test('audit review UI renders PDF page and XLSX worksheet/cell locators without losing either',()=>{

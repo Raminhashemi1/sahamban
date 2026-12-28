@@ -550,6 +550,7 @@ test('incomplete, conflicting or malformed XLSX cell references remain untraceab
   {source_sheet_index:1},
   {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1'},
   {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'A1'},
+  {source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B2'},
   {source_sheet_index:21,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'},
   {source_sheet_index:1,source_sheet_name:'Sheet'+String.fromCharCode(1),source_label_cell:'A1',source_value_cell:'B1'},
   {source_page:4,source_sheet_index:1,source_sheet_name:'Sheet 1',source_label_cell:'A1',source_value_cell:'B1'}

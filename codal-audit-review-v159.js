@@ -1,5 +1,5 @@
 'use strict';
-/* v159.13: require exact period-end dates for all closing balance rows in financial packet review. */
+/* v159.14: require exact period-end dates for all closing balance rows in financial packet review. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -54,7 +54,7 @@
   const sheetIndex=sheetText?Number(sheetText):NaN;
   const validSheet=/^[1-9][0-9]*$/.test(sheetText)&&Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
    sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
-   validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell;
+   validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]);
   return validSheet?{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}:null;
  }
  function sameSourceLocation(a,b){

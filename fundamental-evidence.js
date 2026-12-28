@@ -1,5 +1,5 @@
 'use strict';
-/* v150.21: enforce exact period-end measurement dates for all closing balance-sheet metrics. */
+/* v150.22: enforce exact period-end measurement dates for all closing balance-sheet metrics. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
   normalizeSymbol:value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase(),
@@ -130,7 +130,7 @@ function checkFinancialEvidence(data,expectedSymbol){
    sheetSource=Number.isInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
     sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&
-    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell,
+    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
    locationSource=pageSource?!hasSheet:sheetSource&&
     (row?.source_page===undefined||row?.source_page===null||String(row.source_page).trim()==='');
   if(!row||typeof row.amount!=='number'||!Number.isFinite(row.amount)||
