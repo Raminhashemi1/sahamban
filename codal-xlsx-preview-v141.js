@@ -31,6 +31,7 @@
   while((match=rx.exec(xml))!==null){
    if(++count>maxCells)err('TOO_MANY_CELLS');
    const ref=attr(match[1],'r'),typ=attr(match[1],'t'),body=match[2]||'';
+   const formula=!!/<(?:[A-Za-z_][\\w.-]*:)?f(?:\\s[^>]*)?\\/?>/i.test(body);
    if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(ref))continue;
    if(seenRefs.has(ref))err('DUPLICATE_WORKSHEET_CELL_REFERENCE');
    seenRefs.add(ref);
@@ -45,11 +46,14 @@
    else if(typ==='e'){if(tag(body,'v').trim()||formula)truncated=true;continue;}
    else {
     const v=tag(body,'v').trim();
-    if(v && !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]{1,3})?$/.test(v))continue;
+    if(v && !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]{1,3})?$/.test(v)){truncated=true;continue;
     value=v; // raw numerical cell; no number-format/date/scale assumptions
    }
-   if(value.length>500)continue;
-   if(value.trim() && found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula:!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s[^>]*)?\/?>/i.test(body)});
+   if(value.length>500){truncated=true;continue;}
+   if(value.trim()){
+    if(found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula});
+    else truncated=true;
+   }else if(formula)truncated=true;
   }
   return {cells:found,scanned:count,truncated};
  }
