@@ -6,6 +6,12 @@ const {analyzeDebtStress}=require('../debt-stress-analysis-v1.js');
 const {calculateFinancialRatios}=require('../fundamental-evidence.js');
 const END='1404/12/29';
 const src=(source_row,source_page=18)=>({source_row,source_page});
+function xlsxSource(row,roles,rowNumber){
+ const result={...row,source_sheet_index:1,source_sheet_name:'یادداشت تنش',source_label_cell:'A'+rowNumber,source_value_cells:{}};
+ delete result.source_page;
+ roles.forEach((role,index)=>{result.source_value_cells[role]=String.fromCharCode(66+index)+rowNumber;});
+ return result;
+}
 function base(){
  return {symbol:'ونوين',tracing_no:'12345',letter_serial:'12345',
   report_url:'https://www.codal.ir/Reports/Decision.aspx?LetterSerial=12345',
@@ -207,4 +213,26 @@ test('matching invalid base and stress hashes or Persian dates are rejected inde
   assert.equal(result.status,'INSUFFICIENT_EVIDENCE');assert.deepEqual(result.scenarios,[]);
  }
  assert.equal(analyzeDebtStress(debtRisk(),packet({document_sha256:'A'.repeat(64)})).status,'STRESS_ANALYSIS_READY_FOR_REVIEW');
+});
+
+test('stress packet accepts role-mapped XLSX cells and retains source references in the result',()=>{
+ const p=packet();
+ p.floating_rate_exposure=xlsxSource(p.floating_rate_exposure,['amount'],2);
+ p.opening_unrestricted_cash=xlsxSource(p.opening_unrestricted_cash,['amount'],3);
+ p.cash_interest_treatment=xlsxSource(p.cash_interest_treatment,[],4);
+ const result=analyzeDebtStress(debtRisk(),p);
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(result.errors));
+ assert.deepEqual(result.base.sourceReferences,{
+  floatingRateExposure:{row:'مانده تسهیلات با نرخ شناور',sheetIndex:1,sheetName:'یادداشت تنش',labelCell:'A2',valueCells:{amount:'B2'}},
+  openingUnrestrictedCash:{row:'وجه نقد آزاد قابل تخصیص به بدهی',sheetIndex:1,sheetName:'یادداشت تنش',labelCell:'A3',valueCells:{amount:'B3'}},
+  cashInterestTreatment:{row:'طبقه‌بندی بهره پرداختی در صورت جریان وجوه نقد',sheetIndex:1,sheetName:'یادداشت تنش',labelCell:'A4',valueCells:{}}
+ });
+});
+test('stress packet rejects malformed XLSX cell roles and mixed source locations',()=>{
+ const p=packet();
+ p.floating_rate_exposure=xlsxSource(p.floating_rate_exposure,['amount'],2);
+ p.floating_rate_exposure.source_value_cells.amount='B3';
+ const result=analyzeDebtStress(debtRisk(),p);
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('INVALID_FLOATING_RATE_EXPOSURE_EVIDENCE'));
 });

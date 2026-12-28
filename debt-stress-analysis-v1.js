@@ -1,10 +1,11 @@
 'use strict';
 (function(root,factory){
  const core=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
- const api=factory(core);
+ const provenance=typeof module==='object'&&module.exports?require('./debt-risk-analysis-v1.js'):root?.SahambanDebtRiskV1;
+ const api=factory(core,provenance);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.SahambanDebtStressV1=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(core){
+})(typeof globalThis!=='undefined'?globalThis:null,function(core,provenance){
  const SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const MAX_SCENARIOS=12;
  const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
@@ -15,8 +16,7 @@
  const safeSigned=value=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
  // Base amounts have already been converted to IRR; do not apply the raw input scale a second time.
  const safeRial=value=>safeSigned(value)&&value>=0;
- const validSource=row=>row&&typeof row.source_row==='string'&&row.source_row.trim().length>0&&row.source_row.length<=240&&
-  !/[\u0000-\u001f\u007f]/.test(row.source_row)&&Number.isInteger(row.source_page)&&row.source_page>=1&&row.source_page<=99999;
+ const validSource=(row,roles=[])=>provenance?.isValidSource?.(row,roles)===true;
  const date=value=>{
   const s=norm(value),m=s.match(/^(1[34]\d{2})[/\-](\d{1,2})[/\-](\d{1,2})$/);
   return m&&core?.validPublicationDate?.(s)?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
@@ -63,7 +63,7 @@
   const floating=packet?.floating_rate_exposure,cash=packet?.opening_unrestricted_cash,
    interestTreatment=packet?.cash_interest_treatment;
   for(const [name,row] of [['FLOATING_RATE_EXPOSURE',floating],['OPENING_UNRESTRICTED_CASH',cash]]){
-   if(!row||!safeAmount(row.amount)||row.unit!==identity.unit||date(row.measurement_date)!==date(identity.periodEnd)||!validSource(row))
+   if(!row||!safeAmount(row.amount)||row.unit!==identity.unit||date(row.measurement_date)!==date(identity.periodEnd)||!validSource(row,['amount']))
     errors.push('INVALID_'+name+'_EVIDENCE');
   }
   const floatingRial=floating&&safeAmount(floating.amount)&&floating.unit===identity.unit?scaleAmount(floating.amount,floating.unit):null;
@@ -71,7 +71,7 @@
   if(floatingRial===null||floatingRial>maturity.totalPrincipalRial)errors.push('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE');
   if(openingCashRial===null)errors.push('OPENING_UNRESTRICTED_CASH_OUT_OF_RANGE');
   if(!interestTreatment||!['INCLUDED_IN_OPERATING_CASH_FLOW','EXCLUDED_FROM_OPERATING_CASH_FLOW'].includes(interestTreatment.status)||
-   date(interestTreatment.measurement_date)!==date(identity.periodEnd)||!validSource(interestTreatment))
+   date(interestTreatment.measurement_date)!==date(identity.periodEnd)||!validSource(interestTreatment,[]))
    errors.push('CASH_INTEREST_CASH_FLOW_CLASSIFICATION_REQUIRED_WITH_SOURCE');
   const scenarios=packet?.scenarios;
   if(!Array.isArray(scenarios)||scenarios.length<1||scenarios.length>MAX_SCENARIOS)errors.push('ONE_TO_TWELVE_STRESS_SCENARIOS_REQUIRED');
@@ -135,7 +135,10 @@
     next12MonthPrincipalRial:nextPrincipal,next12MonthInterestRial:nextInterest,
     next12MonthContractualDebtServiceRial:baseDebtService,
     floatingRateExposureRial:floatingRial,openingUnrestrictedCashRial:openingCashRial,
-    cashInterestTreatment:interestTreatment.status},
+    cashInterestTreatment:interestTreatment.status,
+    sourceReferences:{floatingRateExposure:provenance.normalizeSource(floating,['amount']),
+     openingUnrestrictedCash:provenance.normalizeSource(cash,['amount']),
+     cashInterestTreatment:provenance.normalizeSource(interestTreatment,[])}},
    scenarios:results,note:NOTE};
  }
  return Object.freeze({analyzeDebtStress,MAX_SCENARIOS,NOTE});
