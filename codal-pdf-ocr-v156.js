@@ -1,5 +1,5 @@
 'use strict';
-/* v156: local Persian OCR for scanned CODAL PDF pages and cautious review/audit classification. No upload or financial certification. */
+/* v156.4: unique per-page OCR selection and downstream provenance integrity; local Persian OCR for scanned CODAL PDF pages and cautious review/audit classification. No upload or financial certification. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -167,7 +167,20 @@
      await page.render({canvasContext:ctx,viewport,background:'rgb(255,255,255)'}).promise;
      const recognized=await worker.recognize(canvas),ocrText=String(recognized?.data?.text||'').trim();
      const confidence=Number(recognized?.data?.confidence),recognizedChars=normalize(ocrText).replace(/\s/g,'').length;
-     if(ocrText){pageTexts.push({page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText});textChars+=ocrText.length;}
+     if(ocrText){
+      const existingIndex=pageTexts.findIndex(item=>item.page===n),previous=existingIndex>=0?pageTexts[existingIndex]:null;
+      const ocrRecord={page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText};
+      if(previous?.source==='PDF_TEXT_LAYER')ocrRecord.textLayerText=previous.text;
+      // Keep exactly one primary text record per physical page. Prefer OCR only when it
+      // produced a minimally usable result; retain the sparse PDF layer if OCR failed.
+      if(recognizedChars>=MIN_OCR_TEXT_CHARS||!previous){
+       if(existingIndex>=0)pageTexts[existingIndex]=ocrRecord;else pageTexts.push(ocrRecord);
+      }else{
+       pageTexts[existingIndex]={...previous,ocrAttemptText:ocrText,
+        ocrAttemptConfidence:Number.isFinite(confidence)?confidence:null};
+      }
+      textChars+=ocrText.length;
+     }
      if(recognizedChars<MIN_OCR_TEXT_CHARS)ocrFailedPages.push(n);
      ocrPageConfidence.push({page:n,confidence:Number.isFinite(confidence)?confidence:null,textCharacters:recognizedChars});
      if(Number.isFinite(confidence)){minimumConfidence=Math.min(minimumConfidence,confidence);confidencePages++;}
