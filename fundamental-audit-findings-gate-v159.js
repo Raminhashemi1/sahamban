@@ -1,5 +1,5 @@
 'use strict';
-/* v159.3: require a confirmed unmodified auditor conclusion and bind distinct CODAL auditor-PDF and financial-XLSX attachments to one notice identity; require a source-bound human review. */
+/* v159.4: require a confirmed unmodified auditor conclusion and bind distinct CODAL auditor-PDF and financial-XLSX attachments to one notice identity; require a source-bound human review. */
 (function(root,factory){
  const gate=typeof module==='object'&&module.exports?require('./fundamental-decision-gate-v150.js'):root?.SahambanFundamentalGateV150;
  const evidence=typeof module==='object'&&module.exports?require('./fundamental-evidence.js'):root?.SahambanFundamentalEvidenceV150;
@@ -8,11 +8,25 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root){root.SahambanFundamentalGateV150=api.gate;root.SahambanAuditFindingsGateV159=api;}
 })(typeof globalThis!=='undefined'?globalThis:null,function(gate,evidence,reviewApi,root){
- if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits||!reviewApi?.validatePackage||!reviewApi?.sameIssuerMetadata)
+ if(!gate?.evaluateFundamentalGate||!evidence?.normalizeSymbol||!evidence?.toAsciiDigits||!reviewApi?.validatePackage||!reviewApi?.sameIssuerMetadata||!reviewApi?.sameFinancialRows)
   throw new Error('FUNDAMENTAL_AUDIT_REVIEW_DEPENDENCY_MISSING');
  const original=gate.evaluateFundamentalGate.bind(gate);
  const digits=value=>evidence.toAsciiDigits(String(value??'')).replace(/\s/g,'');
  const date=value=>digits(value).replace(/[.\/-]/g,'').slice(0,8);
+ function matchFundamentalRows(data,reviewedRows){
+  const fields=data?.fields;
+  if(!fields||typeof fields!=='object'||Array.isArray(fields))return false;
+  const entries=Object.entries(fields);
+  if(entries.length<1||entries.length>40||entries.some(([,row])=>!row||typeof row.amount!=='number'||!Number.isFinite(row.amount)))return false;
+  const rows=entries.map(([metric,row])=>({
+   metric,amount:row.amount,unit:row.unit??(metric==='shares_outstanding'?'SHARES':data.unit),
+   sourcePage:row.source_page,sourceSheetIndex:row.source_sheet_index,sourceSheetName:row.source_sheet_name,
+   sourceLabelCell:row.source_label_cell,sourceValueCell:row.source_value_cell,sourceRow:row.source_row,
+   reportedAmount:row.reported_amount,signConvention:row.sign_convention,reportedSignConvention:row.reported_sign_convention,
+   measurementDate:row.measurement_date
+  }));
+  return reviewApi.sameFinancialRows(rows,reviewedRows);
+ }
  function checkAuditFindingsLink(data,expectedSymbol,auditFindings,auditReview){
   if(auditFindings===undefined||auditFindings===null)return null;
   const filing=auditFindings?.filingIdentity;
@@ -40,6 +54,7 @@
    digits(financialIdentity.tracingNo)===digits(data?.tracing_no)&&
    date(financialIdentity.published)===date(data?.publication_date)&&
    String(financialIdentity.sha256||'').toLowerCase()===financialDocumentHash);
+  const financialRowsMatch=matchFundamentalRows(data,auditFindings?.financialRows);
   const schemaValid=auditFindings?.schema==='sahamban.codal.audit-findings.v157'&&
    ['STRUCTURED_FINDINGS_UNVERIFIED','NO_STRUCTURED_FINDINGS'].includes(auditFindings.status)&&
    Array.isArray(auditFindings.findings)&&Number.isInteger(auditFindings.findingCount)&&
@@ -47,9 +62,9 @@
    auditFindings.manualReviewRequired===true&&auditFindings.originVerified===false&&
    auditFindings.figuresVerified===false&&auditFindings.tradingSignalsEnabled===false&&
    auditFindings.textCoverage==='ALL_PAGES_HAVE_EXTRACTED_TEXT'&&auditFindings.ocrConfidenceGate==='PASS';
-  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches&&statementBasisMatches&&issuerNameMatches;
+  const linked=schemaValid&&symbolMatches&&tracingMatches&&publicationDateMatches&&auditHashValid&&financialHashValid&&financialDocumentMatches&&statementBasisMatches&&issuerNameMatches&&financialRowsMatch;
   if(!linked)return {
-   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT',...(!statementBasisMatches?['STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED']:[]),...(!issuerNameMatches?['ISSUER_NAME_MISMATCH_OR_UNCONFIRMED']:[])],
+   linked:false,reasons:['AUDIT_FINDINGS_NOT_LINKED_TO_FINANCIAL_STATEMENT',...(!statementBasisMatches?['STATEMENT_BASIS_MISMATCH_OR_UNCONFIRMED']:[]),...(!issuerNameMatches?['ISSUER_NAME_MISMATCH_OR_UNCONFIRMED']:[]),...(!financialRowsMatch?['AUDIT_FINANCIAL_ROWS_MISMATCH']:[])],
    linkStatus:'UNLINKED_OR_INVALID',symbolMatches,tracingMatches,publicationDateMatches,
    auditHashValid,financialHashValid,financialDocumentMatches,schemaValid,metadataConflict:auditFindings.metadataConflict===true,
    findingIds:Array.isArray(auditFindings?.findings)?auditFindings.findings.map(x=>String(x?.id||'UNKNOWN').slice(0,80)):[],
@@ -60,7 +75,7 @@
    (auditFindings.findings?.length||0);
   const reviewComplete=Boolean(validation.valid&&validation.complete&&unresolvedCount===0);
   return {
-   linked:true,reasons:reviewComplete?[]:['AUDITOR_FINDINGS_REVIEW_INCOMPLETE'],
+   linked:true,reasons:reviewComplete?[]:['AUDITOR_FINDINGS_REVIEW_INCOMPLETE',...(validation.reason==='REVIEW_FINANCIAL_ROWS_CHANGED_OR_MISSING'?[validation.reason]:[])],
    linkStatus:reviewComplete?'LINKED_AND_HUMAN_REVIEW_COMPLETE':'LINKED_BUT_REVIEW_INCOMPLETE',
    symbolMatches,tracingMatches,publicationDateMatches,auditHashValid,financialHashValid,financialDocumentMatches,
    documentHashRelation:'SEPARATE_ATTACHMENTS_EXPECTED',

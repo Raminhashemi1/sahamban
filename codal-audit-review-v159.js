@@ -1,5 +1,5 @@
 'use strict';
-/* v159.16: bind declared issuer metadata and statement scope to audit-review identities. */
+/* v159.17: retain exact local financial row snapshots in audit-review records. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -83,6 +83,50 @@
   const source=sourceLocation(row);
   if(!source)return 'موقعیت منبع نامعتبر';
   return source.sourcePage?'صفحه '+source.sourcePage:'کاربرگ '+source.sourceSheetIndex+' ('+source.sourceSheetName+')، سلول عنوان '+source.sourceLabelCell+' / مبلغ '+source.sourceValueCell;
+ }
+ // A canonical, bounded row snapshot binds a local review to its exact financial inputs.
+ // This is consistency checking, not an authenticated signature or proof of document origin.
+ function canonicalDecimal(value){
+  if(typeof value!=='number'&&typeof value!=='string')return null;
+  const text=normalize(value);
+  if(text.length>24||!/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(text))return null;
+  const cleaned=text.includes('.')?text.replace(/0+$/,'').replace(/\.$/,''):text;
+  return cleaned==='-0'?'0':cleaned;
+ }
+ function canonicalMeasurementDate(value){
+  const text=normalize(value),match=text.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  return match?match[1]+match[2].padStart(2,'0')+match[3].padStart(2,'0'):/^\d{8}$/.test(text)?text:null;
+ }
+ function financialRowsSnapshot(rows){
+  if(!Array.isArray(rows)||rows.length<1||rows.length>40)return null;
+  const seen=new Set(),out=[];
+  for(const row of rows){
+   const amount=canonicalDecimal(row?.amount),location=sourceLocation(row);
+   if(!row||typeof row.metric!=='string'||!row.metric||row.metric.length>80||seen.has(row.metric)||
+    amount===null||!location||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
+    typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>240||/[\u0000-\u001f\u007f]/.test(row.sourceRow))return null;
+   const record={metric:row.metric,amount,unit:row.unit,...location,sourceRow:row.sourceRow.trim()};
+   if(row.reportedAmount!==undefined){
+    const reportedAmount=canonicalDecimal(row.reportedAmount);if(reportedAmount===null)return null;
+    record.reportedAmount=reportedAmount;
+   }
+   for(const key of ['signConvention','reportedSignConvention']){
+    if(row[key]!==undefined){
+     if(typeof row[key]!=='string'||!row[key]||row[key].length>80)return null;
+     record[key]=row[key];
+    }
+   }
+   if(row.measurementDate!==undefined){
+    const measurementDate=canonicalMeasurementDate(row.measurementDate);if(!measurementDate)return null;
+    record.measurementDate=measurementDate;
+   }
+   seen.add(row.metric);out.push(record);
+  }
+  return out.sort((a,b)=>a.metric<b.metric?-1:a.metric>b.metric?1:0);
+ }
+ function sameFinancialRows(left,right){
+  const a=financialRowsSnapshot(left),b=financialRowsSnapshot(right);
+  return a!==null&&b!==null&&JSON.stringify(a)===JSON.stringify(b);
  }
  function validateFinancialPacket(payload,currentFindings){
   const doc=payload?.schema==='sahamban.codal.row-audit.v1'?payload.document:null;
@@ -208,6 +252,8 @@
    !sameIssuerMetadata(pkg.financialDocumentIdentity,currentFindings.financialDocumentIdentity)||
    !sameIssuerMetadata(identity,currentFindings.financialDocumentIdentity)||
    (identity.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(identity.statementBasis)||identity.statementBasis!==currentFindings.financialDocumentIdentity.statementBasis)))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+  if(!sameFinancialRows(pkg.financialRowsSnapshot,currentFindings.financialRows))
+   return {valid:false,reason:'REVIEW_FINANCIAL_ROWS_CHANGED_OR_MISSING'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
   if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
@@ -239,6 +285,7 @@
   if(!identity)throw new Error('AUDIT_REPORT_IDENTITY_OR_SHA256_MISSING');
   return {schema:SCHEMA,sourceSchema:findings.schema,identity,
    financialDocumentIdentity:findings.financialDocumentIdentity?{...findings.financialDocumentIdentity}:null,
+   financialRowsSnapshot:financialRowsSnapshot(findings.financialRows),
    reportType:findings.reportType,assuranceConclusion:findings.assuranceConclusion,
    pageCount:findings.pageCount??null,
    findingReviews:entries,overallReview,crossDocumentNote,
@@ -454,5 +501,5 @@
   win.addEventListener('sahamban:codal-audit-findings-cleared-v159',()=>{win.SahambanCurrentAuditReviewV159=null;setCurrent(null);});
   setCurrent(win.SahambanCurrentAuditFindingsV157||null);
  }
- return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,sameIssuerMetadata,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
+ return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,sameIssuerMetadata,sameFinancialRows,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
 });

@@ -93,7 +93,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(html.includes('schema برابر sahamban.debt-stress-scenarios.v1'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.5'));
  assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.5'));
- assert.ok(sw.includes('sahamban-static-v150-168'));
+ assert.ok(sw.includes('sahamban-static-v150-169'));
  assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('fundamentalDebtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
@@ -101,10 +101,10 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('measurement_date:row.measurementDate'));
  assert.ok(html.includes('schema برابر sahamban.debt-risk-evidence.v1'));
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.4'));
- assert.ok(sw.includes('sahamban-static-v150-168'));
- assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.16')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.3'));
- assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.7')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.3'));
- assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.3')<html.indexOf('decision-support-ui-v129.js?v=129.50'));
+ assert.ok(sw.includes('sahamban-static-v150-169'));
+ assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.17')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4'));
+ assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.7')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4'));
+ assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4')<html.indexOf('decision-support-ui-v129.js?v=129.50'));
  assert.ok(sw.includes('fundamental-evidence.js?v=150.23'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.50'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
@@ -113,8 +113,8 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes("review.assuranceConclusion||'نامشخص'"));
  assert.ok(ui.includes("actionInput.value='';"));
  assert.ok(sw.includes('fundamental-decision-gate-v150.js?v=150.7'));
- assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.3'));
- assert.ok(sw.includes('codal-audit-review-v159.js?v=159.16'));
+ assert.ok(sw.includes('fundamental-audit-findings-gate-v159.js?v=159.4'));
+ assert.ok(sw.includes('codal-audit-review-v159.js?v=159.17'));
  assert.ok(html.includes('codalAuditManualReviewV159'));
  assert.ok(html.includes('codalAuditCrossDocumentNoteV159'));
  assert.ok(html.includes('codalAuditFinancialRowsJsonV159'));

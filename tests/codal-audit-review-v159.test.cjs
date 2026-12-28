@@ -405,3 +405,16 @@ test('audit row import and saved review reject a changed or removed declared leg
  assert.equal(review.validatePackage({...pkg,identity:{...pkg.identity,expectedIssuerName:undefined}},f).valid,false);
  assert.equal(review.validateFinancialPacket({...packet,document:{...packet.document,issuerName:sub,expectedIssuerName:sub}},f).valid,false);
 });
+
+test('saved review snapshots all rows independently and rejects changes, duplicate metrics and legacy missing snapshot',()=>{
+ const f=current(),pkg=review.createPackage(f,[],null,'fixture');
+ assert.equal(review.validatePackage(pkg,f).valid,true);
+ f.financialRows[0].amount='9999';
+ assert.equal(pkg.financialRowsSnapshot[0].amount,'1234');
+ assert.equal(review.validatePackage(pkg,f).reason,'REVIEW_FINANCIAL_ROWS_CHANGED_OR_MISSING');
+ const original=current();
+ for(const financialRows of [[...original.financialRows,...original.financialRows],[],[{...original.financialRows[0],sourcePage:7}]])
+  assert.equal(review.validatePackage(pkg,{...original,financialRows}).valid,false);
+ const legacy={...pkg};delete legacy.financialRowsSnapshot;
+ assert.equal(review.validatePackage(legacy,original).reason,'REVIEW_FINANCIAL_ROWS_CHANGED_OR_MISSING');
+});
