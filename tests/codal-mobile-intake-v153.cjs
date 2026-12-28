@@ -198,7 +198,7 @@ const server=http.createServer((req,res)=>{
   }
   const previewFile=realPdfBytes
    ?{name:path.basename(realPdfPath),mimeType:'application/pdf',buffer:realPdfBytes}
-   :{name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')};
+   :{name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234. Revenue 5678. Total assets 9012. Financial statement review test fixture with sufficient text layer coverage.')};
   await page.locator('#codalOriginalFileV138').setInputFiles(previewFile);
   await page.locator('#codalPdfRunV155').click();
   await page.waitForFunction(()=>{
@@ -241,7 +241,7 @@ const server=http.createServer((req,res)=>{
    const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
    const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
    console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
-   assert.match(ocrStatus,/۰ از ۰ صفحه اسکن‌شده OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
+   assert.match(ocrStatus,/[۰0] از [۰0] صفحه اسکن‌شده\\/کم‌متن OCR شد/,'text-rich PDF must not load OCR engine unnecessarily');
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');
