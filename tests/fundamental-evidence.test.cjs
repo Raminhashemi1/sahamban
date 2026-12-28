@@ -659,7 +659,7 @@ test('all 40 supported CODAL metrics fit the evidence contract with dated openin
   amount,source_row:'ردیف '+name,source_page:3,
   ...(['shares_outstanding','weighted_average_shares','dividend_eligible_shares'].includes(name)?{unit:'SHARES'}:{}),
   ...(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(name)?{measurement_date:'۱۴۰۵/۰۱/۰۱'}:{}),
-  ...(['inventories','trade_receivables','trade_payables','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
+  ...(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables'].includes(name)?{measurement_date:'۱۴۰۵/۰۶/۳۱'}:{}),
   ...(name==='capital_expenditures_ppe'?{reported_amount:-30,sign_convention:'OUTFLOW_POSITIVE'}:{}),
   ...(name==='cost_of_revenue'?{reported_amount:-700,sign_convention:'EXPENSE_POSITIVE'}:{}),
   ...(name==='finance_costs'?{reported_amount:-5,sign_convention:'EXPENSE_POSITIVE'}:{}),
@@ -1016,7 +1016,7 @@ test('closing balance-sheet metrics require exact period-end measurement dates b
   const valid=sample();valid.fields[metric]={amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'ردیف '+metric,source_page:7};
   const checked=checkFinancialEvidence(valid,'ونوین');
   assert.equal(checked.status,'READY_FOR_REVIEW',metric+': '+JSON.stringify(checked.errors));
-  assert.equal(checked.fields[0].measurement_date,'1405/06/31',metric);
+  assert.equal(checked.fields.find(field=>field.metric===metric).measurement_date,'1405/06/31',metric);
   for(const date of [undefined,'۱۴۰۵/۰۶/۳۰']){
    const bad={...valid,fields:{...valid.fields,[metric]:{...valid.fields[metric]}}};
    if(date===undefined)delete bad.fields[metric].measurement_date;else bad.fields[metric].measurement_date=date;
