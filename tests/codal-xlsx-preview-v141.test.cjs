@@ -66,8 +66,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.6'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.6'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.7'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.7'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });
@@ -172,4 +172,22 @@ test('a missing declared worksheet without a relationship ID cannot silently shi
  files['xl/workbook.xml']='<workbook><sheets><sheet name="A" sheetId="1"/><sheet name="Missing" sheetId="2"/><sheet name="C" sheetId="3"/></sheets></workbook>';
  files['xl/worksheets/sheet3.xml']=files['xl/worksheets/sheet1.xml'];
  await assert.rejects(extractor.extract(file(zip(files))),/MISSING_WORKSHEET_TARGET/);
+});
+
+
+test('missing or blank worksheet names cannot shift the next worksheet provenance',async()=>{
+ for(const first of ['<sheet sheetId="1"/>','<sheet name="" sheetId="1"/>','<sheet name=" " sheetId="1"/>']){
+  const files=base();
+  files['xl/workbook.xml']='<workbook><sheets>'+first+'<sheet name="Second" sheetId="2"/></sheets></workbook>';
+  files['xl/worksheets/sheet2.xml']='<worksheet><sheetData><c r="A1"><v>200</v></c></sheetData></worksheet>';
+  await assert.rejects(extractor.extract(file(zip(files))),/INVALID_WORKSHEET_NAME/);
+ }
+});
+test('valid worksheet names preserve original indices and distinct values',async()=>{
+ const files=base();
+ files['xl/workbook.xml']='<workbook><sheets><sheet name="First" sheetId="1"/><sheet name="Second" sheetId="2"/></sheets></workbook>';
+ files['xl/worksheets/sheet2.xml']='<worksheet><sheetData><c r="A1"><v>200</v></c></sheetData></worksheet>';
+ const result=await extractor.extract(file(zip(files)));
+ assert.deepEqual(result.sheets.map(s=>[s.name,s.path,s.cells[0].text]),[['First','xl/worksheets/sheet1.xml','سود خالص'],['Second','xl/worksheets/sheet2.xml','200']]);
+ assert.equal(result.figuresVerified,false);
 });

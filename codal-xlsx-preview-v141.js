@@ -1,5 +1,5 @@
 'use strict';
-/* v141.6: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
+/* v141.7: verify ZIP CRC32 before parsing any XLSX member; reject duplicate worksheet cell references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -130,7 +130,9 @@
   for(const m of book.matchAll(/<(?:[A-Za-z_][\w.-]*:)?sheet\b([^>]*?)(?:\/>|>)/gi)){
    const name=attr(m[1],'name');
    const id=(m[1].match(/(?:^|\s)r:id="([^"]+)"/i)||[])[1]||'';
-   if(name)sheetMeta.push({name:name.slice(0,80),id});
+   // Never discard a workbook entry: doing so shifts later sheet indices and provenance.
+   if(!name.trim())err('INVALID_WORKSHEET_NAME');
+   sheetMeta.push({name:name.slice(0,80),id});
   }
   const relXml=entries.get('xl/_rels/workbook.xml.rels')||'';
   if(/<!DOCTYPE|<!ENTITY/i.test(relXml))err('UNSUPPORTED_XML_DIRECTIVE');
