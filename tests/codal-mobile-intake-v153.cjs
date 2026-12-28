@@ -236,7 +236,7 @@ const server=http.createServer((req,res)=>{
   }else{
    assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
    assert.match(normalizedStatus,/متن 1 از 1 صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+normalizedStatus);
-   const extractedTextChars=Number(normalizedStatus.match(/؛ (\\d+) نویسه/)?.[1]||0);
+   const extractedTextChars=Number(normalizedStatus.match(/؛ (\d+) نویسه/)?.[1]||0);
    assert.ok(extractedTextChars>=60,'synthetic PDF fixture must exercise the text-rich no-OCR path: '+normalizedStatus);
    await page.locator('#codalPdfOcrRunV156').click();
    await page.waitForFunction(()=>document.getElementById('codalPdfOcrStatusV156')?.textContent.includes('پردازش محلی تمام شد'));
