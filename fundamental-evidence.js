@@ -1,5 +1,5 @@
 'use strict';
-/* v150.22: enforce exact period-end measurement dates for all closing balance-sheet metrics. */
+/* v150.23: enforce exact period-end measurement dates and safe integer precision after IRR normalization. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
   normalizeSymbol:value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase(),
@@ -23,6 +23,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function({normalizeSymbol,toAsciiDigits,validPublicationDate}){
 
 const UNITS=new Set(['IRR','THOUSAND_IRR','MILLION_IRR']);
+const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
 const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
@@ -142,6 +143,9 @@ function checkFinancialEvidence(data,expectedSymbol){
   const isShareMetric=name==='shares_outstanding'||name==='weighted_average_shares'||name==='dividend_eligible_shares';
   if(isShareMetric?!SHARE_UNITS.has(fieldUnit):fieldUnit!==data.unit){
    errors.push('INVALID_FIELD_UNIT');continue;
+  }
+  if(!isShareMetric&&!Number.isSafeInteger(row.amount*MONEY_SCALE[fieldUnit])){
+   errors.push('UNSAFE_NORMALIZED_FINANCIAL_AMOUNT');continue;
   }
    if(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','beginning_total_assets','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables'].includes(name)&&row.amount<0){
     errors.push('NEGATIVE_BALANCE_SHEET_TOTAL');continue;

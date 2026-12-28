@@ -1044,3 +1044,21 @@ test('40-metric CODAL allowlists stay aligned across intake, audit review and ca
  assert.deepEqual(sorted[1],sorted[0]);
  assert.deepEqual(sorted[2],sorted[0]);
 });
+
+
+test('rejects monetary amounts that exceed safe integer precision after IRR normalization',()=>{
+ const cases=[
+  {unit:'IRR',amount:9007199254740992},
+  {unit:'THOUSAND_IRR',amount:9100000000000},
+  {unit:'MILLION_IRR',amount:9100000000}
+ ];
+ for(const item of cases){
+  const data=sample();data.unit=item.unit;data.fields.net_income.amount=item.amount;
+  const result=checkFinancialEvidence(data,'ونوين');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE',item.unit);
+  assert.ok(result.errors.includes('UNSAFE_NORMALIZED_FINANCIAL_AMOUNT'),item.unit);
+  assert.equal(result.fields.length,0,item.unit);
+ }
+ const valid=sample();valid.fields.net_income.amount=2000;
+ assert.equal(checkFinancialEvidence(valid,'ونوين').status,'READY_FOR_REVIEW');
+});
