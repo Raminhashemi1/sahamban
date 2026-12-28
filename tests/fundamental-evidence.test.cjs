@@ -1016,7 +1016,7 @@ test('closing balance-sheet metrics require exact period-end measurement dates b
   const valid=sample();valid.fields[metric]={amount:100,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'ردیف '+metric,source_page:7};
   const checked=checkFinancialEvidence(valid,'ونوین');
   assert.equal(checked.status,'READY_FOR_REVIEW',metric+': '+JSON.stringify(checked.errors));
-  assert.equal(checked.fields.find(field=>field.metric===metric).measurement_date,'1405/06/31',metric);
+  assert.equal(checked.fields.find(field=>field.name===metric).measurement_date,'1405/06/31',metric);
   for(const date of [undefined,'۱۴۰۵/۰۶/۳۰']){
    const bad={...valid,fields:{...valid.fields,[metric]:{...valid.fields[metric]}}};
    if(date===undefined)delete bad.fields[metric].measurement_date;else bad.fields[metric].measurement_date=date;
