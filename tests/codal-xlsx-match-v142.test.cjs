@@ -108,8 +108,8 @@ test('browser UI and local cache available without portfolio or external network
  for(const id of ['codalRowsSheetIndexV139','codalRowsSheetNameV139','codalRowsLabelCellV139','codalRowsValueCellV139'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.includes('codal-source-rows-v139.js?v=139.23'));
  assert.ok(sw.includes('codal-source-rows-v139.js?v=139.23'));
- assert.ok(html.includes('fundamental-evidence.js?v=150.21'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.21'));
+ assert.ok(html.includes('fundamental-evidence.js?v=150.22'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.22'));
  assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.6'));
  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.7')<html.indexOf('codal-xlsx-match-v142.js?v=142.6'));
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
