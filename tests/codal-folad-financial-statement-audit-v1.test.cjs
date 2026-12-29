@@ -340,7 +340,7 @@ test('live workflow dispatch is restricted to the repository owner on main and u
   const validationStep = validationStart >= 0 ? workflow.slice(validationStart, validationEnd >= 0 ? validationEnd : undefined) : '';
   assert.ok(validationStep, 'expected independent manifest validation step');
   assert.match(validationStep, /containsSensitiveText/);
-  assert.match(validationStep, /report\.xlsxIdentity\?\.auditStatus !== 'UNAUDITED'/);
+  assert.match(validationStep, /report\.xlsxIdentity\?\.auditStatus === 'AUDITED'/);
   assert.match(validationStep, /report\.identityConsistency\?\.auditStatusAgreement !== true/);
   assert.match(validationStep, /report\.identityConsistency\?\.auditStatusConsistent !== true/);
   assert.match(validationStep, /typeof value === 'string'/);
