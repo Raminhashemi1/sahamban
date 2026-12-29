@@ -32,4 +32,4 @@ jobs:
           name: sahamban-pwa-assets-v125
           path: test-artifacts/pwa-asset-integrity-v125.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3

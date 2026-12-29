@@ -19,6 +19,7 @@ jobs:
         run: ruby -e "require 'yaml'; YAML.parse_file('.github/workflows/codal-iran-relay-pilot.yml'); puts 'Module 11 workflow YAML syntax OK'"
       - name: Validate Iran relay artifact privacy classifications (offline)
         run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
+      - run: node --test tests/artifact-retention-policy-v1.test.cjs
       - run: node tests/smoke.cjs
       - run: node --test tests/compact-dashboard-v92.test.cjs tests/beginner-experience-v93.test.cjs tests/module-finder-v94.test.cjs tests/beginner-reading-v95.test.cjs tests/visual-consistency-v96.test.cjs tests/mobile-table-v97.test.cjs tests/holdings-view-v98.test.cjs tests/holdings-cards-v99.test.cjs tests/ux-milestone-v100.test.cjs tests/mobile-performance-v101.test.cjs tests/browser-perf-v102.test.cjs tests/update-notice-v103.test.cjs tests/cache-refresh-v103.test.cjs tests/card-search-v104.test.cjs tests/keyboard-access-v105.test.cjs
       - run: node --test tests/module-hub-v87.test.cjs
@@ -137,7 +138,7 @@ jobs:
           name: sahamban-pwa-install-v119-chromium
           path: test-artifacts/pwa-install-v119-chromium.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Preserve WCAG audit findings from Chromium
         if: always()
         uses: actions/upload-artifact@v6
@@ -145,7 +146,7 @@ jobs:
           name: sahamban-a11y-chromium-v118
           path: test-artifacts/a11y-v118-chromium.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Save synthetic Chromium holdings UI matrix result
         if: always()
         uses: actions/upload-artifact@v6
@@ -153,7 +154,7 @@ jobs:
           name: sahamban-chromium-holdings-ui-v117
           path: test-artifacts/holdings-ui-matrix-v117-chromium.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - run: node tests/android-lowend-v110.cjs
       - name: Save Android low-end proxy timing samples
         if: always()
@@ -162,7 +163,7 @@ jobs:
           name: sahamban-android-lowend-v110
           path: test-artifacts/android-lowend-v110.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Save Chromium failure evidence
         if: failure()
         uses: actions/upload-artifact@v6

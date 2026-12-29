@@ -27,4 +27,4 @@ jobs:
           name: sahamban-synthetic-holdings-v127
           path: test-artifacts/holdings-lifecycle-v127.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3

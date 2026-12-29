@@ -27,4 +27,4 @@ jobs:
           name: sahamban-broker-limits-v124
           path: test-artifacts/broker-amount-limits-v124.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3

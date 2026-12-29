@@ -31,7 +31,7 @@ jobs:
           name: sahamban-pwa-install-v119-webkit
           path: test-artifacts/pwa-install-v119-webkit.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Preserve WCAG audit WebKit findings
         if: always()
         uses: actions/upload-artifact@v6
@@ -39,7 +39,7 @@ jobs:
           name: sahamban-a11y-webkit-v118
           path: test-artifacts/a11y-v118-webkit.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Save synthetic WebKit holdings UI matrix result
         if: always()
         uses: actions/upload-artifact@v6
@@ -47,7 +47,7 @@ jobs:
           name: sahamban-webkit-holdings-ui-v117
           path: test-artifacts/holdings-ui-matrix-v117-webkit.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
       - name: Save WebKit failure evidence
         if: failure()
         uses: actions/upload-artifact@v6
