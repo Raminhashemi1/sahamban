@@ -62,7 +62,11 @@
   return {row:row.source_row.trim(),sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name.trim(),
    labelCell:row.source_label_cell,valueCells:Object.fromEntries(roles.map(role=>[role,row.source_value_cells[role]]))};
  }
- function sourceKey(row,roles=[]){return JSON.stringify(source(row,roles));}
+ function sourceKey(row,roles=[]){
+  if(Object.hasOwn(row,'source_page'))return JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\\s+/g,' ')]);
+  return JSON.stringify(['XLSX',row.source_sheet_index,row.source_sheet_name.trim(),
+   ...roles.map(role=>row.source_value_cells[role]).sort()]);
+ }
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol){
