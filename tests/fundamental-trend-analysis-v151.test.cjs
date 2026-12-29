@@ -164,6 +164,20 @@ test('negative or zero prior earnings do not produce misleading percentage growt
  assert.equal(reversed.changePct,null);
  assert.equal(reversed.interpretation,'TURNED_NEGATIVE_PERCENT_CHANGE_WITHHELD');
 });
+test('withholds trend deltas that exceed exact safe integer range',()=>{
+ const prior=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345',
+  operatingCashFlow:-Number.MAX_SAFE_INTEGER,unit:'IRR'});
+ const current=report({start:'1405/01/01',end:'1405/03/31',publication:'1405/04/15',serial:'12346',
+  operatingCashFlow:Number.MAX_SAFE_INTEGER,unit:'IRR'});
+ assert.equal(checkFinancialEvidence(prior,'ونوين').status,'READY_FOR_REVIEW');
+ assert.equal(checkFinancialEvidence(current,'ونوين').status,'READY_FOR_REVIEW');
+ const result=analyzeFinancialTrends([prior,current],'ونوين');
+ const change=result.comparisons.find(x=>x.periodEnd==='1405/03/31').flowChanges.operating_cash_flow;
+ assert.equal(change.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(change.absoluteChange,null);
+ assert.equal(change.changePct,null);
+ assert.equal(change.reason,'CHANGE_OUT_OF_RANGE');
+});
 test('ambiguous prior-year matches are withheld instead of selecting arbitrarily',()=>{
  const a=report({start:'1404/01/01',end:'1404/03/31',publication:'1404/04/15',serial:'12345'});
  const b=report({start:'1404/01/02',end:'1404/04/01',publication:'1404/04/15',serial:'12347'});
