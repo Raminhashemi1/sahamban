@@ -18,7 +18,6 @@ const xlsxPreview = require('../codal-xlsx-preview-v141.js');
 const TOKEN_MIN_LENGTH = 32;
 const SEARCH_WINDOW = Object.freeze({ fromDate: '1405/07/01', toDate: '1405/07/30' });
 const EXPECTED_ISSUER = 'فولاد مبارکه اصفهان';
-const EXPECTED_PERIOD_END = '1405/06/31';
 const TARGETS = Object.freeze([
   Object.freeze({
     tracingNo: '1612323',
@@ -323,15 +322,17 @@ async function run({
     xlsxCapture.bytes.fill(0);
     xlsxCapture = null;
 
+    const unitHintMatch = report.pdfIdentity.unitHint !== 'UNKNOWN' && report.pdfIdentity.unitHint === report.xlsxIdentity.unitHint;
     const identityConsistent = report.pdfIdentity.issuerNamePresent && report.xlsxIdentity.issuerNamePresent &&
       report.pdfIdentity.periodEndPresent && report.xlsxIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && report.xlsxIdentity.standaloneLabelPresent &&
-      !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent;
+      !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent && unitHintMatch;
     report.identityConsistency = {
       issuerNamePresentInBoth: report.pdfIdentity.issuerNamePresent && report.xlsxIdentity.issuerNamePresent,
       periodEndPresentInBoth: report.pdfIdentity.periodEndPresent && report.xlsxIdentity.periodEndPresent,
       standaloneLabelPresentInBoth: report.pdfIdentity.standaloneLabelPresent && report.xlsxIdentity.standaloneLabelPresent,
       consolidatedLabelAbsentInBoth: !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent,
+      unitHintMatch,
       consistentDeclaredScope: identityConsistent
     };
     const ocrValid = report.pdfIdentity.ocrPages.length === 0
@@ -347,7 +348,7 @@ async function run({
       report.pdfIdentity.auditStatus === 'UNAUDITED' &&
       report.xlsxIdentity.issuerNamePresent && report.xlsxIdentity.periodEndPresent &&
       report.xlsxIdentity.standaloneLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent &&
-      report.workbook.financialRowCount > 0 && extractionComplete && workbookComplete;
+      unitHintMatch && report.workbook.financialRowCount > 0 && extractionComplete && workbookComplete;
     report.status = ready ? 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY' : 'INCOMPLETE';
     if (!ready) report.errors.push({ scope: 'acceptance', code: 'SANITIZED_FINANCIAL_REVIEW_PACKET_INCOMPLETE' });
   } catch (error) {
