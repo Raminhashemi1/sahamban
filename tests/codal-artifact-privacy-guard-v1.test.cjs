@@ -40,10 +40,11 @@ test('sanitized Folad financial statement audit is public-safe and uploads only 
   });
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
   assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT\) echo "mode=foladfinancialstatementaudit"/);
-  const step = workflow.split('      - name: Preserve sanitized Folad financial statement review manifest only\n')[1]?.split('\n      - name:')[0];
-  assert.ok(step, 'expected sanitized-only artifact upload step');
-  assert.match(step, /path: test-artifacts\/codal-folad-financial-statement-audit-v1\/capture\.json/);
-  assert.doesNotMatch(step, /\.pdf|\.xlsx|rawText|extractedText/);
+  const step = workflow.split('      - name: Publish sanitized Folad financial statement review manifest to workflow summary\n')[1]?.split('\n      - name:')[0];
+  assert.ok(step, 'expected sanitized-only workflow summary step');
+  assert.match(step, /capture\.json/);
+  assert.match(step, /cat "\$file"[\s\S]*GITHUB_STEP_SUMMARY/);
+  assert.doesNotMatch(step, /actions\/upload-artifact|\.pdf|\.xlsx|rawText|extractedText/);
 });
 
 test('unknown modes fail closed even on a private repository', async () => {
