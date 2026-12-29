@@ -224,3 +224,28 @@ test('valid worksheet names preserve original indices and distinct values',async
   }
   await assert.rejects(extractor.extract(workbook(21)),/WORKSHEET_LIMIT_EXCEEDED/);
  });
+
+test('preserves validated merged-cell ranges for downstream privacy redaction',async()=>{
+ const files=base();
+ files['xl/worksheets/sheet1.xml']='<worksheet><mergeCells count="2"><mergeCell ref="B1:C1"/><mergeCell ref="D2:F4"/></mergeCells><sheetData><c r="A1" t="inlineStr"><is><t>عنوان</t></is></c></sheetData></worksheet>';
+ const preview=await extractor.extract(file(zip(files)));
+ assert.deepEqual(preview.sheets[0].mergedRanges,[
+  {ref:'B1:C1',startCell:'B1',endCell:'C1',startColumn:2,endColumn:3,startRow:1,endRow:1},
+  {ref:'D2:F4',startCell:'D2',endCell:'F4',startColumn:4,endColumn:6,startRow:2,endRow:4}
+ ]);
+});
+test('malformed, duplicated, reversed and count-mismatched merged ranges fail closed',async()=>{
+ const invalid=[
+  '<mergeCells count="1"><mergeCell ref="B1:C1"></mergeCell></mergeCells>',
+  '<mergeCells count="1"><mergeCell ref="B1:C1"/><mergeCell ref="B1:C1"/></mergeCells>',
+  '<mergeCells count="1"><mergeCell ref="C1:B1"/></mergeCells>',
+  '<mergeCells count="2"><mergeCell ref="B1:C1"/></mergeCells>',
+  '<mergeCells count="1"><mergeCell ref="XFE1:XFF1"/></mergeCells>',
+  '<mergeCells count="1"><mergeCell ref="A1048577:B1048578"/></mergeCells>'
+ ];
+ for(const mergeXml of invalid){
+  const files=base();
+  files['xl/worksheets/sheet1.xml']='<worksheet>'+mergeXml+'<sheetData/></worksheet>';
+  await assert.rejects(extractor.extract(file(zip(files))));
+ }
+});
