@@ -5,8 +5,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { buildRelayRoot } = require('./codal-iran-relay-document-capture-v1.cjs');
 const {
-  buildRelayRoot,
   searchByTracingNo,
   buildOfficialPdfUrl,
   captureOfficialDocument,
