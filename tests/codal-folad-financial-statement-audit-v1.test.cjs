@@ -72,7 +72,7 @@ function sampleWorkbook(overrides = {}) {
     workbookSheetCount: 1,
     parsedSheetCount: 1,
     truncatedSheets: false,
-    totalCells: 14,
+    totalCells: 13,
     sheets: [{
       name: 'صورت مالی',
       truncated: false,
@@ -189,6 +189,7 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.pdf.transportProvenanceVerified, true);
   assert.equal(result.report.xlsx.transportProvenanceVerified, true);
   assert.equal(result.report.identityConsistency.consistentDeclaredScope, true);
+  assert.equal(result.report.identityConsistency.unitHintMatch, true);
   assert.equal(result.report.workbook.financialRowCount, 2);
   assert.equal(result.report.explanationNoticeMetadataCaptured, true);
   assert.equal(result.report.explanatoryAttachmentRead, false);
