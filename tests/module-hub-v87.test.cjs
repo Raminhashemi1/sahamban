@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync('index.html','utf8'),src=fs.readFileSync('module-hub-v87.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
 function elt(id){
  return {id,hidden:false,children:[],textContent:'',href:'',handlers:{},
-  append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},
+  append(...x){this.children.push(...x)},prepend(...x){this.children.unshift(...x)},replaceChildren(...x){this.children=x},
   addEventListener(name,fn){this.handlers[name]=fn},setAttribute(k,v){this[k]=v},
   scrollIntoView(){this.scrolled=true},closest(){return null}};
 }
@@ -20,11 +20,17 @@ function boot(initialHash=''){
 test('v87 creates an at-a-glance 18 module home and guides with no extra traffic',()=>{
  const a=boot();assert.equal(a.buttons.length,18);assert.equal(a.ids.sahambanHubV87.hidden,false);
  assert.ok(a.sections.every(x=>x.hidden));assert.equal(a.ids.sahambanHomeControlV87.hidden,true);
+  const expected=[['#educationSectionV128','آموزش کامل سهمینو'],['#brokerImportSection','ورود دارایی‌ها'],['#livePortfolioSection','سبد من'],['#marketSection','اطلاعات بورس'],['#codalEvidenceV137','جست‌وجوی کدال'],['#codalOriginalV138','اثر انگشت گزارش کدال'],['#codalRowsV139','ردیف‌های مالی کدال'],['#fundamentalAnalysisModuleV1','تحلیل بنیادی'],['#technicalAnalysisV50','تحلیل تکنیکال'],['#candlestickAnalysisV1','کندل‌شناسی'],['#historicalSectionV87','تاریخچه بازار'],['#watchlistSection','هشدار چند نماد'],['#manualAlertsSectionV87','هشدار قیمت'],['#positionSizeSectionV87','حجم معامله'],['#portfolioSection','ریسک سبد'],['#professionalRiskV49','کنترل ریسک پیشرفته'],['#decisionSupportV129','دستیار تصمیم‌گیری خرید و فروش'],['#externalScreenerV130','جست‌وجوی نمادهای جدید']];
+  assert.deepEqual(a.buttons.map(card=>[card.children[0].href,card.children[0].children[1].textContent]),expected);
+  assert.deepEqual(a.buttons.map(card=>card.children[0].children[3].textContent),expected.map((_,i)=>'ماژول '+String(i+1).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])));
+  assert.deepEqual(a.buttons.map(card=>card['data-module-number']),expected.map((_,i)=>String(i+1)));
  assert.doesNotMatch(src,/localStorage|sessionStorage|fetch\(|XMLHttpRequest|navigator\.sendBeacon/);
 });
 test('v87 opens only selected module and returns home',()=>{
  const a=boot();a.change('#livePortfolioSection');
  assert.equal(a.ids.livePortfolioSection.hidden,false);
+  assert.equal(a.ids.livePortfolioSection['data-module-number'],'3');
+  assert.equal(a.ids.livePortfolioSection.children[0].textContent,'شماره ماژول ۰۳');
  assert.equal(a.ids.portfolioSection.hidden,true);
  assert.equal(a.ids.sahambanHubV87.hidden,true);
  assert.equal(a.ids.sahambanHomeControlV87.hidden,false);
@@ -42,9 +48,9 @@ test('v87 shows contextual guidance, step list, and a link to selected module',(
 test('v87 supports deep links directly and all module ids are backed by HTML',()=>{
  const a=boot('#professionalRiskV49');assert.equal(a.ids.professionalRiskV49.hidden,false);
  assert.match(html,/id="sahambanHubV87"/);assert.match(html,/id="sahambanModulesV87"/);
- assert.match(html,/module-hub-v87\.js\?v=130\.5/);
+ assert.match(html,/module-hub-v87\.js\?v=130\.6/);
  for(const id of ['fundamentalAnalysisModuleV1','candlestickAnalysisV1','livePortfolioSection','brokerImportSection','portfolioSection','technicalAnalysisV50','marketSection','watchlistSection','professionalRiskV49'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(sw,/module-hub-v87\.js\?v=130\.5/);assert.match(sw,/const CACHE='sahamban-static-v150-178'/);
+ assert.match(sw,/module-hub-v87\.js\?v=130\.6/);assert.match(sw,/const CACHE='sahamban-static-v150-179'/);
 });
 
 test('fundamental and candlestick are independent top-level cards with direct navigation',()=>{
@@ -55,9 +61,12 @@ test('fundamental and candlestick are independent top-level cards with direct na
  assert.equal(a.buttons.length,18);
  a.change('#fundamentalAnalysisModuleV1');
  assert.equal(a.ids.fundamentalAnalysisModuleV1.hidden,false);
+  assert.equal(a.ids.fundamentalAnalysisModuleV1['data-module-number'],'8');
+  assert.equal(a.ids.fundamentalAnalysisModuleV1.children[0].textContent,'شماره ماژول ۰۸');
  assert.equal(a.ids.decisionSupportV129.hidden,true);
  a.change('#candlestickAnalysisV1');
  assert.equal(a.ids.candlestickAnalysisV1.hidden,false);
+  assert.equal(a.ids.candlestickAnalysisV1['data-module-number'],'10');
  assert.equal(a.ids.technicalAnalysisV50.hidden,true);
  const fundamentalCard=a.buttons.find(card=>card.children[0].children[1].textContent==='تحلیل بنیادی');
  fundamentalCard.children[1].handlers.click();
