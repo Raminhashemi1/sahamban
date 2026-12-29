@@ -134,9 +134,8 @@ test('maturity schedule rejects reused source references across distinct PDF and
   xlsxSource(row,['principal_amount','interest_amount'],index+2));
  const first=xlsxEvidence.maturity_schedule.rows[0];
  xlsxEvidence.maturity_schedule.rows[1]={
-  ...xlsxEvidence.maturity_schedule.rows[1],source_row:first.source_row,
-  source_sheet_index:first.source_sheet_index,source_sheet_name:first.source_sheet_name,
-  source_label_cell:first.source_label_cell,source_value_cells:{...first.source_value_cells}
+  ...xlsxEvidence.maturity_schedule.rows[1],source_row:'برچسب متفاوت اما سلول‌های مبلغ تکراری',
+  source_value_cells:{...first.source_value_cells}
  };
  const xlsxResult=analyzeDebtRisk(xlsx.data,'ونوين');
  assert.equal(xlsxResult.status,'INSUFFICIENT_EVIDENCE');
