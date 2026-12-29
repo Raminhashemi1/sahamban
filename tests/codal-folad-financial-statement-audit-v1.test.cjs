@@ -177,11 +177,23 @@ test('allowlisted financial rows retain exact cell references and string values 
     { cell: 'C5', value: '2300000000' }
   ]);
   assert.equal(result.formulaCellsExcluded, 1);
+  assert.equal(result.valuesTruncated, false);
   const serialized = JSON.stringify(result);
   assert.ok(!serialized.includes('0012345678'));
   assert.ok(!serialized.includes('کد ملی'));
   assert.ok(!serialized.includes('آدرس'));
   assert.ok(!serialized.includes('خیابان نمونه'));
+});
+
+test('more than twelve numeric cells in one financial row is marked truncated', () => {
+  const cells = [{ cell: 'A1', text: 'سود خالص', kind: 's', formula: false }];
+  for (let index = 0; index < 13; index++) {
+    cells.push({ cell: String.fromCharCode(66 + index) + '1', text: String(100 + index), kind: 'numeric', formula: false });
+  }
+  const result = extractFinancialRows([{ name: 'صورت مالی', cells }]);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].values.length, 12);
+  assert.equal(result.valuesTruncated, true);
 });
 
 test('arbitrary workbook sheet names are redacted from the public review packet', () => {
