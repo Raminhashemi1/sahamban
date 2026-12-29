@@ -160,7 +160,7 @@ test('education-only Android pilot pins PR learning assets without deploying or 
  assert.ok(gradle.includes('Expected exactly one Service Worker registration'));
  const html=read('index.html');
  const guide=read('learning-v128.js');
- assert.ok(html.includes('learning-v128.js?v=130.3'));
+ assert.ok(html.includes('learning-v128.js?v=130.4'));
  assert.ok(html.includes('.sb128-actions'));
  for(const forbidden of ['localStorage','sessionStorage','indexedDB','fetch(','XMLHttpRequest','sendBeacon'])
   assert.ok(!guide.includes(forbidden),'education guide must remain read-only: '+forbidden);
