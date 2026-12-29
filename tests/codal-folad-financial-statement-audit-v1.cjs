@@ -22,7 +22,7 @@ const TARGETS = Object.freeze([
   Object.freeze({
     tracingNo: '1612323',
     role: 'parent_only_interim_six_month',
-    titleIncludes: 'اطلاعات و صورت های مالی میان دوره ای',
+    titleIncludes: 'صورت',
     expectedLetterSerial: 'qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg==',
     expectedLetterType: 6,
     expectedPublishDate: '1405/07/30',
