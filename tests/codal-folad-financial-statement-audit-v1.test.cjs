@@ -295,7 +295,7 @@ test('PDF and XLSX audit-status disagreement keeps the review packet incomplete'
 });
 
 test('conflicting audited and unaudited labels in either source keep the packet incomplete', async () => {
-  const pdfConflict = await scenario({ pdfText: SAMPLE_TEXT + '\\nصورت مالی حسابرسی شده' });
+  const pdfConflict = await scenario({ pdfText: SAMPLE_TEXT + '\nصورت مالی حسابرسی شده' });
   assert.equal(pdfConflict.report.status, 'INCOMPLETE');
   assert.equal(pdfConflict.report.pdfIdentity.auditStatusAmbiguous, true);
   assert.equal(pdfConflict.report.identityConsistency.auditStatusUnambiguous, false);
@@ -327,8 +327,8 @@ test('live workflow dispatch is restricted to the repository owner on main and u
   const validationStep = validationStart >= 0 ? workflow.slice(validationStart, validationEnd >= 0 ? validationEnd : undefined) : '';
   assert.ok(validationStep, 'expected independent manifest validation step');
   assert.match(validationStep, /containsSensitiveText/);
-  assert.match(validationStep, /report\\.xlsxIdentity\\?\\.auditStatus !== 'UNAUDITED'/);
-  assert.match(validationStep, /report\\.identityConsistency\\?\\.auditStatusConsistent !== true/);
+  assert.match(validationStep, /report\.xlsxIdentity\?\.auditStatus !== 'UNAUDITED'/);
+  assert.match(validationStep, /report\.identityConsistency\?\.auditStatusConsistent !== true/);
   assert.match(validationStep, /typeof value === 'string'/);
 });
 
