@@ -804,6 +804,7 @@ jobs:
               report.workbook?.truncatedSheets !== false ||
               report.workbook?.anySheetTruncated !== false ||
               report.workbook?.rowsTruncated !== false ||
+              report.workbook?.valuesTruncated !== false ||
               !Array.isArray(report.financialRows) || !report.financialRows.length ||
               report.workbook?.financialRowCount !== report.financialRows.length ||
               report.explanationNoticeMetadataCaptured !== true ||
