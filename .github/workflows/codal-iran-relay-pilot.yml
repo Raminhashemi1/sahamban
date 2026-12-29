@@ -811,6 +811,8 @@ jobs:
               report.workbook?.workbookSheetCount !== report.workbook?.parsedSheetCount ||
               report.workbook?.truncatedSheets !== false ||
               report.workbook?.anySheetTruncated !== false ||
+              !Number.isSafeInteger(report.workbook?.sensitiveColumnValuesExcluded) || report.workbook.sensitiveColumnValuesExcluded < 0 ||
+              !Number.isSafeInteger(report.workbook?.sensitiveMergedRangesApplied) || report.workbook.sensitiveMergedRangesApplied < 0 ||
               report.workbook?.rowsTruncated !== false ||
               report.workbook?.valuesTruncated !== false ||
               !Array.isArray(report.financialRows) || !report.financialRows.length ||
