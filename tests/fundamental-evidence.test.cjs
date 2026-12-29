@@ -941,41 +941,52 @@ test('standalone ROA and ROE use average dated opening and closing balances and 
  assert.ok(checkFinancialEvidence(a,'ونوین').errors.includes('BEGINNING_EQUITY_DATE_MISMATCH'));
 });
 
-test('withholds average-balance ratios when the exact balance sum exceeds safe integer range',()=>{
- const a=sample();a.unit='IRR';a.period_start='۱۴۰۵/۰۱/۰۱';
- const end='۱۴۰۵/۰۶/۳۱',max=Number.MAX_SAFE_INTEGER;
- a.fields={
-  revenue:{amount:4000,source_row:'درآمد',source_page:4},
-  net_income:{amount:1000,source_row:'سود خالص',source_page:4},
-  operating_cash_flow:{amount:800,source_row:'جریان نقد عملیاتی',source_page:5},
-  total_assets:{amount:max,measurement_date:end,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
-  beginning_total_assets:{amount:max,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
-  equity:{amount:max,measurement_date:end,source_row:'حقوق مالکانه پایان دوره',source_page:7},
-  beginning_equity:{amount:max,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه ابتدای دوره',source_page:7},
-  trade_receivables:{amount:max,measurement_date:end,source_row:'دریافتنی پایان دوره',source_page:3},
-  beginning_trade_receivables:{amount:max,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی ابتدای دوره',source_page:3},
-  trade_payables:{amount:max,measurement_date:end,source_row:'پرداختنی پایان دوره',source_page:3},
-  beginning_trade_payables:{amount:max,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی ابتدای دوره',source_page:3},
-  inventories:{amount:max,measurement_date:end,source_row:'موجودی پایان دوره',source_page:3},
-  beginning_inventories:{amount:max,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'موجودی ابتدای دوره',source_page:3},
-  cost_of_revenue:{amount:100,reported_amount:-100,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4}
+test('computes exact average balances beyond safe sum range and withholds unrepresentable half-unit averages',()=>{
+ const max=Number.MAX_SAFE_INTEGER;
+ const makeResult=openingDifference=>{
+  const a=sample();a.unit='IRR';a.period_start='۱۴۰۵/۰۱/۰۱';
+  const end='۱۴۰۵/۰۶/۳۱',opening=max-openingDifference;
+  a.fields={
+   revenue:{amount:4000,source_row:'درآمد',source_page:4},
+   net_income:{amount:1000,source_row:'سود خالص',source_page:4},
+   operating_cash_flow:{amount:800,source_row:'جریان نقد عملیاتی',source_page:5},
+   total_assets:{amount:max,measurement_date:end,source_row:'جمع دارایی‌ها پایان دوره',source_page:3},
+   beginning_total_assets:{amount:opening,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'جمع دارایی‌ها ابتدای دوره',source_page:3},
+   equity:{amount:max,measurement_date:end,source_row:'حقوق مالکانه پایان دوره',source_page:7},
+   beginning_equity:{amount:opening,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'حقوق مالکانه ابتدای دوره',source_page:7},
+   trade_receivables:{amount:max,measurement_date:end,source_row:'دریافتنی پایان دوره',source_page:3},
+   beginning_trade_receivables:{amount:opening,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'دریافتنی ابتدای دوره',source_page:3},
+   trade_payables:{amount:max,measurement_date:end,source_row:'پرداختنی پایان دوره',source_page:3},
+   beginning_trade_payables:{amount:opening,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'پرداختنی ابتدای دوره',source_page:3},
+   inventories:{amount:max,measurement_date:end,source_row:'موجودی پایان دوره',source_page:3},
+   beginning_inventories:{amount:opening,measurement_date:'۱۴۰۵/۰۱/۰۱',source_row:'موجودی ابتدای دوره',source_page:3},
+   cost_of_revenue:{amount:100,reported_amount:-100,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4}
+  };
+  return calculateFinancialRatios(a,'ونوین');
  };
- const result=calculateFinancialRatios(a,'ونوین');
- assert.equal(result.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
- assert.equal(result.ratios.roaPct,undefined);
- assert.equal(result.ratios.roePct,undefined);
- assert.ok(result.flags.includes('ROA_AVERAGE_TOTAL_ASSETS_OUT_OF_SAFE_RANGE'));
- assert.ok(result.flags.includes('ROE_AVERAGE_EQUITY_OUT_OF_SAFE_RANGE'));
- assert.equal(result.dupontAnalysis.status,'PARTIAL_EVIDENCE');
- assert.ok(result.dupontAnalysis.missingInputs.includes('SAFE_AVERAGE_TOTAL_ASSETS'));
- assert.ok(result.dupontAnalysis.missingInputs.includes('SAFE_AVERAGE_EQUITY'));
- assert.equal(result.workingCapital.averageTradeReceivablesRial,null);
- assert.equal(result.workingCapital.averageTradePayablesRial,null);
- assert.equal(result.workingCapital.averageInventoriesRial,null);
- assert.ok(result.workingCapital.missingInputs.includes('SAFE_AVERAGE_TRADE_RECEIVABLES'));
- assert.ok(result.workingCapital.missingInputs.includes('SAFE_AVERAGE_TRADE_PAYABLES'));
- assert.ok(result.workingCapital.missingInputs.includes('SAFE_AVERAGE_INVENTORIES'));
- assert.ok(result.earningsQuality.accrualQuality.missingInputs.includes('SAFE_AVERAGE_TOTAL_ASSETS'));
+ const equalBalances=makeResult(0);
+ assert.equal(equalBalances.status,'FINANCIAL_RATIOS_READY_FOR_REVIEW');
+ assert.ok(Number.isFinite(equalBalances.ratios.roaPct));
+ assert.ok(Number.isFinite(equalBalances.ratios.roePct));
+ assert.equal(equalBalances.dupontAnalysis.averageTotalAssetsRial,max);
+ assert.equal(equalBalances.dupontAnalysis.averageEquityRial,max);
+ assert.equal(equalBalances.workingCapital.averageTradeReceivablesRial,max);
+ assert.equal(equalBalances.workingCapital.averageTradePayablesRial,max);
+ assert.equal(equalBalances.workingCapital.averageInventoriesRial,max);
+ assert.equal(equalBalances.earningsQuality.accrualQuality.averageAssetsRial,max);
+ assert.equal(equalBalances.earningsQuality.accrualQuality.status,'READY_FOR_REVIEW');
+ const exactIntegerAverage=makeResult(2);
+ assert.equal(exactIntegerAverage.dupontAnalysis.averageTotalAssetsRial,max-1);
+ assert.equal(exactIntegerAverage.dupontAnalysis.averageEquityRial,max-1);
+ assert.equal(exactIntegerAverage.workingCapital.averageTradeReceivablesRial,max-1);
+ const unrepresentableHalf=makeResult(1);
+ assert.equal(unrepresentableHalf.ratios.roaPct,undefined);
+ assert.equal(unrepresentableHalf.ratios.roePct,undefined);
+ assert.equal(unrepresentableHalf.dupontAnalysis.averageTotalAssetsRial,null);
+ assert.equal(unrepresentableHalf.workingCapital.averageTradeReceivablesRial,null);
+ assert.ok(unrepresentableHalf.flags.includes('ROA_AVERAGE_TOTAL_ASSETS_OUT_OF_SAFE_RANGE'));
+ assert.ok(unrepresentableHalf.flags.includes('ROE_AVERAGE_EQUITY_OUT_OF_SAFE_RANGE'));
+ assert.ok(unrepresentableHalf.earningsQuality.accrualQuality.missingInputs.includes('SAFE_AVERAGE_TOTAL_ASSETS'));
 });
 test('standalone DuPont decomposition reconciles to direct ROE using average dated balances',()=>{
  const a=sample();a.period_start='۱۴۰۵/۰۱/۰۱';
