@@ -244,6 +244,13 @@ test('low-confidence OCR and truncated workbook coverage cannot produce a ready 
   assert.equal(truncated.report.workbook.truncatedSheets, true);
 });
 
+test('live workflow dispatch is restricted to the repository owner on main and uploads sanitized JSON only', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
+  assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT\) \[\[ "\$GITHUB_EVENT_NAME" == "workflow_dispatch" && "\$GITHUB_REF" == "refs\/heads\/main" && "\$\{ACTOR,,\}" == "raminhashemi1" \]\]/);
+  assert.match(workflow, /path: test-artifacts\/codal-folad-financial-statement-audit-v1\/capture\.json/);
+  assert.doesNotMatch(workflow, /path: test-artifacts\/codal-folad-financial-statement-audit-v1\/\*\*/);
+});
+
 test('untrusted relay app or short token fails before any request', async () => {
   let calls = 0;
   await assert.rejects(run({
