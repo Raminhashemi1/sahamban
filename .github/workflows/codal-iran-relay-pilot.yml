@@ -780,7 +780,8 @@ jobs:
             'inventory','current_assets','total_assets','current_liabilities','total_liabilities',
             'equity','borrowings','trade_payables'
           ]);
-          if (report.status !== 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY' ||
+          if (report.schema !== 'sahamban.codal.folad-financial-statement-audit.v2' ||
+              report.status !== 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY' ||
               JSON.stringify(requests.map(x => x.tracingNo)) !== JSON.stringify(expected.map(x => x[0])) ||
               requests.some((x, i) => x.letterSerial !== expected[i][1] || x.letterType !== expected[i][2] ||
                 x.status !== 'OFFICIAL_CODAL_SEARCH_METADATA_CAPTURED' || x.titleVerified !== true || Object.hasOwn(x, 'title')) ||
@@ -825,7 +826,7 @@ jobs:
             throw new Error('FOLAD_FINANCIAL_REVIEW_PACKET_INCOMPLETE_OR_UNSAFE');
           }
           for (const row of report.financialRows) {
-            if (!categories.has(row.category) || row.label !== row.category || !Number.isSafeInteger(row.row) || row.row < 1 ||
+            if (!categories.has(row.category) || Object.hasOwn(row, 'label') || !Number.isSafeInteger(row.row) || row.row < 1 ||
                 !/^[A-Z]{1,3}[1-9][0-9]*$/.test(row.labelCell || '') ||
                 !Array.isArray(row.values) || row.values.some(cell =>
                   !/^[A-Z]{1,3}[1-9][0-9]*$/.test(cell.cell || '') ||
