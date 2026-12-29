@@ -54,7 +54,9 @@
  function changeRecord(current,prior,unit){
   if(current===null||prior===null)return {status:'INSUFFICIENT_EVIDENCE',current,prior,absoluteChange:null,changePct:null,unit,reason:'METRIC_MISSING_IN_ONE_OR_BOTH_PERIODS'};
   const absoluteChange=current-prior;
-  if(!Number.isFinite(absoluteChange))return {status:'INSUFFICIENT_EVIDENCE',current,prior,absoluteChange:null,changePct:null,unit,reason:'CHANGE_OUT_OF_RANGE'};
+  if(!Number.isFinite(absoluteChange)||Math.abs(absoluteChange)>Number.MAX_SAFE_INTEGER||
+   (unit!=='SHARES'&&!Number.isSafeInteger(absoluteChange)))
+   return {status:'INSUFFICIENT_EVIDENCE',current,prior,absoluteChange:null,changePct:null,unit,reason:'CHANGE_OUT_OF_RANGE'};
   let changePct=null,interpretation='PERCENT_CHANGE_WITHHELD_NON_POSITIVE_BASE';
   if(prior>0&&current>=0){
    changePct=(current/prior-1)*100;
