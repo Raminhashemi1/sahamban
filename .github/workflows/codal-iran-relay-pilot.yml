@@ -811,8 +811,9 @@ jobs:
               report.explanatoryAttachmentRead !== false ||
               report.rawPdfPersisted !== false || report.rawXlsxPersisted !== false ||
               report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
-              report.humanReviewComplete !== false || report.financialFiguresVerified !== false ||
-              report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false ||
+              report.humanReviewComplete !== false || report.issuerIdentityVerified !== false ||
+              report.statementScopeVerified !== false || report.financialFiguresVerified !== false ||
+              report.priceBasisAttested !== false || report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false ||
               report.entryEligible !== false || report.tradingSignalsEnabled !== false) {
             throw new Error('FOLAD_FINANCIAL_REVIEW_PACKET_INCOMPLETE_OR_UNSAFE');
           }
