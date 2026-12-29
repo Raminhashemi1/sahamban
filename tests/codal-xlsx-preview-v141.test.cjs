@@ -31,6 +31,7 @@ test('actually extracts text and raw amount from deflated XLSX without network',
  const r=await extractor.extract(file(zip(base())));
  assert.equal(r.status,'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED');
  assert.equal(r.sheets.length,1);
+ assert.equal(r.workbookSheetCount,1);assert.equal(r.parsedSheetCount,1);assert.equal(r.truncatedSheets,false);
  assert.equal(r.sheets[0].name,'صورت مالی');
  assert.deepEqual(r.sheets[0].cells.map(c=>c.text),['سود خالص','123456','بانک','مبلغ & رشد']);
  assert.equal(r.originVerified,false);assert.equal(r.figuresVerified,false);
