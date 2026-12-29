@@ -37,7 +37,20 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'sb105MainContent');
   // Verify compact launcher and a beginner's guide before starting the existing workflows.
-  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),16);
+  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),18);
+  assert.equal(await page.locator('#sahambanModulesV87 a[href="#fundamentalAnalysisModuleV1"]').count(),1);
+  assert.equal(await page.locator('#sahambanModulesV87 a[href="#candlestickAnalysisV1"]').count(),1);
+  await page.locator('#sahambanModulesV87 a[href="#fundamentalAnalysisModuleV1"]').click();
+  await page.waitForFunction(()=>document.getElementById('fundamentalAnalysisModuleV1')?.hidden===false);
+  assert.equal(await page.locator('#fundamentalReviewPanelV150').isVisible(),true);
+  assert.equal(await page.locator('#decisionSupportV129').isVisible(),false);
+  await page.locator('#sahambanHomeControlV87').click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+  await page.locator('#sahambanModulesV87 a[href="#candlestickAnalysisV1"]').click();
+  await page.waitForFunction(()=>document.getElementById('candlestickAnalysisV1')?.hidden===false);
+  assert.equal(await page.locator('#candlestickFileV1').isVisible(),true);
+  await page.locator('#sahambanHomeControlV87').click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
   // v129: synthetic history without an approved price-basis verifier must be blocked without touching holdings.
   assert.equal(await page.locator('#decisionSupportV129').count(),1);
   await page.locator('#sahambanModulesV87 a[href="#decisionSupportV129"]').click();
