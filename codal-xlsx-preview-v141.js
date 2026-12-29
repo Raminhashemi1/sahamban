@@ -1,12 +1,13 @@
 'use strict';
-/* v141.3: local XLSX cell preview can reuse the selected CODAL intake file; untrusted source, no ratios. */
+/* v141.10: reject workbooks exceeding the supported worksheet count instead of silently omitting sheets; retain CRC32 and duplicate-cell guards. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root?.document){root.SahambanCodalXlsxV141=api;api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
- const MAX_FILE=15*1024*1024,MAX_TOTAL=6*1024*1024,MAX_ENTRY=3*1024*1024,MAX_ENTRIES=150;
+ const MAX_FILE=15*1024*1024,MAX_TOTAL=6*1024*1024,MAX_ENTRY=3*1024*1024,MAX_ENTRIES=150,MAX_SHEETS=20;
  const err=code=>{throw new Error(code);};
+ function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const ascii=v=>String(v??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const normalize=v=>ascii(v).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200e\u200f]/g,'').toLowerCase();
@@ -24,31 +25,37 @@
   if(!Number.isSafeInteger(limit)||limit<1||limit>50000||!Number.isSafeInteger(maxCells)||maxCells<limit||maxCells>50000)err('INVALID_CELL_LIMIT');
   if(!/^\s*(?:<\?xml[^>]*>\s*)?<(?:[A-Za-z_][\w.-]*:)?worksheet(?:\s|>)/i.test(xml))err('INVALID_WORKSHEET_XML');
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))err('UNSUPPORTED_XML_DIRECTIVE');
-  const found=[];let count=0;
+  const found=[],seenRefs=new Set();let count=0,truncated=false;
   const rx=/<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/gi;
   let match;
   while((match=rx.exec(xml))!==null){
    if(++count>maxCells)err('TOO_MANY_CELLS');
    const ref=attr(match[1],'r'),typ=attr(match[1],'t'),body=match[2]||'';
+   const formula=!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s[^>]*)?\/?>/i.test(body);
    if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(ref))continue;
+   if(seenRefs.has(ref))err('DUPLICATE_WORKSHEET_CELL_REFERENCE');
+   seenRefs.add(ref);
    let value='';
    if(typ==='inlineStr')value=xmlText(tag(body,'is')||body);
    else if(typ==='s'){
     const v=tag(body,'v').trim();
-    if(!/^(?:0|[1-9][0-9]{0,7})$/.test(v)||Number(v)>=strings.length)continue;
+    if(!/^(?:0|[1-9][0-9]{0,7})$/.test(v)||Number(v)>=strings.length){if(v)truncated=true;continue;}
     value=strings[Number(v)];
    }else if(typ==='str')value=xmlDecode(tag(body,'v'));
    else if(typ==='b')value=tag(body,'v')==='1'?'TRUE':'FALSE';
-   else if(typ==='e')continue;
+   else if(typ==='e'){if(tag(body,'v').trim()||formula)truncated=true;continue;}
    else {
     const v=tag(body,'v').trim();
-    if(v && !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]{1,3})?$/.test(v))continue;
+    if(v && !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]{1,3})?$/.test(v)){truncated=true;continue;}
     value=v; // raw numerical cell; no number-format/date/scale assumptions
    }
-   if(value.length>500)continue;
-   if(value.trim() && found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula:!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s|>)/i.test(body)});
+   if(value.length>500){truncated=true;continue;}
+   if(value.trim()){
+    if(found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula});
+    else truncated=true;
+   }else if(formula)truncated=true;
   }
-  return {cells:found,scanned:count,truncated:count>found.length};
+  return {cells:found,scanned:count,truncated};
  }
  async function unpack(bytes,{inflate}={}){
   if(!(bytes instanceof Uint8Array)||bytes.byteLength<22||bytes.byteLength>MAX_FILE)err('INVALID_ZIP_SIZE');
@@ -62,7 +69,7 @@
   const out=new Map();let p=off,total=0;
   for(let index=0;index<n;index++){
    if(p+46>off+size||u32(p)!==0x02014b50)err('ZIP_CENTRAL_INVALID');
-   const flags=u16(p+8),method=u16(p+10),comp=u32(p+20),uncomp=u32(p+24);
+   const flags=u16(p+8),method=u16(p+10),crc=u32(p+16),comp=u32(p+20),uncomp=u32(p+24);
    const nameLen=u16(p+28),extra=u16(p+30),comment=u16(p+32),loc=u32(p+42);
    if(p+46+nameLen+extra+comment>off+size)err('ZIP_CENTRAL_BOUNDS');
    const name=decoder.decode(bytes.subarray(p+46,p+46+nameLen));p+=46+nameLen+extra+comment;
@@ -73,6 +80,8 @@
    const lname=u16(loc+26),lextra=u16(loc+28);
    if(u16(loc+6)!==flags||u16(loc+8)!==method||loc+30+lname+lextra>off||
       decoder.decode(bytes.subarray(loc+30,loc+30+lname))!==name)err('ZIP_LOCAL_HEADER_MISMATCH');
+   const localCrc=u32(loc+14);
+   if((flags&8)?(localCrc!==0&&localCrc!==crc):(localCrc!==crc))err('ZIP_LOCAL_CRC_MISMATCH');
    if(!(flags&8)&&(u32(loc+18)!==comp||u32(loc+22)!==uncomp))err('ZIP_LOCAL_SIZE_MISMATCH');
    const begin=loc+30+lname+lextra,end=begin+comp;
    if(end>off)err('ZIP_COMPRESSED_BOUNDS');
@@ -97,6 +106,7 @@
     for(const chunk of chunks){decoded.set(chunk,cursor);cursor+=chunk.byteLength;}
    }
    if(decoded.byteLength!==uncomp||decoded.byteLength>MAX_ENTRY)err('ZIP_UNCOMPRESSED_MISMATCH');
+   if(crc32(decoded)!==crc)err('ZIP_CRC_MISMATCH');
    out.set(name,decoder.decode(decoded));
   }
   if(p!==off+size)err('ZIP_CENTRAL_TRAILING');
@@ -124,8 +134,12 @@
   for(const m of book.matchAll(/<(?:[A-Za-z_][\w.-]*:)?sheet\b([^>]*?)(?:\/>|>)/gi)){
    const name=attr(m[1],'name');
    const id=(m[1].match(/(?:^|\s)r:id="([^"]+)"/i)||[])[1]||'';
-   if(name)sheetMeta.push({name:name.slice(0,80),id});
+   // Never discard a workbook entry: doing so shifts later sheet indices and provenance.
+   if(!name.trim())err('INVALID_WORKSHEET_NAME');
+   sheetMeta.push({name:name.slice(0,80),id});
   }
+  // Never report a complete preview after silently dropping declared worksheets.
+  if(sheetMeta.length>MAX_SHEETS)err('WORKSHEET_LIMIT_EXCEEDED');
   const relXml=entries.get('xl/_rels/workbook.xml.rels')||'';
   if(/<!DOCTYPE|<!ENTITY/i.test(relXml))err('UNSUPPORTED_XML_DIRECTIVE');
   const relationships=new Map();
@@ -138,22 +152,27 @@
     relationships.set(id,path);
    }
   }
-  const sheets=[];let totalCells=0;
-  for(let i=0;i<Math.min(20,sheetMeta.length||10);i++){
+  const sheets=[],seenSheetPaths=new Set();let totalCells=0;
+  for(let i=0;i<Math.min(MAX_SHEETS,sheetMeta.length||10);i++){
    const meta=sheetMeta[i];
    // Explicit workbook relationships are authoritative. Never assign a sheet's
    // values to another displayed name when its relationship cannot be resolved.
    const path=meta?.id?relationships.get(meta.id):'xl/worksheets/sheet'+(i+1)+'.xml';
    if(meta?.id&&!path)err('UNRESOLVED_WORKSHEET_RELATIONSHIP');
+   // A physical worksheet cannot be attributed to two different workbook entries.
+   if(seenSheetPaths.has(path))err('DUPLICATE_WORKSHEET_TARGET');
+   seenSheetPaths.add(path);
    const xml=entries.get(path);
-   if(!xml){if(meta?.id)err('MISSING_WORKSHEET_TARGET');continue;}
+   if(!xml){if(meta)err('MISSING_WORKSHEET_TARGET');continue;}
    const parsed=parseXmlSheet(xml,strings,{limit:cellLimit,maxCells:maxScannedCells});
    sheets.push({name:meta?.name||'Sheet '+(i+1),path,
     cells:parsed.cells,scanned:parsed.scanned,truncated:parsed.truncated});
    totalCells+=parsed.scanned;
   }
   if(!sheets.length)err('NO_SUPPORTED_WORKSHEETS');
-  return {status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets,totalCells,workbookSheetCount:sheetMeta.length,parsedSheetCount:sheets.length,truncatedSheets:sheetMeta.length>sheets.length,originVerified:false,
+  return {status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets,totalCells,
+   workbookSheetCount:sheetMeta.length,parsedSheetCount:sheets.length,truncatedSheets:sheetMeta.length!==sheets.length,
+   originVerified:false,
    figuresVerified:false,tradingSignalsEnabled:false,financialEvidence:'INSUFFICIENT_EVIDENCE'};
  }
  function mount(win){
