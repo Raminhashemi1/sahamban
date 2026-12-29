@@ -273,3 +273,70 @@ test('stress packet rejects malformed XLSX cell roles and mixed source locations
  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
  assert.ok(result.errors.includes('INVALID_FLOATING_RATE_EXPOSURE_EVIDENCE'));
 });
+
+
+test('fractional percentage shocks and rollover produce only whole safe Rials',()=>{
+ const risk=debtRisk();
+ risk.coverage.ebitdaRial=500000001;
+ risk.coverage.freeCashFlowRial=150000001;
+ Object.assign(risk.maturitySchedule,{
+  totalPrincipalRial:475000001,totalContractualDebtServiceRial:569000001,
+  next12MonthPrincipalRial:110000001,next12MonthContractualDebtServiceRial:132000001
+ });
+ const p=packet({scenarios:[{
+  id:'FRACTIONAL',label:'شوک اعشاری',ebitda_shock_pct:33.3333,
+  free_cash_flow_shock_pct:12.3457,rate_shock_bps:200,rollover_rate_pct:33.3333
+ }]});
+ const result=analyzeDebtStress(risk,p);
+ assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(result.errors));
+ const out=result.scenarios[0].outputs;
+ assert.equal(out.stressedEbitdaRial,333333501);
+ assert.equal(out.stressedFreeCashFlowRial,129481451);
+ assert.equal(out.unrefinancedPrincipalRial,73333371);
+ assert.equal(out.refinancedPrincipalAssumedRial,36666630);
+ assert.equal(out.stressedNext12MonthDebtServiceRial,134000001);
+ assert.equal(out.stressedInterestDueRial,24000000);
+ assert.equal(out.liquiditySourcesRial,179481451);
+ assert.equal(out.liquidityUsesRial,97333371);
+ assert.equal(out.liquidityHeadroomRial,82148080);
+ for(const key of [
+  'stressedEbitdaRial','incrementalAnnualInterestRial','stressedFinanceCostsRial',
+  'stressedFreeCashFlowRial','stressedNext12MonthDebtServiceRial','refinancedPrincipalAssumedRial',
+  'unrefinancedPrincipalRial','stressedInterestDueRial','liquiditySourcesRial','liquidityUsesRial',
+  'liquidityHeadroomRial','fundingGapRial','fundingHeadroomRial'
+ ])assert.equal(Number.isSafeInteger(out[key]),true,key);
+});
+
+test('half-Rial scenario amounts round half-up and excessive percentage precision is rejected',()=>{
+ const risk=debtRisk();
+ risk.coverage.ebitdaRial=500000;
+ risk.coverage.freeCashFlowRial=500000;
+ Object.assign(risk.maturitySchedule,{
+  totalPrincipalRial:500000,totalInterestRial:0,totalContractualDebtServiceRial:500000,
+  next12MonthPrincipalRial:500000,next12MonthInterestRial:0,next12MonthContractualDebtServiceRial:500000
+ });
+ const p=packet({scenarios:[{
+  id:'HALF_RIAL',label:'نیم ریال',ebitda_shock_pct:0.0001,
+  free_cash_flow_shock_pct:0.0001,rate_shock_bps:0,rollover_rate_pct:99.9999
+ }]});
+ p.floating_rate_exposure.amount=0.001;
+ const rounded=analyzeDebtStress(risk,p);
+ assert.equal(rounded.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(rounded.errors));
+ const out=rounded.scenarios[0].outputs;
+ assert.equal(out.stressedEbitdaRial,499999);
+ assert.equal(out.stressedFreeCashFlowRial,499999);
+ assert.equal(out.unrefinancedPrincipalRial,1);
+ assert.equal(out.refinancedPrincipalAssumedRial,499999);
+ for(const value of [
+  out.stressedEbitdaRial,out.stressedFreeCashFlowRial,out.unrefinancedPrincipalRial,
+  out.refinancedPrincipalAssumedRial,out.liquidityHeadroomRial
+ ])assert.equal(Number.isSafeInteger(value),true);
+
+ const invalid=analyzeDebtStress(debtRisk(),packet({scenarios:[{
+  id:'TOO_PRECISE',label:'دقت بیش از حد',ebitda_shock_pct:10.00001,
+  free_cash_flow_shock_pct:10,rate_shock_bps:0,rollover_rate_pct:50
+ }]}));
+ assert.equal(invalid.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(invalid.errors.includes('INVALID_OR_DUPLICATE_STRESS_SCENARIO'));
+ assert.deepEqual(invalid.scenarios,[]);
+});

@@ -8,7 +8,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(core,provenance){
  const SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
  const MAX_SCENARIOS=12;
- const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
+ const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. درصدهای شوک و تمدید حداکثر چهار رقم اعشار می‌پذیرند؛ همه مبالغ سناریو به ریال صحیح و با روش نیم‌به‌بالا گرد می‌شوند. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const norm=value=>ascii(value).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
  const safeAmount=(value,unit)=>{
@@ -40,6 +40,37 @@
   const denominator=10000000n; // 1,000 input milli-units × 10,000 basis points.
   const rounded=(numerator+denominator/2n)/denominator;
   return rounded<=BigInt(Number.MAX_SAFE_INTEGER)?Number(rounded):null;
+ };
+ const PERCENT_DENOMINATOR=1000000n;
+ const percentUnits=value=>{
+  if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>100)return null;
+  const text=String(value);
+  if(!/^(?:100(?:\\.0{1,4})?|(?:0|[1-9]\\d?)(?:\\.\\d{1,4})?)$/.test(text))return null;
+  const [whole,fraction='']=text.split('.');
+  return BigInt(whole)*10000n+BigInt((fraction+'0000').slice(0,4));
+ };
+ const safeBigIntNumber=value=>{
+  if(value>BigInt(Number.MAX_SAFE_INTEGER)||value<BigInt(Number.MIN_SAFE_INTEGER))return null;
+  return Number(value);
+ };
+ const roundedProductRatio=(value,numerator,denominator=PERCENT_DENOMINATOR)=>{
+  if(!Number.isSafeInteger(value)||typeof numerator!=='bigint'||typeof denominator!=='bigint'||denominator<=0n)return null;
+  const product=BigInt(value)*numerator,negative=product<0n,absolute=negative?-product:product;
+  const rounded=(absolute+denominator/2n)/denominator;
+  return safeBigIntNumber(negative?-rounded:rounded);
+ };
+ const safeAdd=(...values)=>{
+  if(values.some(value=>!Number.isSafeInteger(value)))return null;
+  return safeBigIntNumber(values.reduce((sum,value)=>sum+BigInt(value),0n));
+ };
+ const safeDifference=(left,right)=>{
+  if(!Number.isSafeInteger(left)||!Number.isSafeInteger(right))return null;
+  return safeBigIntNumber(BigInt(left)-BigInt(right));
+ };
+ const applyShock=(base,shockUnits)=>{
+  if(!Number.isSafeInteger(base)||typeof shockUnits!=='bigint')return null;
+  const reduction=roundedProductRatio(Math.abs(base),shockUnits);
+  return reduction===null?null:safeDifference(base,reduction);
  };
  const fail=(errors,missingInputs=[])=>({status:'INSUFFICIENT_EVIDENCE',errors:[...new Set(errors)],missingInputs:[...new Set(missingInputs)],scenarios:[],note:NOTE});
  function analyzeDebtStress(debtRisk,packet){
@@ -94,16 +125,18 @@
   const ids=new Set(),validScenarios=[];
   for(const scenario of Array.isArray(scenarios)?scenarios.slice(0,MAX_SCENARIOS):[]){
    const id=String(scenario?.id??'').trim(),label=String(scenario?.label??'').trim();
+   const ebitdaShockUnits=percentUnits(scenario?.ebitda_shock_pct);
+   const freeCashFlowShockUnits=percentUnits(scenario?.free_cash_flow_shock_pct);
+   const rolloverUnits=percentUnits(scenario?.rollover_rate_pct);
    if(!/^[A-Z0-9_]{1,32}$/.test(id)||ids.has(id)||!label||label.length>100||
-    !Number.isFinite(scenario?.ebitda_shock_pct)||scenario.ebitda_shock_pct<0||scenario.ebitda_shock_pct>100||
-    !Number.isFinite(scenario?.free_cash_flow_shock_pct)||scenario.free_cash_flow_shock_pct<0||scenario.free_cash_flow_shock_pct>100||
+    ebitdaShockUnits===null||freeCashFlowShockUnits===null||
     !Number.isInteger(scenario?.rate_shock_bps)||scenario.rate_shock_bps<0||scenario.rate_shock_bps>5000||
-    !Number.isFinite(scenario?.rollover_rate_pct)||scenario.rollover_rate_pct<0||scenario.rollover_rate_pct>100){
+    rolloverUnits===null){
     errors.push('INVALID_OR_DUPLICATE_STRESS_SCENARIO');continue;
    }
    ids.add(id);validScenarios.push({id,label,ebitdaShockPct:scenario.ebitda_shock_pct,
     freeCashFlowShockPct:scenario.free_cash_flow_shock_pct,rateShockBps:scenario.rate_shock_bps,
-    rolloverRatePct:scenario.rollover_rate_pct});
+    rolloverRatePct:scenario.rollover_rate_pct,ebitdaShockUnits,freeCashFlowShockUnits,rolloverUnits});
   }
   if(errors.length)return fail(errors);
   const baseEbitda=coverage.ebitdaRial,baseFinanceCosts=coverage.financeCostsRial,baseFcf=coverage.freeCashFlowRial;
@@ -111,24 +144,25 @@
    baseDebtService=maturity.next12MonthContractualDebtServiceRial;
   const results=[];
   for(const scenario of validScenarios){
-   const stressedEbitda=baseEbitda-Math.abs(baseEbitda)*scenario.ebitdaShockPct/100;
-   const stressedFcfBeforeInterestShock=baseFcf-Math.abs(baseFcf)*scenario.freeCashFlowShockPct/100;
+   const stressedEbitda=applyShock(baseEbitda,scenario.ebitdaShockUnits);
+   const stressedFcfBeforeInterestShock=applyShock(baseFcf,scenario.freeCashFlowShockUnits);
    const incrementalInterest=calculateIncrementalInterestRial(floating.amount,floating.unit,scenario.rateShockBps);
    if(incrementalInterest===null)return fail(['STRESS_SCENARIO_AMOUNT_OUT_OF_RANGE']);
-   const stressedFcf=stressedFcfBeforeInterestShock-
-    (interestTreatment.status==='INCLUDED_IN_OPERATING_CASH_FLOW'?incrementalInterest:0);
-   const stressedFinanceCosts=baseFinanceCosts+incrementalInterest;
-   const stressedDebtService=baseDebtService+incrementalInterest;
-   const unrefinancedPrincipal=nextPrincipal*(1-scenario.rolloverRatePct/100);
-   const refinancedPrincipal=nextPrincipal-unrefinancedPrincipal;
-   const stressedInterestDue=nextInterest+incrementalInterest;
-   const liquiditySources=openingCashRial+stressedFcf;
-   const liquidityUses=unrefinancedPrincipal+
-    (interestTreatment.status==='EXCLUDED_FROM_OPERATING_CASH_FLOW'?stressedInterestDue:0);
-   const liquidityHeadroom=liquiditySources-liquidityUses;
+   const stressedFcf=safeDifference(stressedFcfBeforeInterestShock,
+    interestTreatment.status==='INCLUDED_IN_OPERATING_CASH_FLOW'?incrementalInterest:0);
+   const stressedFinanceCosts=safeAdd(baseFinanceCosts,incrementalInterest);
+   const stressedDebtService=safeAdd(baseDebtService,incrementalInterest);
+   const unrefinancedPrincipal=roundedProductRatio(nextPrincipal,
+    PERCENT_DENOMINATOR-scenario.rolloverUnits);
+   const refinancedPrincipal=unrefinancedPrincipal===null?null:safeDifference(nextPrincipal,unrefinancedPrincipal);
+   const stressedInterestDue=safeAdd(nextInterest,incrementalInterest);
+   const liquiditySources=safeAdd(openingCashRial,stressedFcf);
+   const liquidityUses=safeAdd(unrefinancedPrincipal,
+    interestTreatment.status==='EXCLUDED_FROM_OPERATING_CASH_FLOW'?stressedInterestDue:0);
+   const liquidityHeadroom=safeDifference(liquiditySources,liquidityUses);
    const values=[stressedEbitda,stressedFcf,incrementalInterest,stressedFinanceCosts,stressedDebtService,
     unrefinancedPrincipal,refinancedPrincipal,stressedInterestDue,liquiditySources,liquidityUses,liquidityHeadroom];
-   if(values.some(value=>!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER))
+   if(values.some(value=>!Number.isSafeInteger(value)))
     return fail(['STRESS_SCENARIO_AMOUNT_OUT_OF_RANGE']);
    results.push({id:scenario.id,label:scenario.label,assumptions:{
     ebitdaShockPct:scenario.ebitdaShockPct,freeCashFlowShockPct:scenario.freeCashFlowShockPct,
