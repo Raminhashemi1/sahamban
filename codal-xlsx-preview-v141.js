@@ -1,5 +1,5 @@
 'use strict';
-/* v141.10: reject workbooks exceeding the supported worksheet count instead of silently omitting sheets; retain CRC32 and duplicate-cell guards. */
+/* v141.11: preserve merged-cell ranges so sensitive XLSX headers redact their full merged columns. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -21,10 +21,57 @@
  const tag=(xml,name)=>{const m=xml.match(new RegExp('<(?:[A-Za-z_][\\w.-]*:)?'+name+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z_][\\w.-]*:)?'+name+'>','i'));return m?m[1]:'';};
  const attr=(head,name)=>{const m=head.match(new RegExp('(?:^|\\s)'+name+'="([^"]*)"','i'));return m?xmlDecode(m[1]):'';};
  function xmlText(xml){return xmlDecode([...xml.matchAll(/<(?:[A-Za-z_][\w.-]*:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?t>/gi)].map(m=>m[1]).join(''));}
+ function cellCoordinate(ref){
+  const m=String(ref??'').match(/^\$?([A-Z]{1,3})\$?([1-9][0-9]{0,6})$/);
+  if(!m)return null;
+  let column=0;
+  for(const ch of m[1])column=column*26+ch.charCodeAt(0)-64;
+  const row=Number(m[2]);
+  if(column>16384||row>1048576)return null;
+  return {cell:m[1]+m[2],column,row};
+ }
+ function parseMergedRanges(xml){
+  const containerMatches=[...xml.matchAll(/<(?:[A-Za-z_][\w.-]*:)?mergeCells\b([^>]*)>/gi)];
+  if(containerMatches.length>1)err('DUPLICATE_MERGED_CELLS_CONTAINER');
+  if(!containerMatches.length)return [];
+  const opening=containerMatches[0],attrs=opening[1]||'';
+  if(/\/\s*$/.test(attrs)){
+   const declared=attr(attrs,'count');
+   if(declared&&declared!=='0')err('MERGED_CELL_COUNT_MISMATCH');
+   return [];
+  }
+  const closing=/<\/(?:[A-Za-z_][\w.-]*:)?mergeCells\s*>/ig;
+  closing.lastIndex=opening.index+opening[0].length;
+  const end=closing.exec(xml);
+  if(!end)err('INVALID_MERGED_CELLS_CONTAINER');
+  const body=xml.slice(opening.index+opening[0].length,end.index);
+  const starts=[...body.matchAll(/<(?:[A-Za-z_][\w.-]*:)?mergeCell\b/gi)].length;
+  const rx=/<(?:[A-Za-z_][\w.-]*:)?mergeCell\b([^>]*?)\/>/gi;
+  const ranges=[],seen=new Set();let match;
+  while((match=rx.exec(body))!==null){
+   if(ranges.length>=5000)err('TOO_MANY_MERGED_CELLS');
+   const ref=attr(match[1],'ref').trim(),parts=ref.split(':');
+   if(parts.length!==2)err('INVALID_MERGED_CELL_REFERENCE');
+   const start=cellCoordinate(parts[0]),finish=cellCoordinate(parts[1]);
+   if(!start||!finish||start.column>finish.column||start.row>finish.row)
+    err('INVALID_MERGED_CELL_REFERENCE');
+   const normalized=start.cell+':'+finish.cell;
+   if(seen.has(normalized))err('DUPLICATE_MERGED_CELL_RANGE');
+   seen.add(normalized);
+   ranges.push({ref:normalized,startCell:start.cell,endCell:finish.cell,
+    startColumn:start.column,endColumn:finish.column,startRow:start.row,endRow:finish.row});
+  }
+  if(ranges.length!==starts)err('INVALID_MERGED_CELL_REFERENCE');
+  const declared=attr(attrs,'count');
+  if(declared&&(!/^(?:0|[1-9][0-9]*)$/.test(declared)||Number(declared)!==ranges.length))
+   err('MERGED_CELL_COUNT_MISMATCH');
+  return ranges;
+ }
  function parseXmlSheet(xml,strings,{limit=2000,maxCells=20000}={}){
   if(!Number.isSafeInteger(limit)||limit<1||limit>50000||!Number.isSafeInteger(maxCells)||maxCells<limit||maxCells>50000)err('INVALID_CELL_LIMIT');
   if(!/^\s*(?:<\?xml[^>]*>\s*)?<(?:[A-Za-z_][\w.-]*:)?worksheet(?:\s|>)/i.test(xml))err('INVALID_WORKSHEET_XML');
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))err('UNSUPPORTED_XML_DIRECTIVE');
+  const mergedRanges=parseMergedRanges(xml);
   const found=[],seenRefs=new Set();let count=0,truncated=false;
   const rx=/<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/gi;
   let match;
@@ -55,7 +102,7 @@
     else truncated=true;
    }else if(formula)truncated=true;
   }
-  return {cells:found,scanned:count,truncated};
+  return {cells:found,scanned:count,truncated,mergedRanges};
  }
  async function unpack(bytes,{inflate}={}){
   if(!(bytes instanceof Uint8Array)||bytes.byteLength<22||bytes.byteLength>MAX_FILE)err('INVALID_ZIP_SIZE');
@@ -166,7 +213,7 @@
    if(!xml){if(meta)err('MISSING_WORKSHEET_TARGET');continue;}
    const parsed=parseXmlSheet(xml,strings,{limit:cellLimit,maxCells:maxScannedCells});
    sheets.push({name:meta?.name||'Sheet '+(i+1),path,
-    cells:parsed.cells,scanned:parsed.scanned,truncated:parsed.truncated});
+    cells:parsed.cells,scanned:parsed.scanned,truncated:parsed.truncated,mergedRanges:parsed.mergedRanges});
    totalCells+=parsed.scanned;
   }
   if(!sheets.length)err('NO_SUPPORTED_WORKSHEETS');
@@ -205,5 +252,5 @@
    finally{if(current===generation)button.disabled=false;}
   });
  }
- return {extract,unpack,parseXmlSheet,sharedStrings,normalize,mount};
+ return {extract,unpack,parseXmlSheet,parseMergedRanges,sharedStrings,normalize,mount};
 });
