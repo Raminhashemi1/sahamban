@@ -153,7 +153,7 @@ jobs:
             RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT) echo "mode=foladregistrationaudit" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS) echo "mode=foladregistrationnotices" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_NOTICE_PDFS) echo "mode=foladregistrationnoticepdfs" >> "$GITHUB_OUTPUT" ;;
-            RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT) echo "mode=foladfinancialstatementaudit" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT) [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" == "refs/heads/main" && "${ACTOR,,}" == "raminhashemi1" ]] || { echo "Folad financial audit requires workflow_dispatch from main by repository owner Raminhashemi1."; exit 1; }; echo "mode=foladfinancialstatementaudit" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_2026) echo "mode=codal2026" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_ATTACHMENT) echo "mode=codalattachment" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_HISTORY) echo "mode=codalhistory" >> "$GITHUB_OUTPUT" ;;
