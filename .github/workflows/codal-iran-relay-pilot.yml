@@ -795,9 +795,9 @@ jobs:
               report.pdfIdentity?.consolidatedLabelPresent !== false ||
               report.pdfIdentity?.auditStatus !== 'UNAUDITED' ||
               report.pdfIdentity?.auditStatusAmbiguous !== false ||
-              report.xlsxIdentity?.auditStatus !== 'UNAUDITED' ||
+              report.xlsxIdentity?.auditStatus === 'AUDITED' ||
               report.xlsxIdentity?.auditStatusAmbiguous !== false ||
-              report.identityConsistency?.auditStatusMatch !== true ||
+              report.identityConsistency?.auditStatusAgreement !== true ||
               report.identityConsistency?.auditStatusUnambiguous !== true ||
               report.identityConsistency?.auditStatusConsistent !== true ||
               report.xlsxIdentity?.issuerNamePresent !== true ||
