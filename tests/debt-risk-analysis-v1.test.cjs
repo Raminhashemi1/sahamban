@@ -141,6 +141,33 @@ test('maturity schedule rejects reused source references across distinct PDF and
  assert.equal(xlsxResult.status,'INSUFFICIENT_EVIDENCE');
  assert.ok(xlsxResult.errors.includes('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE'));
 });
+test('maturity schedule rejects partially reused XLSX value cells',()=>{
+ const {data}=ready();
+ const rows=data.debt_risk_evidence.maturity_schedule.rows.map((row,index)=>
+  xlsxSource(row,['principal_amount','interest_amount'],index+2));
+ const first=rows[0],second=rows[1];
+ second.source_label_cell='D2';
+ second.source_value_cells={principal_amount:first.source_value_cells.principal_amount,interest_amount:'E2'};
+ second.source_row='ردیف مستقل با سلول مبلغ مشترک';
+ data.debt_risk_evidence.maturity_schedule.rows=rows;
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE'));
+});
+
+test('supplemental debt amounts must resolve to whole safe Rials for their declared unit',()=>{
+ const {data}=ready();data.unit='IRR';
+ const e=data.debt_risk_evidence;e.unit='IRR';
+ e.maturity_schedule.rows.forEach(row=>row.unit='IRR');
+ e.ebitda.unit='IRR';
+ e.contingent_liabilities.forEach(row=>row.unit='IRR');
+ e.collateral.forEach(row=>row.unit='IRR');
+ e.maturity_schedule.rows[0].principal_amount=1.001;
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW'));
+});
+
 test('contingency and collateral items reject reused source references',()=>{
  const contingency=ready();
  const rows=contingency.data.debt_risk_evidence.contingent_liabilities;
