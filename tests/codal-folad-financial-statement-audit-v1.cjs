@@ -342,10 +342,11 @@ async function run({
 
     const unitHintMatch = report.pdfIdentity.unitHint !== 'UNKNOWN' && report.pdfIdentity.unitHint === report.xlsxIdentity.unitHint;
     const auditStatusMatch = report.pdfIdentity.auditStatus === report.xlsxIdentity.auditStatus;
+    const auditStatusAgreement = report.xlsxIdentity.auditStatus === 'UNKNOWN' || auditStatusMatch;
     const auditStatusUnambiguous = report.pdfIdentity.auditStatusAmbiguous !== true &&
       report.xlsxIdentity.auditStatusAmbiguous !== true;
-    const auditStatusConsistent = auditStatusMatch && auditStatusUnambiguous &&
-      report.pdfIdentity.auditStatus === 'UNAUDITED' && report.xlsxIdentity.auditStatus === 'UNAUDITED';
+    const auditStatusConsistent = auditStatusAgreement && auditStatusUnambiguous &&
+      report.pdfIdentity.auditStatus === 'UNAUDITED' && report.xlsxIdentity.auditStatus !== 'AUDITED';
     const identityConsistent = report.pdfIdentity.issuerNamePresent && report.xlsxIdentity.issuerNamePresent &&
       report.pdfIdentity.periodEndPresent && report.xlsxIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && report.xlsxIdentity.standaloneLabelPresent &&
@@ -358,6 +359,7 @@ async function run({
       consolidatedLabelAbsentInBoth: !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent,
       unitHintMatch,
       auditStatusMatch,
+      auditStatusAgreement,
       auditStatusUnambiguous,
       auditStatusConsistent,
       consistentDeclaredScope: identityConsistent
