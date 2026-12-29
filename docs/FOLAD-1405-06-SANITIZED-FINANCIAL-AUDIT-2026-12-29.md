@@ -22,7 +22,7 @@ The runner creates `test-artifacts/codal-folad-financial-statement-audit-v1/capt
 - source URLs, byte counts, document formats, SHA-256 and relay provenance;
 - PDF page count, extraction method, OCR page numbers and confidence;
 - boolean issuer/period/scope/audit/unit hints;
-- allowlisted financial row labels, worksheet index/name, row number, cell references and numeric values kept as strings;
+- allowlisted financial row labels, worksheet index and a generic worksheet class (never the raw sheet name), row number, cell references and numeric values kept as strings;
 - truncation and excluded-formula diagnostics.
 
 Rows containing sensitive identity terms are excluded, and numeric values under sensitive column headers (for example national ID, bank-account, card, phone or address fields) are redacted across the worksheet even when the header is on a preceding row; the count is retained as a diagnostic only. Formula-backed cached values are not treated as source values. No full letter payload, raw PDF/XLSX bytes, full OCR text, personal names, national IDs or arbitrary workbook cells are retained. The parser is bounded to 20 worksheets, 5,000 returned cells per worksheet and 50,000 scanned cells per worksheet. The review packet is capped at 300 financial rows and 12 numeric cells per row; any worksheet, row or value truncation keeps the packet incomplete.
