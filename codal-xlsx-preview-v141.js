@@ -153,7 +153,7 @@
    totalCells+=parsed.scanned;
   }
   if(!sheets.length)err('NO_SUPPORTED_WORKSHEETS');
-  return {status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets,totalCells,originVerified:false,
+  return {status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',sheets,totalCells,workbookSheetCount:sheetMeta.length,parsedSheetCount:sheets.length,truncatedSheets:sheetMeta.length>sheets.length,originVerified:false,
    figuresVerified:false,tradingSignalsEnabled:false,financialEvidence:'INSUFFICIENT_EVIDENCE'};
  }
  function mount(win){
