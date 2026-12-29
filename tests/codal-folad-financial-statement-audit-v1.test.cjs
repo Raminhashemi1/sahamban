@@ -237,6 +237,24 @@ test('sensitive column headers redact numeric values from later financial rows',
   assert.equal(result.sensitiveColumnValuesExcluded, 1);
   assert.equal(JSON.stringify(result).includes('0012345678'), false);
 });
+test('generic identifier, name and ID column headers redact numeric values', () => {
+  for (const header of ['کد', 'شناسه', 'نام', 'ID']) {
+    const result = extractFinancialRows([{
+      name: 'صورت مالی',
+      cells: [
+        { cell: 'A1', text: 'شرح', kind: 's', formula: false },
+        { cell: 'B1', text: header, kind: 's', formula: false },
+        { cell: 'C1', text: 'مبلغ', kind: 's', formula: false },
+        { cell: 'A2', text: 'سود خالص', kind: 's', formula: false },
+        { cell: 'B2', text: '0012345678', kind: 'numeric', formula: false },
+        { cell: 'C2', text: '123456', kind: 'numeric', formula: false }
+      ]
+    }]);
+    assert.deepEqual(result.rows[0].values, [{ cell: 'C2', value: '123456' }], header);
+    assert.equal(result.sensitiveColumnValuesExcluded, 1, header);
+    assert.equal(JSON.stringify(result).includes('0012345678'), false, header);
+  }
+});
 test('more than twelve numeric cells in one financial row is marked truncated', () => {
   const cells = [{ cell: 'A1', text: 'سود خالص', kind: 's', formula: false }];
   for (let index = 0; index < 13; index++) {
