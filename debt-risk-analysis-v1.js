@@ -63,7 +63,7 @@
    labelCell:row.source_label_cell,valueCells:Object.fromEntries(roles.map(role=>[role,row.source_value_cells[role]]))};
  }
  function sourceKey(row,roles=[]){
-  if(Object.hasOwn(row,'source_page'))return JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\\s+/g,' ')]);
+  if(Object.hasOwn(row,'source_page'))return JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\s+/g,' ')]);
   return JSON.stringify(['XLSX',row.source_sheet_index,row.source_sheet_name.trim(),
    ...roles.map(role=>row.source_value_cells[role]).sort()]);
  }
