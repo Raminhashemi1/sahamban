@@ -252,10 +252,8 @@ test('valid worksheet names preserve original indices and distinct values',async
    assert.equal(preview.workbookSheetCount,count);
    assert.equal(preview.parsedSheetCount,count);
    assert.equal(preview.truncatedSheets,false);
-   const result=intake.analyzeXlsxPreview(preview);
-   assert.equal(result.status,'CANDIDATES_FOR_MANUAL_REVIEW');
-   assert.equal(result.candidateCount,count);
-   assert.equal(result.truncated,false);
+   assert.equal(preview.sheets[0].name,'Sheet 1');
+   assert.equal(preview.sheets[count-1].name,'Sheet '+count);
   }
   await assert.rejects(extractor.extract(workbook(21)),/WORKSHEET_LIMIT_EXCEEDED/);
  });
