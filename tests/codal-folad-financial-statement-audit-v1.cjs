@@ -193,7 +193,7 @@ function extractFinancialRows(sheets) {
         if (coordinate.column < start.column || coordinate.column > end.column ||
             coordinate.row < start.row || coordinate.row > end.row) continue;
         sensitiveColumnIntervals.push([start.column, end.column]);
-        appliedMergedRanges.add(range.ref || (start.column + ':' + end.column));
+        appliedMergedRanges.add(range.ref || (start.column + ':' + start.row + ':' + end.column + ':' + end.row));
       }
     }
     sensitiveColumnIntervals.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
