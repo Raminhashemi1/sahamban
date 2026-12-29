@@ -72,11 +72,11 @@ function sampleWorkbook(overrides = {}) {
     workbookSheetCount: 1,
     parsedSheetCount: 1,
     truncatedSheets: false,
-    totalCells: 17,
+    totalCells: 19,
     sheets: [{
       name: 'صورت مالی',
       truncated: false,
-      scanned: 14,
+      scanned: 19,
       cells: [
         { cell: 'A1', text: 'شرکت فولاد مبارکه اصفهان', kind: 's', formula: false },
         { cell: 'A2', text: 'دوره شش ماهه منتهی به 1405/06/31', kind: 's', formula: false },
