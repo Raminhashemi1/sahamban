@@ -1,0 +1,28 @@
+name: Sahmino homepage preview screenshots
+on:
+  push:
+    branches:
+      - preview/homepage-18-modules-20261229
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Capture the 18-module homepage in three mobile views
+        run: node tests/homepage-preview-shots.cjs
+      - name: Upload homepage screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahmino-homepage-18-modules-preview
+          path: test-artifacts/homepage-preview/
+          if-no-files-found: error
+          retention-days: 3
