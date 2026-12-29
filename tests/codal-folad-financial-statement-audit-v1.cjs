@@ -167,6 +167,7 @@ function extractFinancialRows(sheets) {
         values.push({ cell: String(cell.cell), value: String(cell.text).trim() });
         if (values.length >= 12) break;
       }
+      if (!values.length) continue;
       rows.push({
         category,
         sheetIndex,
@@ -201,13 +202,15 @@ function safeCapture(captured, expectedFormat) {
     documentBytesPersisted: false
   };
 }
-function defaultParseXlsx(bytes) {
+async function defaultParseXlsx(bytes) {
   const copy = Uint8Array.from(bytes);
-  return xlsxPreview.extract({
-    name: 'codal-folad-1612323.xlsx',
-    size: copy.byteLength,
-    arrayBuffer: async () => copy.buffer
-  }, { cellLimit: 5000, maxScannedCells: 50000 });
+  try {
+    return await xlsxPreview.extract({
+      name: 'codal-folad-1612323.xlsx',
+      size: copy.byteLength,
+      arrayBuffer: async () => copy.buffer
+    }, { cellLimit: 5000, maxScannedCells: 50000 });
+  } finally { copy.fill(0); }
 }
 async function run({
   appName = process.env.LIARA_APP_NAME,
@@ -285,14 +288,16 @@ async function run({
       throw new Error('CODAL_PDF_TEXT_EXTRACTION_INCOMPLETE');
     }
     const pdfFacts = identityFacts(extraction.text);
+    const extractedTextCharacters = extraction.text.length;
     report.pdfIdentity = {
       ...pdfFacts,
       pageCount: extraction.pageCount,
       extractionMethod: String(extraction.extractionMethod || 'UNKNOWN').slice(0, 80),
-      extractedTextCharacters: extraction.text.length,
+      extractedTextCharacters,
       ocrPages: Array.isArray(extraction.ocrPages) ? extraction.ocrPages.slice(0, 180) : [],
       ocrMinimumConfidence: Number.isFinite(extraction.ocrMinimumConfidence) ? extraction.ocrMinimumConfidence : null
     };
+    extraction.text = '';
     pdfCapture.bytes.fill(0);
     pdfCapture = null;
 
@@ -329,9 +334,11 @@ async function run({
       consolidatedLabelAbsentInBoth: !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent,
       consistentDeclaredScope: identityConsistent
     };
-    const extractionComplete = report.pdfIdentity.pageCount > 0 &&
-      report.pdfIdentity.ocrPages.every(page => Number.isSafeInteger(page) && page >= 1 && page <= report.pdfIdentity.pageCount) &&
-      report.pdfIdentity.ocrMinimumConfidence === null || report.pdfIdentity.ocrMinimumConfidence >= 60;
+    const ocrValid = report.pdfIdentity.ocrPages.length === 0
+      ? report.pdfIdentity.ocrMinimumConfidence === null
+      : Number.isFinite(report.pdfIdentity.ocrMinimumConfidence) && report.pdfIdentity.ocrMinimumConfidence >= 60;
+    const extractionComplete = report.pdfIdentity.pageCount > 0 && ocrValid &&
+      report.pdfIdentity.ocrPages.every(page => Number.isSafeInteger(page) && page >= 1 && page <= report.pdfIdentity.pageCount);
     const workbookComplete = report.workbook.workbookSheetCount === report.workbook.parsedSheetCount &&
       !report.workbook.truncatedSheets && !report.workbook.anySheetTruncated && !report.workbook.rowsTruncated;
     const ready = report.explanationNoticeMetadataCaptured &&
