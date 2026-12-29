@@ -27,4 +27,4 @@ jobs:
           name: sahamban-mocked-quote-v122
           path: test-artifacts/quote-basis-v122.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
