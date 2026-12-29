@@ -319,8 +319,8 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
   };
 }
 
-// The chronology notice path is intentionally PDF-only. The six-attachment
-// audit uses captureOfficialDocument because CODAL also advertises JPEG scans.
+// Generic capture supports official PDF, JPEG and XLSX bytes in memory.
+// The chronology wrapper below intentionally remains PDF-only.
 async function captureOfficialPdf(args) {
   let captured;
   try {
