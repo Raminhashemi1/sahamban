@@ -72,6 +72,17 @@
    ...roles.map(role=>JSON.stringify(['XLSX',row.source_sheet_index,cellReference(row.source_value_cells[role]).cell]))
   ];
  }
+ function baseFinancialSourceKeys(row){
+  if(Object.hasOwn(row,'source_page'))
+   return [JSON.stringify(['PDF',row.source_page,String(row.source_row??'').trim().replace(/\s+/g,' ')])];
+  const label=cellReference(String(row.source_label_cell??'').trim().toUpperCase());
+  const value=cellReference(String(row.source_value_cell??'').trim().toUpperCase());
+  if(!label||!value)return [];
+  return [
+   JSON.stringify(['XLSX',row.source_sheet_index,label.cell]),
+   JSON.stringify(['XLSX',row.source_sheet_index,value.cell])
+  ];
+ }
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isSafeInteger(value)?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol){
@@ -103,7 +114,7 @@
   if(scheduleStatus==='NOT_PROVIDED'&&scheduleRows.length)errors.push('UNEXPECTED_ROWS_FOR_UNPROVIDED_MATURITY_SCHEDULE');
   if(scheduleStatus==='PARTIAL'&&(!scheduleRows.length||scheduleRows.length>8))errors.push('INVALID_PARTIAL_MATURITY_SCHEDULE');
   if(scheduleStatus==='COMPLETE'&&scheduleRows.length!==8)errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRES_EIGHT_INSTRUMENT_BUCKET_ROWS');
-  const seen=new Set(),debtEvidenceSourceRefs=new Set(),normalizedRows=[];
+  const seen=new Set(),debtEvidenceSourceRefs=new Set(base.fields.flatMap(baseFinancialSourceKeys)),normalizedRows=[];
   for(const row of scheduleRows.slice(0,8)){
    const key=String(row?.instrument_type??'')+'|'+String(row?.bucket??'');
    const roles=['principal_amount','interest_amount'];

@@ -457,3 +457,31 @@ test('NONE_DISCLOSED statements cannot reuse maturity source locators in PDF or 
   assert.ok(result.errors.includes('DUPLICATE_NONE_DISCLOSED_CONTINGENCY_SOURCE_REFERENCE'),JSON.stringify(result.errors));
  }
 });
+
+test('debt evidence cannot reuse source rows or cells already assigned to base financial metrics',()=>{
+ const pdf=ready();
+ const pdfFinance=pdf.data.fields.finance_costs;
+ Object.assign(pdf.data.debt_risk_evidence.ebitda,{
+  source_page:pdfFinance.source_page,source_row:pdfFinance.source_row
+ });
+ const pdfResult=analyzeDebtRisk(pdf.data,'ونوين');
+ assert.equal(pdfResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(pdfResult.errors.includes('DUPLICATE_EBITDA_SOURCE_REFERENCE'));
+
+ const xlsx=ready();
+ const xlsxFinance=xlsx.data.fields.finance_costs;
+ Object.assign(xlsxFinance,{
+  source_sheet_index:1,source_sheet_name:'صورت مالی',
+  source_label_cell:'A8',source_value_cell:'B8'
+ });
+ delete xlsxFinance.source_page;
+ const xlsxEbitda=xlsx.data.debt_risk_evidence.ebitda;
+ Object.assign(xlsxEbitda,{
+  source_sheet_index:1,source_sheet_name:'صورت مالی',
+  source_label_cell:'A8',source_value_cells:{amount:'B8'}
+ });
+ delete xlsxEbitda.source_page;
+ const xlsxResult=analyzeDebtRisk(xlsx.data,'ونوين');
+ assert.equal(xlsxResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(xlsxResult.errors.includes('DUPLICATE_EBITDA_SOURCE_REFERENCE'));
+});
