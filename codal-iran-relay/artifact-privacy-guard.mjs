@@ -7,6 +7,12 @@ export const RAW_CODAL_ARTIFACT_MODES = Object.freeze([
   'codaldiagnostic','codaloriginalcandidate'
 ]);
 
+// The next-session capture persists unredacted market payloads. Until an approved
+// private evidence destination and redistribution basis exist, do not publish them.
+export const PRIVATE_MARKET_ARTIFACT_MODES = Object.freeze([
+  'foladnextsession28'
+]);
+
 export const PUBLIC_SAFE_CODAL_MODES = Object.freeze([
   'skip','cleanup','tsetmc','recheck','foladtrades','foladsession20','foladwatch20',
   'foladfollowup20','folad13663','foladregistrationattachments','foladregistrationaudit','foladregistrationnotices','foladregistrationnoticepdfs',
@@ -22,6 +28,11 @@ export function evaluateCodalArtifactPrivacy({ mode, repositoryPrivate } = {}) {
     return isPrivate
       ? { allowed: true, reason: 'PRIVATE_REPOSITORY' }
       : { allowed: false, code: 'RAW_CODAL_ARTIFACTS_FORBIDDEN_IN_PUBLIC_REPOSITORY' };
+  }
+  if (PRIVATE_MARKET_ARTIFACT_MODES.includes(normalizedMode)) {
+    return isPrivate
+      ? { allowed: true, reason: 'PRIVATE_REPOSITORY' }
+      : { allowed: false, code: 'RAW_MARKET_ARTIFACTS_FORBIDDEN_IN_PUBLIC_REPOSITORY' };
   }
   return { allowed: false, code: 'UNCLASSIFIED_CODAL_MODE_FORBIDDEN' };
 }
