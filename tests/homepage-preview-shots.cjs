@@ -47,8 +47,8 @@ async function main(){
   const cards=page.locator('#sahambanModulesV87 .sahamban-module-v87');
   const shots=[
    {file:'01-home-top.png',index:0,top:true},
-   {file:'02-home-middle.png',index:5,top:false},
-   {file:'03-home-bottom.png',index:12,top:false}
+   {file:'02-home-middle.png',index:0,top:false},
+   {file:'03-home-bottom.png',index:8,top:false}
   ];
   for(const shot of shots){
    if(shot.top){await page.evaluate(()=>window.scrollTo(0,0));}
