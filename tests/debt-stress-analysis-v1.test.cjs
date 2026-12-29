@@ -151,6 +151,22 @@ test('floating-rate exposure cannot exceed matched contractual principal and eve
  const noInterestClass=analyzeDebtStress(risk,packet({cash_interest_treatment:{status:'UNKNOWN',measurement_date:END,...src('طبقه‌بندی بهره',25)}}));
  assert.ok(noInterestClass.errors.includes('CASH_INTEREST_CASH_FLOW_CLASSIFICATION_REQUIRED_WITH_SOURCE'));
 });
+test('fractional Rial base outputs and supplemental stress amounts fail closed',()=>{
+ const fractionalBase=debtRisk();fractionalBase.coverage.ebitdaRial=1.001;
+ const baseResult=analyzeDebtStress(fractionalBase,packet());
+ assert.equal(baseResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(baseResult.errors.includes('MATCHED_EBITDA_FINANCE_COSTS_AND_FREE_CASH_FLOW_REQUIRED'));
+
+ const risk=debtRisk();risk.identity.unit='IRR';
+ const fractionalPacket=packet({unit:'IRR',
+  floating_rate_exposure:{amount:1.001,unit:'IRR',measurement_date:END,...src('مانده شناور کسری',23)},
+  opening_unrestricted_cash:{amount:50,unit:'IRR',measurement_date:END,...src('وجه نقد آزاد',24)}
+ });
+ const packetResult=analyzeDebtStress(risk,fractionalPacket);
+ assert.equal(packetResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(packetResult.errors.includes('INVALID_FLOATING_RATE_EXPOSURE_EVIDENCE'));
+});
+
 test('invalid, duplicate, excessive and malformed stress assumptions fail closed',()=>{
  const risk=debtRisk();
  const cases=[
