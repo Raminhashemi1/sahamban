@@ -9,16 +9,17 @@ const {chromium,webkit}=require('playwright');
 
 function u16(b,o,v){b.writeUInt16LE(v,o);}
 function u32(b,o,v){b.writeUInt32LE(v>>>0,o);}
+function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function storedZip(files){
  const local=[],central=[];let offset=0;
  for(const [name,value] of Object.entries(files)){
   const n=Buffer.from(name,'utf8'),raw=Buffer.from(value,'utf8');
   const lh=Buffer.alloc(30),ch=Buffer.alloc(46);
   u32(lh,0,0x04034b50);u16(lh,6,0);u16(lh,8,0);
-  u32(lh,14,0);u32(lh,18,raw.length);u32(lh,22,raw.length);
+  u32(lh,14,crc32(raw));u32(lh,18,raw.length);u32(lh,22,raw.length);
   u16(lh,26,n.length);u16(lh,28,0);
   u32(ch,0,0x02014b50);u16(ch,8,0);u16(ch,10,0);
-  u32(ch,16,0);u32(ch,20,raw.length);u32(ch,24,raw.length);
+  u32(ch,16,crc32(raw));u32(ch,20,raw.length);u32(ch,24,raw.length);
   u16(ch,28,n.length);u16(ch,30,0);u16(ch,32,0);u32(ch,42,offset);
   local.push(lh,n,raw);central.push(ch,n);
   offset+=lh.length+n.length+raw.length;
