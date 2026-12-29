@@ -766,6 +766,7 @@ jobs:
           set -euo pipefail
           node <<'NODE'
           const fs = require('node:fs');
+          const { containsSensitiveText } = require('./tests/codal-folad-financial-statement-audit-v1.cjs');
           const file = 'test-artifacts/codal-folad-financial-statement-audit-v1/capture.json';
           const report = JSON.parse(fs.readFileSync(file, 'utf8'));
           const expected = [
@@ -831,9 +832,12 @@ jobs:
             'pdfBase64','xlsxBase64','personalName','nationalId'
           ]);
           const walk = value => {
+            if (typeof value === 'string' && containsSensitiveText(value)) {
+              throw new Error('SENSITIVE_TEXT_IN_MANIFEST');
+            }
             if (!value || typeof value !== 'object') return;
             for (const [key, child] of Object.entries(value)) {
-              if (forbidden.has(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
+              if (forbidden.has(key) || containsSensitiveText(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
               walk(child);
             }
           };
