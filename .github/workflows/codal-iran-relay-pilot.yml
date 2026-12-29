@@ -621,7 +621,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve next-session live Folad evidence and SHA-256 manifest
-        if: always() && steps.approval.outputs.mode == 'foladnextsession28' && steps.start-app.outputs.started == 'true'
+        if: always() && github.event.repository.private == true && steps.approval.outputs.mode == 'foladnextsession28' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-tsetmc-iran-folad-live-20261228-v1

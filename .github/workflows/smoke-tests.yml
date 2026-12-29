@@ -1,7 +1,7 @@
 name: Sahamban smoke tests
 on:
   push:
-    branches: [main, 'integration/module8-peer-candlestick-20261226']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - name: Validate Module 11 workflow YAML syntax
         run: ruby -e "require 'yaml'; YAML.parse_file('.github/workflows/codal-iran-relay-pilot.yml'); puts 'Module 11 workflow YAML syntax OK'"
+      - name: Validate Iran relay artifact privacy classifications (offline)
+        run: node --check codal-iran-relay/artifact-privacy-guard.mjs && node --test tests/codal-artifact-privacy-guard-v1.test.cjs
       - run: node tests/smoke.cjs
       - run: node --test tests/compact-dashboard-v92.test.cjs tests/beginner-experience-v93.test.cjs tests/module-finder-v94.test.cjs tests/beginner-reading-v95.test.cjs tests/visual-consistency-v96.test.cjs tests/mobile-table-v97.test.cjs tests/holdings-view-v98.test.cjs tests/holdings-cards-v99.test.cjs tests/ux-milestone-v100.test.cjs tests/mobile-performance-v101.test.cjs tests/browser-perf-v102.test.cjs tests/update-notice-v103.test.cjs tests/cache-refresh-v103.test.cjs tests/card-search-v104.test.cjs tests/keyboard-access-v105.test.cjs
       - run: node --test tests/module-hub-v87.test.cjs
@@ -55,8 +57,8 @@ jobs:
       - run: node --test tests/fundamental-trend-ui-v151.test.cjs
       - run: node --test tests/fundamental-peer-comparison-v1.test.cjs tests/fundamental-peer-comparison-ui-v1.test.cjs
       - run: node --test tests/candlestick-analysis-v1.test.cjs tests/candlestick-analysis-ui-v1.test.cjs
-      - run: node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
       - run: node --check fundamental-trend-ui-v151.js
+      - run: node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
       - run: node --test tests/capital-adjustments.test.cjs
       - run: node --test tests/tse-client-three-mode-adapter-v161.test.cjs
       - run: node --test tests/audit-gheshdab-price-csv.test.cjs
