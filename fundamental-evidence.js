@@ -1,5 +1,5 @@
 'use strict';
-/* v150.25: guard reported share-count precision and adjusted weighted-average magnitude. */
+/* v150.26: exact decimal reported-money normalization to whole IRR. */
 /* v150.24: add isolated exact-integer review arithmetic while retaining the legacy Number precision gate. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
@@ -25,6 +25,27 @@
 
 const UNITS=new Set(['IRR','THOUSAND_IRR','MILLION_IRR']);
 const MONEY_SCALE={IRR:1,THOUSAND_IRR:1000,MILLION_IRR:1000000};
+// Convert a finite, bounded decimal amount in its reported unit to whole IRR.
+// Parse the canonical decimal string directly; never multiply IEEE-754 values.
+function exactRialFromReportedAmount(value,unit){
+ const scale=MONEY_SCALE[unit];
+ if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER||
+  !Number.isSafeInteger(scale))return null;
+ const match=String(value).match(/^([+-]?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i);
+ if(!match)return null;
+ const exponent=Number(match[4]??0);
+ if(!Number.isSafeInteger(exponent)||Math.abs(exponent)>400)return null;
+ const digits=match[2]+(match[3]??'');
+ let coefficient=BigInt(digits)*(match[1]==='-'?-1n:1n);
+ const decimalPlaces=(match[3]??'').length-exponent;
+ coefficient*=BigInt(scale);
+ if(decimalPlaces>0){
+  const denominator=10n**BigInt(decimalPlaces);
+  if(coefficient%denominator!==0n)return null;
+  return coefficient/denominator;
+ }
+ return coefficient*10n**BigInt(-decimalPlaces);
+}
 const SHARE_UNITS=new Set(['SHARES']);
 const AUDITS=new Set(['AUDITED','LIMITED_REVIEW','UNAUDITED']);
 const ASSURANCE_CONCLUSIONS=new Set(['UNKNOWN','UNMODIFIED','QUALIFIED','ADVERSE','DISCLAIMER','NOT_APPLICABLE']);
@@ -145,10 +166,18 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
   if(isShareMetric?!SHARE_UNITS.has(fieldUnit):fieldUnit!==data.unit){
    errors.push('INVALID_FIELD_UNIT');continue;
   }
-  // The exact preview deliberately accepts only safe integers in the original reported unit.
-  // It never relaxes the legacy Number-based calculation or its normalized-IRR guard.
-  if(exactIntegerReview&&!Number.isSafeInteger(row.amount)){
-   errors.push('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER');continue;
+  // Exact preview keeps share counts integral and bounded. Money may be decimal in
+  // its reported unit only when its canonical decimal value resolves to whole IRR.
+  if(exactIntegerReview){
+   if(Math.abs(row.amount)>Number.MAX_SAFE_INTEGER){
+    errors.push('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER');continue;
+   }
+   if(isShareMetric&&!Number.isSafeInteger(row.amount)){
+    errors.push('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER');continue;
+   }
+   if(!isShareMetric&&exactRialFromReportedAmount(row.amount,fieldUnit)===null){
+    errors.push('EXACT_REVIEW_REQUIRES_EXACT_RIAL_AMOUNT');continue;
+   }
   }
   // Counts must be exact; reported weighted averages may be fractional, but not outside safe magnitude.
   if(isShareMetric&&(Math.abs(row.amount)>Number.MAX_SAFE_INTEGER||
@@ -216,14 +245,16 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
   fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),
    ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(MEASUREMENT_DATE_METRICS.has(name)?{measurement_date:day(row.measurement_date)}:{})});
  }
- const byName=Object.fromEntries(fields.map(x=>[x.name,exactIntegerReview?BigInt(x.amount):x.amount]));
+ const byName=Object.fromEntries(fields.map(x=>[x.name,exactIntegerReview?
+  (x.unit==='SHARES'?BigInt(x.amount):exactRialFromReportedAmount(x.amount,x.unit)):x.amount]));
  const absInteger=n=>n<0n?-n:n;
  function reconcile(difference,reference,formula){
   if(exactIntegerReview){
-   // Exactly the existing tolerance policy: max(2 reported units, 0.1% of reference).
-   const scaledTolerance=absInteger(reference)>2000n?absInteger(reference):2000n;
+   // Preserve the existing tolerance in IRR: max(2 reported units, 0.1% of reference).
+   const twoReportedUnits=2000n*BigInt(MONEY_SCALE[data.unit]);
+   const scaledTolerance=absInteger(reference)>twoReportedUnits?absInteger(reference):twoReportedUnits;
    return {status:absInteger(difference)*1000n<=scaledTolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',
-    differenceReportedUnits:difference.toString(),toleranceReportedUnits:{numerator:scaledTolerance.toString(),denominator:'1000'},formula};
+    differenceRial:difference.toString(),toleranceRial:{numerator:scaledTolerance.toString(),denominator:'1000'},formula};
   }
   const tolerance=Math.max(2,Math.abs(reference)*0.001);
   return {status:Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',difference,tolerance,formula};
@@ -281,8 +312,8 @@ function sourceReference(field){
  * and reduced rational fractions. Never feed these results to Number-based
  * valuation, debt stress, trading, or portfolio paths. */
 function calculateExactFinancialSummary(data,expectedSymbol){
- const limitations=['USER_SUPPLIED_SOURCE_NOT_INDEPENDENTLY_VERIFIED','SAFE_REPORTED_INTEGERS_ONLY',
-  'REPORTED_WEIGHTED_AVERAGE_SHARES_ONLY','PARTIAL_METRIC_COVERAGE',
+ const limitations=['USER_SUPPLIED_SOURCE_NOT_INDEPENDENTLY_VERIFIED','SAFE_REPORTED_SHARE_COUNTS_ONLY',
+  'MONEY_INPUTS_MUST_RESOLVE_TO_WHOLE_RIAL','REPORTED_WEIGHTED_AVERAGE_SHARES_ONLY','PARTIAL_METRIC_COVERAGE',
   'NOT_CONNECTED_TO_LEGACY_GATE_OR_UI','NO_VALUATION_OR_DEBT_STRESS'];
  const restrictions={originVerified:false,figuresVerified:false,entryEligible:false,tradingSignalsEnabled:false,limitations};
  const checked=validateFinancialEvidence(data,expectedSymbol,true);
@@ -290,7 +321,7 @@ function calculateExactFinancialSummary(data,expectedSymbol){
  const money=new Map(),shares=new Map();
  for(const field of checked.fields){
   if(field.unit==='SHARES')shares.set(field.name,BigInt(field.amount));
-  else money.set(field.name,BigInt(field.amount)*BigInt(MONEY_SCALE[field.unit]));
+  else money.set(field.name,exactRialFromReportedAmount(field.amount,field.unit));
  }
  const get=key=>money.get(key)??null;
  const sum=(...values)=>values.some(x=>x===null)?null:values.reduce((a,b)=>a+b,0n);

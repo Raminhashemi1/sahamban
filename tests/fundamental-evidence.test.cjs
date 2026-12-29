@@ -1106,12 +1106,37 @@ test('exact review retains one reported unit after large cancellation and reject
  assert.equal(calculateExactFinancialSummary(data,'ونوین').freeCashFlowRial,'1000000');
  const reverse={...data,fields:{...data.fields,operating_cash_flow:{...data.fields.operating_cash_flow,amount:Number.MAX_SAFE_INTEGER-2}}};
  assert.equal(calculateExactFinancialSummary(reverse,'ونوین').freeCashFlowRial,'-1000000');
- for(const amount of [Number.MAX_SAFE_INTEGER+1,1.25]){
+ for(const amount of [Number.MAX_SAFE_INTEGER+1]){
   const altered={...data,fields:{...data.fields,operating_cash_flow:{...data.fields.operating_cash_flow,amount}}};
   assert.ok(calculateExactFinancialSummary(altered,'ونوین').errors.includes('EXACT_REVIEW_REQUIRES_SAFE_REPORTED_INTEGER'));
  }
  assert.equal(calculateExactFinancialSummary(data,'فولاد').status,'INSUFFICIENT_EVIDENCE');
 });
+test('exact review converts decimal reported money to whole IRR without floating-point multiplication',()=>{
+ const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
+ const data={...sample(),statement_basis:'CONSOLIDATED',period_start:'1405/01/01',fields:{}};
+ const add=(metric,amount,extra={})=>{data.fields[metric]={amount,source_page:1,source_row:metric,...extra};};
+ for(const [metric,amount] of Object.entries({total_assets:10.25,total_liabilities:4.25,equity:6,current_assets:4.5,current_liabilities:2.25}))
+  add(metric,amount,{measurement_date:'1405/06/31'});
+ add('beginning_total_assets',8.25,{measurement_date:'1405/01/01'});
+ add('net_income',1.5);add('net_income_attributable_to_parent',1.25);
+ add('weighted_average_shares',2000000000,{unit:'SHARES'});
+ add('operating_cash_flow',1.75);
+ add('capital_expenditures_ppe',0.5,{reported_amount:-0.5,sign_convention:'OUTFLOW_POSITIVE'});
+ const result=calculateExactFinancialSummary(data,'ونوین');
+ assert.equal(result.status,'EXACT_FINANCIAL_SUMMARY_READY_FOR_REVIEW');
+ assert.equal(result.moneyRial.total_assets,'10250000');
+ assert.equal(result.freeCashFlowRial,'1250000');
+ assert.deepEqual(result.ratios.currentRatio,{numerator:'2',denominator:'1'});
+ assert.deepEqual(result.eps.valueRialPerShare,{numerator:'1',denominator:'1600'});
+ assert.equal(result.accountingCheck.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(result.accountingCheck.differenceRial,'0');
+ const fractionalRial={...sample(),unit:'IRR',fields:{net_income:{...sample().fields.net_income,amount:1.25}}};
+ assert.ok(calculateExactFinancialSummary(fractionalRial,'ونوین').errors.includes('EXACT_REVIEW_REQUIRES_EXACT_RIAL_AMOUNT'));
+ const oneRial={...sample(),fields:{net_income:{...sample().fields.net_income,amount:0.000001}}};
+ assert.equal(calculateExactFinancialSummary(oneRial,'ونوین').moneyRial.net_income,'1');
+});
+
 test('exact review does not lose a one-unit overflow when adding current asset components',()=>{
  const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
  const data={...sample(),fields:{}};
