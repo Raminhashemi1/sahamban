@@ -379,7 +379,6 @@ async function run({
       report.pdfIdentity.issuerNamePresent && report.pdfIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && !report.pdfIdentity.consolidatedLabelPresent &&
       report.pdfIdentity.auditStatus === 'UNAUDITED' &&
-      report.xlsxIdentity.auditStatus === 'UNAUDITED' &&
       report.pdfIdentity.auditStatusAmbiguous !== true && report.xlsxIdentity.auditStatusAmbiguous !== true &&
       auditStatusConsistent &&
       report.xlsxIdentity.issuerNamePresent && report.xlsxIdentity.periodEndPresent &&
