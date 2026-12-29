@@ -109,7 +109,7 @@ async function main(){
   const codalOriginalChapter=page.locator('#sb128-codalOriginalV138');
   await codalOriginalChapter.locator('summary').click();
   const codalOriginalText=await codalOriginalChapter.innerText();
-  assert.match(codalOriginalText,/SHA-256/);
+  assert.match(codalOriginalText,/SHA-(?:256|۲۵۶)/);
   assert.match(codalOriginalText,/۱۵ مگابایت/);
   assert.match(codalOriginalText,/LOCAL_FILE_FINGERPRINT_ONLY/);
   assert.match(codalOriginalText,/اصالت صادرکننده/);
