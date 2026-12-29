@@ -66,7 +66,11 @@
  }
  function sourceKeys(row,roles=[]){
   if(Object.hasOwn(row,'source_page'))return [JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\s+/g,' ')])];
-  return roles.map(role=>JSON.stringify(['XLSX',row.source_sheet_index,row.source_value_cells[role]]));
+  const label=cellReference(row.source_label_cell);
+  return [
+   JSON.stringify(['XLSX',row.source_sheet_index,label.cell]),
+   ...roles.map(role=>JSON.stringify(['XLSX',row.source_sheet_index,cellReference(row.source_value_cells[role]).cell]))
+  ];
  }
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isSafeInteger(value)?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
@@ -178,6 +182,12 @@
     normalizedDate(ebitda.period_start)!==baseStart||normalizedDate(ebitda.period_end)!==baseEnd||!sourceValid(ebitda,['amount']))
     errors.push('INVALID_OR_UNMATCHED_EBITDA_EVIDENCE');
    else{
+    const referenceKeys=sourceKeys(ebitda,['amount']);
+    if(referenceKeys.some(referenceKey=>debtEvidenceSourceRefs.has(referenceKey))){
+     errors.push('DUPLICATE_EBITDA_SOURCE_REFERENCE');
+    }else{
+     referenceKeys.forEach(referenceKey=>debtEvidenceSourceRefs.add(referenceKey));
+    }
     ebitdaRial=rial(ebitda.amount,ebitda.unit);
     if(ebitdaRial===null)errors.push('EBITDA_AMOUNT_OUT_OF_RANGE');
    }
@@ -215,8 +225,18 @@
    if(!DISCLOSURE_STATUSES.includes(status)){errors.push('INVALID_'+kind+'_DISCLOSURE_STATUS');return {status:'INVALID',items:[]};}
    if(!Array.isArray(items)||items.length>(kind==='CONTINGENCY'?100:100)){errors.push('INVALID_'+kind+'_DISCLOSURE_ROWS');return {status:'INVALID',items:[]};}
    if(status==='NOT_ASSESSED'&&items.length)errors.push('UNEXPECTED_'+kind+'_ROWS_FOR_NOT_ASSESSED_DISCLOSURE');
-   if(status==='NONE_DISCLOSED'&&(items.length||!sourceValid(record,[])||normalizedDate(record.measurement_date)!==baseEnd))
-    errors.push('NONE_DISCLOSED_'+kind+'_REQUIRES_DATED_SOURCE_REFERENCE');
+   if(status==='NONE_DISCLOSED'){
+    if(items.length||!sourceValid(record,[])||normalizedDate(record.measurement_date)!==baseEnd){
+     errors.push('NONE_DISCLOSED_'+kind+'_REQUIRES_DATED_SOURCE_REFERENCE');
+    }else{
+     const referenceKeys=sourceKeys(record,[]);
+     if(referenceKeys.some(referenceKey=>debtEvidenceSourceRefs.has(referenceKey))){
+      errors.push('DUPLICATE_NONE_DISCLOSED_'+kind+'_SOURCE_REFERENCE');
+     }else{
+      referenceKeys.forEach(referenceKey=>debtEvidenceSourceRefs.add(referenceKey));
+     }
+    }
+   }
    if(status==='ITEMS_DISCLOSED'&&!items.length)errors.push('ITEMS_DISCLOSED_'+kind+'_REQUIRES_ROWS');
    return {status,items};
   }

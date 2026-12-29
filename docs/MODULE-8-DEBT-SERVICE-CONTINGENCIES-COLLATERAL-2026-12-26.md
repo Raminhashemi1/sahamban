@@ -15,7 +15,7 @@ The supplementary object must use schema `sahamban.debt-risk-evidence.v1` and ma
 - SHA-256 document hash;
 - measurement date exactly equal to the primary period end.
 
-Every maturity, contingency and collateral row requires a source label and source page. EBITDA also requires a matched period, unit, source label and page. Invalid or mismatched identities, dates, units, duplicate maturity buckets, negative amounts, missing sources and incomplete schedules fail closed.
+Every maturity, contingency, collateral and EBITDA record requires a source label and source location. PDF page-plus-row locators and all XLSX label/value cell locators must be unique across supplementary evidence, including explicit NONE_DISCLOSED statements. Reused source references, invalid identities, dates or units, duplicate maturity buckets, negative amounts, missing sources and incomplete schedules fail closed.
 
 The browser accepts a separate JSON file up to 64 KiB. A separate user attestation is required for the supplementary notes and schedule. The attestation and local hash do not authenticate the filing or independently verify the figures.
 
@@ -73,9 +73,9 @@ The displayed carrying-value / secured-obligation ratio is a per-item arithmetic
 Every supplementary evidence row must use exactly one source-location mode; mixed or incomplete locations are rejected.
 
 - **PDF:** keep `source_row` and a positive integer `source_page`.
-- **XLSX:** use `source_row`, `source_sheet_index` (1–20), `source_sheet_name`, `source_label_cell`, and `source_value_cells`. The label and every value cell must be distinct cells on the same worksheet row. Cell addresses must be single cells within Excel bounds; ranges, cross-row mappings, duplicate cells, mixed `source_page` plus XLSX fields, and extra or missing value roles are rejected.
+- **XLSX:** use `source_row`, `source_sheet_index` (1–20), `source_sheet_name`, `source_label_cell`, and `source_value_cells`. The label and every value cell must be distinct cells on the same worksheet row; the complete set of label/value cell addresses must also be unique across all supplementary evidence records. Cell addresses must be single cells within Excel bounds; ranges, cross-row mappings, duplicate cells, mixed `source_page` plus XLSX fields, and extra or missing value roles are rejected.
 
-`source_value_cells` keys are exact numeric field names: maturity rows require `principal_amount` and `interest_amount`; EBITDA requires `amount`; a contingency requires `amount` and, only when disclosed, `provision_amount`; collateral requires `carrying_amount` and `secured_obligation_amount`. For a `NONE_DISCLOSED` statement, use the label cell and an empty `source_value_cells` object. These references preserve user-provided traceability; they do not authenticate the workbook, sheet contents, formulas or amounts. The original workbook and the selected cells still require human comparison.
+`source_value_cells` keys are exact numeric field names: maturity rows require `principal_amount` and `interest_amount`; EBITDA requires `amount`; a contingency requires `amount` and, only when disclosed, `provision_amount`; collateral requires `carrying_amount` and `secured_obligation_amount`. For a `NONE_DISCLOSED` statement, use the label cell and an empty `source_value_cells` object. These references preserve user-provided traceability; they do not authenticate the workbook, sheet contents, formulas or amounts. The original workbook and the selected cells still require human comparison. A PDF page/row pair or any XLSX label/value cell address cannot be reused by another supplementary record; the current schema does not model one physical source row split into multiple bucket records.
 
 ## JSON shape
 
@@ -94,14 +94,14 @@ The following is a structural example, not issuer data. Amounts are illustrative
   "maturity_schedule": {
     "status": "COMPLETE",
     "rows": [
-      {"instrument_type":"BORROWINGS","bucket":"WITHIN_1_YEAR","principal_amount":100,"interest_amount":20,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات","source_page":18},
-      {"instrument_type":"BORROWINGS","bucket":"1_TO_2_YEARS","principal_amount":80,"interest_amount":15,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات","source_page":18},
-      {"instrument_type":"BORROWINGS","bucket":"2_TO_5_YEARS","principal_amount":200,"interest_amount":40,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات","source_page":18},
-      {"instrument_type":"BORROWINGS","bucket":"OVER_5_YEARS","principal_amount":50,"interest_amount":10,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات","source_page":18},
-      {"instrument_type":"LEASES","bucket":"WITHIN_1_YEAR","principal_amount":10,"interest_amount":2,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره","source_page":19},
-      {"instrument_type":"LEASES","bucket":"1_TO_2_YEARS","principal_amount":10,"interest_amount":2,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره","source_page":19},
-      {"instrument_type":"LEASES","bucket":"2_TO_5_YEARS","principal_amount":20,"interest_amount":4,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره","source_page":19},
-      {"instrument_type":"LEASES","bucket":"OVER_5_YEARS","principal_amount":5,"interest_amount":1,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره","source_page":19}
+      {"instrument_type":"BORROWINGS","bucket":"WITHIN_1_YEAR","principal_amount":100,"interest_amount":20,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات — کمتر از یک سال","source_page":18},
+      {"instrument_type":"BORROWINGS","bucket":"1_TO_2_YEARS","principal_amount":80,"interest_amount":15,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات — یک تا دو سال","source_page":18},
+      {"instrument_type":"BORROWINGS","bucket":"2_TO_5_YEARS","principal_amount":200,"interest_amount":40,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات — دو تا پنج سال","source_page":18},
+      {"instrument_type":"BORROWINGS","bucket":"OVER_5_YEARS","principal_amount":50,"interest_amount":10,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید تسهیلات — بیش از پنج سال","source_page":18},
+      {"instrument_type":"LEASES","bucket":"WITHIN_1_YEAR","principal_amount":10,"interest_amount":2,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره — کمتر از یک سال","source_page":19},
+      {"instrument_type":"LEASES","bucket":"1_TO_2_YEARS","principal_amount":10,"interest_amount":2,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره — یک تا دو سال","source_page":19},
+      {"instrument_type":"LEASES","bucket":"2_TO_5_YEARS","principal_amount":20,"interest_amount":4,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره — دو تا پنج سال","source_page":19},
+      {"instrument_type":"LEASES","bucket":"OVER_5_YEARS","principal_amount":5,"interest_amount":1,"unit":"MILLION_IRR","measurement_date":"1404/12/29","source_row":"جدول سررسید اجاره — بیش از پنج سال","source_page":19}
     ]
   },
   "ebitda": {

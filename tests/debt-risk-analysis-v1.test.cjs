@@ -404,3 +404,56 @@ test('debt evidence rejects source references reused across maturity, contingenc
  };
  for(const format of ['PDF','XLSX'])for(const category of ['CONTINGENCY','COLLATERAL'])runCase(format,category);
 });
+
+test('debt evidence rejects repeated XLSX label cells across maturity rows even when value cells differ',()=>{
+ const {data}=ready(),e=data.debt_risk_evidence;
+ e.maturity_schedule.rows=e.maturity_schedule.rows.map((row,index)=>
+  xlsxSource(row,['principal_amount','interest_amount'],index+2));
+ const second=e.maturity_schedule.rows[1];
+ second.source_label_cell='A2';
+ second.source_value_cells={principal_amount:'D2',interest_amount:'E2'};
+ const result=analyzeDebtRisk(data,'ونوين');
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE'),JSON.stringify(result.errors));
+});
+
+test('debt evidence rejects EBITDA provenance reused from maturity evidence in PDF and XLSX',()=>{
+ for(const format of ['PDF','XLSX']){
+  const {data}=ready(),e=data.debt_risk_evidence;
+  if(format==='XLSX'){
+   e.maturity_schedule.rows=e.maturity_schedule.rows.map((row,index)=>
+    xlsxSource(row,['principal_amount','interest_amount'],index+2));
+   e.ebitda=xlsxSource(e.ebitda,['amount'],2);
+   e.ebitda.source_value_cells.amount='D2';
+  }else{
+   e.ebitda.source_page=e.maturity_schedule.rows[0].source_page;
+   e.ebitda.source_row=e.maturity_schedule.rows[0].source_row;
+  }
+  const result=analyzeDebtRisk(data,'ونوين');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE',format);
+  assert.ok(result.errors.includes('DUPLICATE_EBITDA_SOURCE_REFERENCE'),JSON.stringify(result.errors));
+ }
+});
+
+test('NONE_DISCLOSED statements cannot reuse maturity source locators in PDF or XLSX',()=>{
+ for(const format of ['PDF','XLSX']){
+  const {data}=ready(),e=data.debt_risk_evidence;
+  const first=e.maturity_schedule.rows[0];
+  if(format==='XLSX'){
+   e.maturity_schedule.rows=e.maturity_schedule.rows.map((row,index)=>
+    xlsxSource(row,['principal_amount','interest_amount'],index+2));
+   e.contingency_disclosure=xlsxSource({
+    status:'NONE_DISCLOSED',measurement_date:END,source_row:'تعهد احتمالی افشا نشده است'
+   },[],2);
+  }else{
+   e.contingency_disclosure={
+    status:'NONE_DISCLOSED',measurement_date:END,
+    source_page:first.source_page,source_row:first.source_row
+   };
+  }
+  e.contingent_liabilities=[];
+  const result=analyzeDebtRisk(data,'ونوين');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE',format);
+  assert.ok(result.errors.includes('DUPLICATE_NONE_DISCLOSED_CONTINGENCY_SOURCE_REFERENCE'),JSON.stringify(result.errors));
+ }
+});
