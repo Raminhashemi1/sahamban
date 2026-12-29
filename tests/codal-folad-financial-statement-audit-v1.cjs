@@ -43,7 +43,7 @@ const SENSITIVE = /کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شنا�
 const NUMERIC = /^-?(?:\d+)(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/;
 const FINANCIAL_LABELS = Object.freeze([
   { id: 'operating_revenue', pattern: /درامد\s*(?:های)?\s*عملیاتی|فروش\s*خالص/ },
-  { id: 'cost_of_revenue', pattern: /بهای\s*تمام\s*شده\s*(?:درآمد|فروش)/ },
+  { id: 'cost_of_revenue', pattern: /بهای\s*تمام\s*شده\s*(?:درامد|فروش)/ },
   { id: 'gross_profit', pattern: /سود\s*\(?زیان\)?\s*ناخالص|سود\s*ناخالص/ },
   { id: 'operating_profit', pattern: /سود\s*\(?زیان\)?\s*عملیاتی|سود\s*عملیاتی/ },
   { id: 'net_profit', pattern: /سود\s*\(?زیان\)?\s*خالص|سود\s*خالص/ },
