@@ -179,7 +179,6 @@ function extractFinancialRows(sheets) {
       const numericCandidates = ordered.filter(cell => !cell.formula && cell !== label &&
         NUMERIC.test(String(cell.text ?? '').trim()));
       const redactedNumericCells = numericCandidates.filter(cell => sensitiveColumns.has(columnNumber(cell.cell)));
-      formulaCellsExcluded += 0;
       sensitiveColumnValuesExcluded += redactedNumericCells.length;
       const numericCells = numericCandidates.filter(cell => !sensitiveColumns.has(columnNumber(cell.cell)));
       if (numericCells.length > 12) valuesTruncated = true;
