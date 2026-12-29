@@ -24,6 +24,8 @@ test('v87 creates an at-a-glance 18 module home and guides with no extra traffic
   assert.deepEqual(a.buttons.map(card=>[card.children[0].href,card.children[0].children[1].textContent]),expected);
   assert.deepEqual(a.buttons.map(card=>card.children[0].children[3].textContent),expected.map((_,i)=>'ماژول '+String(i+1).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])));
   assert.deepEqual(a.buttons.map(card=>card['data-module-number']),expected.map((_,i)=>String(i+1)));
+  assert.equal(a.buttons[2].children[0]['aria-label'],'ورود به سبد من');
+  assert.equal(a.buttons[2].children[1]['aria-label'],'آموزش سبد من');
  assert.doesNotMatch(src,/localStorage|sessionStorage|fetch\(|XMLHttpRequest|navigator\.sendBeacon/);
 });
 test('v87 opens only selected module and returns home',()=>{

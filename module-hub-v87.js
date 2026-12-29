@@ -56,14 +56,14 @@
  }
  for(const spec of specs){
   const card=document.createElement('div');card.className='sahamban-module-v87';
-  const link=document.createElement('a');link.href='#'+spec.id;link.className='sahamban-module-link-v87';link.setAttribute('aria-label','ورود به ماژول '+faNumber(spec.number)+': '+spec.name);
+  const link=document.createElement('a');link.href='#'+spec.id;link.className='sahamban-module-link-v87';link.setAttribute('aria-label','ورود به '+spec.name);
   const ico=document.createElement('span');ico.className='sahamban-module-icon-v87';ico.setAttribute('aria-hidden','true');ico.textContent=spec.icon;
   const heading=document.createElement('strong');heading.textContent=spec.name;
   const small=document.createElement('small');small.textContent=spec.desc;
   const numberBadge=document.createElement('span');numberBadge.className='sahamban-module-number-v87';numberBadge.textContent='ماژول '+faNumber(spec.number);numberBadge.setAttribute('data-module-number',String(spec.number));
   link.append(ico,heading,small,numberBadge);
   const help=document.createElement('button');help.type='button';help.className='sahamban-module-help-v87';
-  help.textContent='؟ آموزش';help.setAttribute('aria-label','آموزش ماژول '+faNumber(spec.number)+': '+spec.name);
+  help.textContent='؟ آموزش';help.setAttribute('aria-label','آموزش '+spec.name);
   help.addEventListener('click',()=>showGuide(spec));
   card.setAttribute('data-module-number',String(spec.number));card.append(link,help);grid.append(card);linkById.set(spec.id,spec);
  }
