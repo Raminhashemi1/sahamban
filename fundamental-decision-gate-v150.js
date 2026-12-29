@@ -78,7 +78,7 @@ function evaluateFundamentalGate(data,expectedSymbol,{marketPriceEvidence,asOfDa
   epsSource:eps.eps.netIncomeSource,weightedAverageSharesSource:eps.eps.weightedAverageSharesSource,
   dpsStatus:dps.status,dpsRialPerShare:dps.valueRialPerShare,dpsErrors:dps.errors,
   dpsCapitalReconciliation:dps.capitalReconciliation,
-  accountingCheck:checked.accountingCheck,financialRatios:ratios.status==='FINANCIAL_RATIOS_READY_FOR_REVIEW'?ratios:null,
+  accountingCheck:checked.accountingCheck,incomeStatementCheck:checked.incomeStatementCheck,financialRatios:ratios.status==='FINANCIAL_RATIOS_READY_FOR_REVIEW'?ratios:null,
   ratioStatus:ratios.status,ratioErrors:ratios.errors||[],
   // Client-supplied fields and user attestations cannot prove CODAL origin. Fail closed.
   // An independent, trusted verification service is required before any entry review.
