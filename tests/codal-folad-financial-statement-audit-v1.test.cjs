@@ -184,6 +184,19 @@ test('allowlisted financial rows retain exact cell references and string values 
   assert.ok(!serialized.includes('خیابان نمونه'));
 });
 
+test('arbitrary workbook sheet names are redacted from the public review packet', () => {
+  const result = extractFinancialRows([{
+    name: 'Ali-12345',
+    cells: [
+      { cell: 'A1', text: 'سود خالص', kind: 's', formula: false },
+      { cell: 'B1', text: '123456', kind: 'numeric', formula: false }
+    ]
+  }]);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].sheetName, 'REDACTED_SHEET_NAME');
+  assert.ok(!JSON.stringify(result).includes('Ali-12345'));
+});
+
 test('captures exact official PDF and XLSX in memory and persists only a sanitized review manifest', async () => {
   const result = await scenario();
   assert.equal(result.report.status, 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY');
