@@ -62,6 +62,7 @@
   return {row:row.source_row.trim(),sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name.trim(),
    labelCell:row.source_label_cell,valueCells:Object.fromEntries(roles.map(role=>[role,row.source_value_cells[role]]))};
  }
+ function sourceKey(row,roles=[]){return JSON.stringify(source(row,roles));}
  function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol){
@@ -93,15 +94,21 @@
   if(scheduleStatus==='NOT_PROVIDED'&&scheduleRows.length)errors.push('UNEXPECTED_ROWS_FOR_UNPROVIDED_MATURITY_SCHEDULE');
   if(scheduleStatus==='PARTIAL'&&(!scheduleRows.length||scheduleRows.length>8))errors.push('INVALID_PARTIAL_MATURITY_SCHEDULE');
   if(scheduleStatus==='COMPLETE'&&scheduleRows.length!==8)errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRES_EIGHT_INSTRUMENT_BUCKET_ROWS');
-  const seen=new Set(),normalizedRows=[];
+  const seen=new Set(),maturitySourceRefs=new Set(),normalizedRows=[];
   for(const row of scheduleRows.slice(0,8)){
    const key=String(row?.instrument_type??'')+'|'+String(row?.bucket??'');
+   const roles=['principal_amount','interest_amount'];
    const principal=row?.principal_amount,interest=row?.interest_amount;
    if(!row||!INSTRUMENTS.includes(row.instrument_type)||!BUCKETS.includes(row.bucket)||seen.has(key)||
     !safeAmount(principal)||!safeAmount(interest)||row.unit!==data.unit||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,['principal_amount','interest_amount'])){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW');continue;
    }
+   const referenceKey=sourceKey(row,roles);
+   if(maturitySourceRefs.has(referenceKey)){
+    errors.push('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE');continue;
+   }
+   maturitySourceRefs.add(referenceKey);
    seen.add(key);
    const principalRial=rial(principal,row.unit),interestRial=rial(interest,row.unit);
    if(principalRial===null||interestRial===null||principalRial>Number.MAX_SAFE_INTEGER-interestRial){
