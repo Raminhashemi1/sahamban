@@ -1,0 +1,252 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {
+  TARGETS, SEARCH_WINDOW, buildOfficialExcelUrl, extractFinancialRows, identityFacts, run
+} = require('./codal-folad-financial-statement-audit-v1.cjs');
+const { buildExpectedUpstreamSearchUrl } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
+
+const TOKEN = 'test-token-0123456789-abcdefghijklmnop';
+const PDF = Buffer.from('%PDF-1.7 synthetic Folad interim filing');
+const XLSX = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00]);
+const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const SAMPLE_TEXT = [
+  'شرکت فولاد مبارکه اصفهان',
+  'صورت های مالی میان دوره ای شش ماهه منتهی به 1405/06/31',
+  'شرکت اصلی',
+  'حسابرسی نشده',
+  'واحد: میلیون ریال'
+].join('\n');
+
+function tempDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'folad-financial-audit-'));
+}
+function searchResponse(tracingNo, overrides = {}) {
+  const target = TARGETS.find(item => item.tracingNo === tracingNo);
+  const letter = {
+    TracingNo: tracingNo,
+    Symbol: 'فولاد',
+    Title: target.titleIncludes + ' شرکت فولاد مبارکه اصفهان',
+    LetterSerial: target.expectedLetterSerial,
+    LetterType: target.expectedLetterType,
+    PublishDateTime: '1405/07/30 09:00:00',
+    HasPDFReport: tracingNo === '1612323' ? 1 : 0,
+    ...overrides
+  };
+  const upstream = buildExpectedUpstreamSearchUrl(tracingNo, SEARCH_WINDOW).href;
+  return new Response(JSON.stringify({ Total: 1, Letters: [letter] }), {
+    status: 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'x-sahamban-relay-transport': 'iran',
+      'x-sahamban-relay-source': 'CODAL_DIRECT',
+      'x-sahamban-relay-upstream-status': '200',
+      'x-sahamban-relay-upstream-url': upstream
+    }
+  });
+}
+function documentResponse(sourceUrl) {
+  const isXlsx = new URL(sourceUrl).hostname === 'excel.codal.ir';
+  const bytes = isXlsx ? XLSX : PDF;
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      'content-type': isXlsx
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'application/pdf',
+      'x-sahamban-relay-transport': 'iran',
+      'x-sahamban-relay-source': 'CODAL_DIRECT',
+      'x-sahamban-relay-upstream-status': '200',
+      'x-sahamban-relay-upstream-url': sourceUrl,
+      'x-sahamban-relay-document-format': isXlsx ? 'XLSX' : 'PDF',
+      'x-sahamban-relay-document-sha256': sha(bytes)
+    }
+  });
+}
+function sampleWorkbook(overrides = {}) {
+  return {
+    workbookSheetCount: 1,
+    parsedSheetCount: 1,
+    truncatedSheets: false,
+    totalCells: 14,
+    sheets: [{
+      name: 'صورت مالی',
+      truncated: false,
+      scanned: 14,
+      cells: [
+        { cell: 'A1', text: 'شرکت فولاد مبارکه اصفهان', kind: 's', formula: false },
+        { cell: 'A2', text: 'دوره شش ماهه منتهی به 1405/06/31', kind: 's', formula: false },
+        { cell: 'A3', text: 'شرکت اصلی', kind: 's', formula: false },
+        { cell: 'A4', text: 'واحد: میلیون ریال', kind: 's', formula: false },
+        { cell: 'A5', text: 'درآمدهای عملیاتی', kind: 's', formula: false },
+        { cell: 'B5', text: '2509422184', kind: 'numeric', formula: false },
+        { cell: 'C5', text: '2300000000', kind: 'numeric', formula: false },
+        { cell: 'A6', text: 'سود خالص', kind: 's', formula: false },
+        { cell: 'B6', text: '591629286', kind: 'numeric', formula: false },
+        { cell: 'A7', text: 'کد ملی', kind: 's', formula: false },
+        { cell: 'B7', text: '0012345678', kind: 'numeric', formula: false },
+        { cell: 'A8', text: 'هزینه مالی', kind: 's', formula: false },
+        { cell: 'B8', text: '123456', kind: 'numeric', formula: true },
+        { cell: 'C8', text: '98765', kind: 'numeric', formula: false }
+      ]
+    }],
+    ...overrides
+  };
+}
+async function scenario({ interimSerial, explanationTitle, ocrConfidence, truncatedSheets = false } = {}) {
+  const outputDir = tempDir();
+  const documentCalls = [];
+  try {
+    const report = await run({
+      appName: 'sahamban-codal-relay',
+      token: TOKEN,
+      outputDir,
+      timeoutMs: 1000,
+      fetchImpl: async requestUrl => {
+        const url = new URL(requestUrl);
+        if (url.pathname === '/v1/codal/search') {
+          const tracingNo = url.searchParams.get('tracingNo');
+          const overrides = tracingNo === '1612323' && interimSerial
+            ? { LetterSerial: interimSerial } : tracingNo === '1618277' && explanationTitle
+              ? { Title: explanationTitle } : {};
+          return searchResponse(tracingNo, overrides);
+        }
+        if (url.pathname === '/v1/codal/document') {
+          const sourceUrl = url.searchParams.get('url');
+          documentCalls.push(sourceUrl);
+          return documentResponse(sourceUrl);
+        }
+        throw new Error('UNEXPECTED_RELAY_ROUTE');
+      },
+      extractPdf: async () => ({
+        text: SAMPLE_TEXT,
+        pageCount: 2,
+        extractionMethod: 'PDF_TEXT_LAYER',
+        ocrPages: ocrConfidence === undefined ? [] : [1],
+        ocrMinimumConfidence: ocrConfidence === undefined ? null : ocrConfidence
+      }),
+      parseXlsx: async () => sampleWorkbook({ truncatedSheets })
+    });
+    const files = fs.readdirSync(outputDir);
+    const saved = JSON.parse(fs.readFileSync(path.join(outputDir, 'capture.json'), 'utf8'));
+    return { report, files, saved, documentCalls };
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+}
+
+test('fixed Folad financial targets are exact, parent-only and bounded to the official 1405/07 window', () => {
+  assert.deepEqual(TARGETS.map(x => x.tracingNo), ['1612323', '1618277']);
+  assert.deepEqual(TARGETS.map(x => x.expectedLetterSerial), [
+    'qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg==', 'q1TwzvITsscrZmqLPHatbw=='
+  ]);
+  assert.equal(SEARCH_WINDOW.fromDate, '1405/07/01');
+  assert.equal(SEARCH_WINDOW.toDate, '1405/07/30');
+  assert.equal(TARGETS[0].capturePdf, true);
+  assert.equal(TARGETS[1].capturePdf, false);
+  assert.match(buildOfficialExcelUrl({ letterSerial: TARGETS[0].expectedLetterSerial }), /^https:\/\/excel\.codal\.ir\/service\/Excel\/GetAll\//);
+});
+
+test('identity extraction records only issuer, period, scope, audit and unit flags', () => {
+  const facts = identityFacts(SAMPLE_TEXT + '\nکد ملی: 0012345678 نام و نام خانوادگی: شخص نمونه');
+  assert.equal(facts.issuerNamePresent, true);
+  assert.equal(facts.periodEndPresent, true);
+  assert.equal(facts.standaloneLabelPresent, true);
+  assert.equal(facts.consolidatedLabelPresent, false);
+  assert.equal(facts.auditStatus, 'UNAUDITED');
+  assert.equal(facts.unitHint, 'MILLION_IRR');
+  const serialized = JSON.stringify(facts);
+  assert.ok(!serialized.includes('0012345678'));
+  assert.ok(!serialized.includes('شخص نمونه'));
+});
+
+test('allowlisted financial rows retain exact cell references and string values but exclude formula and PII rows', () => {
+  const result = extractFinancialRows(sampleWorkbook().sheets);
+  assert.deepEqual(result.rows.map(row => row.category), ['operating_revenue', 'net_profit']);
+  assert.deepEqual(result.rows[0].values, [
+    { cell: 'B5', value: '2509422184' },
+    { cell: 'C5', value: '2300000000' }
+  ]);
+  assert.equal(result.formulaCellsExcluded, 1);
+  const serialized = JSON.stringify(result);
+  assert.ok(!serialized.includes('0012345678'));
+  assert.ok(!serialized.includes('کد ملی'));
+});
+
+test('captures exact official PDF and XLSX in memory and persists only a sanitized review manifest', async () => {
+  const result = await scenario();
+  assert.equal(result.report.status, 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY');
+  assert.deepEqual(result.documentCalls, [
+    'https://codal.ir/DownloadFile.aspx?ft=1005&hs=qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg%3D%3D&let=6',
+    'https://excel.codal.ir/service/Excel/GetAll/qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg%3D%3D/0'
+  ]);
+  assert.deepEqual(result.files, ['capture.json']);
+  assert.equal(result.report.pdf.sha256, sha(PDF));
+  assert.equal(result.report.xlsx.sha256, sha(XLSX));
+  assert.equal(result.report.pdf.transportProvenanceVerified, true);
+  assert.equal(result.report.xlsx.transportProvenanceVerified, true);
+  assert.equal(result.report.identityConsistency.consistentDeclaredScope, true);
+  assert.equal(result.report.workbook.financialRowCount, 2);
+  assert.equal(result.report.explanationNoticeMetadataCaptured, true);
+  assert.equal(result.report.explanatoryAttachmentRead, false);
+  assert.equal(result.report.rawPdfPersisted, false);
+  assert.equal(result.report.rawXlsxPersisted, false);
+  assert.equal(result.report.rawTextPersisted, false);
+  assert.equal(result.report.onlySanitizedMetadataPersisted, true);
+  assert.equal(result.report.humanReviewComplete, false);
+  assert.equal(result.report.issuerIdentityVerified, false);
+  assert.equal(result.report.statementScopeVerified, false);
+  assert.equal(result.report.financialFiguresVerified, false);
+  assert.equal(result.report.priceAdjustmentAllowed, false);
+  assert.equal(result.report.totalReturnApproved, false);
+  assert.equal(result.report.entryEligible, false);
+  assert.equal(result.report.tradingSignalsEnabled, false);
+  const serialized = JSON.stringify(result.saved);
+  for (const forbidden of ['matchedLetter', 'rawText', 'extractedText', 'pdfBytes', 'xlsxBytes', 'personalName', 'nationalId']) {
+    assert.equal(serialized.includes('"' + forbidden + '"'), false);
+  }
+  assert.ok(!serialized.includes('0012345678'));
+  assert.ok(!serialized.includes('شخص نمونه'));
+});
+
+test('a changed official letter serial fails closed before any PDF/XLSX download', async () => {
+  const result = await scenario({ interimSerial: 'different-letter-serial' });
+  assert.equal(result.report.status, 'INCOMPLETE');
+  assert.equal(result.documentCalls.length, 0);
+  assert.ok(result.report.errors.some(error => error.code === 'CODAL_LETTER_SERIAL_OR_TYPE_MISMATCH'));
+  assert.deepEqual(result.files, ['capture.json']);
+});
+
+test('a missing N-26 explanation metadata row keeps the packet incomplete', async () => {
+  const result = await scenario({ explanationTitle: 'عنوان نامرتبط' });
+  assert.equal(result.report.status, 'INCOMPLETE');
+  assert.equal(result.report.pdf.sha256, sha(PDF));
+  assert.equal(result.report.xlsx.sha256, sha(XLSX));
+  assert.equal(result.report.explanationNoticeMetadataCaptured, false);
+  assert.equal(result.report.explanatoryAttachmentRead, false);
+});
+
+test('low-confidence OCR and truncated workbook coverage cannot produce a ready packet', async () => {
+  const lowOcr = await scenario({ ocrConfidence: 59 });
+  assert.equal(lowOcr.report.status, 'INCOMPLETE');
+  const truncated = await scenario({ truncatedSheets: true });
+  assert.equal(truncated.report.status, 'INCOMPLETE');
+  assert.equal(truncated.report.workbook.truncatedSheets, true);
+});
+
+test('untrusted relay app or short token fails before any request', async () => {
+  let calls = 0;
+  await assert.rejects(run({
+    appName: 'untrusted-app', token: TOKEN,
+    fetchImpl: async () => { calls++; throw new Error('unexpected'); }
+  }), /LIARA_APP_NAME_INVALID/);
+  await assert.rejects(run({
+    appName: 'sahamban-codal-relay', token: 'short',
+    fetchImpl: async () => { calls++; throw new Error('unexpected'); }
+  }), /CODAL_RELAY_TOKEN_INVALID/);
+  assert.equal(calls, 0);
+});
