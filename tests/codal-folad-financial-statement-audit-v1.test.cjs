@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {
-  TARGETS, SEARCH_WINDOW, buildOfficialExcelUrl, extractFinancialRows, identityFacts, run
+  TARGETS, SEARCH_WINDOW, buildOfficialExcelUrl, containsSensitiveText, extractFinancialRows, identityFacts, run
 } = require('./codal-folad-financial-statement-audit-v1.cjs');
 const { buildExpectedUpstreamSearchUrl } = require('./codal-iran-relay-registration-notice-capture-v1.cjs');
 
@@ -185,6 +185,21 @@ test('allowlisted financial rows retain exact cell references and string values 
   assert.ok(!serialized.includes('خیابان نمونه'));
 });
 
+test('banking and tax identifiers suppress entire financial rows', () => {
+  const markers = ['شماره حساب', 'شماره شبا', 'شماره کارت', 'حساب بانکی', 'کد اقتصادی', 'کد پستی', 'IBAN', 'Bank Account'];
+  for (const marker of markers) {
+    assert.equal(containsSensitiveText(marker), true, marker);
+    const result = extractFinancialRows([{
+      name: 'صورت مالی',
+      cells: [
+        { cell: 'A1', text: 'وجه نقد', kind: 's', formula: false },
+        { cell: 'B1', text: marker, kind: 's', formula: false },
+        { cell: 'C1', text: '123456', kind: 'numeric', formula: false }
+      ]
+    }]);
+    assert.equal(result.rows.length, 0, 'sensitive row must not be emitted: ' + marker);
+  }
+});
 test('more than twelve numeric cells in one financial row is marked truncated', () => {
   const cells = [{ cell: 'A1', text: 'سود خالص', kind: 's', formula: false }];
   for (let index = 0; index < 13; index++) {
