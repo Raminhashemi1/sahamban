@@ -282,7 +282,7 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   assert.ok(cacheGeneration, 'versioned static cache must be declared');
   assert.ok(Number(cacheGeneration[1]) >= 87, 'cache generation must include the Module 11 timestamp fix');
   assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.2/);
-  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.10','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
+  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.11','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
 });
 
 console.log('PASS Module 16 TSEDB XLSX: bounded workbook parsing, Jalali dates, trade-day filtering and fail-closed provenance');
