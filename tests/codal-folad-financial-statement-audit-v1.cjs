@@ -183,7 +183,6 @@ function extractFinancialRows(sheets) {
         sheetName: safeSheetName(sheet.name),
         row: rowNumber,
         labelCell: String(label.cell),
-        label: category,
         values
       });
       if (rows.length >= 300) { rowsTruncated = true; break; }
@@ -237,7 +236,7 @@ async function run({
   }
   fs.mkdirSync(outputDir, { recursive: true });
   const report = {
-    schema: 'sahamban.codal.folad-financial-statement-audit.v1',
+    schema: 'sahamban.codal.folad-financial-statement-audit.v2',
     checkedAt: new Date().toISOString(),
     symbol: 'فولاد',
     scope: 'One exact parent-only six-month 1405/06/31 interim filing. PDF and XLSX bytes are processed in memory; only SHA-256/provenance and allowlisted financial row/cell candidates are persisted.',
