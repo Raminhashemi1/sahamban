@@ -121,6 +121,40 @@ test('maturity rows require exact closing dates, unique buckets and nonnegative 
   assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
  }
 });
+test('maturity schedule rejects reused source references across distinct PDF and XLSX rows',()=>{
+ const pdf=ready(),pdfRows=pdf.data.debt_risk_evidence.maturity_schedule.rows;
+ pdfRows[1].source_row=pdfRows[0].source_row;
+ pdfRows[1].source_page=pdfRows[0].source_page;
+ const pdfResult=analyzeDebtRisk(pdf.data,'ونوين');
+ assert.equal(pdfResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(pdfResult.errors.includes('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE'));
+
+ const xlsx=ready(),xlsxEvidence=xlsx.data.debt_risk_evidence;
+ xlsxEvidence.maturity_schedule.rows=xlsxEvidence.maturity_schedule.rows.map((row,index)=>
+  xlsxSource(row,['principal_amount','interest_amount'],index+2));
+ const first=xlsxEvidence.maturity_schedule.rows[0];
+ xlsxEvidence.maturity_schedule.rows[1]={
+  ...xlsxEvidence.maturity_schedule.rows[1],source_row:first.source_row,
+  source_sheet_index:first.source_sheet_index,source_sheet_name:first.source_sheet_name,
+  source_label_cell:first.source_label_cell,source_value_cells:{...first.source_value_cells}
+ };
+ const xlsxResult=analyzeDebtRisk(xlsx.data,'ونوين');
+ assert.equal(xlsxResult.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(xlsxResult.errors.includes('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE'));
+});
+test('contingency and collateral items reject reused source references',()=>{
+ const contingency=ready();
+ const rows=contingency.data.debt_risk_evidence.contingent_liabilities;
+ rows[1].source_row=rows[0].source_row;rows[1].source_page=rows[0].source_page;
+ const contingencyResult=analyzeDebtRisk(contingency.data,'ونوين');
+ assert.ok(contingencyResult.errors.includes('DUPLICATE_CONTINGENT_LIABILITY_SOURCE_REFERENCE'));
+
+ const collateral=ready();
+ const row={...collateral.data.debt_risk_evidence.collateral[0]};
+ collateral.data.debt_risk_evidence.collateral.push({...row});
+ const collateralResult=analyzeDebtRisk(collateral.data,'ونوين');
+ assert.ok(collateralResult.errors.includes('DUPLICATE_COLLATERAL_SOURCE_REFERENCE'));
+});
 test('partial and missing EBITDA or finance costs do not become zero coverage',()=>{
  const {data,ratios}=ready();delete data.debt_risk_evidence.ebitda;delete data.fields.finance_costs;
  const coreRatios=calculateFinancialRatios(data,'ونوين');
