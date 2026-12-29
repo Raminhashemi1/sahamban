@@ -72,7 +72,7 @@ function sampleWorkbook(overrides = {}) {
     workbookSheetCount: 1,
     parsedSheetCount: 1,
     truncatedSheets: false,
-    totalCells: 13,
+    totalCells: 17,
     sheets: [{
       name: 'صورت مالی',
       truncated: false,
@@ -90,7 +90,11 @@ function sampleWorkbook(overrides = {}) {
         { cell: 'A7', text: 'کد ملی', kind: 's', formula: false },
         { cell: 'B7', text: '0012345678', kind: 'numeric', formula: false },
         { cell: 'A8', text: 'هزینه مالی', kind: 's', formula: false },
-        { cell: 'B8', text: '123456', kind: 'numeric', formula: true }
+        { cell: 'B8', text: '123456', kind: 'numeric', formula: true },
+        { cell: 'A9', text: 'سود خالص', kind: 's', formula: false },
+        { cell: 'B9', text: '987654', kind: 'numeric', formula: false },
+        { cell: 'C9', text: 'آدرس', kind: 's', formula: false },
+        { cell: 'D9', text: 'خیابان نمونه', kind: 's', formula: false }
       ]
     }],
     ...overrides
