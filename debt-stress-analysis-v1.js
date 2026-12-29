@@ -11,10 +11,14 @@
  const NOTE='آزمون تنش، سناریوی قطعی و بدون احتمال وقوع است. شوک نرخ بهره به‌صورت ساده برای ۱۲ ماه روی کل مانده شناور اعلام‌شده اعمال می‌شود؛ زمان بازقیمت‌گذاری، کاهش مانده، سقف نرخ و پوشش‌های قراردادی مدل نشده‌اند. طبقه‌بندی بهره پرداختی در جریان نقد عملیاتی باید صریح باشد تا افزایش بهره نه دوباره‌شماری شود و نه حذف. نرخ تمدید فرض کاربر است و دسترسی واقعی به تأمین مالی را اثبات نمی‌کند. نسبت جریان نقد آزاد به خدمت بدهی، DSCR رسمی نیست. خروجی پیش‌بینی یا توصیه سرمایه‌گذاری نیست.';
  const ascii=value=>String(value??'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
  const norm=value=>ascii(value).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
- const safeAmount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER&&
-  Number.isSafeInteger(Math.round(value*1000))&&Math.abs(value*1000-Math.round(value*1000))<1e-7;
- const safeSigned=value=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
- // Base amounts have already been converted to IRR; do not apply the raw input scale a second time.
+ const safeAmount=(value,unit)=>{
+  const scale=SCALE[unit],rialValue=typeof value==='number'&&Number.isFinite(value)?value*scale:NaN;
+  const milli=typeof value==='number'?value*1000:NaN;
+  return Number.isSafeInteger(scale)&&typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER&&
+   Number.isSafeInteger(Math.round(milli))&&Math.abs(milli-Math.round(milli))<1e-7&&Number.isSafeInteger(rialValue);
+ };
+ const safeSigned=value=>Number.isSafeInteger(value);
+ // Base amounts have already been converted to whole, safe IRR; do not apply the raw input scale a second time.
  const safeRial=value=>safeSigned(value)&&value>=0;
  const validSource=(row,roles=[])=>provenance?.isValidSource?.(row,roles)===true;
  const date=value=>{
@@ -23,13 +27,13 @@
  };
  const scaleAmount=(amount,unit)=>{
   const scale=SCALE[unit],value=amount*scale;
-  return scale&&Number.isFinite(value)&&value<=Number.MAX_SAFE_INTEGER?value:null;
+  return Number.isSafeInteger(scale)&&Number.isSafeInteger(value)?value:null;
  };
  // Calculate a basis-point shock from the original three-decimal input using
  // integer fixed-point arithmetic; Number multiplication can round by one Rial
  // near MAX_SAFE_INTEGER even when the final result is still safe.
  const calculateIncrementalInterestRial=(amount,unit,rateShockBps)=>{
-  if(!safeAmount(amount)||!Object.hasOwn(SCALE,unit)||!Number.isInteger(rateShockBps)||
+  if(!safeAmount(amount,unit)||!Object.hasOwn(SCALE,unit)||!Number.isInteger(rateShockBps)||
    rateShockBps<0||rateShockBps>5000)return null;
   const amountMilli=BigInt(Math.round(amount*1000));
   const numerator=amountMilli*BigInt(SCALE[unit])*BigInt(rateShockBps);
@@ -75,11 +79,11 @@
   const floating=packet?.floating_rate_exposure,cash=packet?.opening_unrestricted_cash,
    interestTreatment=packet?.cash_interest_treatment;
   for(const [name,row] of [['FLOATING_RATE_EXPOSURE',floating],['OPENING_UNRESTRICTED_CASH',cash]]){
-   if(!row||!safeAmount(row.amount)||row.unit!==identity.unit||date(row.measurement_date)!==date(identity.periodEnd)||!validSource(row,['amount']))
+   if(!row||!safeAmount(row.amount,row.unit)||row.unit!==identity.unit||date(row.measurement_date)!==date(identity.periodEnd)||!validSource(row,['amount']))
     errors.push('INVALID_'+name+'_EVIDENCE');
   }
-  const floatingRial=floating&&safeAmount(floating.amount)&&floating.unit===identity.unit?scaleAmount(floating.amount,floating.unit):null;
-  const openingCashRial=cash&&safeAmount(cash.amount)&&cash.unit===identity.unit?scaleAmount(cash.amount,cash.unit):null;
+  const floatingRial=floating&&safeAmount(floating.amount,floating.unit)&&floating.unit===identity.unit?scaleAmount(floating.amount,floating.unit):null;
+  const openingCashRial=cash&&safeAmount(cash.amount,cash.unit)&&cash.unit===identity.unit?scaleAmount(cash.amount,cash.unit):null;
   if(floatingRial===null||floatingRial>maturity.totalPrincipalRial)errors.push('FLOATING_RATE_EXPOSURE_EXCEEDS_DISCLOSED_CONTRACTUAL_PRINCIPAL_OR_RANGE');
   if(openingCashRial===null)errors.push('OPENING_UNRESTRICTED_CASH_OUT_OF_RANGE');
   if(!interestTreatment||!['INCLUDED_IN_OPERATING_CASH_FLOW','EXCLUDED_FROM_OPERATING_CASH_FLOW'].includes(interestTreatment.status)||
