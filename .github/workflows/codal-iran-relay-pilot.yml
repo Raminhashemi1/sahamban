@@ -845,14 +845,24 @@ jobs:
           path: test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json
           if-no-files-found: warn
           retention-days: 30
-      - name: Preserve sanitized Folad financial statement review manifest only
+      - name: Publish sanitized Folad financial statement review manifest to workflow summary
         if: always() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
-        uses: actions/upload-artifact@v6
-        with:
-          name: sahamban-codal-folad-financial-statement-audit-v1
-          path: test-artifacts/codal-folad-financial-statement-audit-v1/capture.json
-          if-no-files-found: warn
-          retention-days: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="test-artifacts/codal-folad-financial-statement-audit-v1/capture.json"
+          test -s "$file"
+          bytes="$(wc -c < "$file" | tr -d ' ')"
+          test "$bytes" -le 500000 || { echo "Sanitized review manifest exceeds the 500 KB summary limit."; exit 1; }
+          {
+            echo "## Sanitized Folad financial statement review"
+            echo
+            echo "This bounded packet contains only official source hashes, provenance and allowlisted financial row/cell candidates. Original files and full OCR text are not retained."
+            echo
+            echo ' ```json'
+            cat "$file"
+            echo ' ```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve sanitized Module 16 registration document audit manifest only
         if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
