@@ -220,6 +220,23 @@ test('banking and tax identifiers suppress entire financial rows', () => {
     assert.equal(result.rows.length, 0, 'sensitive row must not be emitted: ' + marker);
   }
 });
+test('sensitive column headers redact numeric values from later financial rows', () => {
+  const result = extractFinancialRows([{
+    name: 'صورت مالی',
+    cells: [
+      { cell: 'A1', text: 'شرح', kind: 's', formula: false },
+      { cell: 'B1', text: 'کد ملی', kind: 's', formula: false },
+      { cell: 'C1', text: 'مبلغ', kind: 's', formula: false },
+      { cell: 'A2', text: 'سود خالص', kind: 's', formula: false },
+      { cell: 'B2', text: '0012345678', kind: 'numeric', formula: false },
+      { cell: 'C2', text: '123456', kind: 'numeric', formula: false }
+    ]
+  }]);
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(result.rows[0].values, [{ cell: 'C2', value: '123456' }]);
+  assert.equal(result.sensitiveColumnValuesExcluded, 1);
+  assert.equal(JSON.stringify(result).includes('0012345678'), false);
+});
 test('more than twelve numeric cells in one financial row is marked truncated', () => {
   const cells = [{ cell: 'A1', text: 'سود خالص', kind: 's', formula: false }];
   for (let index = 0; index < 13; index++) {
