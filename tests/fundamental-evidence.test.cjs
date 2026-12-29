@@ -1066,6 +1066,38 @@ test('rejects monetary amounts that exceed safe integer precision after IRR norm
  assert.equal(checkFinancialEvidence(valid,'ونوين').status,'READY_FOR_REVIEW');
 });
 
+test('derived cash-flow and gross-debt aggregates fail closed beyond safe integer precision',()=>{
+ const fcf=sample();fcf.unit='IRR';fcf.fields={
+  operating_cash_flow:{amount:-Number.MAX_SAFE_INTEGER,source_page:1,source_row:'CFO'},
+  capital_expenditures_ppe:{amount:Number.MAX_SAFE_INTEGER,reported_amount:-Number.MAX_SAFE_INTEGER,
+   sign_convention:'OUTFLOW_POSITIVE',source_page:2,source_row:'PPE'}
+ };
+ const fcfResult=calculateFinancialRatios(fcf,'ونوين');
+ assert.equal(fcfResult.cashFlowQuality.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(fcfResult.cashFlowQuality.freeCashFlowRial,null);
+ assert.ok(fcfResult.flags.includes('FREE_CASH_FLOW_OUT_OF_RANGE'));
+
+ const reconciliation=sample();reconciliation.unit='IRR';reconciliation.fields={
+  operating_cash_flow:{amount:Number.MAX_SAFE_INTEGER,source_page:1,source_row:'CFO'},
+  investing_cash_flow:{amount:Number.MAX_SAFE_INTEGER,source_page:2,source_row:'CFI'},
+  financing_cash_flow:{amount:-Number.MAX_SAFE_INTEGER,source_page:3,source_row:'CFF'},
+  exchange_rate_effect_on_cash:{amount:0,source_page:4,source_row:'FX'},
+  net_change_in_cash:{amount:Number.MAX_SAFE_INTEGER,source_page:5,source_row:'Net change'}
+ };
+ const reconciliationResult=calculateFinancialRatios(reconciliation,'ونوين');
+ assert.equal(reconciliationResult.cashFlowReconciliation.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(reconciliationResult.cashFlowReconciliation.calculatedNetChangeRial,null);
+ assert.ok(reconciliationResult.flags.includes('CASH_FLOW_RECONCILIATION_OUT_OF_RANGE'));
+
+ const debt=sample();debt.unit='IRR';debt.period_end='1405/06/31';debt.fields={};
+ for(const metric of ['current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities'])
+  debt.fields[metric]={amount:Number.MAX_SAFE_INTEGER,measurement_date:debt.period_end,source_page:6,source_row:metric};
+ const debtResult=calculateFinancialRatios(debt,'ونوين');
+ assert.equal(debtResult.debtAnalysis.status,'PARTIAL_EVIDENCE');
+ assert.equal(debtResult.debtAnalysis.grossDebtIncludingLeaseRial,null);
+ assert.ok(debtResult.flags.includes('GROSS_DEBT_AGGREGATE_OUT_OF_SAFE_INTEGER_RANGE'));
+});
+
 test('exact review handles a large synthetic consolidated issuer without enabling legacy calculation',()=>{
  const {calculateExactFinancialSummary}=require('../fundamental-evidence.js');
  const data={...sample(),statement_basis:'CONSOLIDATED',period_start:'1405/01/01',fields:{}};
