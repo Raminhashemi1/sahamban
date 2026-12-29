@@ -200,7 +200,8 @@ test('free-text filing titles and financial row labels are not persisted', async
       { cell: 'B1', text: '123456', kind: 'numeric', formula: false }
     ]
   }]);
-  assert.equal(rows.rows[0].label, 'net_profit');
+  assert.equal(rows.rows[0].category, 'net_profit');
+  assert.equal(Object.hasOwn(rows.rows[0], 'label'), false);
   assert.equal(JSON.stringify(rows).includes('علی رضایی'), false);
 });
 
@@ -246,6 +247,7 @@ test('arbitrary workbook sheet names are redacted from the public review packet'
 test('captures exact official PDF and XLSX in memory and persists only a sanitized review manifest', async () => {
   const result = await scenario();
   assert.equal(result.report.status, 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY');
+  assert.equal(result.report.schema, 'sahamban.codal.folad-financial-statement-audit.v2');
   assert.deepEqual(result.documentCalls, [
     'https://codal.ir/DownloadFile.aspx?ft=1005&hs=qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg%3D%3D&let=6',
     'https://excel.codal.ir/service/Excel/GetAll/qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg%3D%3D/0'
