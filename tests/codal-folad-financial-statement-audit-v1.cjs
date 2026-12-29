@@ -39,7 +39,7 @@ const TARGETS = Object.freeze([
   })
 ].map(target => Object.freeze({ ...target, window: SEARCH_WINDOW })));
 
-const SENSITIVE = /کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|ادرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک/i;
+const SENSITIVE = /کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|ادرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک|ایمیل|شماره\s*(?:حساب|شبا|کارت|قرارداد|پرونده|پرسنلی|تلفن|تماس|گذرنامه|پاسپورت)|حساب\s*بانکی|کد\s*اقتصادی|شناسه\s*اقتصادی|کد\s*پستی|شناسه\s*مشتری|کد\s*مشتری|کد\s*پرسنلی|شماره\s*ثبت|iban|swift|bic|bank\s*account|account\s*(?:number|no\.?)|national\s*id|passport|postal\s*code|zip\s*code|phone|mobile|email|address|signature|employee\s*id|customer\s*id/i;
 const NUMERIC = /^-?(?:\d+)(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/;
 const FINANCIAL_LABELS = Object.freeze([
   { id: 'operating_revenue', pattern: /درامد\s*(?:های)?\s*عملیاتی|فروش\s*خالص/ },
@@ -124,6 +124,10 @@ function identityFacts(text) {
     unitHint
   };
 }
+function containsSensitiveText(value) {
+  return SENSITIVE.test(normalizeFa(value));
+}
+
 function columnNumber(ref) {
   const letters = String(ref).match(/^([A-Z]{1,3})[1-9][0-9]{0,6}$/)?.[1];
   if (!letters) return Number.MAX_SAFE_INTEGER;
@@ -135,7 +139,7 @@ function safeSheetName(value) {
   const name = String(value || '').trim();
   const normalized = normalizeFa(name).toLowerCase();
   const allowed = /^(?:صورت|ترازنامه|سود|زیان|جریان|وجوه|نقد|یادداشت|سرمایه|مالی|balance|income|cash|notes|equity|assets|liabilities)/;
-  return !name || name.length > 80 || SENSITIVE.test(normalized) || !allowed.test(normalized)
+  return !name || name.length > 80 || containsSensitiveText(normalized) || !allowed.test(normalized)
     ? 'REDACTED_SHEET_NAME' : name;
 }
 function extractFinancialRows(sheets) {
@@ -154,7 +158,7 @@ function extractFinancialRows(sheets) {
       byRow.get(rowNumber).push(cell);
     }
     for (const [rowNumber, cells] of byRow) {
-      if (cells.some(cell => SENSITIVE.test(normalizeFa(cell.text)))) continue;
+      if (cells.some(cell => containsSensitiveText(cell.text))) continue;
       const ordered = cells.slice().sort((a, b) => columnNumber(a.cell) - columnNumber(b.cell));
       let label = null, category = null;
       for (const cell of ordered) {
@@ -393,5 +397,5 @@ if (require.main === module) run().then(report => {
 });
 module.exports = Object.freeze({
   SEARCH_WINDOW, TARGETS, FINANCIAL_LABELS, buildOfficialExcelUrl, assertExpectedMetadata,
-  identityFacts, extractFinancialRows, safeCapture, run
+  identityFacts, containsSensitiveText, extractFinancialRows, safeCapture, run
 });
