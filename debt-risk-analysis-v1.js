@@ -21,10 +21,12 @@
   const m=s.match(/^(1[34]\d{2})[/\-](\d{1,2})[/\-](\d{1,2})$/);
   return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
  }
- function safeAmount(value,{negative=false}={}){
+ function safeAmount(value,unit,{negative=false}={}){
+  const scale=UNIT_SCALE[unit],rialValue=typeof value==='number'&&Number.isFinite(value)?value*scale:NaN;
   const scaled=typeof value==='number'?value*1000:NaN;
-  return typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER&&
-   Number.isSafeInteger(Math.round(scaled))&&Math.abs(scaled-Math.round(scaled))<1e-7&&(negative||value>=0);
+  return Number.isSafeInteger(scale)&&typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER&&
+   Number.isSafeInteger(Math.round(scaled))&&Math.abs(scaled-Math.round(scaled))<1e-7&&
+   Number.isSafeInteger(rialValue)&&(negative||value>=0);
  }
  function cellReference(value){
   const match=typeof value==='string'?value.match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/):null;
@@ -62,12 +64,11 @@
   return {row:row.source_row.trim(),sheetIndex:row.source_sheet_index,sheetName:row.source_sheet_name.trim(),
    labelCell:row.source_label_cell,valueCells:Object.fromEntries(roles.map(role=>[role,row.source_value_cells[role]]))};
  }
- function sourceKey(row,roles=[]){
-  if(Object.hasOwn(row,'source_page'))return JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\s+/g,' ')]);
-  return JSON.stringify(['XLSX',row.source_sheet_index,row.source_sheet_name.trim(),
-   ...roles.map(role=>row.source_value_cells[role]).sort()]);
+ function sourceKeys(row,roles=[]){
+  if(Object.hasOwn(row,'source_page'))return [JSON.stringify(['PDF',row.source_page,row.source_row.trim().replace(/\s+/g,' ')])];
+  return roles.map(role=>JSON.stringify(['XLSX',row.source_sheet_index,row.source_value_cells[role]]));
  }
- function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;}
+ function rial(amount,unit){const scale=UNIT_SCALE[unit],value=amount*scale;return Number.isSafeInteger(value)?value:null;}
  function fail(errors){return {status:'INSUFFICIENT_EVIDENCE',errors,missingInputs:[],note:NOTE};}
  function analyzeDebtRisk(data,expectedSymbol){
   if(!core?.checkFinancialEvidence||!core?.marketOrdinal)return fail(['FUNDAMENTAL_EVIDENCE_ENGINE_UNAVAILABLE']);
@@ -104,15 +105,15 @@
    const roles=['principal_amount','interest_amount'];
    const principal=row?.principal_amount,interest=row?.interest_amount;
    if(!row||!INSTRUMENTS.includes(row.instrument_type)||!BUCKETS.includes(row.bucket)||seen.has(key)||
-    !safeAmount(principal)||!safeAmount(interest)||row.unit!==data.unit||
+    !safeAmount(principal,row.unit)||!safeAmount(interest,row.unit)||row.unit!==data.unit||
     normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW');continue;
    }
-   const referenceKey=sourceKey(row,roles);
-   if(maturitySourceRefs.has(referenceKey)){
+   const referenceKeys=sourceKeys(row,roles);
+   if(referenceKeys.some(referenceKey=>maturitySourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE');continue;
    }
-   maturitySourceRefs.add(referenceKey);
+   referenceKeys.forEach(referenceKey=>maturitySourceRefs.add(referenceKey));
    seen.add(key);
    const principalRial=rial(principal,row.unit),interestRial=rial(interest,row.unit);
    if(principalRial===null||interestRial===null||principalRial>Number.MAX_SAFE_INTEGER-interestRial){
@@ -173,7 +174,7 @@
   const missingInputs=[];
   if(!ebitda)missingInputs.push('EBITDA_WITH_MATCHED_PERIOD_AND_SOURCE');
   else{
-   if(!safeAmount(ebitda.amount,{negative:true})||ebitda.unit!==data.unit||
+   if(!safeAmount(ebitda.amount,ebitda.unit,{negative:true})||ebitda.unit!==data.unit||
     normalizedDate(ebitda.period_start)!==baseStart||normalizedDate(ebitda.period_end)!==baseEnd||!sourceValid(ebitda,['amount']))
     errors.push('INVALID_OR_UNMATCHED_EBITDA_EVIDENCE');
    else{
@@ -198,7 +199,7 @@
   // packet that may belong to another issuer, statement basis or reporting period.
   const cashFlowQuality=core.calculateFinancialRatios?.(data,expectedSymbol)?.cashFlowQuality;
   const freeCashFlowRial=cashFlowQuality?.status==='READY_FOR_REVIEW'&&
-   Number.isFinite(cashFlowQuality.freeCashFlowRial)?cashFlowQuality.freeCashFlowRial:null;
+   Number.isSafeInteger(cashFlowQuality.freeCashFlowRial)?cashFlowQuality.freeCashFlowRial:null;
   let freeCashFlowToNext12MonthDebtServiceProxy=null;
   if(scheduleStatus!=='COMPLETE')missingInputs.push('COMPLETE_CONTRACTUAL_MATURITY_SCHEDULE');
   if(!fullYearPeriod)missingInputs.push('MATCHED_FULL_YEAR_CASH_FLOW_PERIOD');
@@ -225,16 +226,16 @@
   for(const row of contingencyRows.slice(0,100)){
    const roles=row?.provision_amount===undefined?['amount']:['amount','provision_amount'];
    if(!row||!CONTINGENCY_CATEGORIES.includes(row.category)||!AMOUNT_BASES.includes(row.amount_basis)||
-    !EXPOSURE_STATUSES.includes(row.status)||!safeAmount(row.amount)||row.unit!==data.unit||
-    (row.provision_amount!==undefined&&!safeAmount(row.provision_amount))||
+    !EXPOSURE_STATUSES.includes(row.status)||!safeAmount(row.amount,row.unit)||row.unit!==data.unit||
+    (row.provision_amount!==undefined&&!safeAmount(row.provision_amount,row.unit))||
     normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_CONTINGENT_LIABILITY_ROW');continue;
    }
-   const referenceKey=sourceKey(row,roles);
-   if(contingencySourceRefs.has(referenceKey)){
+   const referenceKeys=sourceKeys(row,roles);
+   if(referenceKeys.some(referenceKey=>contingencySourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_CONTINGENT_LIABILITY_SOURCE_REFERENCE');continue;
    }
-   contingencySourceRefs.add(referenceKey);
+   referenceKeys.forEach(referenceKey=>contingencySourceRefs.add(referenceKey));
    const amountRial=rial(row.amount,row.unit),provisionRial=row.provision_amount===undefined?null:rial(row.provision_amount,row.unit);
    if(amountRial===null||(row.provision_amount!==undefined&&provisionRial===null)){
     errors.push('CONTINGENT_LIABILITY_AMOUNT_OUT_OF_RANGE');continue;
@@ -247,16 +248,16 @@
   const collateralRows=Array.isArray(e?.collateral)?e.collateral:[];
   for(const row of collateralRows.slice(0,100)){
    const roles=['carrying_amount','secured_obligation_amount'];
-   if(!row||!COLLATERAL_TYPES.includes(row.collateral_type)||!safeAmount(row.carrying_amount)||
-    !safeAmount(row.secured_obligation_amount)||row.unit!==data.unit||
+   if(!row||!COLLATERAL_TYPES.includes(row.collateral_type)||!safeAmount(row.carrying_amount,row.unit)||
+    !safeAmount(row.secured_obligation_amount,row.unit)||row.unit!==data.unit||
     normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_COLLATERAL_ROW');continue;
    }
-   const referenceKey=sourceKey(row,roles);
-   if(collateralSourceRefs.has(referenceKey)){
+   const referenceKeys=sourceKeys(row,roles);
+   if(referenceKeys.some(referenceKey=>collateralSourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_COLLATERAL_SOURCE_REFERENCE');continue;
    }
-   collateralSourceRefs.add(referenceKey);
+   referenceKeys.forEach(referenceKey=>collateralSourceRefs.add(referenceKey));
    const carryingRial=rial(row.carrying_amount,row.unit),securedRial=rial(row.secured_obligation_amount,row.unit);
    if(carryingRial===null||securedRial===null){errors.push('COLLATERAL_AMOUNT_OUT_OF_RANGE');continue;}
    collateralItems.push({collateralType:row.collateral_type,carryingAmountRial:carryingRial,
