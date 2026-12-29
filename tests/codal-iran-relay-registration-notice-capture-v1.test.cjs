@@ -469,3 +469,32 @@ test('short token and untrusted relay app fail before any request', async () => 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+
+test('captureOfficialDocument accepts hash-verified official XLSX bytes in memory', async () => {
+  const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00]);
+  const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+  const sourceUrl = 'https://excel.codal.ir/service/Excel/GetAll/qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg%3D%3D/0';
+  let requested;
+  const captured = await captureOfficialDocument({
+    root: 'https://sahamban-codal-relay.liara.run', token: TOKEN, sourceUrl, timeoutMs: 1000,
+    fetchImpl: async url => {
+      requested = new URL(url);
+      return new Response(bytes, { status: 200, headers: {
+        'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'x-sahamban-relay-transport': 'iran',
+        'x-sahamban-relay-source': 'CODAL_DIRECT',
+        'x-sahamban-relay-upstream-status': '200',
+        'x-sahamban-relay-upstream-url': sourceUrl,
+        'x-sahamban-relay-document-format': 'XLSX',
+        'x-sahamban-relay-document-sha256': digest
+      }});
+    }
+  });
+  assert.equal(requested.pathname, '/v1/codal/document');
+  assert.equal(requested.searchParams.get('url'), sourceUrl);
+  assert.equal(captured.format, 'XLSX');
+  assert.equal(captured.sha256, digest);
+  assert.equal(captured.reportedSha256Matches, true);
+  assert.deepEqual(captured.bytes, bytes);
+});

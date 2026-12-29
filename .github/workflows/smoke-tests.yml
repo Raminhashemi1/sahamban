@@ -50,6 +50,22 @@ jobs:
       - run: python tests/d1-prepaid-settlement-sqlite.integration.test.py
       - run: node --test tests/decision-support-v129.test.cjs tests/decision-support-ui-v129.test.cjs tests/decision-support-tsetmc-live-v163.test.cjs tests/tse-client-three-mode-adapter-v161.test.cjs tests/tsetmc-price-basis-fetcher-v162.test.cjs tests/external-screener-v130.test.cjs tests/market-sample-v131.test.cjs tests/signal-audit-v132.test.cjs tests/candidate-ranking-v133.test.cjs tests/temporal-holdout-v134.test.cjs tests/price-basis-attestor-v1.test.cjs
       - run: node --test tests/fundamental-evidence.test.cjs
+      - name: Run branch-local financial and CODAL audit regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f tests/debt-risk-analysis-v1.test.cjs ]; then
+            node --test tests/debt-risk-analysis-v1.test.cjs
+            node --test tests/debt-document-intake-v1.test.cjs tests/debt-stress-analysis-v1.test.cjs
+            node --check debt-risk-analysis-v1.js && node --check debt-document-intake-v1.js && node --check debt-stress-analysis-v1.js
+            node --test tests/fundamental-peer-comparison-v1.test.cjs tests/fundamental-peer-comparison-ui-v1.test.cjs
+            node --test tests/candlestick-analysis-v1.test.cjs tests/candlestick-analysis-ui-v1.test.cjs
+            node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
+          fi
+          if [ -f tests/codal-folad-financial-statement-audit-v1.test.cjs ]; then
+            node --check tests/codal-folad-financial-statement-audit-v1.cjs
+            node --test tests/codal-folad-financial-statement-audit-v1.test.cjs
+          fi
       - run: node --test tests/fundamental-trend-analysis-v151.test.cjs
       - run: node --test tests/fundamental-trend-ui-v151.test.cjs
       - run: node --check fundamental-trend-ui-v151.js

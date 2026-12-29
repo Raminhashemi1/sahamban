@@ -211,6 +211,10 @@ function hasJpegHeader(bytes) {
   return Buffer.isBuffer(bytes) && bytes.length >= 4 &&
     bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 }
+function hasXlsxHeader(bytes) {
+  return Buffer.isBuffer(bytes) && bytes.length >= 4 &&
+    bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
 
 async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, timeoutMs }) {
   const relayUrl = new URL('/v1/codal/document', root);
@@ -224,7 +228,7 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
       signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Authorization: 'Bearer ' + token,
-        Accept: 'application/pdf, image/jpeg, image/pjpeg'
+        Accept: 'application/pdf, image/jpeg, image/pjpeg, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       }
     });
   } catch (cause) {
@@ -282,7 +286,8 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
     throw new Error('CODAL_REGISTRATION_PDF_PROVENANCE_MISMATCH');
   }
   const expectedContentType = format === 'PDF' ? 'application/pdf' :
-    format === 'JPEG' ? 'image/jpeg' : null;
+    format === 'JPEG' ? 'image/jpeg' :
+    format === 'XLSX' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : null;
   if (!expectedContentType || contentType !== expectedContentType) {
     throw new Error('CODAL_REGISTRATION_DOCUMENT_CONTENT_TYPE_UNVERIFIED');
   }
@@ -291,7 +296,8 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
     throw new Error('CODAL_REGISTRATION_DOCUMENT_SIZE_INVALID');
   }
   if ((format === 'PDF' && !hasPdfHeader(bytes)) ||
-      (format === 'JPEG' && !hasJpegHeader(bytes))) {
+      (format === 'JPEG' && !hasJpegHeader(bytes)) ||
+      (format === 'XLSX' && !hasXlsxHeader(bytes))) {
     throw new Error('CODAL_REGISTRATION_DOCUMENT_SIGNATURE_INVALID');
   }
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -313,8 +319,8 @@ async function captureOfficialDocument({ root, token, sourceUrl, fetchImpl, time
   };
 }
 
-// The chronology notice path is intentionally PDF-only. The six-attachment
-// audit uses captureOfficialDocument because CODAL also advertises JPEG scans.
+// Generic capture supports official PDF, JPEG and XLSX bytes in memory.
+// The chronology wrapper below intentionally remains PDF-only.
 async function captureOfficialPdf(args) {
   let captured;
   try {
