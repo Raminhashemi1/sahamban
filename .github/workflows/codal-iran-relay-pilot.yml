@@ -797,6 +797,8 @@ jobs:
               report.xlsxIdentity?.standaloneLabelPresent !== true ||
               report.xlsxIdentity?.consolidatedLabelPresent !== false ||
               report.identityConsistency?.consistentDeclaredScope !== true ||
+              report.identityConsistency?.unitHintMatch !== true ||
+              report.pdfIdentity?.unitHint === 'UNKNOWN' || report.xlsxIdentity?.unitHint !== report.pdfIdentity?.unitHint ||
               report.workbook?.workbookSheetCount !== report.workbook?.parsedSheetCount ||
               report.workbook?.truncatedSheets !== false ||
               report.workbook?.anySheetTruncated !== false ||
