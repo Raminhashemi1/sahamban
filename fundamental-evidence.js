@@ -480,6 +480,17 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const ratios={},flags=[];
  const ratio=(n,d)=>Number.isFinite(n)&&Number.isFinite(d)&&d!==0&&Number.isFinite(n/d)?n/d:null;
  const pct=(n,d)=>{const x=ratio(n,d);return x===null?null:x*100;};
+ const safeIntegerSum=(...values)=>{
+  if(values.some(value=>!Number.isSafeInteger(value)))return null;
+  let sum=0;
+  for(const value of values){sum+=value;if(!Number.isSafeInteger(sum))return null;}
+  return sum;
+ };
+ const safeIntegerDifference=(left,right)=>{
+  if(!Number.isSafeInteger(left)||!Number.isSafeInteger(right))return null;
+  const difference=left-right;
+  return Number.isSafeInteger(difference)?difference:null;
+ };
  const workingCapitalMissingInputs=[];
  if(revenue===null)workingCapitalMissingInputs.push('revenue');
  if(tradeReceivables===null)workingCapitalMissingInputs.push('trade_receivables');
@@ -659,8 +670,8 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   formula:'operating_cash_flow - capital_expenditures_ppe',
   note:'Narrow free-cash-flow definition: operating cash flow less disclosed purchases of tangible property, plant and equipment. It excludes intangible-asset purchases, acquisitions, lease principal and financial investments.'};
  if(!cashFlowMissingInputs.length){
-  const freeCashFlow=operatingCashFlow-capexPpe;
-  if(Number.isFinite(freeCashFlow)){
+  const freeCashFlow=safeIntegerDifference(operatingCashFlow,capexPpe);
+  if(freeCashFlow!==null){
    cashFlowQuality={...cashFlowQuality,status:'READY_FOR_REVIEW',freeCashFlowRial:freeCashFlow};
    if(revenue!==null&&revenue>0)ratios.freeCashFlowMarginPct=pct(freeCashFlow,revenue);
    else flags.push('FREE_CASH_FLOW_MARGIN_REQUIRES_POSITIVE_REVENUE');
@@ -678,10 +689,10 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   formula:'operating_cash_flow + investing_cash_flow + financing_cash_flow + exchange_rate_effect_on_cash = net_change_in_cash',
   note:'Descriptive arithmetic cross-check only. All four components and the reported net change must be independently traceable; signs are preserved exactly as reported.'};
  if(!cashFlowReconciliationMissingInputs.length){
-  const calculated=operatingCashFlow+investingCashFlow+financingCashFlow+exchangeRateEffect;
-  const difference=netChangeInCash-calculated;
-  const tolerance=Math.max(2*scale,Math.max(Math.abs(netChangeInCash),Math.abs(calculated))*0.001);
-  if(Number.isFinite(calculated)&&Number.isFinite(difference)&&Number.isFinite(tolerance)){
+  const calculated=safeIntegerSum(operatingCashFlow,investingCashFlow,financingCashFlow,exchangeRateEffect);
+  const difference=calculated===null?null:safeIntegerDifference(netChangeInCash,calculated);
+  const tolerance=calculated===null?null:Math.max(2*scale,Math.max(Math.abs(netChangeInCash),Math.abs(calculated))*0.001);
+  if(calculated!==null&&difference!==null&&Number.isFinite(tolerance)){
    const status=Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH';
    cashFlowReconciliation={...cashFlowReconciliation,status,calculatedNetChangeRial:calculated,
     differenceRial:difference,toleranceRial:tolerance};
@@ -699,8 +710,8 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   formula:'(net_income - operating_cash_flow) / average(beginning_total_assets, ending_total_assets) × 100',
   note:'Descriptive accrual-intensity proxy only. Positive values mean reported net income exceeds operating cash flow; this alone does not establish earnings manipulation or poor quality.'};
  if(!accrualMissingInputs.length&&averageAssets!==null&&averageAssets>0){
-  const accruals=earningsNetIncome-operatingCashFlow,accrualPct=pct(accruals,averageAssets);
-  if(Number.isFinite(accruals)&&accrualPct!==null){
+  const accruals=safeIntegerDifference(earningsNetIncome,operatingCashFlow),accrualPct=accruals===null?null:pct(accruals,averageAssets);
+  if(accruals!==null&&accrualPct!==null){
    ratios.accrualsToAverageAssetsPct=accrualPct;
    accrualQuality={...accrualQuality,status:'READY_FOR_REVIEW',accrualsRial:accruals,
     accrualsToAverageAssetsPct:accrualPct,
@@ -780,11 +791,14 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const debtInputs={current_borrowings:currentBorrowings,non_current_borrowings:nonCurrentBorrowings,
   current_lease_liabilities:currentLeaseLiabilities,non_current_lease_liabilities:nonCurrentLeaseLiabilities};
  const debtMissingInputs=Object.entries(debtInputs).filter(([,value])=>value===null).map(([name])=>name);
- const borrowingsTotalRial=currentBorrowings!==null&&nonCurrentBorrowings!==null?currentBorrowings+nonCurrentBorrowings:null;
- const leaseLiabilitiesTotalRial=currentLeaseLiabilities!==null&&nonCurrentLeaseLiabilities!==null?currentLeaseLiabilities+nonCurrentLeaseLiabilities:null;
- const currentClassifiedDebtRial=currentBorrowings!==null&&currentLeaseLiabilities!==null?currentBorrowings+currentLeaseLiabilities:null;
- const nonCurrentClassifiedDebtRial=nonCurrentBorrowings!==null&&nonCurrentLeaseLiabilities!==null?nonCurrentBorrowings+nonCurrentLeaseLiabilities:null;
- const grossDebtIncludingLeaseRial=debtMissingInputs.length===0?currentClassifiedDebtRial+nonCurrentClassifiedDebtRial:null;
+ const borrowingsTotalRial=currentBorrowings!==null&&nonCurrentBorrowings!==null?safeIntegerSum(currentBorrowings,nonCurrentBorrowings):null;
+ const leaseLiabilitiesTotalRial=currentLeaseLiabilities!==null&&nonCurrentLeaseLiabilities!==null?safeIntegerSum(currentLeaseLiabilities,nonCurrentLeaseLiabilities):null;
+ const currentClassifiedDebtRial=currentBorrowings!==null&&currentLeaseLiabilities!==null?safeIntegerSum(currentBorrowings,currentLeaseLiabilities):null;
+ const nonCurrentClassifiedDebtRial=nonCurrentBorrowings!==null&&nonCurrentLeaseLiabilities!==null?safeIntegerSum(nonCurrentBorrowings,nonCurrentLeaseLiabilities):null;
+ const grossDebtIncludingLeaseRial=debtMissingInputs.length===0?safeIntegerSum(currentClassifiedDebtRial,nonCurrentClassifiedDebtRial):null;
+ const debtAggregateOutOfRange=debtMissingInputs.length===0&&
+  [borrowingsTotalRial,leaseLiabilitiesTotalRial,currentClassifiedDebtRial,nonCurrentClassifiedDebtRial,grossDebtIncludingLeaseRial].some(value=>value===null);
+ if(debtAggregateOutOfRange)flags.push('GROSS_DEBT_AGGREGATE_OUT_OF_SAFE_INTEGER_RANGE');
  if(grossDebtIncludingLeaseRial!==null){
   if(equity!==null&&equity>0)ratios.grossDebtToEquity=ratio(grossDebtIncludingLeaseRial,equity);
   else if(equity!==null)flags.push('GROSS_DEBT_TO_EQUITY_REQUIRES_POSITIVE_EQUITY');
@@ -795,14 +809,14 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   else if(grossDebtIncludingLeaseRial===0)flags.push('CURRENT_DEBT_SHARE_REQUIRES_POSITIVE_GROSS_DEBT');
  }else if(Object.values(debtInputs).some(value=>value!==null))
   flags.push('GROSS_DEBT_REQUIRES_ALL_CURRENT_AND_NON_CURRENT_BORROWINGS_AND_LEASE_LIABILITIES');
- const netDebtCashOffsetProxyRial=grossDebtIncludingLeaseRial!==null&&cash!==null?grossDebtIncludingLeaseRial-cash:null;
+ const netDebtCashOffsetProxyRial=grossDebtIncludingLeaseRial!==null&&cash!==null?safeIntegerDifference(grossDebtIncludingLeaseRial,cash):null;
  const debtAnalysis={status:grossDebtIncludingLeaseRial!==null?'READY_FOR_REVIEW':Object.values(debtInputs).some(value=>value!==null)?'PARTIAL_EVIDENCE':'INSUFFICIENT_EVIDENCE',
   currentBorrowingsRial:currentBorrowings,nonCurrentBorrowingsRial:nonCurrentBorrowings,
   currentLeaseLiabilitiesRial:currentLeaseLiabilities,nonCurrentLeaseLiabilitiesRial:nonCurrentLeaseLiabilities,
   borrowingsTotalRial,leaseLiabilitiesTotalRial,currentClassifiedDebtRial,nonCurrentClassifiedDebtRial,
   grossDebtIncludingLeaseRial,currentClassifiedDebtSharePct:ratios.currentClassifiedDebtSharePct??null,
   grossDebtToEquity:ratios.grossDebtToEquity??null,grossDebtToAssetsPct:ratios.grossDebtToAssetsPct??null,
-  netDebtCashOffsetProxyRial,missingInputs:debtMissingInputs,
+  netDebtCashOffsetProxyRial,missingInputs:[...debtMissingInputs,...(debtAggregateOutOfRange?['SAFE_INTEGER_DEBT_AGGREGATES']:[])],
   note:'Borrowing and lease figures are carrying amounts classified as current/non-current in the supplied statement. The current/non-current split is not a contractual undiscounted maturity ladder, instalment schedule, debt-service coverage, interest repricing, covenant or guarantee analysis. The cash-offset figure is only gross debt less reported cash and cash equivalents; restricted cash and availability are not assessed. All inputs remain user-supplied and unauthenticated.'};
  const liquidityMissingInputs=[];
  if(currentAssets===null)liquidityMissingInputs.push('current_assets');
