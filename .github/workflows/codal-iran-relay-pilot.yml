@@ -819,7 +819,7 @@ jobs:
                 !/^[A-Z]{1,3}[1-9][0-9]*$/.test(row.labelCell || '') ||
                 !Array.isArray(row.values) || row.values.some(cell =>
                   !/^[A-Z]{1,3}[1-9][0-9]*$/.test(cell.cell || '') ||
-                  !/^-?(?:[0-9]+)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?$/.test(cell.value || ''))) {
+                  !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?$/.test(cell.value || ''))) {
               throw new Error('FOLAD_FINANCIAL_ROW_PROVENANCE_INVALID');
             }
           }
