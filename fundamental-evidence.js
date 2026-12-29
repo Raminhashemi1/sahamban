@@ -514,10 +514,10 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const inventoryClosingDate=fields.inventories?.measurement_date??null;
  const inventoryBalancesDated=inventoryOpeningDate===day(data.period_start)&&inventoryClosingDate===day(data.period_end);
  if(inventories!==null&&beginningInventories!==null&&!inventoryBalancesDated)workingCapitalMissingInputs.push('inventories_measurement_date');
+ const averageInventories=inventories!==null&&beginningInventories!==null&&inventoryBalancesDated?safeAverage(inventories,beginningInventories):null;
  if(tradeReceivables!==null&&beginningTradeReceivables!==null&&averageTradeReceivables===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_TRADE_RECEIVABLES');
  if(tradePayables!==null&&beginningTradePayables!==null&&averageTradePayables===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_TRADE_PAYABLES');
  if(inventories!==null&&beginningInventories!==null&&inventoryBalancesDated&&averageInventories===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_INVENTORIES');
- const averageInventories=inventories!==null&&beginningInventories!==null&&inventoryBalancesDated?safeAverage(inventories,beginningInventories):null;
  let daysSalesOutstandingRevenueProxy=null,daysInventoryOutstandingCostOfRevenueProxy=null,daysPayablesOutstandingCostOfRevenueProxy=null;
  if(averageTradeReceivables!==null&&revenue!==null&&periodDurationDays!==null){
   if(averageTradeReceivables>0&&revenue>0){
