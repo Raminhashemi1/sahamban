@@ -216,36 +216,48 @@
    return {status,items};
   }
   const contingencyDisclosure=disclosure('contingency_disclosure',e?.contingent_liabilities,'CONTINGENCY');
-  const contingencyItems=[];
+  const contingencyItems=[],contingencySourceRefs=new Set();
   const contingencyRows=Array.isArray(e?.contingent_liabilities)?e.contingent_liabilities:[];
   for(const row of contingencyRows.slice(0,100)){
+   const roles=row?.provision_amount===undefined?['amount']:['amount','provision_amount'];
    if(!row||!CONTINGENCY_CATEGORIES.includes(row.category)||!AMOUNT_BASES.includes(row.amount_basis)||
     !EXPOSURE_STATUSES.includes(row.status)||!safeAmount(row.amount)||row.unit!==data.unit||
     (row.provision_amount!==undefined&&!safeAmount(row.provision_amount))||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,row.provision_amount===undefined?['amount']:['amount','provision_amount'])){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_CONTINGENT_LIABILITY_ROW');continue;
    }
+   const referenceKey=sourceKey(row,roles);
+   if(contingencySourceRefs.has(referenceKey)){
+    errors.push('DUPLICATE_CONTINGENT_LIABILITY_SOURCE_REFERENCE');continue;
+   }
+   contingencySourceRefs.add(referenceKey);
    const amountRial=rial(row.amount,row.unit),provisionRial=row.provision_amount===undefined?null:rial(row.provision_amount,row.unit);
    if(amountRial===null||(row.provision_amount!==undefined&&provisionRial===null)){
     errors.push('CONTINGENT_LIABILITY_AMOUNT_OUT_OF_RANGE');continue;
    }
    contingencyItems.push({category:row.category,amountBasis:row.amount_basis,status:row.status,
-    amountRial,provisionRial,source:source(row,row.provision_amount===undefined?['amount']:['amount','provision_amount'])});
+    amountRial,provisionRial,source:source(row,roles)});
   }
   const collateralDisclosure=disclosure('collateral_disclosure',e?.collateral,'COLLATERAL');
-  const collateralItems=[];
+  const collateralItems=[],collateralSourceRefs=new Set();
   const collateralRows=Array.isArray(e?.collateral)?e.collateral:[];
   for(const row of collateralRows.slice(0,100)){
+   const roles=['carrying_amount','secured_obligation_amount'];
    if(!row||!COLLATERAL_TYPES.includes(row.collateral_type)||!safeAmount(row.carrying_amount)||
     !safeAmount(row.secured_obligation_amount)||row.unit!==data.unit||
-    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,['carrying_amount','secured_obligation_amount'])){
+    normalizedDate(row.measurement_date)!==baseEnd||!sourceValid(row,roles)){
     errors.push('INVALID_COLLATERAL_ROW');continue;
    }
+   const referenceKey=sourceKey(row,roles);
+   if(collateralSourceRefs.has(referenceKey)){
+    errors.push('DUPLICATE_COLLATERAL_SOURCE_REFERENCE');continue;
+   }
+   collateralSourceRefs.add(referenceKey);
    const carryingRial=rial(row.carrying_amount,row.unit),securedRial=rial(row.secured_obligation_amount,row.unit);
    if(carryingRial===null||securedRial===null){errors.push('COLLATERAL_AMOUNT_OUT_OF_RANGE');continue;}
    collateralItems.push({collateralType:row.collateral_type,carryingAmountRial:carryingRial,
     securedObligationRial:securedRial,coverageProxy:securedRial>0?carryingRial/securedRial:null,
-    source:source(row,['carrying_amount','secured_obligation_amount'])});
+    source:source(row,roles)});
   }
   if(contingencyDisclosure.status==='NOT_ASSESSED')missingInputs.push('CONTINGENT_LIABILITY_DISCLOSURE_REVIEW');
   if(collateralDisclosure.status==='NOT_ASSESSED')missingInputs.push('COLLATERAL_AND_PLEDGED_ASSET_DISCLOSURE_REVIEW');
