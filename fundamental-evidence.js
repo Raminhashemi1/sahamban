@@ -491,6 +491,10 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   const difference=left-right;
   return Number.isSafeInteger(difference)?difference:null;
  };
+ const safeAverage=(left,right)=>{
+  const total=safeIntegerSum(left,right);
+  return total===null?null:total/2;
+ };
  const workingCapitalMissingInputs=[];
  if(revenue===null)workingCapitalMissingInputs.push('revenue');
  if(tradeReceivables===null)workingCapitalMissingInputs.push('trade_receivables');
@@ -504,13 +508,16 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  const periodDurationDays=periodStartOrdinal!==null&&periodEndOrdinal!==null&&periodEndOrdinal>=periodStartOrdinal
   ?periodEndOrdinal-periodStartOrdinal+1:null;
  if(periodDurationDays===null)workingCapitalMissingInputs.push('VALID_PERIOD_START_AND_END');
- const averageTradeReceivables=tradeReceivables!==null&&beginningTradeReceivables!==null?(tradeReceivables+beginningTradeReceivables)/2:null;
- const averageTradePayables=tradePayables!==null&&beginningTradePayables!==null?(tradePayables+beginningTradePayables)/2:null;
+ const averageTradeReceivables=tradeReceivables!==null&&beginningTradeReceivables!==null?safeAverage(tradeReceivables,beginningTradeReceivables):null;
+ const averageTradePayables=tradePayables!==null&&beginningTradePayables!==null?safeAverage(tradePayables,beginningTradePayables):null;
  const inventoryOpeningDate=fields.beginning_inventories?.measurement_date??null;
  const inventoryClosingDate=fields.inventories?.measurement_date??null;
  const inventoryBalancesDated=inventoryOpeningDate===day(data.period_start)&&inventoryClosingDate===day(data.period_end);
  if(inventories!==null&&beginningInventories!==null&&!inventoryBalancesDated)workingCapitalMissingInputs.push('inventories_measurement_date');
- const averageInventories=inventories!==null&&beginningInventories!==null&&inventoryBalancesDated?(inventories+beginningInventories)/2:null;
+ if(tradeReceivables!==null&&beginningTradeReceivables!==null&&averageTradeReceivables===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_TRADE_RECEIVABLES');
+ if(tradePayables!==null&&beginningTradePayables!==null&&averageTradePayables===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_TRADE_PAYABLES');
+ if(inventories!==null&&beginningInventories!==null&&inventoryBalancesDated&&averageInventories===null)workingCapitalMissingInputs.push('SAFE_AVERAGE_INVENTORIES');
+ const averageInventories=inventories!==null&&beginningInventories!==null&&inventoryBalancesDated?safeAverage(inventories,beginningInventories):null;
  let daysSalesOutstandingRevenueProxy=null,daysInventoryOutstandingCostOfRevenueProxy=null,daysPayablesOutstandingCostOfRevenueProxy=null;
  if(averageTradeReceivables!==null&&revenue!==null&&periodDurationDays!==null){
   if(averageTradeReceivables>0&&revenue>0){
@@ -563,23 +570,23 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  }else if(incomeTaxExpense!==null||profitBeforeTax!==null)flags.push('EFFECTIVE_TAX_RATE_REQUIRES_TAX_AND_PRE_TAX_PROFIT');
  if(data.statement_basis==='STANDALONE'){
   if(netIncome!==null&&beginningEquity!==null&&equity!==null){
-   const averageEquity=(beginningEquity+equity)/2;
-   if(averageEquity>0)ratios.roePct=pct(netIncome,averageEquity);
-   else flags.push('ROE_REQUIRES_POSITIVE_AVERAGE_EQUITY');
+   const averageEquity=safeAverage(beginningEquity,equity);
+   if(averageEquity!==null&&averageEquity>0)ratios.roePct=pct(netIncome,averageEquity);
+   else flags.push(averageEquity===null?'ROE_AVERAGE_EQUITY_OUT_OF_SAFE_RANGE':'ROE_REQUIRES_POSITIVE_AVERAGE_EQUITY');
   }else if(netIncome!==null||parentIncome!==null||beginningEquity!==null||equity!==null)
    flags.push('ROE_REQUIRES_NET_INCOME_AND_BEGINNING_AND_ENDING_EQUITY');
  }else if(data.statement_basis==='CONSOLIDATED'){
   if(parentIncome!==null&&beginningParentEquity!==null&&parentEquity!==null){
-   const averageParentEquity=(beginningParentEquity+parentEquity)/2;
-   if(averageParentEquity>0)ratios.roePct=pct(parentIncome,averageParentEquity);
-   else flags.push('ROE_REQUIRES_POSITIVE_AVERAGE_PARENT_EQUITY');
+   const averageParentEquity=safeAverage(beginningParentEquity,parentEquity);
+   if(averageParentEquity!==null&&averageParentEquity>0)ratios.roePct=pct(parentIncome,averageParentEquity);
+   else flags.push(averageParentEquity===null?'ROE_AVERAGE_PARENT_EQUITY_OUT_OF_SAFE_RANGE':'ROE_REQUIRES_POSITIVE_AVERAGE_PARENT_EQUITY');
   }else if(parentIncome!==null||beginningParentEquity!==null||parentEquity!==null)
    flags.push('ROE_REQUIRES_PARENT_INCOME_AND_BEGINNING_AND_ENDING_PARENT_EQUITY');
  }else flags.push('ROE_REQUIRES_KNOWN_STATEMENT_BASIS');
  if(netIncome!==null&&beginningAssets!==null&&assets!==null){
-  const averageAssets=(beginningAssets+assets)/2;
-  if(averageAssets>0)ratios.roaPct=pct(netIncome,averageAssets);
-  else flags.push('ROA_REQUIRES_POSITIVE_AVERAGE_ASSETS');
+  const averageAssets=safeAverage(beginningAssets,assets);
+  if(averageAssets!==null&&averageAssets>0)ratios.roaPct=pct(netIncome,averageAssets);
+  else flags.push(averageAssets===null?'ROA_AVERAGE_TOTAL_ASSETS_OUT_OF_SAFE_RANGE':'ROA_REQUIRES_POSITIVE_AVERAGE_ASSETS');
  }else if(netIncome!==null||parentIncome!==null||beginningAssets!==null||assets!==null)
   flags.push('ROA_REQUIRES_TOTAL_NET_INCOME_AND_BEGINNING_AND_ENDING_ASSETS');
  const dupontMissingInputs=[];
@@ -598,11 +605,13 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  else if(revenue<=0)dupontMissingInputs.push('POSITIVE_REVENUE');
  if(beginningAssets===null)dupontMissingInputs.push('beginning_total_assets');
  if(assets===null)dupontMissingInputs.push('total_assets');
+ if(beginningAssets!==null&&assets!==null&&dupontAverageAssets===null)dupontMissingInputs.push('SAFE_AVERAGE_TOTAL_ASSETS');
  if(dupontBeginningEquity===null&&dupontOpeningEquityMetric)dupontMissingInputs.push(dupontOpeningEquityMetric);
  if(dupontEndingEquity===null&&dupontEquityMetric)dupontMissingInputs.push(dupontEquityMetric);
- const dupontAverageAssets=beginningAssets!==null&&assets!==null?(beginningAssets+assets)/2:null;
+ if(dupontBeginningEquity!==null&&dupontEndingEquity!==null&&dupontAverageEquity===null)dupontMissingInputs.push('SAFE_AVERAGE_EQUITY');
+ const dupontAverageAssets=beginningAssets!==null&&assets!==null?safeAverage(beginningAssets,assets):null;
  const dupontAverageEquity=dupontBeginningEquity!==null&&dupontEndingEquity!==null?
-  (dupontBeginningEquity+dupontEndingEquity)/2:null;
+  safeAverage(dupontBeginningEquity,dupontEndingEquity):null;
  if(dupontAverageAssets!==null&&dupontAverageAssets<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_TOTAL_ASSETS');
  if(dupontAverageEquity!==null&&dupontAverageEquity<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_EQUITY');
  const dupontProfitMarginPct=dupontProfit!==null&&revenue!==null&&revenue>0?
@@ -704,7 +713,8 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  if(operatingCashFlow===null)accrualMissingInputs.push('operating_cash_flow');
  if(beginningAssets===null)accrualMissingInputs.push('beginning_total_assets');
  if(assets===null)accrualMissingInputs.push('total_assets');
- const averageAssets=beginningAssets!==null&&assets!==null?(beginningAssets+assets)/2:null;
+ const averageAssets=beginningAssets!==null&&assets!==null?safeAverage(beginningAssets,assets):null;
+ if(beginningAssets!==null&&assets!==null&&averageAssets===null)accrualMissingInputs.push('SAFE_AVERAGE_TOTAL_ASSETS');
  let accrualQuality={status:'INSUFFICIENT_EVIDENCE',accrualsRial:null,averageAssetsRial:averageAssets,
   accrualsToAverageAssetsPct:null,missingInputs:accrualMissingInputs,interpretation:'NOT_AVAILABLE',
   formula:'(net_income - operating_cash_flow) / average(beginning_total_assets, ending_total_assets) × 100',
