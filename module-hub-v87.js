@@ -45,7 +45,7 @@
  for(const section of inactive)section.hidden=true;
  const linkById=new Map();
  const faDigits='۰۱۲۳۴۵۶۷۸۹';
- const faNumber=value=>String(value).replace(/[0-9]/g,d=>faDigits[Number(d)]);
+ const faNumber=value=>String(value).padStart(2,'0').replace(/[0-9]/g,d=>faDigits[Number(d)]);
  function showGuide(spec){
   guideTitle.textContent='راهنمای ماژول '+faNumber(spec.number)+': '+spec.name;
   guideSteps.replaceChildren();

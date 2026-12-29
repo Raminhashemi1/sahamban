@@ -22,7 +22,7 @@ test('v87 creates an at-a-glance 18 module home and guides with no extra traffic
  assert.ok(a.sections.every(x=>x.hidden));assert.equal(a.ids.sahambanHomeControlV87.hidden,true);
   const expected=[['#educationSectionV128','آموزش کامل سهمینو'],['#brokerImportSection','ورود دارایی‌ها'],['#livePortfolioSection','سبد من'],['#marketSection','اطلاعات بورس'],['#codalEvidenceV137','جست‌وجوی کدال'],['#codalOriginalV138','اثر انگشت گزارش کدال'],['#codalRowsV139','ردیف‌های مالی کدال'],['#fundamentalAnalysisModuleV1','تحلیل بنیادی'],['#technicalAnalysisV50','تحلیل تکنیکال'],['#candlestickAnalysisV1','کندل‌شناسی'],['#historicalSectionV87','تاریخچه بازار'],['#watchlistSection','هشدار چند نماد'],['#manualAlertsSectionV87','هشدار قیمت'],['#positionSizeSectionV87','حجم معامله'],['#portfolioSection','ریسک سبد'],['#professionalRiskV49','کنترل ریسک پیشرفته'],['#decisionSupportV129','دستیار تصمیم‌گیری خرید و فروش'],['#externalScreenerV130','جست‌وجوی نمادهای جدید']];
   assert.deepEqual(a.buttons.map(card=>[card.children[0].href,card.children[0].children[1].textContent]),expected);
-  assert.deepEqual(a.buttons.map(card=>card.children[0].children[3].textContent),expected.map((_,i)=>'ماژول '+String(i+1).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])));
+  assert.deepEqual(a.buttons.map(card=>card.children[0].children[3].textContent),expected.map((_,i)=>'ماژول '+String(i+1).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])));
   assert.deepEqual(a.buttons.map(card=>card['data-module-number']),expected.map((_,i)=>String(i+1)));
  assert.doesNotMatch(src,/localStorage|sessionStorage|fetch\(|XMLHttpRequest|navigator\.sendBeacon/);
 });
