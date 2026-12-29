@@ -72,11 +72,11 @@ function sampleWorkbook({ truncatedSheets = false, auditLabel = 'حسابرسی 
     workbookSheetCount: 1,
     parsedSheetCount: 1,
     truncatedSheets,
-    totalCells: 19,
+    totalCells: 20,
     sheets: [{
       name: 'صورت مالی',
       truncated: false,
-      scanned: 19,
+      scanned: 20,
       cells: [
         { cell: 'A1', text: 'شرکت فولاد مبارکه اصفهان', kind: 's', formula: false },
         { cell: 'A2', text: 'دوره شش ماهه منتهی به 1405/06/31', kind: 's', formula: false },
@@ -241,6 +241,7 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.pdfIdentity.auditStatus, 'UNAUDITED');
   assert.equal(result.report.xlsxIdentity.auditStatus, 'UNAUDITED');
   assert.equal(result.report.identityConsistency.auditStatusMatch, true);
+  assert.equal(result.report.identityConsistency.auditStatusAgreement, true);
   assert.equal(result.report.identityConsistency.auditStatusUnambiguous, true);
   assert.equal(result.report.identityConsistency.auditStatusConsistent, true);
   assert.equal(result.report.workbook.financialRowCount, 3);
@@ -284,12 +285,24 @@ test('a missing N-26 explanation metadata row keeps the packet incomplete', asyn
   assert.equal(result.report.explanatoryAttachmentRead, false);
 });
 
+test('an XLSX without an audit label does not contradict the explicit PDF status', async () => {
+  const result = await scenario({ workbookAuditLabel: '' });
+  assert.equal(result.report.status, 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY');
+  assert.equal(result.report.pdfIdentity.auditStatus, 'UNAUDITED');
+  assert.equal(result.report.xlsxIdentity.auditStatus, 'UNKNOWN');
+  assert.equal(result.report.identityConsistency.auditStatusMatch, false);
+  assert.equal(result.report.identityConsistency.auditStatusAgreement, true);
+  assert.equal(result.report.identityConsistency.auditStatusAgreement, true);
+  assert.equal(result.report.identityConsistency.auditStatusConsistent, true);
+});
+
 test('PDF and XLSX audit-status disagreement keeps the review packet incomplete', async () => {
   const result = await scenario({ workbookAuditLabel: 'حسابرسی شده' });
   assert.equal(result.report.status, 'INCOMPLETE');
   assert.equal(result.report.pdfIdentity.auditStatus, 'UNAUDITED');
   assert.equal(result.report.xlsxIdentity.auditStatus, 'AUDITED');
   assert.equal(result.report.identityConsistency.auditStatusMatch, false);
+  assert.equal(result.report.identityConsistency.auditStatusAgreement, false);
   assert.equal(result.report.identityConsistency.auditStatusConsistent, false);
   assert.ok(result.report.errors.some(error => error.code === 'PDF_XLSX_AUDIT_STATUS_MISMATCH_OR_AMBIGUOUS'));
 });
@@ -328,6 +341,7 @@ test('live workflow dispatch is restricted to the repository owner on main and u
   assert.ok(validationStep, 'expected independent manifest validation step');
   assert.match(validationStep, /containsSensitiveText/);
   assert.match(validationStep, /report\.xlsxIdentity\?\.auditStatus !== 'UNAUDITED'/);
+  assert.match(validationStep, /report\.identityConsistency\?\.auditStatusAgreement !== true/);
   assert.match(validationStep, /report\.identityConsistency\?\.auditStatusConsistent !== true/);
   assert.match(validationStep, /typeof value === 'string'/);
 });
