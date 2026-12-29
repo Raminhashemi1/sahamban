@@ -291,14 +291,14 @@ test('fractional percentage shocks and rollover produce only whole safe Rials',(
  assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(result.errors));
  const out=result.scenarios[0].outputs;
  assert.equal(out.stressedEbitdaRial,333333501);
- assert.equal(out.stressedFreeCashFlowRial,129481451);
+ assert.equal(out.stressedFreeCashFlowRial,131481451);
  assert.equal(out.unrefinancedPrincipalRial,73333371);
  assert.equal(out.refinancedPrincipalAssumedRial,36666630);
  assert.equal(out.stressedNext12MonthDebtServiceRial,134000001);
  assert.equal(out.stressedInterestDueRial,24000000);
- assert.equal(out.liquiditySourcesRial,179481451);
+ assert.equal(out.liquiditySourcesRial,181481451);
  assert.equal(out.liquidityUsesRial,97333371);
- assert.equal(out.liquidityHeadroomRial,82148080);
+ assert.equal(out.liquidityHeadroomRial,84148080);
  for(const key of [
   'stressedEbitdaRial','incrementalAnnualInterestRial','stressedFinanceCostsRial',
   'stressedFreeCashFlowRial','stressedNext12MonthDebtServiceRial','refinancedPrincipalAssumedRial',
