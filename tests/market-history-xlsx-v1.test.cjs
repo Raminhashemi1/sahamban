@@ -7,6 +7,15 @@ const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 const importer = require('../market-history-xlsx-v1.js');
 const quality = require('../market-data-quality-v1.js');
 
@@ -28,16 +37,19 @@ function zip(files) {
     const nameBytes = Buffer.from(name);
     const raw = Buffer.from(text, 'utf8');
     const compressed = zlib.deflateRawSync(raw);
+    const crc = crc32(raw);
     const localHeader = Buffer.alloc(30);
     const centralHeader = Buffer.alloc(46);
     u32(localHeader, 0, 0x04034b50);
     u16(localHeader, 8, 8);
+    u32(localHeader, 14, crc);
     u32(localHeader, 14, crc32(raw));
     u32(localHeader, 18, compressed.length);
     u32(localHeader, 22, raw.length);
     u16(localHeader, 26, nameBytes.length);
     u32(centralHeader, 0, 0x02014b50);
     u16(centralHeader, 10, 8);
+    u32(centralHeader, 16, crc);
     u32(centralHeader, 16, crc32(raw));
     u32(centralHeader, 20, compressed.length);
     u32(centralHeader, 24, raw.length);
