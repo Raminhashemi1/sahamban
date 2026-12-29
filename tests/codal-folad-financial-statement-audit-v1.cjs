@@ -39,7 +39,7 @@ const TARGETS = Object.freeze([
   })
 ].map(target => Object.freeze({ ...target, window: SEARCH_WINDOW })));
 
-const SENSITIVE = /(?:^|[\s:：])(?:کد|شناسه|نام)(?:\s|$|[:：])|\b(?:id|name|full\s*name|account|code)\b|کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|ادرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک|ایمیل|شماره\s*(?:حساب|شبا|کارت|قرارداد|پرونده|پرسنلی|تلفن|تماس|گذرنامه|پاسپورت)|حساب\s*بانکی|کد\s*اقتصادی|شناسه\s*اقتصادی|کد\s*پستی|شناسه\s*مشتری|کد\s*مشتری|کد\s*پرسنلی|شماره\s*ثبت|iban|swift|bic|bank\s*account|account\s*(?:number|no\.?)|national\s*id|passport|postal\s*code|zip\s*code|phone|mobile|email|address|signature|employee\s*id|customer\s*id/i;
+const SENSITIVE = /(?:^|[\s:：])(?:کد|شناسه|نام|اسم|فامیل|شماره)(?:\s|$|[:：])|\b(?:id|name|full\s*name|account|code|username|user\s*id|customer|member|serial\s*number)\b|کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|ادرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک|ایمیل|شماره\s*(?:حساب|شبا|کارت|قرارداد|پرونده|پرسنلی|تلفن|تماس|گذرنامه|پاسپورت)|حساب\s*بانکی|کد\s*اقتصادی|شناسه\s*اقتصادی|کد\s*پستی|شناسه\s*مشتری|کد\s*مشتری|کد\s*پرسنلی|شماره\s*ثبت|iban|swift|bic|bank\s*account|account\s*(?:number|no\.?)|national\s*id|passport|postal\s*code|zip\s*code|phone|mobile|email|address|signature|employee\s*id|customer\s*id/i;
 const NUMERIC = /^-?(?:\d+)(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/;
 const FINANCIAL_LABELS = Object.freeze([
   { id: 'operating_revenue', pattern: /درامد\s*(?:های)?\s*عملیاتی|فروش\s*خالص/ },
