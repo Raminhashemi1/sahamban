@@ -248,17 +248,27 @@ test('more than twelve numeric cells in one financial row is marked truncated', 
   assert.equal(result.valuesTruncated, true);
 });
 
-test('arbitrary workbook sheet names are redacted from the public review packet', () => {
-  const result = extractFinancialRows([{
-    name: 'Ali-12345',
+test('workbook sheet names map only exact generic labels and redact names appended to safe prefixes', () => {
+  for (const name of ['Ali-12345', 'صورت مالی علی رضایی']) {
+    const result = extractFinancialRows([{
+      name,
+      cells: [
+        { cell: 'A1', text: 'سود خالص', kind: 's', formula: false },
+        { cell: 'B1', text: '123456', kind: 'numeric', formula: false }
+      ]
+    }]);
+    assert.equal(result.rows.length, 1);
+    assert.equal(result.rows[0].sheetName, 'REDACTED_SHEET_NAME');
+    assert.ok(!JSON.stringify(result).includes(name));
+  }
+  const generic = extractFinancialRows([{
+    name: 'صورت مالی',
     cells: [
       { cell: 'A1', text: 'سود خالص', kind: 's', formula: false },
       { cell: 'B1', text: '123456', kind: 'numeric', formula: false }
     ]
   }]);
-  assert.equal(result.rows.length, 1);
-  assert.equal(result.rows[0].sheetName, 'REDACTED_SHEET_NAME');
-  assert.ok(!JSON.stringify(result).includes('Ali-12345'));
+  assert.equal(generic.rows[0].sheetName, 'FINANCIAL_STATEMENT');
 });
 
 test('captures exact official PDF and XLSX in memory and persists only a sanitized review manifest', async () => {
