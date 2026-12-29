@@ -102,7 +102,7 @@ function sampleWorkbook({ truncatedSheets = false, auditLabel = 'حسابرسی 
     }],
   };
 }
-async function scenario({ interimSerial, explanationTitle, ocrConfidence, truncatedSheets = false, workbookAuditLabel = 'حسابرسی نشده', pdfText = SAMPLE_TEXT } = {}) {
+async function scenario({ interimSerial, interimTitle, explanationTitle, ocrConfidence, truncatedSheets = false, workbookAuditLabel = 'حسابرسی نشده', pdfText = SAMPLE_TEXT } = {}) {
   const outputDir = tempDir();
   const documentCalls = [];
   try {
@@ -115,9 +115,10 @@ async function scenario({ interimSerial, explanationTitle, ocrConfidence, trunca
         const url = new URL(requestUrl);
         if (url.pathname === '/v1/codal/search') {
           const tracingNo = url.searchParams.get('tracingNo');
-          const overrides = tracingNo === '1612323' && interimSerial
-            ? { LetterSerial: interimSerial } : tracingNo === '1618277' && explanationTitle
-              ? { Title: explanationTitle } : {};
+          const overrides = tracingNo === '1612323'
+            ? { ...(interimSerial ? { LetterSerial: interimSerial } : {}),
+                ...(interimTitle ? { Title: interimTitle } : {}) }
+            : tracingNo === '1618277' && explanationTitle ? { Title: explanationTitle } : {};
           return searchResponse(tracingNo, overrides);
         }
         if (url.pathname === '/v1/codal/document') {
@@ -185,6 +186,24 @@ test('allowlisted financial rows retain exact cell references and string values 
   assert.ok(!serialized.includes('خیابان نمونه'));
 });
 
+test('free-text filing titles and financial row labels are not persisted', async () => {
+  const title = 'صورت مالی میان دوره ای شرکت فولاد مبارکه اصفهان - نام مدیر عامل: علی رضایی';
+  const captured = await scenario({ interimTitle: title });
+  assert.equal(captured.report.status, 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY');
+  assert.equal(captured.report.requests[0].titleVerified, true);
+  assert.equal(Object.hasOwn(captured.saved.requests[0], 'title'), false);
+  assert.equal(JSON.stringify(captured.saved).includes('علی رضایی'), false);
+  const rows = extractFinancialRows([{
+    name: 'صورت مالی',
+    cells: [
+      { cell: 'A1', text: 'سود خالص - مدیرعامل: علی رضایی', kind: 's', formula: false },
+      { cell: 'B1', text: '123456', kind: 'numeric', formula: false }
+    ]
+  }]);
+  assert.equal(rows.rows[0].label, 'net_profit');
+  assert.equal(JSON.stringify(rows).includes('علی رضایی'), false);
+});
+
 test('banking and tax identifiers suppress entire financial rows', () => {
   const markers = ['شماره حساب', 'شماره شبا', 'شماره کارت', 'حساب بانکی', 'کد اقتصادی', 'کد پستی', 'IBAN', 'Bank Account'];
   for (const marker of markers) {
@@ -245,6 +264,8 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.identityConsistency.auditStatusUnambiguous, true);
   assert.equal(result.report.identityConsistency.auditStatusConsistent, true);
   assert.equal(result.report.workbook.financialRowCount, 3);
+  assert.equal(result.report.requests[0].titleVerified, true);
+  assert.equal(Object.hasOwn(result.saved.requests[0], 'title'), false);
   assert.equal(result.report.explanationNoticeMetadataCaptured, true);
   assert.equal(result.report.explanatoryAttachmentRead, false);
   assert.equal(result.report.rawPdfPersisted, false);
