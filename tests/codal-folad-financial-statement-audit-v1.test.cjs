@@ -94,7 +94,9 @@ function sampleWorkbook(overrides = {}) {
         { cell: 'A9', text: 'سود خالص', kind: 's', formula: false },
         { cell: 'B9', text: '987654', kind: 'numeric', formula: false },
         { cell: 'C9', text: 'آدرس', kind: 's', formula: false },
-        { cell: 'D9', text: 'خیابان نمونه', kind: 's', formula: false }
+        { cell: 'D9', text: 'خیابان نمونه', kind: 's', formula: false },
+        { cell: 'A10', text: 'بهای تمام شده درآمد', kind: 's', formula: false },
+        { cell: 'B10', text: '1440000000', kind: 'numeric', formula: false }
       ]
     }],
     ...overrides
@@ -169,7 +171,7 @@ test('identity extraction records only issuer, period, scope, audit and unit fla
 
 test('allowlisted financial rows retain exact cell references and string values but exclude formula and PII rows', () => {
   const result = extractFinancialRows(sampleWorkbook().sheets);
-  assert.deepEqual(result.rows.map(row => row.category), ['operating_revenue', 'net_profit']);
+  assert.deepEqual(result.rows.map(row => row.category), ['operating_revenue', 'net_profit', 'cost_of_revenue']);
   assert.deepEqual(result.rows[0].values, [
     { cell: 'B5', value: '2509422184' },
     { cell: 'C5', value: '2300000000' }
@@ -196,7 +198,7 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.xlsx.transportProvenanceVerified, true);
   assert.equal(result.report.identityConsistency.consistentDeclaredScope, true);
   assert.equal(result.report.identityConsistency.unitHintMatch, true);
-  assert.equal(result.report.workbook.financialRowCount, 2);
+  assert.equal(result.report.workbook.financialRowCount, 3);
   assert.equal(result.report.explanationNoticeMetadataCaptured, true);
   assert.equal(result.report.explanatoryAttachmentRead, false);
   assert.equal(result.report.rawPdfPersisted, false);
