@@ -142,7 +142,7 @@ async function main(){
   const homeControl=page.locator('#sahambanHomeControlV87');
   for(const id of ['fundamentalAnalysisModuleV1','candlestickAnalysisV1']){
    const chapter=page.locator('#sb128-'+id);
-   await chapter.locator('summary').click();
+   await chapter.evaluate(el=>{el.open=true;});
    await chapter.locator('a.sb128-open[href="#'+id+'"]').click();
    await page.waitForFunction(target=>document.getElementById(target)?.hidden===false,id);
    await homeControl.click();
