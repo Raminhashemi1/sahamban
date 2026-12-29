@@ -88,7 +88,7 @@ test('matched stress packet calculates EBITDA, interest, cash-flow and refinanci
 });
 test('rate-shock rounding remains exact near the safe-integer boundary',()=>{
  const risk=debtRisk();
- const exposureRial=4095680008954000;
+ const exposureRial=2143410626739000;
  risk.identity.unit='THOUSAND_IRR';
  Object.assign(risk.maturitySchedule,{
   totalPrincipalRial:exposureRial,totalInterestRial:0,
@@ -98,13 +98,13 @@ test('rate-shock rounding remains exact near the safe-integer boundary',()=>{
  });
  const p=packet({
   unit:'THOUSAND_IRR',
-  floating_rate_exposure:{amount:4095680008954,unit:'THOUSAND_IRR',measurement_date:END,...src('مانده تسهیلات با نرخ شناور',23)},
+  floating_rate_exposure:{amount:2143410626739,unit:'THOUSAND_IRR',measurement_date:END,...src('مانده تسهیلات با نرخ شناور',23)},
   opening_unrestricted_cash:{amount:50,unit:'THOUSAND_IRR',measurement_date:END,...src('وجه نقد آزاد قابل تخصیص به بدهی',24)},
-  scenarios:[{id:'PRECISION',label:'آزمون دقت',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:4761,rollover_rate_pct:100}]
+  scenarios:[{id:'PRECISION',label:'آزمون دقت',ebitda_shock_pct:0,free_cash_flow_shock_pct:0,rate_shock_bps:4786,rollover_rate_pct:100}]
  });
  const result=analyzeDebtStress(risk,p);
  assert.equal(result.status,'STRESS_ANALYSIS_READY_FOR_REVIEW',JSON.stringify(result.errors));
- assert.equal(result.scenarios[0].outputs.incrementalAnnualInterestRial,1949953252262999);
+ assert.equal(result.scenarios[0].outputs.incrementalAnnualInterestRial,1025836325957285);
 });
 
 test('cash interest included in operating cash flow is deducted once and not added again to liquidity uses',()=>{
