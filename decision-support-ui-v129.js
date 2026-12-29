@@ -163,10 +163,10 @@
    const norm=window.SahambanFundamentalEvidenceV150.normalizeSymbol(expected);
    const quote=quotes.find(x=>window.SahambanFundamentalEvidenceV150.normalizeSymbol(x.symbol)===norm);
    const last=quote?.history?.at(-1);
-   const marketPriceEvidence=last&&Number.isFinite(Number(last.close))&&Number(last.close)>0?
-    {status:'VERIFIED_MARKET_CLOSE',symbol:quote.symbol,closeRialPerShare:Number(last.close),marketDate:last.date,source:'VERIFIED_HISTORICAL_QUOTE_EVENT'}:undefined;
+   // The current three-mode TSETMC bridge has not independently attested the selected quote's RAW/ADJUSTED basis.
+   // Do not construct market-price evidence from that history for fundamental valuation.
    const options={};
-   if(marketPriceEvidence){options.marketPriceEvidence=marketPriceEvidence;options.asOfDate=last.date;}
+   if(last)options.asOfDate=last.date;
    const actionsText=$('fundamentalCapitalActionsV150')?.value?.trim();
    if(actionsText){
     if(actionsText.length>64*1024)throw Error('حجم آرایه رویدادهای سرمایه بیش از ۶۴ کیلوبایت است.');
@@ -178,6 +178,9 @@
     if(valuationSharesText.length>4096)throw Error('حجم مبنای تعداد سهام بیش از ۴ کیلوبایت است.');
     const basis=JSON.parse(valuationSharesText);
     if(!basis||typeof basis!=='object'||Array.isArray(basis))throw Error('مبنای تعداد سهام باید شیء JSON معتبر باشد.');
+    if(!['RAW','ADJUSTED'].includes(basis.priceBasis))
+     throw Error('برای P/B و P/S، priceBasis در مبنای تعداد سهام باید RAW یا ADJUSTED باشد؛ مبنای مظنه بازار جداگانه و مستقل احراز می‌شود و از این فیلد استنتاج نمی‌شود.');
+    // Keep share-count basis separate; never copy it onto market-price evidence.
     options.valuationShareBasis=basis;
    }
    const review=window.SahambanFundamentalGateV150.evaluateFundamentalGate(data,expected,options);

@@ -7,6 +7,11 @@ const vm=require('node:vm');
 globalThis.SahambanTechnicalV50=require('../technical-indicators-v50.js');
 const decision=require('../decision-support-v129.js');
 const uiSource=fs.readFileSync('decision-support-ui-v129.js','utf8');
+test('fundamental UI does not infer market quote basis from the share-count basis',()=>{
+ assert.ok(!uiSource.includes('marketPriceEvidence.priceBasis=basis.priceBasis'));
+ assert.ok(!uiSource.includes("status:'VERIFIED_MARKET_CLOSE'"));
+ assert.ok(uiSource.includes('مبنای مظنه بازار جداگانه و مستقل احراز می‌شود'));
+});
 
 function tehranToday(){
  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
