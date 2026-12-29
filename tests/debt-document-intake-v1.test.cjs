@@ -134,6 +134,23 @@ test('truncated XLSX preview is explicitly partial and malformed previews are re
  assert.equal(intake.analyzeXlsxPreview(preview).status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
  assert.equal(intake.analyzeXlsxPreview({status:'FAILED',sheets:[]}).status,'INSUFFICIENT_SOURCE');
 });
+test('workbook-level truncation and sheet-count mismatch remain partial',()=>{
+ const makePreview=metadata=>({status:'LOCAL_XLSX_CONTENT_PREVIEW_UNVERIFIED',...metadata,sheets:[
+  {name:'یادداشت تسهیلات',truncated:false,cells:[
+   {cell:'A1',text:'تسهیلات بانکی کوتاه‌مدت'},{cell:'B1',text:'100'}
+  ]}
+ ]});
+ for(const metadata of [
+  {workbookSheetCount:2,parsedSheetCount:1,truncatedSheets:true},
+  {workbookSheetCount:2,parsedSheetCount:1,truncatedSheets:false},
+  {workbookSheetCount:2,truncatedSheets:false}
+ ]){
+  const result=intake.analyzeXlsxPreview(makePreview(metadata));
+  assert.equal(result.status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+  assert.equal(result.truncated,true);
+ }
+});
+
 test('candidate limits and no network/storage side effects remain explicit',()=>{
  assert.equal(intake.MAX_CANDIDATES,400);
  const code=require('node:fs').readFileSync(require.resolve('../debt-document-intake-v1.js'),'utf8');
