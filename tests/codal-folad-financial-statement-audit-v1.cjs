@@ -39,10 +39,10 @@ const TARGETS = Object.freeze([
   })
 ].map(target => Object.freeze({ ...target, window: SEARCH_WINDOW })));
 
-const SENSITIVE = /کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک/i;
+const SENSITIVE = /کد\s*ملی|شماره\s*ملی|شناسه\s*ملی|شناسنامه|تاریخ\s*تولد|نام\s*و\s*نام\s*خانوادگی|نشانی|آدرس|ادرس|موبایل|تلفن|امضا|امضاء|پست\s*الکترونیک/i;
 const NUMERIC = /^-?(?:\d+)(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/;
 const FINANCIAL_LABELS = Object.freeze([
-  { id: 'operating_revenue', pattern: /درآمد\s*(?:های)?\s*عملیاتی|فروش\s*خالص/ },
+  { id: 'operating_revenue', pattern: /درامد\s*(?:های)?\s*عملیاتی|فروش\s*خالص/ },
   { id: 'cost_of_revenue', pattern: /بهای\s*تمام\s*شده\s*(?:درآمد|فروش)/ },
   { id: 'gross_profit', pattern: /سود\s*\(?زیان\)?\s*ناخالص|سود\s*ناخالص/ },
   { id: 'operating_profit', pattern: /سود\s*\(?زیان\)?\s*عملیاتی|سود\s*عملیاتی/ },
