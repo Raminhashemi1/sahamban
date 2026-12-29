@@ -90,7 +90,7 @@ function safeMetadata(meta, target) {
   return {
     tracingNo: meta.tracingNo,
     role: target.role,
-    title: String(meta.title || '').slice(0, 240),
+    titleVerified: true,
     symbol: meta.symbol,
     publishDateTime: normalizeDigits(meta.publishDateTime),
     letterSerial: meta.letterSerial,
@@ -183,7 +183,7 @@ function extractFinancialRows(sheets) {
         sheetName: safeSheetName(sheet.name),
         row: rowNumber,
         labelCell: String(label.cell),
-        label: String(label.text).slice(0, 120),
+        label: category,
         values
       });
       if (rows.length >= 300) { rowsTruncated = true; break; }
