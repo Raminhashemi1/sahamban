@@ -271,7 +271,7 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(html, /id="historyFile"[^>]*\.xlsx/);
   assert.match(html, /id="historyImportSummary"/);
-  const previewIndex=html.indexOf('codal-xlsx-preview-v141.js?v=141.11'),historyIndex=html.indexOf('market-history-xlsx-v1.js?v=1.2');
+  const previewIndex=html.indexOf('codal-xlsx-preview-v141.js?v=141.12'),historyIndex=html.indexOf('market-history-xlsx-v1.js?v=1.2');
   assert.ok(previewIndex>=0 && historyIndex>previewIndex, 'current XLSX preview must exist and load before market history');
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
@@ -282,7 +282,7 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   assert.ok(cacheGeneration, 'versioned static cache must be declared');
   assert.ok(Number(cacheGeneration[1]) >= 87, 'cache generation must include the Module 11 timestamp fix');
   assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.2/);
-  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.11','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
+  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.12','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
 });
 
 console.log('PASS Module 16 TSEDB XLSX: bounded workbook parsing, Jalali dates, trade-day filtering and fail-closed provenance');

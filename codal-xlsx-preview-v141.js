@@ -1,5 +1,5 @@
 'use strict';
-/* v141.11: preserve merged-cell ranges so sensitive XLSX headers redact their full merged columns. */
+/* v141.12: preserve merged ranges and fail closed on non-empty cells without valid worksheet coordinates. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -79,9 +79,10 @@
    if(++count>maxCells)err('TOO_MANY_CELLS');
    const ref=attr(match[1],'r'),typ=attr(match[1],'t'),body=match[2]||'';
    const formula=!!/<(?:[A-Za-z_][\w.-]*:)?f(?:\s[^>]*)?\/?>/i.test(body);
-   if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(ref))continue;
-   if(seenRefs.has(ref))err('DUPLICATE_WORKSHEET_CELL_REFERENCE');
-   seenRefs.add(ref);
+   const coordinate=cellCoordinate(ref);
+   if(!coordinate||coordinate.cell!==ref){if(body.trim()||formula)truncated=true;continue;}
+   if(seenRefs.has(coordinate.cell))err('DUPLICATE_WORKSHEET_CELL_REFERENCE');
+   seenRefs.add(coordinate.cell);
    let value='';
    if(typ==='inlineStr')value=xmlText(tag(body,'is')||body);
    else if(typ==='s'){
@@ -98,7 +99,7 @@
    }
    if(value.length>500){truncated=true;continue;}
    if(value.trim()){
-    if(found.length<limit)found.push({cell:ref,text:value,kind:typ||'numeric',formula});
+    if(found.length<limit)found.push({cell:coordinate.cell,text:value,kind:typ||'numeric',formula});
     else truncated=true;
    }else if(formula)truncated=true;
   }

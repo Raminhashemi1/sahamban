@@ -116,8 +116,8 @@ test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
  for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.11'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.11'));
+ assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.12'));
+ assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.12'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
 });
@@ -173,6 +173,21 @@ test('rejects traversal and external-style workbook worksheet targets',async()=>
 test('fingerprinted CODAL intake file takes precedence over a separately selected XLSX preview file',()=>{
  const source=fs.readFileSync('codal-xlsx-preview-v141.js','utf8');
  assert.ok(source.includes('win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]'));
+});
+
+test('non-empty cells with missing, malformed or out-of-bounds references make the worksheet incomplete',async()=>{
+ const invalidCells=[
+  '<c t="inlineStr"><is><t>کد ملی</t></is></c>',
+  '<c r="A0" t="inlineStr"><is><t>شماره حساب</t></is></c>',
+  '<c r="XFE1"><v>123456</v></c>',
+  '<c r="a1" t="inlineStr"><is><t>National ID</t></is></c>'
+ ];
+ for(const invalidCell of invalidCells){
+  const files=base();
+  files['xl/worksheets/sheet1.xml']='<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>درآمد عملیاتی</t></is></c>'+invalidCell+'<c r="B2"><v>500</v></c></row></sheetData></worksheet>';
+  const preview=await extractor.extract(file(zip(files)));
+  assert.equal(preview.sheets[0].truncated,true,invalidCell);
+ }
 });
 
 test('duplicate worksheet cell references fail even beyond the preview limit or with empty/invalid values',async()=>{
