@@ -67,11 +67,11 @@ function documentResponse(sourceUrl) {
     }
   });
 }
-function sampleWorkbook(overrides = {}) {
+function sampleWorkbook({ truncatedSheets = false, auditLabel = 'حسابرسی نشده' } = {}) {
   return {
     workbookSheetCount: 1,
     parsedSheetCount: 1,
-    truncatedSheets: false,
+    truncatedSheets,
     totalCells: 19,
     sheets: [{
       name: 'صورت مالی',
@@ -96,13 +96,13 @@ function sampleWorkbook(overrides = {}) {
         { cell: 'C9', text: 'آدرس', kind: 's', formula: false },
         { cell: 'D9', text: 'خیابان نمونه', kind: 's', formula: false },
         { cell: 'A10', text: 'بهای تمام شده درآمد', kind: 's', formula: false },
-        { cell: 'B10', text: '1440000000', kind: 'numeric', formula: false }
+        { cell: 'B10', text: '1440000000', kind: 'numeric', formula: false },
+        { cell: 'A11', text: auditLabel, kind: 's', formula: false }
       ]
     }],
-    ...overrides
   };
 }
-async function scenario({ interimSerial, explanationTitle, ocrConfidence, truncatedSheets = false } = {}) {
+async function scenario({ interimSerial, explanationTitle, ocrConfidence, truncatedSheets = false, workbookAuditLabel = 'حسابرسی نشده', pdfText = SAMPLE_TEXT } = {}) {
   const outputDir = tempDir();
   const documentCalls = [];
   try {
@@ -128,13 +128,13 @@ async function scenario({ interimSerial, explanationTitle, ocrConfidence, trunca
         throw new Error('UNEXPECTED_RELAY_ROUTE');
       },
       extractPdf: async () => ({
-        text: SAMPLE_TEXT,
+        text: pdfText,
         pageCount: 2,
         extractionMethod: 'PDF_TEXT_LAYER',
         ocrPages: ocrConfidence === undefined ? [] : [1],
         ocrMinimumConfidence: ocrConfidence === undefined ? null : ocrConfidence
       }),
-      parseXlsx: async () => sampleWorkbook({ truncatedSheets })
+      parseXlsx: async () => sampleWorkbook({ truncatedSheets, auditLabel: workbookAuditLabel })
     });
     const files = fs.readdirSync(outputDir);
     const saved = JSON.parse(fs.readFileSync(path.join(outputDir, 'capture.json'), 'utf8'));
@@ -238,6 +238,11 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.xlsx.transportProvenanceVerified, true);
   assert.equal(result.report.identityConsistency.consistentDeclaredScope, true);
   assert.equal(result.report.identityConsistency.unitHintMatch, true);
+  assert.equal(result.report.pdfIdentity.auditStatus, 'UNAUDITED');
+  assert.equal(result.report.xlsxIdentity.auditStatus, 'UNAUDITED');
+  assert.equal(result.report.identityConsistency.auditStatusMatch, true);
+  assert.equal(result.report.identityConsistency.auditStatusUnambiguous, true);
+  assert.equal(result.report.identityConsistency.auditStatusConsistent, true);
   assert.equal(result.report.workbook.financialRowCount, 3);
   assert.equal(result.report.explanationNoticeMetadataCaptured, true);
   assert.equal(result.report.explanatoryAttachmentRead, false);
@@ -279,6 +284,27 @@ test('a missing N-26 explanation metadata row keeps the packet incomplete', asyn
   assert.equal(result.report.explanatoryAttachmentRead, false);
 });
 
+test('PDF and XLSX audit-status disagreement keeps the review packet incomplete', async () => {
+  const result = await scenario({ workbookAuditLabel: 'حسابرسی شده' });
+  assert.equal(result.report.status, 'INCOMPLETE');
+  assert.equal(result.report.pdfIdentity.auditStatus, 'UNAUDITED');
+  assert.equal(result.report.xlsxIdentity.auditStatus, 'AUDITED');
+  assert.equal(result.report.identityConsistency.auditStatusMatch, false);
+  assert.equal(result.report.identityConsistency.auditStatusConsistent, false);
+  assert.ok(result.report.errors.some(error => error.code === 'PDF_XLSX_AUDIT_STATUS_MISMATCH_OR_AMBIGUOUS'));
+});
+
+test('conflicting audited and unaudited labels in either source keep the packet incomplete', async () => {
+  const pdfConflict = await scenario({ pdfText: SAMPLE_TEXT + '\\nصورت مالی حسابرسی شده' });
+  assert.equal(pdfConflict.report.status, 'INCOMPLETE');
+  assert.equal(pdfConflict.report.pdfIdentity.auditStatusAmbiguous, true);
+  assert.equal(pdfConflict.report.identityConsistency.auditStatusUnambiguous, false);
+  const xlsxConflict = await scenario({ workbookAuditLabel: 'حسابرسی نشده و حسابرسی شده' });
+  assert.equal(xlsxConflict.report.status, 'INCOMPLETE');
+  assert.equal(xlsxConflict.report.xlsxIdentity.auditStatusAmbiguous, true);
+  assert.equal(xlsxConflict.report.identityConsistency.auditStatusUnambiguous, false);
+});
+
 test('low-confidence OCR and truncated workbook coverage cannot produce a ready packet', async () => {
   const lowOcr = await scenario({ ocrConfidence: 59 });
   assert.equal(lowOcr.report.status, 'INCOMPLETE');
@@ -301,6 +327,8 @@ test('live workflow dispatch is restricted to the repository owner on main and u
   const validationStep = validationStart >= 0 ? workflow.slice(validationStart, validationEnd >= 0 ? validationEnd : undefined) : '';
   assert.ok(validationStep, 'expected independent manifest validation step');
   assert.match(validationStep, /containsSensitiveText/);
+  assert.match(validationStep, /report\\.xlsxIdentity\\?\\.auditStatus !== 'UNAUDITED'/);
+  assert.match(validationStep, /report\\.identityConsistency\\?\\.auditStatusConsistent !== true/);
   assert.match(validationStep, /typeof value === 'string'/);
 });
 
