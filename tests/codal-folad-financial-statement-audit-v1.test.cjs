@@ -295,7 +295,10 @@ test('live workflow dispatch is restricted to the repository owner on main and u
   assert.match(summaryStep, /file="test-artifacts\/codal-folad-financial-statement-audit-v1\/capture\.json"/);
   assert.match(summaryStep, /cat "\$file"[\s\S]*GITHUB_STEP_SUMMARY/);
   assert.doesNotMatch(summaryStep, /actions\/upload-artifact|\.pdf|\.xlsx|rawText|extractedText/);
-  const validationStep = workflow.split('      - name: Require sanitized Folad parent-only financial statement review packet\\n')[1]?.split('\\n      - name:')[0];
+  const validationMarker = '      - name: Require sanitized Folad parent-only financial statement review packet';
+  const validationStart = workflow.indexOf(validationMarker);
+  const validationEnd = workflow.indexOf(String.fromCharCode(10) + '      - name:', validationStart + validationMarker.length);
+  const validationStep = validationStart >= 0 ? workflow.slice(validationStart, validationEnd >= 0 ? validationEnd : undefined) : '';
   assert.ok(validationStep, 'expected independent manifest validation step');
   assert.match(validationStep, /containsSensitiveText/);
   assert.match(validationStep, /typeof value === 'string'/);
