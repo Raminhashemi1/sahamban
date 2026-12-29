@@ -45,7 +45,7 @@
  const percentUnits=value=>{
   if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>100)return null;
   const text=String(value);
-  if(!/^(?:100(?:\\.0{1,4})?|(?:0|[1-9]\\d?)(?:\\.\\d{1,4})?)$/.test(text))return null;
+  if(!/^(?:100(?:\.0{1,4})?|(?:0|[1-9]\d?)(?:\.\d{1,4})?)$/.test(text))return null;
   const [whole,fraction='']=text.split('.');
   return BigInt(whole)*10000n+BigInt((fraction+'0000').slice(0,4));
  };
