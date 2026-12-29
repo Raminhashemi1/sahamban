@@ -150,7 +150,12 @@
      suggestions:suggestions(combined),needsManualReview:true,eligibleForFinancialEvidence:false});
    }
   }
-  const sourceTruncated=truncated||preview.sheets.some(s=>s?.truncated===true);
+  const hasWorkbookCounts=Object.hasOwn(preview,'workbookSheetCount')||Object.hasOwn(preview,'parsedSheetCount');
+  const validWorkbookCounts=Number.isSafeInteger(preview.workbookSheetCount)&&preview.workbookSheetCount>=0&&
+   Number.isSafeInteger(preview.parsedSheetCount)&&preview.parsedSheetCount>=0;
+  const workbookTruncated=(Object.hasOwn(preview,'truncatedSheets')&&preview.truncatedSheets!==false)||
+   (hasWorkbookCounts&&(!validWorkbookCounts||preview.workbookSheetCount!==preview.parsedSheetCount));
+  const sourceTruncated=truncated||workbookTruncated||preview.sheets.some(s=>s?.truncated===true);
   return {status:sourceTruncated?'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW':'CANDIDATES_FOR_MANUAL_REVIEW',
    sourceType:'XLSX',sheetCount:preview.sheets.length,candidateCount:candidates.length,
    candidates,truncated:sourceTruncated,note:NOTE};
