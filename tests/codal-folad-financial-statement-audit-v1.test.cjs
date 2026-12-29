@@ -237,6 +237,47 @@ test('sensitive column headers redact numeric values from later financial rows',
   assert.equal(result.sensitiveColumnValuesExcluded, 1);
   assert.equal(JSON.stringify(result).includes('0012345678'), false);
 });
+test('sensitive headers merged across columns redact every numeric column in the merged span', () => {
+  const result = extractFinancialRows([{
+    name: 'صورت مالی',
+    mergedRanges: [{
+      ref: 'D1:F1', startCell: 'D1', endCell: 'F1',
+      startColumn: 4, endColumn: 6, startRow: 1, endRow: 1
+    }],
+    cells: [
+      { cell: 'A2', text: 'سود خالص', kind: 's', formula: false },
+      { cell: 'B2', text: '123456', kind: 'numeric', formula: false },
+      { cell: 'D1', text: 'شماره حساب', kind: 's', formula: false },
+      { cell: 'D2', text: '0012345678', kind: 'numeric', formula: false },
+      { cell: 'F2', text: '0098765432', kind: 'numeric', formula: false }
+    ]
+  }]);
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(result.rows[0].values, [{ cell: 'B2', value: '123456' }]);
+  assert.equal(result.sensitiveColumnValuesExcluded, 2);
+  assert.equal(result.sensitiveMergedRangesApplied, 1);
+  assert.equal(JSON.stringify(result).includes('0012345678'), false);
+  assert.equal(JSON.stringify(result).includes('0098765432'), false);
+
+  const allSensitive = extractFinancialRows([{
+    name: 'صورت مالی',
+    mergedRanges: [{
+      ref: 'B1:C1', startCell: 'B1', endCell: 'C1',
+      startColumn: 2, endColumn: 3, startRow: 1, endRow: 1
+    }],
+    cells: [
+      { cell: 'A2', text: 'سود خالص', kind: 's', formula: false },
+      { cell: 'B1', text: 'کد ملی', kind: 's', formula: false },
+      { cell: 'B2', text: '0012345678', kind: 'numeric', formula: false },
+      { cell: 'C2', text: '0098765432', kind: 'numeric', formula: false }
+    ]
+  }]);
+  assert.equal(allSensitive.rows.length, 0);
+  assert.equal(allSensitive.sensitiveColumnValuesExcluded, 2);
+  assert.equal(JSON.stringify(allSensitive).includes('0012345678'), false);
+  assert.equal(JSON.stringify(allSensitive).includes('0098765432'), false);
+});
+
 test('generic identifier, name and ID column headers redact numeric values', () => {
   for (const header of ['کد', 'شناسه', 'نام', 'اسم', 'فامیل', 'شماره', 'نام کاربری', 'ID', 'Name', 'Full Name', 'Account', 'Code', 'Username', 'User ID', 'Serial Number']) {
     const result = extractFinancialRows([{
