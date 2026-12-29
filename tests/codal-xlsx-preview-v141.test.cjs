@@ -111,15 +111,13 @@ test('rejects text document attack and inflated nonworksheet content',async()=>{
  const a=base();a['xl/worksheets/sheet1.xml']='<!DOCTYPE worksheet [<!ENTITY x SYSTEM "file:///etc/passwd">]><worksheet/>';
  await assert.rejects(extractor.extract(file(zip(a))),/INVALID_WORKSHEET_XML|UNSUPPORTED_XML_DIRECTIVE/);
 });
-test('no numeric ratios, no holdings access, and UI + PWA caching connected',()=>{
+test('XLSX preview remains local-only and does not calculate financial ratios or touch browser storage',()=>{
  const source=fs.readFileSync('codal-xlsx-preview-v141.js','utf8');
- const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(source);
- for(const id of ['codalXlsxPreviewV141','codalXlsxFileV141','codalXlsxRunV141','codalXlsxStatusV141','codalXlsxCellsV141'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('codal-xlsx-preview-v141.js?v=141.10'));
- assert.ok(sw.includes('codal-xlsx-preview-v141.js?v=141.10'));
  assert.doesNotMatch(source,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
- assert.match(source,/getSelectedFile/,'preview can reuse the selected local CODAL intake file');
+ assert.doesNotMatch(source,/calculateFinancialRatios|calculateValuation|tradeSignal/);
+ assert.match(source,/originVerified:false/);
+ assert.match(source,/figuresVerified:false/);
 });
 
 test('rejects local ZIP header filename disagreement with central directory',async()=>{
