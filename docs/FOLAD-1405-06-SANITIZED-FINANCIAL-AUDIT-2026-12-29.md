@@ -35,7 +35,7 @@ The N-26 attachment remains unread. The following gates are explicitly false: hu
 
 ## Manual execution
 
-The workflow mode is manual-only and requires the exact approval phrase:
+The workflow mode is manual-only, requires the exact approval phrase, and accepts dispatch only from the repository owner on `main`:
 
 `RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT`
 
