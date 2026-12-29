@@ -31,6 +31,8 @@ Rows containing sensitive identity terms are excluded. Formula-backed cached val
 
 `SANITIZED_FINANCIAL_REVIEW_PACKET_READY` means the exact source files were fetched, hashed and reduced to a bounded review packet. It does **not** mean that a human has verified the issuer, accounting scope, units, reported figures, auditor opinion, or related correction/explanation chain.
 
+The PDF must explicitly identify the statement as unaudited. The XLSX may omit an audit-status label (`UNKNOWN`) because the workbook can carry the statement rows without repeating the cover-page opinion; that absence is not treated as a contradiction. An explicit `AUDITED` label, conflicting audited/unaudited labels, or an ambiguous status in either source keeps the packet incomplete. Issuer, period, parent-only scope and unit hints must still agree across both sources.
+
 The N-26 attachment remains unread. The following gates are explicitly false: human review complete, issuer identity verified, statement scope verified, figures verified, price-basis attested, price adjustment allowed, total return approved, entry eligible and trading signals enabled.
 
 ## Manual execution
