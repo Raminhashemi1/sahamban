@@ -380,3 +380,27 @@ test('XLSX debt evidence rejects mixed PDF/XLSX, duplicate, cross-row, missing a
   assert.ok(result.errors.includes('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW'),JSON.stringify(result.errors));
  }
 });
+
+
+test('debt evidence rejects source references reused across maturity, contingency and collateral categories',()=>{
+ const runCase=(format,category)=>{
+  const {data}=ready(),e=data.debt_risk_evidence;
+  if(format==='XLSX')e.maturity_schedule.rows=e.maturity_schedule.rows.map((row,index)=>
+   xlsxSource(row,['principal_amount','interest_amount'],index+2));
+  const first=e.maturity_schedule.rows[0];
+  if(category==='CONTINGENCY'){
+   const row=e.contingent_liabilities[0];
+   if(format==='XLSX')e.contingent_liabilities[0]=xlsxSource(row,['amount','provision_amount'],2);
+   else {row.source_page=first.source_page;row.source_row=first.source_row;}
+  }else{
+   const row=e.collateral[0];
+   if(format==='XLSX')e.collateral[0]=xlsxSource(row,['carrying_amount','secured_obligation_amount'],2);
+   else {row.source_page=first.source_page;row.source_row=first.source_row;}
+  }
+  const result=analyzeDebtRisk(data,'ونوين');
+  const expected=category==='CONTINGENCY'?'DUPLICATE_CONTINGENT_LIABILITY_SOURCE_REFERENCE':'DUPLICATE_COLLATERAL_SOURCE_REFERENCE';
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE',format+' '+category);
+  assert.ok(result.errors.includes(expected),JSON.stringify(result.errors));
+ };
+ for(const format of ['PDF','XLSX'])for(const category of ['CONTINGENCY','COLLATERAL'])runCase(format,category);
+});
