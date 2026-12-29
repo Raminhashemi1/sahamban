@@ -137,6 +137,14 @@ function columnNumber(ref) {
   for (const ch of letters) value = value * 26 + ch.charCodeAt(0) - 64;
   return value;
 }
+function cellCoordinates(ref) {
+  const match = String(ref || '').match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
+  if (!match) return null;
+  const column = columnNumber(String(ref));
+  const row = Number(match[2]);
+  return Number.isSafeInteger(column) && column <= 16384 && row <= 1048576
+    ? { column, row } : null;
+}
 const SAFE_SHEET_NAME_CLASSES = new Map([
   ['صورت مالی', 'FINANCIAL_STATEMENT'],
   ['ترازنامه', 'BALANCE_SHEET'],
@@ -165,13 +173,48 @@ function extractFinancialRows(sheets) {
   let sensitiveColumnValuesExcluded = 0;
   let rowsTruncated = false;
   let valuesTruncated = false;
+  let sensitiveMergedRangesApplied = 0;
   for (let sheetIndex = 0; sheetIndex < sheets.length; sheetIndex++) {
     const sheet = sheets[sheetIndex] || {};
     const sheetCells = Array.isArray(sheet.cells) ? sheet.cells : [];
-    const sensitiveColumns = new Set(sheetCells
-      .filter(cell => containsSensitiveText(cell.text))
+    const sensitiveCells = sheetCells.filter(cell => containsSensitiveText(cell.text));
+    const sensitiveColumns = new Set(sensitiveCells
       .map(cell => columnNumber(cell.cell))
       .filter(column => column !== Number.MAX_SAFE_INTEGER));
+    const sensitiveColumnIntervals = [];
+    const appliedMergedRanges = new Set();
+    for (const cell of sensitiveCells) {
+      const coordinate = cellCoordinates(cell.cell);
+      if (!coordinate) continue;
+      for (const range of Array.isArray(sheet.mergedRanges) ? sheet.mergedRanges : []) {
+        const start = cellCoordinates(range.startCell || String(range.ref || '').split(':')[0]);
+        const end = cellCoordinates(range.endCell || String(range.ref || '').split(':')[1]);
+        if (!start || !end || start.column > end.column || start.row > end.row) continue;
+        if (coordinate.column < start.column || coordinate.column > end.column ||
+            coordinate.row < start.row || coordinate.row > end.row) continue;
+        sensitiveColumnIntervals.push([start.column, end.column]);
+        appliedMergedRanges.add(range.ref || (start.column + ':' + end.column));
+      }
+    }
+    sensitiveColumnIntervals.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const mergedSensitiveIntervals = [];
+    for (const interval of sensitiveColumnIntervals) {
+      const last = mergedSensitiveIntervals[mergedSensitiveIntervals.length - 1];
+      if (last && interval[0] <= last[1] + 1) last[1] = Math.max(last[1], interval[1]);
+      else mergedSensitiveIntervals.push(interval.slice());
+    }
+    const isSensitiveColumn = column => {
+      if (sensitiveColumns.has(column)) return true;
+      let low = 0, high = mergedSensitiveIntervals.length - 1;
+      while (low <= high) {
+        const middle = (low + high) >> 1;
+        const interval = mergedSensitiveIntervals[middle];
+        if (column < interval[0]) high = middle - 1;
+        else if (column > interval[1]) low = middle + 1;
+        else return true;
+      }
+      return false;
+    };
     const byRow = new Map();
     for (const cell of sheetCells) {
       const match = String(cell.cell || '').match(/^[A-Z]{1,3}([1-9][0-9]{0,6})$/);
@@ -180,6 +223,7 @@ function extractFinancialRows(sheets) {
       if (!byRow.has(rowNumber)) byRow.set(rowNumber, []);
       byRow.get(rowNumber).push(cell);
     }
+    sensitiveMergedRangesApplied += appliedMergedRanges.size;
     for (const [rowNumber, cells] of byRow) {
       if (cells.some(cell => containsSensitiveText(cell.text))) continue;
       const ordered = cells.slice().sort((a, b) => columnNumber(a.cell) - columnNumber(b.cell));
@@ -193,9 +237,9 @@ function extractFinancialRows(sheets) {
       formulaCellsExcluded += ordered.filter(cell => cell.formula).length;
       const numericCandidates = ordered.filter(cell => !cell.formula && cell !== label &&
         NUMERIC.test(String(cell.text ?? '').trim()));
-      const redactedNumericCells = numericCandidates.filter(cell => sensitiveColumns.has(columnNumber(cell.cell)));
+      const redactedNumericCells = numericCandidates.filter(cell => isSensitiveColumn(columnNumber(cell.cell)));
       sensitiveColumnValuesExcluded += redactedNumericCells.length;
-      const numericCells = numericCandidates.filter(cell => !sensitiveColumns.has(columnNumber(cell.cell)));
+      const numericCells = numericCandidates.filter(cell => !isSensitiveColumn(columnNumber(cell.cell)));
       if (numericCells.length > 12) valuesTruncated = true;
       const values = numericCells.slice(0, 12).map(cell => ({
         cell: String(cell.cell), value: String(cell.text).trim()
@@ -213,7 +257,7 @@ function extractFinancialRows(sheets) {
     }
     if (rowsTruncated) break;
   }
-  return { rows, formulaCellsExcluded, sensitiveColumnValuesExcluded, rowsTruncated, valuesTruncated };
+  return { rows, formulaCellsExcluded, sensitiveColumnValuesExcluded, sensitiveMergedRangesApplied, rowsTruncated, valuesTruncated };
 }
 function safeCapture(captured, expectedFormat) {
   if (!captured || captured.format !== expectedFormat || !Buffer.isBuffer(captured.bytes) ||
@@ -350,6 +394,7 @@ async function run({
       anySheetTruncated: parsed.sheets.some(sheet => sheet.truncated === true),
       formulaCellsExcluded: extractedRows.formulaCellsExcluded,
       sensitiveColumnValuesExcluded: extractedRows.sensitiveColumnValuesExcluded,
+      sensitiveMergedRangesApplied: extractedRows.sensitiveMergedRangesApplied,
       rowsTruncated: extractedRows.rowsTruncated,
       valuesTruncated: extractedRows.valuesTruncated,
       financialRowCount: extractedRows.rows.length
