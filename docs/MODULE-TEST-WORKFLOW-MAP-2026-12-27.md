@@ -8,8 +8,8 @@
 - **PR #358:** ادغام شده؛ ماتریس ۱۶ ماژول و نقشه آزمون در main قرار دارد. این سند، همان مرجع ماتریس است و گزارش موازی ساخته نمی‌شود.
 - **PR #359:** ادغام شده؛ طبقه‌بندی امنیتی و حفاظت مسیرهای انتشار داده خام ماژول ۱۱ در main است. این اصلاح Artifactهای عمومی قدیمی را حذف یا به‌صورت عطف‌به‌ماسبق خصوصی نمی‌کند.
 - **PR #360:** ادغام شده؛ نگهداری APKهای خودکار TEST-ONLY به ۳ روز و اجرای دستی به ۷ روز محدود شده است. هیچ Artifact قدیمی حذف نشده و آزادشدن سهمیه اثبات نشده است.
-- **PR #354:** باز / Ready for Review؛ Head فعلی `deeb9f3589f16e41cc98d92e4216d4cb8cd91962`، مبنا `a405b4b30695cbbdea8344a33355a567148013ef`؛ CI دقیق همین Head: **۱۹ موفق، ۳ skipped عمدی، صفر شکست و صفر pending**. PR برای بازبینی کد آماده است؛ review انسانی هنوز ثبت نشده و ماژول‌های ۸ و ۹ تا ادغام همچنان در main ناقص‌اند.
-- **PR #362:** باز / Ready for Review؛ Head دقیق `8b0dc03c33302e564ce4de7b86005b2392289e46`، مبنا همان main؛ CI دقیق Head: **۱۵ موفق، ۳ skipped عمدی، صفر شکست و صفر pending**. review انسانی ثبت نشده؛ هیچ dispatch زنده، پذیرش داده واقعی یا آزمون بازار انجام نشده است.
+- **PR #354:** باز / Ready for Review؛ Head فعلی `4339b6265116d96591c6f71738ed5e49f16eee17`، مبنا `a405b4b30695cbbdea8344a33355a567148013ef`؛ CI دقیق همین Head: **۱۸/۱۸ workflow موفق؛ ۲۲ check run (۱۹ موفق، ۳ skipped عمدی)، صفر شکست و صفر pending**. فقط یادداشت COMMENTED مالک ثبت شده؛ تأیید مستقل APPROVED وجود ندارد و ماژول‌های ۸ و ۹ تا ادغام همچنان در main ناقص‌اند.
+- **PR #362:** باز / Ready for Review؛ Head دقیق `45addd1d6fee4ef483a1f1e616db4588c7066fc8`، مبنا همان main؛ CI دقیق Head: **۱۴/۱۴ workflow موفق؛ ۱۸ check run (۱۵ موفق، ۳ skipped عمدی)، صفر شکست و صفر pending**. تأیید مستقل ثبت نشده؛ هیچ dispatch زنده، پذیرش داده واقعی یا آزمون بازار انجام نشده است.
 - **PR #362** در توضیحات خود وابستگی ادغام را ثبت کرده است: ابتدا PR #354، سپس به‌روزرسانی شاخه #362 و اجرای مجدد CI.
 - **PR #361:** باز / Draft؛ توقف آپلود خودکار APK و تغییر retention هنوز ادغام نشده‌اند.
 - **PRهای #340، #353 و #355:** باز / Draft و مبتنی بر main قدیمی `327ddd92...`؛ با PR #354 هم‌پوشانی دارند و نباید جداگانه ادغام شوند.
@@ -119,8 +119,8 @@ Smoke روی همین HEAD آزمون‌های `fundamental-evidence`، `fundame
 | #359 | MERGED | طبقه‌بندی امنیتی ۲۳ حالت عملیاتی در main است. | داده زنده و مسیر ذخیره خصوصی هنوز پذیرش نشده‌اند. |
 | #360 | MERGED | retention خودکار APK به ۳ روز؛ دستی ۷ روز. | هیچ Artifact قدیمی حذف نشده و سهمیه همچنان باید دوباره بررسی شود. |
 | #361 | OPEN / DRAFT | Head `80a0b695bf76b2240ed91a6e245325a66b06ff36`؛ مبنا main جاری. | توقف آپلود خودکار و retention اضافه هنوز ادغام نشده است. |
-| #362 | OPEN / READY FOR REVIEW | Head `8b0dc03c33302e564ce4de7b86005b2392289e46`; CI: ۱۵ موفق، ۳ skipped، صفر شکست/pending؛ بدون review انسانی. | وابسته به #354؛ ابتدا #354، سپس refresh و CI مجدد #362. |
-| #354 | OPEN / READY FOR REVIEW | Head `deeb9f3589f16e41cc98d92e4216d4cb8cd91962`; CI: ۱۹ موفق، ۳ skipped، صفر شکست/pending؛ بدون review انسانی. | candidate یکپارچه ماژول‌های ۸/۹ و کندل؛ هنوز در main نیست و پذیرش مالی/دستگاهی نهایی نشده است. |
+| #362 | OPEN / READY FOR REVIEW | Head `45addd1d6fee4ef483a1f1e616db4588c7066fc8`; CI: ۱۴/۱۴ workflow موفق، ۱۸ check run (۱۵ موفق، ۳ skipped)، صفر شکست/pending؛ بدون تأیید مستقل. | وابسته به #354؛ ابتدا #354، سپس refresh و CI مجدد #362. |
+| #354 | OPEN / READY FOR REVIEW | Head `4339b6265116d96591c6f71738ed5e49f16eee17`; CI: ۱۸/۱۸ workflow موفق، ۲۲ check run (۱۹ موفق، ۳ skipped)، صفر شکست/pending؛ فقط COMMENTED مالک، بدون تأیید مستقل. | candidate یکپارچه ماژول‌های ۸/۹ و کندل؛ هنوز در main نیست و پذیرش مالی/دستگاهی نهایی نشده است. |
 | #340 | OPEN / DRAFT | Base قدیمی `327ddd92...`. | مستندات باید با main جاری همگام شوند؛ بدون بازبینی merge نشود. |
 | #353 | OPEN / DRAFT | Base قدیمی `327ddd92...`؛ ۱۹ فایل از ۲۰ فایل با #354 مشترک است. | تغییرات هم‌پوشان؛ جداگانه merge نشود. |
 | #355 | OPEN / DRAFT | Base قدیمی `327ddd92...`؛ هر ۶ فایل تغییرکرده در #354 نیز حضور دارند. | جداگانه merge نشود. |
@@ -236,3 +236,14 @@ These results establish software regression success only. They do not establish 
 6. Do not mark final acceptance until real CODAL/market evidence, Android-device testing and all required acceptance controls are documented.
 
 The current state is analogous to a vehicle whose engine and test-track checks pass; road testing and customer handover have not yet been completed.
+
+
+## بازبینی مجدد وضعیت GitHub و اصلاح منشأ مالی — ۲۹ دسامبر ۲۰۲۶
+
+- آخرین `main` تأییدشده: `a405b4b30695cbbdea8344a33355a567148013ef`. نسبت به snapshot قدیمی `99dc49d` سه Commit در main ادغام شده‌اند: PR #358 (ماتریس/نقشه آزمون)، PR #359 (حفاظت حریم خصوصی داده خام ماژول ۱۱) و PR #360 (retention فایل APK). این تغییرات پیش از این پیگیری در main وجود داشتند.
+- PR #354: Head دقیق `4339b6265116d96591c6f71738ed5e49f16eee17`، ۵۱۰ commit جلو و صفر عقب از main؛ ۶۴ فایل، ۷٬۷۸۰ افزودن و ۵۰۸ حذف. CI دقیق: ۱۸/۱۸ workflow موفق؛ ۲۲ check run شامل ۱۹ موفق و ۳ skipped عمدی؛ صفر شکست و صفر pending. Review ثبت‌شده فقط COMMENTED از مالک است؛ تأیید مستقل وجود ندارد.
+- PR #362: Head دقیق `45addd1d6fee4ef483a1f1e616db4588c7066fc8`، ۱۱۴ commit جلو و صفر عقب از main؛ CI دقیق: ۱۴/۱۴ workflow موفق؛ ۱۸ check run شامل ۱۵ موفق و ۳ skipped عمدی؛ صفر شکست و صفر pending. تأیید مستقل ثبت نشده است.
+- در Commit `4339b6265116d96591c6f71738ed5e49f16eee17` کنترل یکتایی منشأ بدهی با منابع همه اقلام مالی پایه یکپارچه شد. استفاده مجدد از همان ردیف PDF یا سلول‌های برچسب/مبلغ XLSX برای مثال در finance_costs و EBITDA رد می‌شود. آزمون رگرسیون PDF و XLSX افزوده شد؛ `tests/debt-risk-analysis-v1.test.cjs` برابر **۳۰/۳۰** موفق شد.
+- Parser در PR #354 نسخه **141.12** و PWA cache generation نسخه **v150-176** است. PR #362 هنوز Parser **141.11** دارد؛ پس از ادغام #354 باید Parser، آزمون‌های هم‌پوشان و دارایی‌های PWA در شاخه #362 با دقت reconciled شوند.
+- سه check عمداً skipped باقی مانده‌اند: Cloudflare CODAL probe، cleanup و Module 3 live three-mode. هیچ دریافت زنده بازار یا capture زنده Folad انجام نشده است.
+- این به‌روزرسانی فقط مستندات شاخه PR #354 را اصلاح می‌کند؛ main، Production، Worker، D1، Secrets و داده کاربران تغییر نکرده‌اند. ادغام هر PR همچنان به تأیید مستقل و مجوز صریح مالک وابسته است.
