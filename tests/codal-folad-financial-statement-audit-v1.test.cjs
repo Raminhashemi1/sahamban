@@ -178,6 +178,8 @@ test('allowlisted financial rows retain exact cell references and string values 
   const serialized = JSON.stringify(result);
   assert.ok(!serialized.includes('0012345678'));
   assert.ok(!serialized.includes('کد ملی'));
+  assert.ok(!serialized.includes('آدرس'));
+  assert.ok(!serialized.includes('خیابان نمونه'));
 });
 
 test('captures exact official PDF and XLSX in memory and persists only a sanitized review manifest', async () => {
