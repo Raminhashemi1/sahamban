@@ -759,6 +759,7 @@ jobs:
           console.log('PASS: both exact CODAL registration-notice PDFs, SHA-256, Iran-relay provenance and PII-minimized extraction verified.');
           NODE
       - name: Require sanitized Folad parent-only financial statement review packet
+        id: validate-sanitized-financial-manifest
         if: always() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
         shell: bash
         run: |
@@ -846,7 +847,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Publish sanitized Folad financial statement review manifest to workflow summary
-        if: always() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
+        if: success() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
         shell: bash
         run: |
           set -euo pipefail
