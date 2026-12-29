@@ -141,7 +141,7 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
  if(data.original_document_read!==true)errors.push('ORIGINAL_DOCUMENT_NOT_READ');
  if(!data.fields||typeof data.fields!=='object'||Array.isArray(data.fields)||!Object.keys(data.fields).length)errors.push('MISSING_FIELDS');
  if(data.fields&&typeof data.fields==='object'&&!Array.isArray(data.fields)&&Object.keys(data.fields).length>40)errors.push('TOO_MANY_FINANCIAL_FIELDS');
- const fields=[];
+ const fields=[],usedXlsxValueCells=new Set();
  for(const [name,row] of Object.entries(data.fields||{})){
   if(!METRICS.has(name)){errors.push('UNSUPPORTED_METRIC');continue;}
   const pageSource=Number.isInteger(row?.source_page)&&row.source_page>=1&&row.source_page<=99999;
@@ -241,6 +241,13 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
   }
   if((name==='shares_outstanding'||name==='weighted_average_shares'||name==='dividend_eligible_shares')&&row.amount<=0){
    errors.push(name==='shares_outstanding'?'INVALID_SHARES_OUTSTANDING':'INVALID_WEIGHTED_AVERAGE_SHARES');continue;
+  }
+  if(!pageSource){
+   const sourceCellKey=sheetIndex+':'+valueCell;
+   if(usedXlsxValueCells.has(sourceCellKey)){
+    errors.push('DUPLICATE_XLSX_VALUE_CELL_REFERENCE');continue;
+   }
+   usedXlsxValueCells.add(sourceCellKey);
   }
   fields.push({name,amount:row.amount,unit:fieldUnit,source_row:row.source_row,...(pageSource?{source_page:row.source_page}:{source_sheet_index:sheetIndex,source_sheet_name:sheetName,source_label_cell:labelCell,source_value_cell:valueCell}),...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(name)?{reported_amount:row.reported_amount,sign_convention:row.sign_convention}:{}),
    ...(name==='income_tax_expense'?{reported_amount:row.reported_amount,sign_convention:row.sign_convention,reported_sign_convention:row.reported_sign_convention}:{}),...(MEASUREMENT_DATE_METRICS.has(name)?{measurement_date:day(row.measurement_date)}:{})});
