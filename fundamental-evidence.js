@@ -605,13 +605,13 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  else if(revenue<=0)dupontMissingInputs.push('POSITIVE_REVENUE');
  if(beginningAssets===null)dupontMissingInputs.push('beginning_total_assets');
  if(assets===null)dupontMissingInputs.push('total_assets');
- if(beginningAssets!==null&&assets!==null&&dupontAverageAssets===null)dupontMissingInputs.push('SAFE_AVERAGE_TOTAL_ASSETS');
  if(dupontBeginningEquity===null&&dupontOpeningEquityMetric)dupontMissingInputs.push(dupontOpeningEquityMetric);
  if(dupontEndingEquity===null&&dupontEquityMetric)dupontMissingInputs.push(dupontEquityMetric);
- if(dupontBeginningEquity!==null&&dupontEndingEquity!==null&&dupontAverageEquity===null)dupontMissingInputs.push('SAFE_AVERAGE_EQUITY');
  const dupontAverageAssets=beginningAssets!==null&&assets!==null?safeAverage(beginningAssets,assets):null;
  const dupontAverageEquity=dupontBeginningEquity!==null&&dupontEndingEquity!==null?
   safeAverage(dupontBeginningEquity,dupontEndingEquity):null;
+ if(beginningAssets!==null&&assets!==null&&dupontAverageAssets===null)dupontMissingInputs.push('SAFE_AVERAGE_TOTAL_ASSETS');
+ if(dupontBeginningEquity!==null&&dupontEndingEquity!==null&&dupontAverageEquity===null)dupontMissingInputs.push('SAFE_AVERAGE_EQUITY');
  if(dupontAverageAssets!==null&&dupontAverageAssets<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_TOTAL_ASSETS');
  if(dupontAverageEquity!==null&&dupontAverageEquity<=0)dupontMissingInputs.push('POSITIVE_AVERAGE_EQUITY');
  const dupontProfitMarginPct=dupontProfit!==null&&revenue!==null&&revenue>0?
