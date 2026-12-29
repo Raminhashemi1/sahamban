@@ -238,7 +238,7 @@ test('sensitive column headers redact numeric values from later financial rows',
   assert.equal(JSON.stringify(result).includes('0012345678'), false);
 });
 test('generic identifier, name and ID column headers redact numeric values', () => {
-  for (const header of ['کد', 'شناسه', 'نام', 'ID', 'Name', 'Full Name', 'Account', 'Code']) {
+  for (const header of ['کد', 'شناسه', 'نام', 'اسم', 'فامیل', 'شماره', 'نام کاربری', 'ID', 'Name', 'Full Name', 'Account', 'Code', 'Username', 'User ID', 'Serial Number']) {
     const result = extractFinancialRows([{
       name: 'صورت مالی',
       cells: [
