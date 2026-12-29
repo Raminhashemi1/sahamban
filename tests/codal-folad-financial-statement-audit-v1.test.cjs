@@ -247,8 +247,11 @@ test('low-confidence OCR and truncated workbook coverage cannot produce a ready 
 test('live workflow dispatch is restricted to the repository owner on main and uploads sanitized JSON only', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
   assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT\) \[\[ "\$GITHUB_EVENT_NAME" == "workflow_dispatch" && "\$GITHUB_REF" == "refs\/heads\/main" && "\$\{ACTOR,,\}" == "raminhashemi1" \]\]/);
-  assert.match(workflow, /path: test-artifacts\/codal-folad-financial-statement-audit-v1\/capture\.json/);
-  assert.doesNotMatch(workflow, /path: test-artifacts\/codal-folad-financial-statement-audit-v1\/\*\*/);
+  const summaryStep = workflow.split('      - name: Publish sanitized Folad financial statement review manifest to workflow summary\n')[1]?.split('\n      - name:')[0];
+  assert.ok(summaryStep, 'expected sanitized-only workflow summary step');
+  assert.match(summaryStep, /file="test-artifacts\/codal-folad-financial-statement-audit-v1\/capture\.json"/);
+  assert.match(summaryStep, /cat "\$file"[\s\S]*GITHUB_STEP_SUMMARY/);
+  assert.doesNotMatch(summaryStep, /actions\/upload-artifact|\.pdf|\.xlsx|rawText|extractedText/);
 });
 
 test('untrusted relay app or short token fails before any request', async () => {
