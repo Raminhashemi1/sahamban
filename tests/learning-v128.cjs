@@ -49,7 +49,7 @@ async function main(){
   assert.equal(await tutorials.nth(2).getAttribute('open'),'','chapter index must work with Enter');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
   const chapterJumps=page.locator('#sahambanLearningIndexV128 button');
-  assert.equal(await chapterJumps.count(),17,'chapter index must contain all twenty jump buttons');
+  assert.equal(await chapterJumps.count(),20,'chapter index must contain all twenty jump buttons');
   for(let i=0;i<20;i++){
    // Exercise every index mapping without re-running the separate disclosure open/close test.
    await chapterJumps.nth(i).evaluate(button=>button.click());
