@@ -90,8 +90,7 @@ function sampleWorkbook(overrides = {}) {
         { cell: 'A7', text: 'کد ملی', kind: 's', formula: false },
         { cell: 'B7', text: '0012345678', kind: 'numeric', formula: false },
         { cell: 'A8', text: 'هزینه مالی', kind: 's', formula: false },
-        { cell: 'B8', text: '123456', kind: 'numeric', formula: true },
-        { cell: 'C8', text: '98765', kind: 'numeric', formula: false }
+        { cell: 'B8', text: '123456', kind: 'numeric', formula: true }
       ]
     }],
     ...overrides
