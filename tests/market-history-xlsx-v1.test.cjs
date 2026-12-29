@@ -270,7 +270,7 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(html, /id="historyFile"[^>]*\.xlsx/);
   assert.match(html, /id="historyImportSummary"/);
-  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.2'));
+  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.12') < html.indexOf('market-history-xlsx-v1.js?v=1.2'));
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
   assert.match(app, /historyImportSummary/);

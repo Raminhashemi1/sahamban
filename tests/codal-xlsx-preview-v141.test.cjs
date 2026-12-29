@@ -148,6 +148,21 @@ test('fingerprinted CODAL intake file takes precedence over a separately selecte
  assert.ok(source.includes('win.SahambanCodalIntakeV138?.getSelectedFile?.()||input.files?.[0]'));
 });
 
+test('non-empty cells with missing, malformed or out-of-bounds references make the worksheet incomplete',async()=>{
+ const invalidCells=[
+  '<c t="inlineStr"><is><t>کد ملی</t></is></c>',
+  '<c r="A0" t="inlineStr"><is><t>شماره حساب</t></is></c>',
+  '<c r="XFE1"><v>123456</v></c>',
+  '<c r="a1" t="inlineStr"><is><t>National ID</t></is></c>'
+ ];
+ for(const invalidCell of invalidCells){
+  const files=base();
+  files['xl/worksheets/sheet1.xml']='<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>درآمد عملیاتی</t></is></c>'+invalidCell+'<c r="B2"><v>500</v></c></row></sheetData></worksheet>';
+  const preview=await extractor.extract(file(zip(files)));
+  assert.equal(preview.sheets[0].truncated,true,invalidCell);
+ }
+});
+
 test('duplicate worksheet cell references fail even beyond the preview limit or with empty/invalid values',async()=>{
  for(const second of ['<c r="B1"><v>999</v></c>','<c r="B1"><v>123456</v></c>','<c r="B1"/>','<c r="B1" t="e"><v>#REF!</v></c>']){
   const files=base();
