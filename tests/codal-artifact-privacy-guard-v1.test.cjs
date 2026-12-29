@@ -40,7 +40,7 @@ test('sanitized Folad financial statement audit is public-safe and publishes onl
   });
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/codal-iran-relay-pilot.yml'), 'utf8');
   assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT/);
-  assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT\\) \\[\\[ "\\$GITHUB_EVENT_NAME" == "workflow_dispatch" && "\\$GITHUB_REF" == "refs\\/heads\\/main" && "\\$\\{ACTOR,,\\}" == "raminhashemi1" \\]\\]/);
+  assert.match(workflow, /RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT\) \[\[ "\$GITHUB_EVENT_NAME" == "workflow_dispatch" && "\$GITHUB_REF" == "refs\/heads\/main" && "\$\{ACTOR,,\}" == "raminhashemi1" \]\]/);
   const step = workflow.split('      - name: Publish sanitized Folad financial statement review manifest to workflow summary\n')[1]?.split('\n      - name:')[0];
   assert.ok(step, 'expected sanitized-only workflow summary step');
   assert.match(step, /capture\.json/);
