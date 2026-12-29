@@ -99,7 +99,7 @@
   if(scheduleStatus==='NOT_PROVIDED'&&scheduleRows.length)errors.push('UNEXPECTED_ROWS_FOR_UNPROVIDED_MATURITY_SCHEDULE');
   if(scheduleStatus==='PARTIAL'&&(!scheduleRows.length||scheduleRows.length>8))errors.push('INVALID_PARTIAL_MATURITY_SCHEDULE');
   if(scheduleStatus==='COMPLETE'&&scheduleRows.length!==8)errors.push('COMPLETE_MATURITY_SCHEDULE_REQUIRES_EIGHT_INSTRUMENT_BUCKET_ROWS');
-  const seen=new Set(),maturitySourceRefs=new Set(),normalizedRows=[];
+  const seen=new Set(),debtEvidenceSourceRefs=new Set(),normalizedRows=[];
   for(const row of scheduleRows.slice(0,8)){
    const key=String(row?.instrument_type??'')+'|'+String(row?.bucket??'');
    const roles=['principal_amount','interest_amount'];
@@ -110,10 +110,10 @@
     errors.push('INVALID_OR_DUPLICATE_MATURITY_SCHEDULE_ROW');continue;
    }
    const referenceKeys=sourceKeys(row,roles);
-   if(referenceKeys.some(referenceKey=>maturitySourceRefs.has(referenceKey))){
+   if(referenceKeys.some(referenceKey=>debtEvidenceSourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_MATURITY_SCHEDULE_SOURCE_REFERENCE');continue;
    }
-   referenceKeys.forEach(referenceKey=>maturitySourceRefs.add(referenceKey));
+   referenceKeys.forEach(referenceKey=>debtEvidenceSourceRefs.add(referenceKey));
    seen.add(key);
    const principalRial=rial(principal,row.unit),interestRial=rial(interest,row.unit);
    if(principalRial===null||interestRial===null||principalRial>Number.MAX_SAFE_INTEGER-interestRial){
@@ -221,7 +221,7 @@
    return {status,items};
   }
   const contingencyDisclosure=disclosure('contingency_disclosure',e?.contingent_liabilities,'CONTINGENCY');
-  const contingencyItems=[],contingencySourceRefs=new Set();
+  const contingencyItems=[];
   const contingencyRows=Array.isArray(e?.contingent_liabilities)?e.contingent_liabilities:[];
   for(const row of contingencyRows.slice(0,100)){
    const roles=row?.provision_amount===undefined?['amount']:['amount','provision_amount'];
@@ -232,10 +232,10 @@
     errors.push('INVALID_CONTINGENT_LIABILITY_ROW');continue;
    }
    const referenceKeys=sourceKeys(row,roles);
-   if(referenceKeys.some(referenceKey=>contingencySourceRefs.has(referenceKey))){
+   if(referenceKeys.some(referenceKey=>debtEvidenceSourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_CONTINGENT_LIABILITY_SOURCE_REFERENCE');continue;
    }
-   referenceKeys.forEach(referenceKey=>contingencySourceRefs.add(referenceKey));
+   referenceKeys.forEach(referenceKey=>debtEvidenceSourceRefs.add(referenceKey));
    const amountRial=rial(row.amount,row.unit),provisionRial=row.provision_amount===undefined?null:rial(row.provision_amount,row.unit);
    if(amountRial===null||(row.provision_amount!==undefined&&provisionRial===null)){
     errors.push('CONTINGENT_LIABILITY_AMOUNT_OUT_OF_RANGE');continue;
@@ -244,7 +244,7 @@
     amountRial,provisionRial,source:source(row,roles)});
   }
   const collateralDisclosure=disclosure('collateral_disclosure',e?.collateral,'COLLATERAL');
-  const collateralItems=[],collateralSourceRefs=new Set();
+  const collateralItems=[];
   const collateralRows=Array.isArray(e?.collateral)?e.collateral:[];
   for(const row of collateralRows.slice(0,100)){
    const roles=['carrying_amount','secured_obligation_amount'];
@@ -254,10 +254,10 @@
     errors.push('INVALID_COLLATERAL_ROW');continue;
    }
    const referenceKeys=sourceKeys(row,roles);
-   if(referenceKeys.some(referenceKey=>collateralSourceRefs.has(referenceKey))){
+   if(referenceKeys.some(referenceKey=>debtEvidenceSourceRefs.has(referenceKey))){
     errors.push('DUPLICATE_COLLATERAL_SOURCE_REFERENCE');continue;
    }
-   referenceKeys.forEach(referenceKey=>collateralSourceRefs.add(referenceKey));
+   referenceKeys.forEach(referenceKey=>debtEvidenceSourceRefs.add(referenceKey));
    const carryingRial=rial(row.carrying_amount,row.unit),securedRial=rial(row.secured_obligation_amount,row.unit);
    if(carryingRial===null||securedRial===null){errors.push('COLLATERAL_AMOUNT_OUT_OF_RANGE');continue;}
    collateralItems.push({collateralType:row.collateral_type,carryingAmountRial:carryingRial,
