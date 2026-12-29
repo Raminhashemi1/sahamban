@@ -133,7 +133,10 @@ function columnNumber(ref) {
 }
 function safeSheetName(value) {
   const name = String(value || '').trim();
-  return !name || name.length > 80 || SENSITIVE.test(name) ? 'REDACTED_SHEET_NAME' : name;
+  const normalized = normalizeFa(name).toLowerCase();
+  const allowed = /^(?:صورت|ترازنامه|سود|زیان|جریان|وجوه|نقد|یادداشت|سرمایه|مالی|balance|income|cash|notes|equity|assets|liabilities)/;
+  return !name || name.length > 80 || SENSITIVE.test(normalized) || !allowed.test(normalized)
+    ? 'REDACTED_SHEET_NAME' : name;
 }
 function extractFinancialRows(sheets) {
   const rows = [];
