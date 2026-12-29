@@ -137,12 +137,27 @@ function columnNumber(ref) {
   for (const ch of letters) value = value * 26 + ch.charCodeAt(0) - 64;
   return value;
 }
+const SAFE_SHEET_NAME_CLASSES = new Map([
+  ['صورت مالی', 'FINANCIAL_STATEMENT'],
+  ['ترازنامه', 'BALANCE_SHEET'],
+  ['صورت وضعیت مالی', 'BALANCE_SHEET'],
+  ['صورت سود و زیان', 'INCOME_STATEMENT'],
+  ['صورت سود و زیان جامع', 'COMPREHENSIVE_INCOME_STATEMENT'],
+  ['صورت جریان وجوه نقد', 'CASH_FLOW_STATEMENT'],
+  ['جریان وجوه نقد', 'CASH_FLOW_STATEMENT'],
+  ['یادداشت های توضیحی', 'NOTES'],
+  ['سرمایه', 'EQUITY'],
+  ['balance sheet', 'BALANCE_SHEET'],
+  ['income statement', 'INCOME_STATEMENT'],
+  ['cash flow statement', 'CASH_FLOW_STATEMENT'],
+  ['notes', 'NOTES'],
+  ['equity', 'EQUITY'],
+  ['assets', 'ASSETS'],
+  ['liabilities', 'LIABILITIES']
+].map(([name, label]) => [normalizeFa(name).toLowerCase(), label]));
 function safeSheetName(value) {
-  const name = String(value || '').trim();
-  const normalized = normalizeFa(name).toLowerCase();
-  const allowed = /^(?:صورت|ترازنامه|سود|زیان|جریان|وجوه|نقد|یادداشت|سرمایه|مالی|balance|income|cash|notes|equity|assets|liabilities)/;
-  return !name || name.length > 80 || containsSensitiveText(normalized) || !allowed.test(normalized)
-    ? 'REDACTED_SHEET_NAME' : name;
+  const normalized = normalizeFa(value).toLowerCase();
+  return SAFE_SHEET_NAME_CLASSES.get(normalized) || 'REDACTED_SHEET_NAME';
 }
 function extractFinancialRows(sheets) {
   const rows = [];
