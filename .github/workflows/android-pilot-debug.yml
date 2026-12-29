@@ -89,7 +89,7 @@ jobs:
           name: sahmino-android-codal-native-debug-v2-TEST-ONLY
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 7 || 3 }}
 
       - name: Build isolated SAF synthetic acceptance APK (not the Sahmino app)
         run: gradle -p android-pilot --no-daemon -PsahminoDebugApplicationIdSuffix=.saf -PsahminoStartUrl=https://raminhashemi1.github.io/sahamban/saf-acceptance-test.html :app:assembleDebug
@@ -102,7 +102,7 @@ jobs:
           name: sahmino-saf-acceptance-debug-TEST-ONLY
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 7 || 3 }}
 
       - name: Build branch-pinned education acceptance APK (TEST-ONLY)
         run: >-
@@ -125,4 +125,4 @@ jobs:
           name: sahmino-learning-education-debug-TEST-ONLY
           path: android-pilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 7 || 3 }}
