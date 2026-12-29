@@ -234,6 +234,7 @@ test('captures exact official PDF and XLSX in memory and persists only a sanitiz
   assert.equal(result.report.issuerIdentityVerified, false);
   assert.equal(result.report.statementScopeVerified, false);
   assert.equal(result.report.financialFiguresVerified, false);
+  assert.equal(result.report.priceBasisAttested, false);
   assert.equal(result.report.priceAdjustmentAllowed, false);
   assert.equal(result.report.totalReturnApproved, false);
   assert.equal(result.report.entryEligible, false);
