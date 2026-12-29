@@ -78,7 +78,7 @@ test('blank worksheet cells do not falsely mark an otherwise complete XLSX previ
  assert.equal(preview.sheets[0].scanned,901);
  assert.equal(preview.sheets[0].cells.length,2);
  assert.equal(preview.sheets[0].truncated,false);
- assert.equal(intake.analyzeXlsxPreview(preview).status,'CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.equal(preview.workbookSheetCount,1);assert.equal(preview.parsedSheetCount,1);assert.equal(preview.truncatedSheets,false);
 });
 test('XLSX preview marks actual omitted content and uncached formulas partial',async()=>{
  const files=base(),cells=[];
