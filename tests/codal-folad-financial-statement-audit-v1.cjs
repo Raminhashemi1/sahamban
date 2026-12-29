@@ -109,6 +109,7 @@ function identityFacts(text) {
   const consolidatedLabelPresent = /تلفیقی/.test(normalized);
   const unauditedLabelPresent = /حسابرسی\s*نشده/.test(normalized);
   const auditedLabelPresent = /حسابرسی\s*شده/.test(normalized);
+  const auditStatusAmbiguous = unauditedLabelPresent && auditedLabelPresent;
   const unitHint = /میلیون\s*ریال/.test(normalized) ? 'MILLION_IRR'
     : /هزار\s*ریال/.test(normalized) ? 'THOUSAND_IRR'
     : /ریال/.test(normalized) ? 'IRR'
@@ -121,6 +122,7 @@ function identityFacts(text) {
     auditStatus: unauditedLabelPresent ? 'UNAUDITED' : auditedLabelPresent ? 'AUDITED' : 'UNKNOWN',
     unauditedLabelPresent,
     auditedLabelPresent,
+    auditStatusAmbiguous,
     unitHint
   };
 }
@@ -339,18 +341,30 @@ async function run({
     xlsxCapture = null;
 
     const unitHintMatch = report.pdfIdentity.unitHint !== 'UNKNOWN' && report.pdfIdentity.unitHint === report.xlsxIdentity.unitHint;
+    const auditStatusMatch = report.pdfIdentity.auditStatus === report.xlsxIdentity.auditStatus;
+    const auditStatusUnambiguous = report.pdfIdentity.auditStatusAmbiguous !== true &&
+      report.xlsxIdentity.auditStatusAmbiguous !== true;
+    const auditStatusConsistent = auditStatusMatch && auditStatusUnambiguous &&
+      report.pdfIdentity.auditStatus === 'UNAUDITED' && report.xlsxIdentity.auditStatus === 'UNAUDITED';
     const identityConsistent = report.pdfIdentity.issuerNamePresent && report.xlsxIdentity.issuerNamePresent &&
       report.pdfIdentity.periodEndPresent && report.xlsxIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && report.xlsxIdentity.standaloneLabelPresent &&
-      !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent && unitHintMatch;
+      !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent &&
+      unitHintMatch && auditStatusConsistent;
     report.identityConsistency = {
       issuerNamePresentInBoth: report.pdfIdentity.issuerNamePresent && report.xlsxIdentity.issuerNamePresent,
       periodEndPresentInBoth: report.pdfIdentity.periodEndPresent && report.xlsxIdentity.periodEndPresent,
       standaloneLabelPresentInBoth: report.pdfIdentity.standaloneLabelPresent && report.xlsxIdentity.standaloneLabelPresent,
       consolidatedLabelAbsentInBoth: !report.pdfIdentity.consolidatedLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent,
       unitHintMatch,
+      auditStatusMatch,
+      auditStatusUnambiguous,
+      auditStatusConsistent,
       consistentDeclaredScope: identityConsistent
     };
+    if (!auditStatusConsistent) {
+      report.errors.push({ scope: 'identity', code: 'PDF_XLSX_AUDIT_STATUS_MISMATCH_OR_AMBIGUOUS' });
+    }
     const ocrValid = report.pdfIdentity.ocrPages.length === 0
       ? report.pdfIdentity.ocrMinimumConfidence === null
       : Number.isFinite(report.pdfIdentity.ocrMinimumConfidence) && report.pdfIdentity.ocrMinimumConfidence >= 60;
@@ -363,6 +377,9 @@ async function run({
       report.pdfIdentity.issuerNamePresent && report.pdfIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && !report.pdfIdentity.consolidatedLabelPresent &&
       report.pdfIdentity.auditStatus === 'UNAUDITED' &&
+      report.xlsxIdentity.auditStatus === 'UNAUDITED' &&
+      report.pdfIdentity.auditStatusAmbiguous !== true && report.xlsxIdentity.auditStatusAmbiguous !== true &&
+      auditStatusConsistent &&
       report.xlsxIdentity.issuerNamePresent && report.xlsxIdentity.periodEndPresent &&
       report.xlsxIdentity.standaloneLabelPresent && !report.xlsxIdentity.consolidatedLabelPresent &&
       unitHintMatch && report.workbook.financialRowCount > 0 && extractionComplete && workbookComplete;
