@@ -4,7 +4,7 @@
 
 ## Why this path exists
 
-The raw-document artifact destination is blocked by the repository's exhausted storage quota. This audit avoids that dependency: it fetches the exact official CODAL PDF and XLSX through the existing read-only Iran relay, processes both in memory, and retains only a sanitized JSON manifest. It does not upload or persist either original file or full OCR text.
+The raw-document artifact destination is blocked by the repository's exhausted storage quota. This audit avoids that dependency: it fetches the exact official CODAL PDF and XLSX through the existing read-only Iran relay, processes both in memory, and publishes only a sanitized JSON manifest in the GitHub Actions run summary. It does not upload or persist either original file or full OCR text.
 
 ## Fixed scope
 
@@ -16,7 +16,7 @@ The script requires exact tracing number, symbol, title fragment, LetterSerial, 
 
 ## What is retained
 
-Only `test-artifacts/codal-folad-financial-statement-audit-v1/capture.json`:
+The runner creates `test-artifacts/codal-folad-financial-statement-audit-v1/capture.json` transiently, validates it, and copies it into the workflow run summary. No artifact is uploaded. The manifest contains:
 
 - official search metadata and response SHA-256;
 - source URLs, byte counts, document formats, SHA-256 and relay provenance;
@@ -39,4 +39,4 @@ The workflow mode is manual-only and requires the exact approval phrase:
 
 `RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT`
 
-It uses the already configured dedicated Iran relay app and stops the app after the run. The workflow uploads only the sanitized `capture.json` manifest. **No live run has been started by this change.** Before execution, confirm the Liara app, secrets and current billing/scale state; then obtain the owner's explicit approval for that specific live request.
+It uses the already configured dedicated Iran relay app and stops the app after the run. The workflow publishes only the sanitized `capture.json` manifest in the run summary; it does not upload an artifact. **No live run has been started by this change.** Before execution, confirm the Liara app, secrets and current billing/scale state; then obtain the owner's explicit approval for that specific live request.
