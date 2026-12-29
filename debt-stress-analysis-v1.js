@@ -25,6 +25,18 @@
   const scale=SCALE[unit],value=amount*scale;
   return scale&&Number.isFinite(value)&&value<=Number.MAX_SAFE_INTEGER?value:null;
  };
+ // Calculate a basis-point shock from the original three-decimal input using
+ // integer fixed-point arithmetic; Number multiplication can round by one Rial
+ // near MAX_SAFE_INTEGER even when the final result is still safe.
+ const calculateIncrementalInterestRial=(amount,unit,rateShockBps)=>{
+  if(!safeAmount(amount)||!Object.hasOwn(SCALE,unit)||!Number.isInteger(rateShockBps)||
+   rateShockBps<0||rateShockBps>5000)return null;
+  const amountMilli=BigInt(Math.round(amount*1000));
+  const numerator=amountMilli*BigInt(SCALE[unit])*BigInt(rateShockBps);
+  const denominator=10000000n; // 1,000 input milli-units × 10,000 basis points.
+  const rounded=(numerator+denominator/2n)/denominator;
+  return rounded<=BigInt(Number.MAX_SAFE_INTEGER)?Number(rounded):null;
+ };
  const fail=(errors,missingInputs=[])=>({status:'INSUFFICIENT_EVIDENCE',errors:[...new Set(errors)],missingInputs:[...new Set(missingInputs)],scenarios:[],note:NOTE});
  function analyzeDebtStress(debtRisk,packet){
   const errors=[],missing=[];
@@ -97,7 +109,8 @@
   for(const scenario of validScenarios){
    const stressedEbitda=baseEbitda-Math.abs(baseEbitda)*scenario.ebitdaShockPct/100;
    const stressedFcfBeforeInterestShock=baseFcf-Math.abs(baseFcf)*scenario.freeCashFlowShockPct/100;
-   const incrementalInterest=Math.round(floatingRial*scenario.rateShockBps/10000);
+   const incrementalInterest=calculateIncrementalInterestRial(floating.amount,floating.unit,scenario.rateShockBps);
+   if(incrementalInterest===null)return fail(['STRESS_SCENARIO_AMOUNT_OUT_OF_RANGE']);
    const stressedFcf=stressedFcfBeforeInterestShock-
     (interestTreatment.status==='INCLUDED_IN_OPERATING_CASH_FLOW'?incrementalInterest:0);
    const stressedFinanceCosts=baseFinanceCosts+incrementalInterest;
