@@ -147,12 +147,18 @@ function safeSheetName(value) {
 function extractFinancialRows(sheets) {
   const rows = [];
   let formulaCellsExcluded = 0;
+  let sensitiveColumnValuesExcluded = 0;
   let rowsTruncated = false;
   let valuesTruncated = false;
   for (let sheetIndex = 0; sheetIndex < sheets.length; sheetIndex++) {
     const sheet = sheets[sheetIndex] || {};
+    const sheetCells = Array.isArray(sheet.cells) ? sheet.cells : [];
+    const sensitiveColumns = new Set(sheetCells
+      .filter(cell => containsSensitiveText(cell.text))
+      .map(cell => columnNumber(cell.cell))
+      .filter(column => column !== Number.MAX_SAFE_INTEGER));
     const byRow = new Map();
-    for (const cell of Array.isArray(sheet.cells) ? sheet.cells : []) {
+    for (const cell of sheetCells) {
       const match = String(cell.cell || '').match(/^[A-Z]{1,3}([1-9][0-9]{0,6})$/);
       if (!match) continue;
       const rowNumber = Number(match[1]);
@@ -170,8 +176,12 @@ function extractFinancialRows(sheets) {
       }
       if (!label) continue;
       formulaCellsExcluded += ordered.filter(cell => cell.formula).length;
-      const numericCells = ordered.filter(cell => !cell.formula && cell !== label &&
+      const numericCandidates = ordered.filter(cell => !cell.formula && cell !== label &&
         NUMERIC.test(String(cell.text ?? '').trim()));
+      const redactedNumericCells = numericCandidates.filter(cell => sensitiveColumns.has(columnNumber(cell.cell)));
+      formulaCellsExcluded += 0;
+      sensitiveColumnValuesExcluded += redactedNumericCells.length;
+      const numericCells = numericCandidates.filter(cell => !sensitiveColumns.has(columnNumber(cell.cell)));
       if (numericCells.length > 12) valuesTruncated = true;
       const values = numericCells.slice(0, 12).map(cell => ({
         cell: String(cell.cell), value: String(cell.text).trim()
@@ -189,7 +199,7 @@ function extractFinancialRows(sheets) {
     }
     if (rowsTruncated) break;
   }
-  return { rows, formulaCellsExcluded, rowsTruncated, valuesTruncated };
+  return { rows, formulaCellsExcluded, sensitiveColumnValuesExcluded, rowsTruncated, valuesTruncated };
 }
 function safeCapture(captured, expectedFormat) {
   if (!captured || captured.format !== expectedFormat || !Buffer.isBuffer(captured.bytes) ||
@@ -325,6 +335,7 @@ async function run({
       totalCells: Number.isSafeInteger(parsed.totalCells) ? parsed.totalCells : null,
       anySheetTruncated: parsed.sheets.some(sheet => sheet.truncated === true),
       formulaCellsExcluded: extractedRows.formulaCellsExcluded,
+      sensitiveColumnValuesExcluded: extractedRows.sensitiveColumnValuesExcluded,
       rowsTruncated: extractedRows.rowsTruncated,
       valuesTruncated: extractedRows.valuesTruncated,
       financialRowCount: extractedRows.rows.length
