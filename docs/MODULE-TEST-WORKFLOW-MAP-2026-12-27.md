@@ -184,3 +184,55 @@ Cross-check مقدماتی ۲۹ دسامبر از snapshotهای Codal در مخ
 **محدودیت قطعی:** فایل موجود فقط OCR مرجع چهار صفحه از گزارش ۱۹۲ صفحه‌ای است؛ خود PDF کامل در این snapshot موجود نیست. میانگین confidence مرجع Tesseract در این صفحات حدود ۸۰٫۷ تا ۸۳٫۵ در ۲۴۰dpi است و این عدد، confidence موتور Tesseract.js برنامه نیست. متن OCR آشکارا در بعضی ارقام و جداکننده‌ها خطا دارد؛ بنابراین هیچ مبلغ، واحد، ذخیره، exposure، نسبت یا ورودی stress از این OCR پذیرفته نمی‌شود. پوشش متن همچنان PARTIAL_OR_UNCONFIRMED است، تمام یافته‌ها TEXT_MATCHED_UNVERIFIED هستند و entry gate به دلیل limited review مسدود می‌ماند.
 
 این خروجی صرفاً نقشهٔ جمع‌آوری ردیف‌های منبع است. پیش از هر محاسبه باید اصل PDF کامل و یادداشت‌های مربوط، ارقام، واحد و مقیاس، تاریخ و سلول/صفحه هر ردیف به‌صورت انسانی تطبیق داده شوند؛ materiality، وضعیت رفع بندها و اثر مالی هنوز تعیین نشده‌اند.
+
+## 2026-12-29 verified status addendum
+
+This addendum updates the module map in place; it does not replace the original test plan.
+
+### Repository and pull-request state
+
+- Verified `main` remains at `a405b4b30695cbbdea8344a33355a567148013ef`.
+- PR358 (module/test map), PR359 (Module 11 security classification), and PR360 (APK artifact retention) are merged.
+- PR354 remains open and mergeable, not merged. At the time of this addendum, head `fc4351b2a0f9fcb847e3e82e338c10588fcbb3da` had 18/18 workflow runs successful and zero failures.
+- PR362 remains open and mergeable, not merged. Its current head is `939b063f511b4b1756032962305100e618095603`; 12/14 workflow runs had completed successfully, with two still running and zero failures at the time checked.
+- GitHub currently reports both PR354 and PR362 as non-Draft. This differs from earlier transfer notes.
+- The only submitted PR reviews are COMMENTED notes by the repository owner; neither PR has an independent approval. Resolved inline threads do not constitute approval.
+
+### Modules 8 and 9 — current engineering status
+
+PR354 continues to carry the integrated fundamental, financial, debt, trend, peer-comparison and candlestick work. The 2026-12-29 review identified and corrected these fail-closed gaps:
+
+- Unsafe Number-derived free-cash-flow and gross-debt totals.
+- Unsafe cash-flow reconciliation aggregation.
+- Fractional-Rial values accepted by debt and stress evidence.
+- Partial reuse of an XLSX amount cell across distinct maturity rows.
+- Workbook-level XLSX truncation not reflected in debt-intake status.
+
+Regression coverage was added to the existing test suites. The branch-local financial and CODAL regression step passed, and the complete PR354 workflow set was green at the head recorded above.
+
+These results establish software regression success only. They do not establish independent authenticity of CODAL source documents, verified issuer figures, valuation approval, or owner acceptance. Modules 8 and 9 remain in progress.
+
+### Module 11 — live market data and private evidence
+
+- PR359 is merged, but the one-time run `52250650193` failed with `UNCLASSIFIED_CODAL_MODE_FORBIDDEN`. The classification correction is merged; the consumed one-time run must not be repeated.
+- No live Folad market data has been retrieved and independently verified.
+- The private repository `Sahamban-Private-Backup-Imported` and branch `evidence/module11-private-preparation` exist.
+- Synthetic storage rehearsal `52254213955` passed fixture creation, SHA-256 verification and tamper detection. Artifact upload failed because the Actions storage quota was exhausted; the round-trip artifact test is therefore incomplete.
+- No real market evidence has been stored. The production capture-to-private-storage path remains unimplemented and unverified.
+
+### GitHub storage and Android acceptance
+
+- PR360 is merged: automatic CI APK retention is three days; manually dispatched APK retention remains seven days. Existing artifacts were not deleted.
+- Storage capacity must be rechecked on 2027-01-01; capacity release must not be assumed.
+- The Android debug APK build and WebKit acceptance proxy are CI evidence, not a physical-device acceptance test. Real Android-device testing remains pending.
+
+### Remaining gates
+
+1. Complete independent human review of PR354 and retain owner approval as a separate gate.
+2. Reconcile PR362 with PR354 after PR354 is merged; its shared XLSX/parser and smoke-test files must not regress.
+3. Complete the private-storage round trip after quota availability is verified.
+4. Prepare a new live-data test only after market availability, storage capacity, source permissions and owner authorization are all confirmed.
+5. Keep the proposed 2027-01-02 live-test date conditional, not guaranteed.
+6. Do not mark final acceptance until real CODAL/market evidence, Android-device testing and all required acceptance controls are documented.
+
+The current state is analogous to a vehicle whose engine and test-track checks pass; road testing and customer handover have not yet been completed.
