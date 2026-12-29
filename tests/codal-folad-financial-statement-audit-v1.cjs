@@ -142,6 +142,7 @@ function extractFinancialRows(sheets) {
   const rows = [];
   let formulaCellsExcluded = 0;
   let rowsTruncated = false;
+  let valuesTruncated = false;
   for (let sheetIndex = 0; sheetIndex < sheets.length; sheetIndex++) {
     const sheet = sheets[sheetIndex] || {};
     const byRow = new Map();
@@ -162,13 +163,13 @@ function extractFinancialRows(sheets) {
         if (found) { label = cell; category = found.id; break; }
       }
       if (!label) continue;
-      const values = [];
-      for (const cell of ordered) {
-        if (cell.formula) { formulaCellsExcluded++; continue; }
-        if (cell === label || !NUMERIC.test(String(cell.text ?? '').trim())) continue;
-        values.push({ cell: String(cell.cell), value: String(cell.text).trim() });
-        if (values.length >= 12) break;
-      }
+      formulaCellsExcluded += ordered.filter(cell => cell.formula).length;
+      const numericCells = ordered.filter(cell => !cell.formula && cell !== label &&
+        NUMERIC.test(String(cell.text ?? '').trim()));
+      if (numericCells.length > 12) valuesTruncated = true;
+      const values = numericCells.slice(0, 12).map(cell => ({
+        cell: String(cell.cell), value: String(cell.text).trim()
+      }));
       if (!values.length) continue;
       rows.push({
         category,
@@ -183,7 +184,7 @@ function extractFinancialRows(sheets) {
     }
     if (rowsTruncated) break;
   }
-  return { rows, formulaCellsExcluded, rowsTruncated };
+  return { rows, formulaCellsExcluded, rowsTruncated, valuesTruncated };
 }
 function safeCapture(captured, expectedFormat) {
   if (!captured || captured.format !== expectedFormat || !Buffer.isBuffer(captured.bytes) ||
@@ -320,6 +321,7 @@ async function run({
       anySheetTruncated: parsed.sheets.some(sheet => sheet.truncated === true),
       formulaCellsExcluded: extractedRows.formulaCellsExcluded,
       rowsTruncated: extractedRows.rowsTruncated,
+      valuesTruncated: extractedRows.valuesTruncated,
       financialRowCount: extractedRows.rows.length
     };
     report.financialRows = extractedRows.rows;
@@ -351,7 +353,8 @@ async function run({
     const extractionComplete = report.pdfIdentity.pageCount > 0 && ocrValid &&
       report.pdfIdentity.ocrPages.every(page => Number.isSafeInteger(page) && page >= 1 && page <= report.pdfIdentity.pageCount);
     const workbookComplete = report.workbook.workbookSheetCount === report.workbook.parsedSheetCount &&
-      !report.workbook.truncatedSheets && !report.workbook.anySheetTruncated && !report.workbook.rowsTruncated;
+      !report.workbook.truncatedSheets && !report.workbook.anySheetTruncated &&
+      !report.workbook.rowsTruncated && !report.workbook.valuesTruncated;
     const ready = report.explanationNoticeMetadataCaptured &&
       report.pdfIdentity.issuerNamePresent && report.pdfIdentity.periodEndPresent &&
       report.pdfIdentity.standaloneLabelPresent && !report.pdfIdentity.consolidatedLabelPresent &&
