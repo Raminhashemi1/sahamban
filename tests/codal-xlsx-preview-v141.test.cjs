@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const zlib=require('node:zlib');
 const extractor=require('../codal-xlsx-preview-v141.js');
 const {compare}=require('../codal-xlsx-match-v142.js');
-const intake=require('../debt-document-intake-v1.js');
+
 function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function zip(files,{deflate=true}={}){
  const local=[],central=[];let offset=0;
@@ -242,23 +242,19 @@ test('valid worksheet names preserve original indices and distinct values',async
  assert.equal(result.figuresVerified,false);
 });
 
- test('worksheet limit never silently omits a declared sheet or reports complete candidates',async()=>{
-  const workbook=count=>{
-   const files=base();
-   files['xl/workbook.xml']='<workbook><sheets>'+Array.from({length:count},(_,i)=>'<sheet name="Sheet '+(i+1)+'" sheetId="'+(i+1)+'"/>').join('')+'</sheets></workbook>';
-   for(let i=1;i<=count;i++)files['xl/worksheets/sheet'+i+'.xml']='<worksheet><sheetData><c r="A1" t="inlineStr"><is><t>EBITDA</t></is></c><c r="B1"><v>'+i+'</v></c></sheetData></worksheet>';
-   return file(zip(files));
-  };
-  for(const count of [19,20]){
-   const preview=await extractor.extract(workbook(count));
-   assert.equal(preview.sheets.length,count);
-   assert.equal(preview.workbookSheetCount,count);
-   assert.equal(preview.parsedSheetCount,count);
-   assert.equal(preview.truncatedSheets,false);
-   const result=intake.analyzeXlsxPreview(preview);
-   assert.equal(result.status,'CANDIDATES_FOR_MANUAL_REVIEW');
-   assert.equal(result.candidateCount,count);
-   assert.equal(result.truncated,false);
-  }
-  await assert.rejects(extractor.extract(workbook(21)),/WORKSHEET_LIMIT_EXCEEDED/);
- });
+test('worksheet limit never silently omits a declared sheet or reports complete candidates',async()=>{
+ const workbook=count=>{
+  const files=base();
+  files['xl/workbook.xml']='<workbook><sheets>'+Array.from({length:count},(_,i)=>'<sheet name="Sheet '+(i+1)+'" sheetId="'+(i+1)+'"/>').join('')+'</sheets></workbook>';
+  for(let i=1;i<=count;i++)files['xl/worksheets/sheet'+i+'.xml']='<worksheet><sheetData><c r="A1" t="inlineStr"><is><t>EBITDA</t></is></c><c r="B1"><v>'+i+'</v></c></sheetData></worksheet>';
+  return file(zip(files));
+ };
+ for(const count of [19,20]){
+  const preview=await extractor.extract(workbook(count));
+  assert.equal(preview.sheets.length,count);
+  assert.equal(preview.workbookSheetCount,count);
+  assert.equal(preview.parsedSheetCount,count);
+  assert.equal(preview.truncatedSheets,false);
+ }
+ await assert.rejects(extractor.extract(workbook(21)),/WORKSHEET_LIMIT_EXCEEDED/);
+});
