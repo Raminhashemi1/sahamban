@@ -545,6 +545,25 @@ test('exact XLSX worksheet/cell traceability is accepted only for review',()=>{
  assert.match(r.note,/does not authenticate/);
 });
 
+test('rejects reused XLSX numeric source cells across metrics but allows identical addresses on different sheets',()=>{
+ const make=secondSheetIndex=>{
+  const a=sample();
+  a.fields={
+   revenue:{amount:8000,source_row:'درآمد',source_sheet_index:1,source_sheet_name:'صورت مالی',
+    source_label_cell:'A1',source_value_cell:'D1'},
+   net_income:{amount:2000,source_row:'سود خالص',source_sheet_index:secondSheetIndex,
+    source_sheet_name:secondSheetIndex===1?'صورت مالی':'سود و زیان',
+    source_label_cell:'B1',source_value_cell:'D1'}
+  };
+  return a;
+ };
+ const duplicate=checkFinancialEvidence(make(1),'ونوین');
+ assert.equal(duplicate.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(duplicate.errors.includes('DUPLICATE_XLSX_VALUE_CELL_REFERENCE'));
+ const separateSheets=checkFinancialEvidence(make(2),'ونوین');
+ assert.equal(separateSheets.status,'READY_FOR_REVIEW');
+});
+
 test('incomplete, conflicting or malformed XLSX cell references remain untraceable',()=>{
  for(const patch of [
   {source_sheet_index:1},
