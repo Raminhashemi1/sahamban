@@ -1135,6 +1135,8 @@ test('exact review converts decimal reported money to whole IRR without floating
  assert.ok(calculateExactFinancialSummary(fractionalRial,'ونوین').errors.includes('EXACT_REVIEW_REQUIRES_EXACT_RIAL_AMOUNT'));
  const oneRial={...sample(),fields:{net_income:{...sample().fields.net_income,amount:0.000001}}};
  assert.equal(calculateExactFinancialSummary(oneRial,'ونوین').moneyRial.net_income,'1');
+ assert.ok(result.limitations.includes('NOT_USED_BY_LEGACY_NUMBER_CALCULATION_PATH'));
+ assert.ok(!result.limitations.includes('NOT_CONNECTED_TO_LEGACY_GATE_OR_UI'));
 });
 
 test('exact review does not lose a one-unit overflow when adding current asset components',()=>{

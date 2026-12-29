@@ -1,6 +1,6 @@
 'use strict';
-/* v150.26: exact decimal reported-money normalization to whole IRR. */
-/* v150.24: add isolated exact-integer review arithmetic while retaining the legacy Number precision gate. */
+/* v150.27: clarify exact-preview integration and decimal-money contract. */
+/* v150.24: add isolated exact review arithmetic while retaining the legacy Number precision gate. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
   normalizeSymbol:value=>String(value??'').replace(/[\s\u200c\u200e\u200f\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toUpperCase(),
@@ -307,14 +307,15 @@ function sourceReference(field){
  return reference;
 }
 
-/* Isolated review-only preview. Exact inputs are bounded safe integers in the
- * source's own unit; BigInt is internal, and JSON output uses decimal strings
+/* Isolated review-only preview. Monetary inputs are parsed from their canonical
+ * decimal representation and must resolve exactly to whole IRR; share counts
+ * remain safe integers. BigInt is internal, and JSON output uses decimal strings
  * and reduced rational fractions. Never feed these results to Number-based
- * valuation, debt stress, trading, or portfolio paths. */
+ * legacy calculations, valuation, debt stress, trading, or portfolio paths. */
 function calculateExactFinancialSummary(data,expectedSymbol){
  const limitations=['USER_SUPPLIED_SOURCE_NOT_INDEPENDENTLY_VERIFIED','SAFE_REPORTED_SHARE_COUNTS_ONLY',
   'MONEY_INPUTS_MUST_RESOLVE_TO_WHOLE_RIAL','REPORTED_WEIGHTED_AVERAGE_SHARES_ONLY','PARTIAL_METRIC_COVERAGE',
-  'NOT_CONNECTED_TO_LEGACY_GATE_OR_UI','NO_VALUATION_OR_DEBT_STRESS'];
+  'NOT_USED_BY_LEGACY_NUMBER_CALCULATION_PATH','NO_VALUATION_OR_DEBT_STRESS'];
  const restrictions={originVerified:false,figuresVerified:false,entryEligible:false,tradingSignalsEnabled:false,limitations};
  const checked=validateFinancialEvidence(data,expectedSymbol,true);
  if(checked.status!=='READY_FOR_REVIEW')return {status:'INSUFFICIENT_EVIDENCE',errors:checked.errors,...restrictions};

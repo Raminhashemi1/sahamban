@@ -1,5 +1,5 @@
 'use strict';
-/* v150.8: surfaces exact-integer review-only previews for normalized-IRR overflow without relaxing the legacy entry gate. */
+/* v150.8: surfaces BigInt review-only previews with exact decimal-money normalization for normalized-IRR overflow; legacy entry remains blocked. */
 /* v150: separates descriptive financial analysis from the conservative technical-entry prerequisite.
    Financial arithmetic remains review-only; this gate never authorizes an entry or a trade. */
 (function(root,factory){

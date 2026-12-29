@@ -1,5 +1,5 @@
 'use strict';
-/* v129.51: display exact large-number review preview without promoting the entry gate. */
+/* v129.52: describe exact decimal-money preview and preserve blocked entry status. */
 /* v129.45 read-only decision assistant; includes evidence-gated working-capital proxies. */
 (()=>{const $=id=>document.getElementById(id);const root=$('decisionSupportV129');if(!root)return;
  const status=$('decisionStatusV129'),summary=$('decisionSummaryV129'),table=$('decisionTableV129'),detail=$('decisionDetailV129'),select=$('decisionSymbolV129');
@@ -458,7 +458,7 @@
     parts.push('جریان نقد آزاد: '+fmtExactMoney(exact.freeCashFlowRial)+' ریال | بدهی ناخالص بهره‌دار/اجاره‌ای: '+fmtExactMoney(exact.grossDebtIncludingLeaseRial)+' ریال');
     parts.push('تطبیق معادله ترازنامه: '+(exact.accountingCheck?.status||'انجام‌نشده')+' | تطبیق سود ناخالص: '+(exact.incomeStatementCheck?.status||'انجام‌نشده'));
     if(exact.limitations?.length)parts.push('محدودیت‌های این پیش‌نمایش: '+exact.limitations.join('، '));
-    parts.push('این محاسبات فقط از ارقام صحیح امنِ واحد گزارش‌شده ساخته شده‌اند؛ اصالت سند، صحت رقم، میانگین موزون سهام مستقل و قابلیت معامله را تأیید نمی‌کنند.');
+    parts.push('مبالغ از نمایش ده‌دهی گزارش‌شده به ریال صحیح نرمال شده‌اند و تعداد سهام باید عدد صحیح امن باشد؛ اصالت سند، صحت رقم، میانگین موزون سهام مستقل یا قابلیت معامله را تأیید نمی‌کنند.');
    }
    fundamentalDetail.textContent='نماد: '+review.symbol+' | دوره: '+(review.periodEnd||'نامشخص')+' | مبنا: '+(review.statementBasis||'نامشخص')+
     ' | حسابرسی: '+(review.auditStatus||'نامشخص')+' | نتیجه گزارش: '+(review.assuranceConclusion||'نامشخص')+

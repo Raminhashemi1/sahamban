@@ -272,7 +272,7 @@ test('fundamental UI renders exact large-number preview while keeping entry bloc
   eps:{incomeMetric:'net_income_attributable_to_parent',valueRialPerShare:{numerator:'620',denominator:'1'}},
   freeCashFlowRial:'700000000000000',grossDebtIncludingLeaseRial:null,
   accountingCheck:{status:'PASS_WITH_ROUNDING_TOLERANCE'},incomeStatementCheck:null,
-  limitations:['NOT_CONNECTED_TO_LEGACY_GATE_OR_UI','NO_VALUATION_OR_DEBT_STRESS']};
+  limitations:['NOT_USED_BY_LEGACY_NUMBER_CALCULATION_PATH','NO_VALUATION_OR_DEBT_STRESS']};
  app.window.SahambanFundamentalGateV150={evaluateFundamentalGate(data,symbol,options){
   gateCalls.push({data,symbol,options});
   return {status:'FUNDAMENTAL_REVIEW_BLOCKED',symbol,periodEnd:'1405/06/31',statementBasis:'CONSOLIDATED',
@@ -291,5 +291,6 @@ test('fundamental UI renders exact large-number preview while keeping entry bloc
  assert.match(detail,/۹٬۵۸۰٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰/);
  assert.match(detail,/۶۲۰٫۰۰ ریال\/سهم/);
  assert.match(detail,/اصالت سند، صحت رقم/);
+ assert.match(detail,/مبالغ از نمایش ده‌دهی گزارش‌شده به ریال صحیح نرمال شده‌اند/);
  assert.equal(gateCalls[0].symbol,'TEST');
 });
