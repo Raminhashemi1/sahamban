@@ -492,8 +492,15 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
   return Number.isSafeInteger(difference)?difference:null;
  };
  const safeAverage=(left,right)=>{
-  const total=safeIntegerSum(left,right);
-  return total===null?null:total/2;
+  if(!Number.isSafeInteger(left)||!Number.isSafeInteger(right))return null;
+  const exactSum=BigInt(left)+BigInt(right);
+  const whole=exactSum/2n,remainder=exactSum%2n;
+  const wholeNumber=Number(whole);
+  if(!Number.isSafeInteger(wholeNumber))return null;
+  if(remainder===0n)return wholeNumber;
+  if(Math.abs(wholeNumber)>=2**52)return null;
+  const average=wholeNumber+Number(remainder)/2;
+  return Number.isFinite(average)?average:null;
  };
  const workingCapitalMissingInputs=[];
  if(revenue===null)workingCapitalMissingInputs.push('revenue');
