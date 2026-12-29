@@ -111,7 +111,7 @@ async function main(){
   const candlestickChapter=page.locator('#sb128-candlestickAnalysisV1');
   await candlestickChapter.locator('summary').click();
   const candlestickText=await candlestickChapter.innerText();
-  assert.match(candlestickText,/sahamban\.candlestick\.daily-ohlcv\.v2/);
+  assert.match(candlestickText,/sahamban\.candlestick\.daily-ohlcv\.v۲/);
   assert.match(candlestickText,/۱۵ شناسه الگو/);
   assert.match(candlestickText,/تقویم معاملاتی تهران/);
   assert.match(candlestickText,/تأیید کندل بعدی/);
