@@ -270,6 +270,7 @@ async function run({
         report.requests.push(safe);
         if (target.tracingNo === '1612323') interimMeta = meta;
         else report.explanationNoticeMetadataCaptured = true;
+        meta.matchedLetter = null;
       } catch (error) {
         report.errors.push({ scope: target.role, code: safeCode(error) });
         report.requests.push({ tracingNo: target.tracingNo, role: target.role, status: 'METADATA_CAPTURE_FAILED', code: safeCode(error) });
@@ -304,7 +305,7 @@ async function run({
     report.xlsx = safeCapture(xlsxCapture, 'XLSX');
     const parsed = await parseXlsx(xlsxCapture.bytes);
     if (!parsed || !Array.isArray(parsed.sheets) || !parsed.sheets.length) throw new Error('CODAL_XLSX_EXTRACTION_INCOMPLETE');
-    const workbookTexts = parsed.sheets.flatMap(sheet => (sheet.cells || []).map(cell => String(cell.text ?? '')));
+    let workbookTexts = parsed.sheets.flatMap(sheet => (sheet.cells || []).map(cell => String(cell.text ?? '')));
     const workbookFacts = identityFacts(workbookTexts.join('\n'));
     const extractedRows = extractFinancialRows(parsed.sheets);
     report.xlsxIdentity = workbookFacts;
@@ -319,6 +320,12 @@ async function run({
       financialRowCount: extractedRows.rows.length
     };
     report.financialRows = extractedRows.rows;
+    for (const sheet of parsed.sheets) {
+      for (const cell of sheet.cells || []) cell.text = '';
+      sheet.name = '';
+    }
+    parsed.sheets.length = 0;
+    workbookTexts = '';
     xlsxCapture.bytes.fill(0);
     xlsxCapture = null;
 
