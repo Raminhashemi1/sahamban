@@ -76,7 +76,7 @@ test('App script and service worker version match',()=>{
   assert.ok(sw.includes('fundamental-trend-analysis-v151.js?v=151.13'));
    assert.ok(html.includes('fundamental-trend-ui-v151.js?v=151.1'));
    assert.ok(sw.includes('fundamental-trend-ui-v151.js?v=151.1'));
-  assert.ok(sw.includes('sahamban-static-v150-177'));
+  assert.ok(sw.includes('sahamban-static-v150-178'));
   assert.ok(html.includes('module-hub-v87.js?v=130.5'));
   assert.ok(sw.includes('module-hub-v87.js?v=130.5'));
   assert.ok(html.includes('<section class="card" id="fundamentalAnalysisModuleV1"'));
