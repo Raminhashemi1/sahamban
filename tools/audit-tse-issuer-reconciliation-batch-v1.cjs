@@ -2,7 +2,6 @@
 
 const fs=require('node:fs');
 const path=require('node:path');
-const crypto=require('node:crypto');
 const {TextDecoder}=require('node:util');
 const {auditCaptureBuffer}=require('./audit-tse-industry-capture-v1.cjs');
 const issuerReconciliation=require('../tse-issuer-reconciliation-v1.js');
@@ -147,10 +146,11 @@ function auditBatch(captureBuffer,reconciliationBuffer,metadata){
   matched+=1;
   const result=issuerReconciliation.reconcile(snapshotRecord,record);
   results.push({index,instrumentId:id,...result});
-  if(result.status==='READY_FOR_SECOND_REVIEW')ready+=1;
-  else if(result.status==='MANUAL_ATTESTATION_COMPLETE_PENDING_ALLOWLIST')attested+=1;
-  else if(result.status==='NON_ORDINARY_SECURITY')nonOrdinary+=1;
-  else if(result.status==='REJECTED_BY_HUMAN_REVIEW')rejected+=1;
+  if(SUCCESS_RECORD_STATUSES.has(result.status)){
+   if(result.status==='READY_FOR_SECOND_REVIEW')ready+=1;
+   else if(result.status==='MANUAL_ATTESTATION_COMPLETE_PENDING_ALLOWLIST')attested+=1;
+   else if(result.status==='NON_ORDINARY_SECURITY')nonOrdinary+=1;
+  }else if(result.status==='REJECTED_BY_HUMAN_REVIEW')rejected+=1;
   else needsReview+=1;
  }
  const success=unmatched===0&&needsReview===0&&rejected===0;
