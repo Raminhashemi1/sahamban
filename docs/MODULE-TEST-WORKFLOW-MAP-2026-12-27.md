@@ -406,7 +406,7 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - Added `tse-industry-history-v1.js`, `tests/tse-industry-history-v1.test.cjs`, and `docs/TSE-INDUSTRY-HISTORY-V1.md`.
 - The pure history engine accepts only complete normalized snapshots, appends observations by ISIN, keeps a monotonic append sequence, makes duplicate captures idempotent, and rejects conflicting content under the same `(ISIN, observedAt, capture SHA-256)` identity.
 - Observed industry/sub-industry changes are recorded as `OBSERVED_CLASSIFICATION_CHANGE_NOT_EFFECTIVE_DATE`. `observedAt` is never copied into `effectiveFrom` or `effectiveTo`; fabricated effective dates, partial captures, malformed records and enabled peer/trading flags are rejected.
-- The engine returns a new ledger without mutating its inputs and performs no network or persistent-storage writes. The capture hash remains `FORMAT_ONLY_NOT_RECOMPUTED`; source, issuer identity, security type and legal effective dates remain unverified. Persistence and source activation are not implemented.
+- The pure engine returns a new ledger without mutating its inputs and performs no network or persistent-storage writes. The capture hash remains `FORMAT_ONLY_NOT_RECOMPUTED`; source, issuer identity, security type and legal effective dates remain unverified. Optional private local versioned persistence is provided by `tools/append-tse-industry-history-v1.cjs`; source activation remains disabled.
 - Exact-head focused history regression suite: **14/14 passed**. Smoke and browser jobs passed; full exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
 
 
@@ -416,3 +416,11 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - The CLI accepts a normalized snapshot, optional prior ledger, and a new output path. It reads local inputs only with `O_NOFOLLOW`, regular-file checks, size bounds and stable descriptor checks. It publishes a new mode-restricted version via a same-directory temporary file and exclusive hard-link creation; existing output files are never overwritten, and prior input/ledger files remain unchanged.
 - Invalid/partial snapshots, malformed ledgers, symlinks, empty/oversized files, invalid UTF-8/JSON, and path aliases are rejected before publishing. The CLI does not make network requests or echo raw input.
 - Exact-head CLI regression suite: **11/11 passed**. Pure history engine: **14/14 passed**. Full exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
+
+
+### Controlled official TSE listing probe — 30 Dec 2026
+
+- Added `tools/probe-tse-industry-listing-v1.cjs` and `tests/tse-industry-official-listing-probe-v1.test.cjs`.
+- The probe makes one explicit read-only GET to `https://new.tse.ir/listing.html`, follows at most three HTTPS redirects restricted to `tse.ir`, applies a 15-second timeout and 2 MiB response cap, and sends no cookies or credentials.
+- It emits sanitized HTML metadata and a SHA-256 over fetch-decoded response-body bytes only; it does not print or persist raw HTML, fetch script/API links, parse company rows, or append history. All source/peer/trading acceptance flags remain false.
+- The probe has not been run against the live TSE page. CI uses mocked HTTP responses only; a local run from a network with TSE access is still required before schema discovery or parser implementation.
