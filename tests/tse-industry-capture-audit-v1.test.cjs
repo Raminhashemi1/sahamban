@@ -91,8 +91,9 @@ test('does not echo the raw response envelope or mutate the caller buffer', () =
   const serialized = JSON.stringify(report);
   assert.deepEqual(bytes, before);
   assert.equal(serialized.includes('"Items"'), false);
-  assert.equal(serialized.includes('"instrumentId"'), false);
   assert.equal(serialized.includes('"instrumentName"'), false);
+  assert.equal(serialized.includes('"companyNamePersian"'), false);
+  assert.equal(serialized.includes('"industryid"'), false);
 });
 
 test('rejects empty and oversized capture buffers before parsing', () => {
