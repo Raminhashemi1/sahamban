@@ -71,13 +71,16 @@ test('validates a synthetic ordinary-share reconciliation without enabling peer 
 });
 
 test('requires exact ISIN equality between the snapshot, reconciliation and each evidence reference',()=>{
- const result=reconcile(snapshot(),input({
-  instrumentId:'IRO1ABCD0002',
-  evidence:REQUIRED_EVIDENCE.map(kind=>evidence(kind))
- }));
+ const result=reconcile(snapshot(),input({instrumentId:'IRO1ABCD0002'}));
  assert.equal(result.status,'NEEDS_REVIEW');
  assert.ok(result.errors.includes('INSTRUMENT_ID_MISMATCH'));
- assert.ok(result.errors.includes('EVIDENCE_INSTRUMENT_ID_MISMATCH'));
+ const wrongEvidence=reconcile(snapshot(),input({
+  evidence:REQUIRED_EVIDENCE.map(kind=>evidence(kind,{
+   instrumentId:kind==='CODAL_ISSUER_DISCLOSURE'?'IRO1ABCD0002':'IRO1FOLD0001'
+  }))
+ }));
+ assert.equal(wrongEvidence.status,'NEEDS_REVIEW');
+ assert.ok(wrongEvidence.errors.includes('EVIDENCE_INSTRUMENT_ID_MISMATCH'));
 });
 
 test('requires exact snapshot symbol, feed issuer and industry hierarchy matches',()=>{
