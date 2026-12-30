@@ -193,3 +193,16 @@ The output hard-codes `sourceAuthenticated=false`, `issuerIdentityVerified=false
 ### Regression coverage
 
 Added `tests/tse-industry-capture-audit-v1.test.cjs` and wired it into the smoke workflow. Tests cover exact-byte SHA-256, strict UTF-8/JSON parsing, input-size limits, required timestamp metadata, partial/collision exit codes, no raw-envelope echo, symlink/directory rejection, no input mutation, and the absence of network/storage/persistence operations.
+
+
+## Issuer identity and ordinary-share reconciliation — 2026-12-30
+
+Added `tse-issuer-reconciliation-v1.js`, `tests/tse-issuer-reconciliation-v1.test.cjs`, and `docs/TSE-ISSUER-RECONCILIATION-V1.md`.
+
+The validator checks one reconciliation record against one normalized snapshot row using exact ISIN, symbol, feed issuer name, industry code, and sub-industry code matches. It requires a legal issuer name, an 11-digit issuer-identifier format, a classification-as-of date, four distinct evidence classes (CODAL issuer disclosure, TSE instrument profile, security type, and industry classification), HTTPS references on per-kind hostname allowlists, and one or two timezone-aware reviewer attestations.
+
+The validator is deliberately offline: it does not fetch URLs, verify document contents, authenticate reviewer identities, check the national identifier checksum or registry, prove ordinary-share status, or establish official historical effective dates. The two-reviewer state means two distinct caller-supplied reviewer IDs, not two authenticated people. The allowlist arrays are immutable and input counts/URL lengths are bounded.
+
+Statuses are review workflow states only: `READY_FOR_SECOND_REVIEW` or `MANUAL_ATTESTATION_COMPLETE_PENDING_ALLOWLIST` do not make a security eligible. All machine assurance flags for issuer identity, ordinary-share eligibility, classification effective date, peer inclusion, and trading signals remain false. Non-ordinary instrument types are excluded. Symbol collisions remain explicitly warned while ISIN remains the matching key.
+
+The new test suite is wired into the smoke workflow alongside the capture audit and industry adapter tests. No real issuer reconciliation or live evidence lookup has been performed; this is a fail-closed review framework awaiting a private real capture and official evidence.
