@@ -184,15 +184,9 @@
    peerEligible:false
   };
  }
- function latestObservation(observations,instrumentId){
-  let latest=null;
-  for(const item of observations){
-   if(item.instrumentId!==instrumentId)continue;
-   if(!latest||Date.parse(item.observedAt)>Date.parse(latest.observedAt)||
-    (Date.parse(item.observedAt)===Date.parse(latest.observedAt)&&item.sequence>latest.sequence))
-    latest=item;
-  }
-  return latest;
+ function isLaterObservation(candidate,previous){
+  const nextTime=Date.parse(candidate.observedAt),previousTime=Date.parse(previous.observedAt);
+  return nextTime>previousTime||(nextTime===previousTime&&candidate.sequence>previous.sequence);
  }
  function classificationChanged(previous,next){
   return previous.industry.code!==next.industry.code||
@@ -207,7 +201,11 @@
   if(snapshotErrors.length)return fail(snapshotErrors);
   const observations=ledger.observations.slice();
   const existingByKey=new Map(observations.map(item=>[observationKey(item),item]));
-  const additions=[],changes=[];
+  const additions=[],changes=[],latestByInstrument=new Map();
+  for(const item of observations){
+   const previous=latestByInstrument.get(item.instrumentId);
+   if(!previous||isLaterObservation(item,previous))latestByInstrument.set(item.instrumentId,item);
+  }
   let duplicateCount=0;
   for(const record of snapshot.records){
    const candidate=toObservation(record,snapshot,observations.length+additions.length+1);
@@ -221,7 +219,7 @@
    }
    if(observations.length+additions.length>=MAX_OBSERVATIONS)
     return fail(['LEDGER_SIZE_LIMIT_EXCEEDED']);
-   const previous=latestObservation(observations.concat(additions),candidate.instrumentId);
+   const previous=latestByInstrument.get(candidate.instrumentId);
    if(previous&&Date.parse(candidate.observedAt)>=Date.parse(previous.observedAt)&&
     classificationChanged(previous,candidate)){
     changes.push({
@@ -235,6 +233,7 @@
    }
    additions.push(candidate);
    existingByKey.set(key,candidate);
+   if(!previous||isLaterObservation(candidate,previous))latestByInstrument.set(candidate.instrumentId,candidate);
   }
   const nextLedger={schema:LEDGER_SCHEMA,observations:observations.concat(additions)};
   return {
