@@ -11,7 +11,7 @@
  const SOURCE_URL='https://webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa';
  const ISIN_PATTERN=/^IR[A-Z0-9]{10}$/;
  const HASH_PATTERN=/^[a-f0-9]{64}$/i;
- const ISO_WITH_ZONE=/^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/;
+ const ISO_WITH_ZONE=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/;
 
  function isObject(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
@@ -20,15 +20,15 @@
  }
  function cleanText(value,max=200){
   if(typeof value!=='string')return false;
-  const normalized=value.normalize('NFKC').trim().replace(/\\s+/g,' ');
-  return normalized.length>0&&normalized.length<=max&&!/[\\u0000-\\u001f\\u007f]/.test(normalized);
+  const normalized=value.normalize('NFKC').trim().replace(/\s+/g,' ');
+  return normalized.length>0&&normalized.length<=max&&!/[\u0000-\u001f\u007f]/.test(normalized);
  }
  function validCode(value){
   return typeof value==='string'&&value.length<=40&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(value)&&!/^0+$/.test(value);
  }
  function validIsoWithZone(value){
   if(typeof value!=='string'||!ISO_WITH_ZONE.test(value)||!Number.isFinite(Date.parse(value)))return false;
-  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T/);
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
   if(!match)return false;
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   const date=new Date(Date.UTC(year,month-1,day));
