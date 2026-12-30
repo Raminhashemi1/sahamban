@@ -109,3 +109,50 @@ console.log(JSON.stringify(result, null, 2));
 ```
 
 Do not put a real response body or private evidence document into source control, CI logs, PR comments, or public artifacts. Do not treat a review-ready status as permission to trade or compare peers.
+
+
+## Private batch audit CLI
+
+`tools/audit-tse-issuer-reconciliation-batch-v1.cjs` runs the capture normalizer and the manual reconciliation validator together against two local files. It does not read a previously generated report that could have been edited; it re-computes SHA-256 from the exact raw MarketWatchCash response bytes.
+
+The manual file must have this envelope:
+
+```json
+{
+  "schema": "sahamban.tse-issuer-reconciliation-batch.v1",
+  "records": [
+    {
+      "instrumentId": "<ISIN>",
+      "symbol": "<observed symbol>",
+      "feedIssuerName": "<observed feed issuer>",
+      "legalIssuerName": "<legal issuer name>",
+      "issuerNationalId": "<11-digit issuer identifier>",
+      "securityType": "ORDINARY_SHARE",
+      "industryCode": "<industry code>",
+      "subIndustryCode": "<sub-industry code>",
+      "classificationAsOf": "YYYY-MM-DD",
+      "evidence": [],
+      "reviews": []
+    }
+  ]
+}
+```
+
+The example shows the batch envelope only; each record's evidence and reviews must satisfy the full schema above.
+
+Run from the repository root, using private paths and the actual retrieval time:
+
+```sh
+node tools/audit-tse-issuer-reconciliation-batch-v1.cjs \
+  --input /secure/private/MarketWatchCash.json \
+  --reconciliations /secure/private/issuer-reconciliations.json \
+  --retrieved-at 2026-12-30T12:30:00+03:30
+```
+
+The tool accepts complete normalized captures, including symbol-collision snapshots that can be reconciled by ISIN. It blocks partial captures. Unsubmitted instruments remain counted as unreconciled. Duplicate manual ISINs, missing instruments, incomplete evidence, rejected reviews, and unresolved records produce `PARTIAL_NEEDS_REVIEW`. Non-ordinary securities are counted as explicit exclusions, not peers.
+
+- Exit `0`: all submitted records are structurally review-ready or explicitly excluded as non-ordinary; this is not peer approval.
+- Exit `1`: at least one submitted record is unresolved, rejected, or unmatched.
+- Exit `2`: invalid capture, arguments, file, encoding, or batch schema.
+
+Both input files must remain in approved private storage. The CLI writes only its report to stdout, does not create files, and never enables peer eligibility or trading signals.
