@@ -8,6 +8,7 @@
  const OBSERVATION_SCHEMA='sahamban.tse-industry-observation.v1';
  const SNAPSHOT_SCHEMA='sahamban.tse-industry-snapshot.v1';
  const MAX_OBSERVATIONS=100000;
+ const MAX_SNAPSHOT_RECORDS=10000;
  const SOURCE_URL='https://webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa';
  const ISIN_PATTERN=/^IR[A-Z0-9]{10}$/;
  const HASH_PATTERN=/^[a-f0-9]{64}$/i;
@@ -118,6 +119,8 @@
    errors.push('ALL_ELIGIBILITY_FLAGS_MUST_REMAIN_FALSE');
   if(!Array.isArray(snapshot.records)||snapshot.records.length===0)
    errors.push('SNAPSHOT_RECORDS_REQUIRED');
+  if(Array.isArray(snapshot.records)&&snapshot.records.length>MAX_SNAPSHOT_RECORDS)
+   errors.push('SNAPSHOT_RECORD_LIMIT_EXCEEDED');
   if(!isObject(snapshot.counts)||snapshot.counts.received!==snapshot.records?.length||
    snapshot.counts.normalized!==snapshot.records?.length||snapshot.counts.rejected!==0)
    errors.push('PARTIAL_OR_INCONSISTENT_SNAPSHOT_FORBIDDEN');
@@ -128,6 +131,13 @@
     if(!isObject(record)){errors.push('SNAPSHOT_RECORD_OBJECT_REQUIRED');continue;}
     if(typeof record.instrumentId!=='string'||!ISIN_PATTERN.test(record.instrumentId)){
      errors.push('INSTRUMENT_ISIN_INVALID');continue;
+    }
+    if(!cleanText(record.symbol,80))errors.push('SYMBOL_INVALID');
+    if(!cleanText(record.issuerName,200))errors.push('ISSUER_DISPLAY_NAME_INVALID');
+    for(const key of ['industry','subIndustry']){
+     const item=record[key];
+     if(!isObject(item)||!validCode(item.code)||!cleanText(item.name,200))
+      errors.push(key.toUpperCase()+'_INVALID');
     }
     if(seen.has(record.instrumentId))errors.push('DUPLICATE_SNAPSHOT_INSTRUMENT_ID');
     seen.add(record.instrumentId);
@@ -237,7 +247,7 @@
   };
  }
  return Object.freeze({
-  LEDGER_SCHEMA,OBSERVATION_SCHEMA,SNAPSHOT_SCHEMA,MAX_OBSERVATIONS,SOURCE_URL,
+  LEDGER_SCHEMA,OBSERVATION_SCHEMA,SNAPSHOT_SCHEMA,MAX_OBSERVATIONS,MAX_SNAPSHOT_RECORDS,SOURCE_URL,
   createEmptyLedger,validateLedger,validateSnapshot,appendSnapshot
  });
 });
