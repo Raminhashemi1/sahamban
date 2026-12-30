@@ -320,7 +320,7 @@ Modules 8 and 9 remain **INCOMPLETE on main** until PR #354 is independently rev
 ### Current repository and PR state
 
 - Current `main`: `a405b4b30695cbbdea8344a33355a567148013ef`; branch protection and required-review enforcement are disabled at this observation.
-- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `d63d531928875bb630dc5febf4e02062006af60e`; base `main`; **562 ahead / 0 behind**, 76 changed files. Exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**. The three skipped checks are the opt-in Cloudflare CODAL probe, its cleanup, and Module 3 live three-mode. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
+- PR #354: **OPEN / READY FOR REVIEW / mergeable / unmerged**; current head `7cf693a236fd06b596d907498744c326bed04fb0`; base `main`; **573 ahead / 0 behind**, 79 changed files. Exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**. The three skipped checks are the opt-in Cloudflare CODAL probe, its cleanup, and Module 3 live three-mode. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
 - PR #358: MERGED; the current matrix itself is already on main.
 - PR #359: MERGED; Module 11 security classification/private-only artifact controls are on main. This did not implement a private live-capture route.
 - PR #360: MERGED; automatic TEST-ONLY APK retention is reduced from 7 to 3 days; manual retention remains 7 days. This does not prove quota recovery.
@@ -337,6 +337,8 @@ Exact-head focused tests: audit review **27/27**, CODAL row intake **34/34**, fu
 ### Industry-classification source assessment
 
 The official Tehran Securities Exchange channel's 15 Jan 2019 post points to `new.tse.ir/listing.html`. Community-maintained endpoint notes describe `webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` as a TSE-domain gateway and show parent/sub-industry fields, but the API contract is not officially published. The community documentation reports no SLA and server-side access restricted to Iranian IPs; sample counts differ (533 vs 582) across independent captures. Sahamban did not perform a live request. An offline, fail-closed normalizer with nine regression tests is in `tse-industry-classification-v1.js`; a local-only capture audit CLI with twelve tests is in `tools/audit-tse-industry-capture-v1.cjs`. The CLI computes SHA-256 from the exact local response bytes, requires an explicit timezone-aware capture time, rejects malformed/oversized/symlink inputs, and emits a review report without network access or modifying/copying the raw file. Its successful result does not authenticate transport, issuer identity, ordinary-share eligibility, or historical effective dates. Every row remains not peer-eligible. Peer comparison remains disabled and `USER_SUPPLIED_UNVERIFIED`.
+
+The local capture audit CLI `tools/audit-tse-industry-capture-v1.cjs` has 12/12 regression tests passing. The new manual issuer reconciliation validator `tse-issuer-reconciliation-v1.js` has 20/20 tests passing. It cross-checks snapshot ISIN/symbol/feed issuer/industry codes against a manually prepared record, requires four distinct evidence classes on exact official-host allowlists and one or two timezone-aware review attestations. It does not fetch evidence, authenticate reviewer IDs, prove legal issuer identity or ordinary-share status, verify effective dates, or grant peer eligibility. All eligibility and trading-signal flags remain false. Its suite and syntax check are wired into the smoke workflow; exact-head smoke is successful.
 
 ### Module 11 private-storage status
 
@@ -364,3 +366,11 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - Exact-head CLI regressions: **12/12 passed**. The existing offline industry adapter regressions remain **9/9 passed**. Both test files and both syntax checks run in the smoke workflow; smoke completed successfully.
 - Exact-head CI for `d63d531928875bb630dc5febf4e02062006af60e`: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
 - A zero exit code means `NORMALIZED_REVIEW_ONLY` only. Source authentication, legal issuer/CODAL identity, ordinary-share allowlisting, historical effective dates, peer eligibility and trading signals remain false. No live capture was performed and peer UI remains disabled.
+
+
+### Issuer reconciliation exact-head verification
+
+- Added `tse-issuer-reconciliation-v1.js`, `tests/tse-issuer-reconciliation-v1.test.cjs` and `docs/TSE-ISSUER-RECONCILIATION-V1.md`.
+- The 20/20 reconciliation tests passed on exact head `7cf693a236fd06b596d907498744c326bed04fb0`; syntax check passed in the same smoke job.
+- The validator only creates review workflow states (`READY_FOR_SECOND_REVIEW` and `MANUAL_ATTESTATION_COMPLETE_PENDING_ALLOWLIST`). It never turns `peerUniverseEligible`, issuer verification, ordinary-share verification, effective-date verification, or trading signals on. Two distinct reviewer IDs are caller-supplied and are not authenticated as two real people.
+- No live issuer lookup or private evidence document was accessed; no real issuer was reconciled. A private raw TSE capture and official source documents are still required.
