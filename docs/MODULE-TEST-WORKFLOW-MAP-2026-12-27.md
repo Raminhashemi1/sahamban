@@ -320,7 +320,7 @@ Modules 8 and 9 remain **INCOMPLETE on main** until PR #354 is independently rev
 ### Current repository and PR state
 
 - Current `main`: `a405b4b30695cbbdea8344a33355a567148013ef`; branch protection and required-review enforcement are disabled at this observation.
-- PR #354: **OPEN / READY FOR REVIEW / unmerged**; head `cf1fcdd000925067f706010c62509b53aced3876`; base `main`; **543 ahead / 0 behind**, 72 changed files. Exact-head CI: **18/18 workflows successful; 22 checks (19 success, 3 intentionally skipped), 0 failed, 0 pending**. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
+- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `c99971bd77c3ea1d076a3c2b236ed456eeafebac`; base `main`; **546 ahead / 0 behind**, 72 changed files. Code head `cf1fcdd000925067f706010c62509b53aced3876` passed 18/18 workflows and 19 successful checks plus 3 intentional skips. Later commits are documentation-only source-assessment and matrix synchronization; their exact-head CI is tracked separately. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
 - PR #358: MERGED; the current matrix itself is already on main.
 - PR #359: MERGED; Module 11 security classification/private-only artifact controls are on main. This did not implement a private live-capture route.
 - PR #360: MERGED; automatic TEST-ONLY APK retention is reduced from 7 to 3 days; manual retention remains 7 days. This does not prove quota recovery.
@@ -334,9 +334,9 @@ The #354 branch now rejects out-of-range Excel worksheet references in both the 
 
 Exact-head focused tests: audit review **27/27**, CODAL row intake **34/34**, fundamental evidence **81/81**, trend analysis **26/26**, fundamental browser runtime **6/6**. The first run exposed stale asset-version assertions; those were corrected before the successful exact-head run. The PWA static cache is now `sahamban-static-v150-183`.
 
-### Official industry-classification source lead
+### Industry-classification source assessment
 
-The official Tehran Securities Exchange Telegram channel's 15 Jan 2019 post points to `new.tse.ir/listing.html` for company data by industry and symbol. The destination could not be accessed in the 30 Dec verification, so its current schema, update timestamp, coverage and historical change log remain unverified. Peer comparison remains disabled; no classification is promoted to verified.
+The official Tehran Securities Exchange channel's 15 Jan 2019 post points to `new.tse.ir/listing.html` for companies by industry and symbol. A TSE-domain gateway endpoint at `webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` is documented as a technical candidate because a third-party captured response includes parent/sub-industry IDs and labels; it was not directly fetched by Sahamban and has no verified official API contract in this review. The TSETMC CDN/static-data route remains an undocumented secondary cross-check. The detailed source matrix, identity contract, timestamp rules and acceptance tests are recorded in `docs/MODULE-8-PEER-CANDLESTICK-INTEGRATION-2026-12-26.md`. No adapter or live ingestion was implemented; peer comparison remains disabled and `USER_SUPPLIED_UNVERIFIED`.
 
 ### Module 11 private-storage status
 
