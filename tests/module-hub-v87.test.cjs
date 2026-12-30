@@ -90,7 +90,7 @@ test('CODAL lookup and original intake are independently accessible from home',(
 });
 
 test('v87 reserves a separate top row for module number badges on narrow cards',()=>{
- assert.match(html,/\\.sahamban-module-link-v87\\{position:relative;min-height:97px;[^}]*padding:31px 12px 8px\\}/);
- assert.match(html,/\\.sahamban-module-number-v87\\{position:absolute;top:7px;inset-inline-start:10px;/);
- assert.match(html,/@media\\(max-width:360px\\)\\{\\.sahamban-module-link-v87\\{min-height:103px;padding:31px 8px 8px\\}/);
+ assert.match(html,/\.sahamban-module-link-v87\{position:relative;min-height:97px;[^}]*padding:31px 12px 8px\}/);
+ assert.match(html,/\.sahamban-module-number-v87\{position:absolute;top:7px;inset-inline-start:10px;/);
+ assert.match(html,/@media\(max-width:360px\)\{\.sahamban-module-link-v87\{min-height:103px;padding:31px 8px 8px\}/);
 });
