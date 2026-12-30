@@ -9,9 +9,9 @@
  const MAX_REVIEWERS=2;
  const ISIN_PATTERN=/^IR[A-Z0-9]{10}$/;
  const HASH_PATTERN=/^[a-f0-9]{64}$/i;
- const NATIONAL_ID_PATTERN=/^\\d{11}$/;
- const ISO_WITH_ZONE=/^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/;
- const DATE_PATTERN=/^\\d{4}-\\d{2}-\\d{2}$/;
+ const NATIONAL_ID_PATTERN=/^\d{11}$/;
+ const ISO_WITH_ZONE=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/;
+ const DATE_PATTERN=/^\d{4}-\d{2}-\d{2}$/;
  const SECURITY_TYPES=new Set([
   'ORDINARY_SHARE','PREFERRED_SHARE','RIGHTS','ETF','DEBT_SECURITY',
   'DEPOSIT_CERTIFICATE','DERIVATIVE','FUND_UNIT','OTHER','UNKNOWN'
@@ -30,8 +30,8 @@
  }
  function cleanText(value,max=200){
   if(typeof value!=='string')return null;
-  const text=value.normalize('NFKC').trim().replace(/\\s+/g,' ');
-  if(!text||text.length>max||/[\\u0000-\\u001f\\u007f]/.test(text))return null;
+  const text=value.normalize('NFKC').trim().replace(/\s+/g,' ');
+  if(!text||text.length>max||/[\u0000-\u001f\u007f]/.test(text))return null;
   return text;
  }
  function normalizeIsin(value){
@@ -41,7 +41,7 @@
  }
  function validIsoWithZone(value){
   if(typeof value!=='string'||!ISO_WITH_ZONE.test(value)||!Number.isFinite(Date.parse(value)))return false;
-  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T/);
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
   if(!match)return false;
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   const date=new Date(Date.UTC(year,month-1,day));
@@ -207,6 +207,7 @@
     classificationEffectiveDateStatus:'HUMAN_ATTESTED_NOT_INDEPENDENTLY_VERIFIED'
    },
    evidenceReferences,
+   warnings:snapshotRecord.symbolCollision?['SNAPSHOT_SYMBOL_COLLISION_INSTRUMENT_ID_USED']:[],
    reviewSummary:{
     reviewers:approvals.length,
     independentReviewers:reviewerIds.size,
