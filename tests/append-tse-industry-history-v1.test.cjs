@@ -34,7 +34,7 @@ function run(argv){
  const io={stdout:{write(value){stdout+=value;}},stderr:{write(value){stderr+=value;}}};
  return {code:main(argv,io),stdout,stderr};
 }
-function writeJson(file,value){fs.writeFileSync(file,JSON.stringify(value)+'\\n',{mode:0o600});}
+function writeJson(file,value){fs.writeFileSync(file,JSON.stringify(value)+'\n',{mode:0o600});}
 
 test('requires a local snapshot and a new output path',()=>{
  assert.throws(()=>parseArgs([]),/INPUT_PATH_REQUIRED/);
@@ -56,7 +56,7 @@ test('writes a new private ledger version and leaves the normalized snapshot unc
  const dir=tempDir();
  try{
   const input=path.join(dir,'snapshot.json'),output=path.join(dir,'history-v1.json');
-  const data=snapshot(),raw=JSON.stringify(data)+'\\n';
+  const data=snapshot(),raw=JSON.stringify(data)+'\n';
   fs.writeFileSync(input,raw,{mode:0o600});
   const result=run(['--input',input,'--output',output]);
   assert.equal(result.code,0,result.stderr);
