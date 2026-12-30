@@ -9,7 +9,9 @@ It does **not** make the current TSE listing page operationally verified. The ac
 ## Files
 
 - `tse-industry-history-v1.js` — pure UMD/CommonJS ledger contract and append function.
-- `tests/tse-industry-history-v1.test.cjs` — synthetic regression suite.
+- `tests/tse-industry-history-v1.test.cjs` — synthetic regression suite for the pure engine.
+- `tools/append-tse-industry-history-v1.cjs` — optional local-only writer that emits a new versioned ledger file.
+- `tests/append-tse-industry-history-v1.test.cjs` — CLI, file-safety and persistence regression suite.
 - `tse-industry-classification-v1.js` — existing offline MarketWatchCash normalizer.
 
 ## Ledger contract
@@ -67,7 +69,20 @@ if (result.status === 'APPENDED_REVIEW_ONLY') {
 }
 ```
 
-The module itself performs no network requests and no filesystem or browser-storage writes. Persistence, retention policy, access control, backups, and tamper-evident storage are intentionally outside this pure v1 engine.
+The pure module performs no network requests and no filesystem or browser-storage writes. The optional CLI wraps it for private local workflows: it reads a normalized snapshot and optional prior ledger using non-following file descriptors, bounds file sizes, validates stable file identity during reads, and writes a **new** versioned output file with restrictive permissions. It refuses to overwrite an existing output and never edits the input snapshot or prior ledger. The writer uses a same-directory temporary file and an exclusive hard-link publish to avoid replacing an existing version. Retention policy, access control, backups and tamper-evident storage remain operational responsibilities.
+
+### Local versioned persistence
+
+First create a normalized snapshot in approved private storage using the existing offline capture audit workflow. Then append it to a new ledger version:
+
+```sh
+node tools/append-tse-industry-history-v1.cjs \\
+  --input /secure/private/normalized-industry-snapshot.json \\
+  --ledger /secure/private/industry-history-v1.json \\
+  --output /secure/private/industry-history-v2.json
+```
+
+Omit `--ledger` only when creating the first ledger version. The output path must not already exist. The command writes a new JSON ledger file; it does not overwrite the previous version. Use access-controlled private storage and preserve the source capture/evidence separately. Do not upload raw market captures or private source documents to CI.
 
 ## Safety invariants
 
@@ -83,4 +98,4 @@ A syntactically valid history ledger is not an authoritative industry master. It
 
 ## Test coverage
 
-The synthetic test suite covers initial append, multiple ISINs, observed classification changes, idempotency, conflicting capture identities, partial capture rejection, unapproved source rejection, fabricated effective-date rejection, disabled eligibility flags, older backfill, symbol-only rename, immutability, malformed ledgers and offline/no-storage behavior.
+The pure-engine synthetic suite covers initial append, multiple ISINs, observed classification changes, idempotency, conflicting capture identities, partial capture rejection, unapproved source rejection, fabricated effective-date rejection, disabled eligibility flags, older backfill, symbol-only rename, immutability, malformed ledgers and offline/no-storage behavior. The CLI suite covers argument validation, versioned output creation, append from a prior version, no-overwrite behavior, partial snapshot rejection, symlink/size/UTF-8/JSON failures, malformed ledgers, restrictive output permissions and local-only operation.
