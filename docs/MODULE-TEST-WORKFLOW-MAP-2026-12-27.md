@@ -302,3 +302,46 @@ The current state is analogous to a vehicle whose engine and test-track checks p
 - برای جلوگیری از نمایش نسخه cache‌شده قدیمی، ارجاع ماژول‌هب به `v130.6` و نسل cache سرویس‌ورکر به `sahamban-static-v150-179` ارتقا یافته و فایل آموزش به `learning-v128.js?v=130.5` به‌روزرسانی شده است.
 - محتوای ماژول آموزش در این تغییر از ۱۷ به ۲۰ فصل افزایش می‌یابد: سه درس مستقل برای جست‌وجوی کدال، اثر انگشت اصل گزارش و ثبت ردیف‌های مالی اضافه شده و فصل‌ها بر اساس ترتیب نمایشی جدید ۱۸ ماژول بازچینش شده‌اند. آزمون مرورگر تعداد ۲۰ فصل، محتوای درس‌های کدال، ۱۷ مسیر مستقیم به ماژول‌ها، ترتیب کارت‌ها و شماره‌های ۰۱ تا ۱۸ را کنترل می‌کند.
 - این تغییرات تا اجرای موفق CI روی HEAD نهایی، بازبینی انسانی و ادغام مجاز PR #354، در `main` یا نسخه کاربران فعال محسوب نمی‌شوند.
+
+## Current status sync — 30 Dec 2026 (supersedes the 29 Dec PR-status snapshot above)
+
+### Module totals — unchanged
+
+| وضعیت | تعداد |
+|---|---:|
+| COMPLETE | ۰ |
+| COMPLETE_WITH_RESTRICTIONS | ۱۲ |
+| INCOMPLETE | ۲ |
+| OWNER/LIVE-EVIDENCE REQUIRED | ۲ |
+| مجموع | ۱۶ |
+
+Modules 8 and 9 remain **INCOMPLETE on main** until PR #354 is independently reviewed and merged. Modules 10 and 11 remain evidence/owner gated. The 18 top-level navigation cards are not the 16-module acceptance matrix; these are different counts and must not be conflated.
+
+### Current repository and PR state
+
+- Current `main`: `a405b4b30695cbbdea8344a33355a567148013ef`; branch protection and required-review enforcement are disabled at this observation.
+- PR #354: **OPEN / READY FOR REVIEW / unmerged**; head `cf1fcdd000925067f706010c62509b53aced3876`; base `main`; **543 ahead / 0 behind**, 72 changed files. Exact-head CI: **18/18 workflows successful; 22 checks (19 success, 3 intentionally skipped), 0 failed, 0 pending**. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
+- PR #358: MERGED; the current matrix itself is already on main.
+- PR #359: MERGED; Module 11 security classification/private-only artifact controls are on main. This did not implement a private live-capture route.
+- PR #360: MERGED; automatic TEST-ONLY APK retention is reduced from 7 to 3 days; manual retention remains 7 days. This does not prove quota recovery.
+- PR #361: OPEN / DRAFT; proposes stopping automatic APK uploads and shortening synthetic artifact retention. It has not been merged.
+- PR #362: OPEN / READY FOR REVIEW; sanitized Folad financial-statement audit path. It must be refreshed against main after #354 is accepted; do not merge it ahead of #354.
+- PRs #340, #353 and #355 remain OPEN / DRAFT on the older base `327ddd92da8fce213db8b56651ab7f01e11e7b7b`; do not merge them independently without refreshed diff review. PRs #356 and #357 are MERGED.
+
+### Module 8/9 exact-head regression update
+
+The #354 branch now rejects out-of-range Excel worksheet references in both the CODAL manual row-intake validator and the fundamental evidence validator. Excel bounds are columns A:XFD and rows 1–1,048,576. Regression tests accept `XFD1048576` and reject `XFE`, `ZZZ`, and row numbers above 1,048,576.
+
+Exact-head focused tests: audit review **27/27**, CODAL row intake **34/34**, fundamental evidence **81/81**, trend analysis **26/26**, fundamental browser runtime **6/6**. The first run exposed stale asset-version assertions; those were corrected before the successful exact-head run. The PWA static cache is now `sahamban-static-v150-183`.
+
+### Official industry-classification source lead
+
+The official Tehran Securities Exchange Telegram channel's 15 Jan 2019 post points to `new.tse.ir/listing.html` for company data by industry and symbol. The destination could not be accessed in the 30 Dec verification, so its current schema, update timestamp, coverage and historical change log remain unverified. Peer comparison remains disabled; no classification is promoted to verified.
+
+### Module 11 private-storage status
+
+The approved private repository and isolated branch `evidence/module11-private-preparation` remain available at `afa0036bb3ddf2304f507cb238057353b3ac8722`. Synthetic self-tests passed, but the one-day Actions artifact upload failed because GitHub reported that the artifact storage quota had been hit. The run has **zero artifacts**. No real market evidence was written and no retry is authorized before the planned 1 Jan 2027 quota recheck.
+
+### Acceptance boundary
+
+Green software CI and synthetic/archive tests are the engine-start and test-track stages. No live CODAL/TSETMC capture, independently verified issuer financial packet, official industry-classification acceptance, physical Android-device acceptance or final release acceptance is claimed. Keep valuation/peer output and candlestick alerts/signals gated as already specified. No main, Production, Worker, D1, Secrets, payment or user-data mutation was made by this branch update.
