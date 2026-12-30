@@ -1,5 +1,5 @@
 'use strict';
-/* v150.27: clarify exact-preview integration and decimal-money contract. */
+/* v150.28: enforce Excel worksheet cell bounds for financial evidence coordinates. */
 /* v150.24: add isolated exact review arithmetic while retaining the legacy Number precision gate. */
 (function(root,factory){
  const validation=typeof module==='object'&&module.exports?require('./tests/codal-search-quality.cjs'):{
@@ -70,6 +70,14 @@ function day(value){
  return m?[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):null;
 }
 
+function validExcelCell(value){
+ const match=String(value??'').trim().toUpperCase().match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
+ if(!match)return false;
+ let column=0;
+ for(const character of match[1])column=column*26+character.charCodeAt(0)-64;
+ const row=Number(match[2]);
+ return Number.isSafeInteger(row)&&row<=1048576&&column<=16384;
+}
 function marketOrdinal(value){
  const s=toAsciiDigits(value).trim();
  const g=s.match(/^(\d{4})(\d{2})(\d{2})$/);
@@ -152,8 +160,8 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
     row?.source_label_cell!==undefined||row?.source_value_cell!==undefined,
    sheetSource=Number.isInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
     sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
-    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&
-    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
+    validExcelCell(labelCell)&&
+    validExcelCell(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
    locationSource=pageSource?!hasSheet:sheetSource&&
     (row?.source_page===undefined||row?.source_page===null||String(row.source_page).trim()==='');
   if(!row||typeof row.amount!=='number'||!Number.isFinite(row.amount)||

@@ -196,6 +196,31 @@ test('limited review and assurance conclusion are stored separately and remain u
 test('unknown assurance conclusion values are rejected',()=>{const x=sample();x.assuranceConclusion='FULL_AUDIT';assert.ok(rows.review(x).errors.includes('INVALID_ASSURANCE_CONCLUSION'));});
 
  
+test('manual XLSX row intake enforces Excel worksheet row and column limits',()=>{
+ const make=(label,value)=>{
+  const x=sample();
+  x.rows[0].page='';
+  x.rows[0].sourceSheetIndex='1';
+  x.rows[0].sourceSheetName='Sheet 1';
+  x.rows[0].sourceLabelCell=label;
+  x.rows[0].sourceValueCell=value;
+  return x;
+ };
+ assert.equal(rows.review(make('XFC1048576','XFD1048576')).status,'LOCAL_ROW_REFERENCES_UNVERIFIED');
+ for(const [label,value] of [
+  ['XFE17','XFD17'],
+  ['A1048577','B1048577'],
+  ['ZZZ17','ZZY17']
+ ]){
+  const result=rows.review(make(label,value));
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('INVALID_OR_DUPLICATE_ROW'));
+ }
+ const invalidExport=rows.auditPacket(make('XFE17','XFD17'));
+ assert.equal(invalidExport.status,'INSUFFICIENT_EVIDENCE');
+ assert.equal(invalidExport.packet,null);
+});
+
 test('XLSX row references use exact worksheet and label/value cells instead of a fake PDF page',()=>{
  const x=sample();x.rows[0].page='';
  x.rows[0].sourceSheetIndex='۲';x.rows[0].sourceSheetName='صورت مالی تلفیقی';

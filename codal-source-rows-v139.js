@@ -1,5 +1,5 @@
 'use strict';
-/* v139.24: retain declared issuer metadata in local row packets. */
+/* v139.25: enforce Excel worksheet cell bounds in manual row references. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -40,6 +40,14 @@
   const n=Number(raw),places=raw.includes('.')?raw.length-raw.indexOf('.')-1:0;
   return Number.isFinite(n)&&Number.isSafeInteger(Math.trunc(n))&&n.toFixed(places)===raw?n:null;
  }
+function validExcelCell(value){
+ const match=String(value??'').trim().toUpperCase().match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
+ if(!match)return false;
+ let column=0;
+ for(const character of match[1])column=column*26+character.charCodeAt(0)-64;
+ const row=Number(match[2]);
+ return Number.isSafeInteger(row)&&row<=1048576&&column<=16384;
+}
  function normalizeIssuerName(value){
   if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
   return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
@@ -80,7 +88,7 @@
     hasSheet=Boolean(sheetIndexRaw||sheetName||labelCell||valueCell),
     validPage=Number.isSafeInteger(page)&&page>=1&&page<=99999&&/^[1-9][0-9]*$/.test(pageRaw),
     validSheet=Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&/^[1-9][0-9]*$/.test(sheetIndexRaw)&&sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
-     /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelCell)&&/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
+     validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]),
     validLocation=pageRaw?validPage&&!hasSheet:validSheet;
    const metricMetadataValid=name==='income_tax_expense'
     ? reportedAmount!==null&&!measurementDateRaw&&['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(taxSignConvention)

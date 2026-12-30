@@ -84,7 +84,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  const ui=fs.readFileSync('decision-support-ui-v129.js','utf8');
  for(const id of ['fundamentalReviewPanelV150','fundamentalEvidenceFileV150','fundamentalDebtRiskEvidenceFileV1','fundamentalDebtRiskAttestationV1','fundamentalValuationSharesV150','fundamentalOriginalAttestationV150','fundamentalReviewRunV150','fundamentalReviewStatusV150','fundamentalReviewDetailV150','fundamentalDebtDocumentExtractV1','fundamentalDebtDocumentDownloadV1','fundamentalDebtDocumentStatusV1','fundamentalDebtDocumentDetailV1','fundamentalDebtStressFileV1','fundamentalDebtStressAttestationV1','fundamentalDebtStressRunV1','fundamentalDebtStressStatusV1','fundamentalDebtStressDetailV1'])
   assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.27')<html.indexOf('debt-risk-analysis-v1.js?v=1.4'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.28')<html.indexOf('debt-risk-analysis-v1.js?v=1.4'));
  assert.ok(html.indexOf('debt-risk-analysis-v1.js?v=1.4')<html.indexOf('debt-document-intake-v1.js?v=1.5'));
  assert.ok(html.indexOf('debt-document-intake-v1.js?v=1.5')<html.indexOf('debt-stress-analysis-v1.js?v=1.5'));
  assert.ok(html.indexOf('debt-stress-analysis-v1.js?v=1.5')<html.indexOf('fundamental-decision-gate-v150.js?v=150.8'));
@@ -93,7 +93,7 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(html.includes('schema برابر sahamban.debt-stress-scenarios.v1'));
  assert.ok(sw.includes('debt-document-intake-v1.js?v=1.5'));
  assert.ok(sw.includes('debt-stress-analysis-v1.js?v=1.5'));
- assert.ok(sw.includes('sahamban-static-v150-182'));
+ assert.ok(sw.includes('sahamban-static-v150-183'));
  assert.ok(ui.includes('SahambanDebtRiskV1?.analyzeDebtRisk'));
  assert.ok(ui.includes('fundamentalDebtRiskEvidenceFileV1'));
  assert.ok(ui.includes('debtRiskAttestation.checked'));
@@ -101,11 +101,11 @@ test('fundamental intake is wired into the PWA and decision detail without persi
  assert.ok(ui.includes('measurement_date:row.measurementDate'));
  assert.ok(html.includes('schema برابر sahamban.debt-risk-evidence.v1'));
  assert.ok(sw.includes('debt-risk-analysis-v1.js?v=1.4'));
- assert.ok(sw.includes('sahamban-static-v150-182'));
+ assert.ok(sw.includes('sahamban-static-v150-183'));
  assert.ok(html.indexOf('codal-audit-review-v159.js?v=159.17')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4'));
  assert.ok(html.indexOf('fundamental-decision-gate-v150.js?v=150.8')<html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4'));
  assert.ok(html.indexOf('fundamental-audit-findings-gate-v159.js?v=159.4')<html.indexOf('decision-support-ui-v129.js?v=129.52'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.27'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.28'));
  assert.ok(sw.includes('decision-support-ui-v129.js?v=129.52'));
  assert.ok(sw.includes('capital-adjustments.js?v=150.2'));
  assert.ok(ui.includes('period_start:doc.periodStart'));
@@ -181,7 +181,7 @@ test('Module 8 trend panel loads offline after the evidence engine and preserves
  assert.ok(html.includes('fundamentalTrendEvidenceFileV151'));
  assert.ok(html.includes('codalRowsSheetIndexV139'));
  assert.ok(html.includes('codalXlsxTransferV142'));
- assert.ok(html.indexOf('fundamental-evidence.js?v=150.27')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.13'));
+ assert.ok(html.indexOf('fundamental-evidence.js?v=150.28')<html.indexOf('fundamental-trend-analysis-v151.js?v=151.13'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.13')<html.indexOf('fundamental-decision-gate-v150.js?v=150.8'));
  assert.ok(html.indexOf('fundamental-trend-analysis-v151.js?v=151.13')<html.indexOf('fundamental-trend-ui-v151.js?v=151.1'));
  assert.ok(html.indexOf('fundamental-trend-ui-v151.js?v=151.1')<html.indexOf('fundamental-decision-gate-v150.js?v=150.8'));

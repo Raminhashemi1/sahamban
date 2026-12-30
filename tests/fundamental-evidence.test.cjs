@@ -579,6 +579,27 @@ test('incomplete, conflicting or malformed XLSX cell references remain untraceab
  }
 });
 
+test('XLSX source coordinates respect Excel worksheet row and column limits',()=>{
+ const make=(label,value)=>{
+  const a=sample();
+  a.fields.net_income={amount:2000,source_row:'سود خالص',
+   source_sheet_index:2,source_sheet_name:'صورت مالی',
+   source_label_cell:label,source_value_cell:value};
+  return a;
+ };
+ const boundary=checkFinancialEvidence(make('XFC1048576','XFD1048576'),'ونوین');
+ assert.equal(boundary.status,'READY_FOR_REVIEW');
+ for(const [label,value] of [
+  ['XFE17','XFD17'],
+  ['A1048577','B1048577'],
+  ['ZZZ17','ZZY17']
+ ]){
+  const result=checkFinancialEvidence(make(label,value),'ونوین');
+  assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+  assert.ok(result.errors.includes('UNTRACEABLE_FIELD'));
+ }
+});
+
 test('derived EPS, DPS and ratio outputs preserve exact XLSX source coordinates',()=>{
  const x=sample();x.statement_basis='CONSOLIDATED';
  x.fields.net_income_attributable_to_parent={amount:2000,source_row:'سود منتسب',

@@ -178,3 +178,11 @@ All outputs remain unauthenticated decision-support artifacts. Independent revie
 - The debt-intake asset is versioned as `debt-document-intake-v1.js?v=1.2`; the Service Worker cache is bumped to `sahamban-static-v150-141` so existing clients do not retain the prior parser.
 - PDF completeness now also requires one unique, valid extracted text record for every declared page `1..pageCount`; a missing, duplicated, invalid or out-of-range page forces `PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW`, even if the caller's OCR coverage attestation says `true`. Regression coverage includes an omitted page.
 - Regression coverage includes missing/malformed OCR coverage metadata and candidate-cap exhaustion. Candidate extraction remains local, unauthenticated and manual-review-only.
+
+
+## XLSX worksheet coordinate-boundary parity — 2026-12-30
+
+- The manual CODAL row-intake validator and the fundamental evidence validator now apply the same Excel worksheet limits already used by the audit-review validator: columns A:XFD (1–16,384) and rows 1–1,048,576.
+- The upper valid boundary is covered by regression tests; out-of-range columns (including XFE/ZZZ) and rows above 1,048,576 fail closed before source coordinates can be treated as traceable.
+- This is address-shape validation only. It does not authenticate workbook bytes, issuer identity, source origin, or financial figures.
+- Updated assets: `fundamental-evidence.js?v=150.28`, `codal-source-rows-v139.js?v=139.25`; PWA static cache: `sahamban-static-v150-183`.
