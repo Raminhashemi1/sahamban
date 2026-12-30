@@ -24,7 +24,7 @@ const USAGE = [
 ].join('\n');
 
 function isAllowedHost(hostname) {
-  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  const host = String(hostname || '').toLowerCase();
   return host === ROOT_DOMAIN || host.endsWith('.' + ROOT_DOMAIN);
 }
 
@@ -77,11 +77,14 @@ function decodeHtmlText(value) {
 }
 
 function getAttribute(tag, name) {
-  const escaped = name.replace(/[.*+?^{}()|[\]\\]/g, '\$&');
-  const match = String(tag).match(new RegExp('(?:^|\\s)' + escaped + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i'));
-  return match ? (match[1] ?? match[2] ?? match[3] ?? '') : null;
+  const value = String(tag);
+  const doubleQuoted = value.match(new RegExp(name + '\\\\s*=\\\\s*"([^"]*)"', 'i'));
+  if (doubleQuoted) return doubleQuoted[1];
+  const singleQuoted = value.match(new RegExp(name + "\\\\s*=\\\\s*'([^']*)'", 'i'));
+  if (singleQuoted) return singleQuoted[1];
+  const unquoted = value.match(new RegExp(name + '\\\\s*=\\\\s*([^\\\\s>]+)', 'i'));
+  return unquoted ? unquoted[1] : null;
 }
-
 function extractHtmlSignals(html, baseUrl) {
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
   const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || '';
@@ -273,7 +276,7 @@ async function probeOfficialListing(options = {}) {
       try {
         body = await readBoundedBody(response, maxBytes);
       } catch (error) {
-        return baseReport(error.message === 'RESPONSE_TOO_LARGE' ? 'RESPONSE_TOO_LARGE' : 'RESPONSE_READ_FAILED', {
+        return baseReport(error.message === 'RESPONSE_TOO_LARGE' ? 'RESPONSE_TOO_LARGE' : (controller.signal.aborted ? 'NETWORK_TIMEOUT' : 'RESPONSE_READ_FAILED'), {
           redirects,
           response: { status: response.status, contentType, finalUrl: current.origin + current.pathname }
         });
