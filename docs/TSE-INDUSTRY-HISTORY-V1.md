@@ -76,9 +76,9 @@ The pure module performs no network requests and no filesystem or browser-storag
 First create a normalized snapshot in approved private storage using the existing offline capture audit workflow. Then append it to a new ledger version:
 
 ```sh
-node tools/append-tse-industry-history-v1.cjs \\
-  --input /secure/private/normalized-industry-snapshot.json \\
-  --ledger /secure/private/industry-history-v1.json \\
+node tools/append-tse-industry-history-v1.cjs \
+  --input /secure/private/normalized-industry-snapshot.json \
+  --ledger /secure/private/industry-history-v1.json \
   --output /secure/private/industry-history-v2.json
 ```
 
