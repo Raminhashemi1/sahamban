@@ -399,3 +399,12 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - Current DOM/schema, fields, pagination, market coverage, instrument coverage, update cadence, effective dates and history remain unverified. Source status is `OFFICIAL_REFERENCE_DISCOVERED_BUT_NOT_OPERATIONALLY_VERIFIED`; no automated ingestion is enabled.
 - A community GitHub note describes `webgw.tse.ir` as a gateway/fallback with industry fields, but it is not an official TSE API contract and is not promoted to an authoritative source.
 - Historical master must be append-only and separate `observedAt` from official `effectiveFrom`/`effectiveTo`. ISIN is the identity key; symbol is not. No effective date may be inferred from capture time. Full evidence and acceptance steps are in `docs/TSE-INDUSTRY-SOURCE-RESEARCH-2026-12-30.md`.
+
+
+### Append-only historical industry observations — 30 Dec 2026
+
+- Added `tse-industry-history-v1.js`, `tests/tse-industry-history-v1.test.cjs`, and `docs/TSE-INDUSTRY-HISTORY-V1.md`.
+- The pure history engine accepts only complete normalized snapshots, appends observations by ISIN, keeps a monotonic append sequence, makes duplicate captures idempotent, and rejects conflicting content under the same `(ISIN, observedAt, capture SHA-256)` identity.
+- Observed industry/sub-industry changes are recorded as `OBSERVED_CLASSIFICATION_CHANGE_NOT_EFFECTIVE_DATE`. `observedAt` is never copied into `effectiveFrom` or `effectiveTo`; fabricated effective dates, partial captures, malformed records and enabled peer/trading flags are rejected.
+- The engine returns a new ledger without mutating its inputs and performs no network or persistent-storage writes. The capture hash remains `FORMAT_ONLY_NOT_RECOMPUTED`; source, issuer identity, security type and legal effective dates remain unverified. Persistence and source activation are not implemented.
+- Exact-head focused history regression suite: **14/14 passed**. Smoke and browser jobs passed; full exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
