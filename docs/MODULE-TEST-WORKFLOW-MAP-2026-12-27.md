@@ -320,7 +320,7 @@ Modules 8 and 9 remain **INCOMPLETE on main** until PR #354 is independently rev
 ### Current repository and PR state
 
 - Current `main`: `a405b4b30695cbbdea8344a33355a567148013ef`; branch protection and required-review enforcement are disabled at this observation.
-- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `a7edccec972db33c9fee083925c074d090b597f3`; base `main`; **547 ahead / 0 behind**, 72 changed files. Code head `cf1fcdd000925067f706010c62509b53aced3876` passed 18/18 workflows and 19 successful checks plus 3 intentional skips. Later commits are documentation-only source-assessment and matrix synchronization; their exact-head CI is tracked separately. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
+- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `2e3efd516cf2692783e29ac1b751d4b5cb3e6145`; base `main`; **556 ahead / 0 behind**, 74 changed files. Exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**. The three skipped checks are the opt-in Cloudflare CODAL probe, its cleanup, and Module 3 live three-mode. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
 - PR #358: MERGED; the current matrix itself is already on main.
 - PR #359: MERGED; Module 11 security classification/private-only artifact controls are on main. This did not implement a private live-capture route.
 - PR #360: MERGED; automatic TEST-ONLY APK retention is reduced from 7 to 3 days; manual retention remains 7 days. This does not prove quota recovery.
@@ -336,7 +336,7 @@ Exact-head focused tests: audit review **27/27**, CODAL row intake **34/34**, fu
 
 ### Industry-classification source assessment
 
-The official Tehran Securities Exchange channel's 15 Jan 2019 post points to `new.tse.ir/listing.html` for companies by industry and symbol. A TSE-domain gateway endpoint at `webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` is documented as a technical candidate because a third-party captured response includes parent/sub-industry IDs and labels; it was not directly fetched by Sahamban and has no verified official API contract in this review. The TSETMC CDN/static-data route remains an undocumented secondary cross-check. The detailed source matrix, identity contract, timestamp rules and acceptance tests are recorded in `docs/MODULE-8-PEER-CANDLESTICK-INTEGRATION-2026-12-26.md`. No adapter or live ingestion was implemented; peer comparison remains disabled and `USER_SUPPLIED_UNVERIFIED`.
+The official Tehran Securities Exchange channel's 15 Jan 2019 post points to `new.tse.ir/listing.html`. Community-maintained endpoint notes describe `webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` as a TSE-domain gateway and show parent/sub-industry fields, but the API contract is not officially published. The community documentation reports no SLA and server-side access restricted to Iranian IPs; sample counts differ (533 vs 582) across independent captures. Sahamban did not perform a live request. An offline, fail-closed normalizer and nine regression tests have now been added in `tse-industry-classification-v1.js` and `tests/tse-industry-classification-v1.test.cjs`. The normalizer preserves instrument ISIN and industry hierarchy, but emits observation time only, no effective date or `asOfDate`, and hard-codes every row as not peer-eligible. Legal issuer identity and ordinary-share eligibility remain unverified. Peer comparison remains disabled and `USER_SUPPLIED_UNVERIFIED`.
 
 ### Module 11 private-storage status
 
@@ -345,3 +345,12 @@ The approved private repository and isolated branch `evidence/module11-private-p
 ### Acceptance boundary
 
 Green software CI and synthetic/archive tests are the engine-start and test-track stages. No live CODAL/TSETMC capture, independently verified issuer financial packet, official industry-classification acceptance, physical Android-device acceptance or final release acceptance is claimed. Keep valuation/peer output and candlestick alerts/signals gated as already specified. No main, Production, Worker, D1, Secrets, payment or user-data mutation was made by this branch update.
+
+
+### Offline TSE industry adapter and exact-head CI — 30 Dec 2026
+
+- Added `tse-industry-classification-v1.js` as a pure offline normalizer for a caller-supplied `MarketWatchCash` JSON payload. It makes no network calls and is not included in `index.html` or the PWA asset inventory.
+- Added `tests/tse-industry-classification-v1.test.cjs` with nine deterministic regressions and wired the test plus syntax check into `.github/workflows/smoke-tests.yml`.
+- Exact-head CI for `2e3efd516cf2692783e29ac1b751d4b5cb3e6145`: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**. The smoke and browser jobs passed; the new adapter test is included in the successful smoke job.
+- The adapter only normalizes records for review. Every record has `peerEligible=false`; snapshot-level `peerUniverseEligible=false`. It does not emit a classification `asOfDate`, prove legal issuer identity, establish common-share eligibility, verify the supplied SHA-256 digest, or reconstruct historical effective dates.
+- No live endpoint request, market capture, Worker/D1/Secrets change, production deployment, PWA registration, user-data mutation, or peer-UI activation occurred. The three live/ephemeral checks remain intentionally skipped. PR #354 is still open and unmerged, and the recorded reviews remain `COMMENTED`, not `APPROVED`.
