@@ -14,7 +14,7 @@ const USAGE=[
  '',
  'Reads local JSON only. The output path must not already exist.',
  'The existing ledger and snapshot are never modified.'
-].join('\\n');
+].join('\n');
 
 function parseArgs(argv){
  const result={inputPath:null,ledgerPath:null,outputPath:null,help:false};
@@ -105,10 +105,10 @@ function main(argv,io=process){
  let args;
  try{args=parseArgs(argv);}
  catch(error){
-  io.stderr.write(JSON.stringify({status:'INVALID_ARGUMENTS',error:error.message})+'\\n');
+  io.stderr.write(JSON.stringify({status:'INVALID_ARGUMENTS',error:error.message})+'\n');
   return 2;
  }
- if(args.help){io.stdout.write(USAGE+'\\n');return 0;}
+ if(args.help){io.stdout.write(USAGE+'\n');return 0;}
  let snapshot,ledger;
  try{
   const snapshotBuffer=readPrivateRegularFile(args.inputPath,MAX_SNAPSHOT_BYTES);
@@ -117,25 +117,25 @@ function main(argv,io=process){
    ?parseUtf8Json(readPrivateRegularFile(args.ledgerPath,MAX_LEDGER_BYTES),'LEDGER')
    :createEmptyLedger();
  }catch(error){
-  io.stderr.write(JSON.stringify({status:'PRIVATE_INPUT_READ_FAILED',error:error.message||error.code||'IO_ERROR'})+'\\n');
+  io.stderr.write(JSON.stringify({status:'PRIVATE_INPUT_READ_FAILED',error:error.message||error.code||'IO_ERROR'})+'\n');
   return 2;
  }
  const result=appendSnapshot(ledger,snapshot);
  if(result.status==='INVALID_HISTORY_UPDATE'){
-  io.stderr.write(JSON.stringify({status:result.status,errors:result.errors})+'\\n');
+  io.stderr.write(JSON.stringify({status:result.status,errors:result.errors})+'\n');
   return 1;
  }
  try{
-  const output=Buffer.from(JSON.stringify(result.ledger,null,2)+'\\n','utf8');
+  const output=Buffer.from(JSON.stringify(result.ledger,null,2)+'\n','utf8');
   const written=writeNewPrivateFile(args.outputPath,output);
   io.stdout.write(JSON.stringify({
    status:result.status,counts:result.counts,observedChanges:result.observedChanges,
    outputPath:written.path,outputBytes:written.bytes,
    peerUniverseEligible:false,classificationEffectiveDatesVerified:false,tradingSignalsEnabled:false
-  })+'\\n');
+  })+'\n');
   return 0;
  }catch(error){
-  io.stderr.write(JSON.stringify({status:'PRIVATE_OUTPUT_WRITE_FAILED',error:error.message||error.code||'IO_ERROR'})+'\\n');
+  io.stderr.write(JSON.stringify({status:'PRIVATE_OUTPUT_WRITE_FAILED',error:error.message||error.code||'IO_ERROR'})+'\n');
   return 2;
  }
 }
