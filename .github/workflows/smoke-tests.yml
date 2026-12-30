@@ -59,8 +59,10 @@ jobs:
             node --test tests/debt-document-intake-v1.test.cjs tests/debt-stress-analysis-v1.test.cjs
             node --check debt-risk-analysis-v1.js && node --check debt-document-intake-v1.js && node --check debt-stress-analysis-v1.js
             node --test tests/fundamental-peer-comparison-v1.test.cjs tests/fundamental-peer-comparison-ui-v1.test.cjs
+            node --test tests/tse-industry-classification-v1.test.cjs
             node --test tests/candlestick-analysis-v1.test.cjs tests/candlestick-analysis-ui-v1.test.cjs
             node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
+            node --check tse-industry-classification-v1.js
           fi
           if [ -f tests/codal-folad-financial-statement-audit-v1.test.cjs ]; then
             node --check tests/codal-folad-financial-statement-audit-v1.cjs
