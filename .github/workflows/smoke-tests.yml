@@ -60,12 +60,14 @@ jobs:
             node --check debt-risk-analysis-v1.js && node --check debt-document-intake-v1.js && node --check debt-stress-analysis-v1.js
             node --test tests/fundamental-peer-comparison-v1.test.cjs tests/fundamental-peer-comparison-ui-v1.test.cjs
             node --test tests/tse-industry-classification-v1.test.cjs
+            node --test tests/tse-industry-history-v1.test.cjs
             node --test tests/tse-industry-capture-audit-v1.test.cjs
             node --test tests/tse-issuer-reconciliation-v1.test.cjs
             node --test tests/tse-issuer-reconciliation-batch-v1.test.cjs
             node --test tests/candlestick-analysis-v1.test.cjs tests/candlestick-analysis-ui-v1.test.cjs
             node --check fundamental-peer-comparison-v1.js && node --check fundamental-peer-comparison-ui-v1.js && node --check candlestick-analysis-v1.js && node --check candlestick-analysis-ui-v1.js
             node --check tse-industry-classification-v1.js
+            node --check tse-industry-history-v1.js
             node --check tools/audit-tse-industry-capture-v1.cjs
             node --check tse-issuer-reconciliation-v1.js
             node --check tools/audit-tse-issuer-reconciliation-batch-v1.cjs
