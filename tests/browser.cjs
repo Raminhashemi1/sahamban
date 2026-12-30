@@ -68,7 +68,7 @@ async function main(){
    documentHeight:captureMetrics.height,
    files:captureSizes,
    note:'Chromium emulation; synthetic browser state; not physical-device acceptance or live-market evidence.'
-  },null,2)+'\\n');
+  },null,2)+'\n');
   console.log('SAVED P1 homepage captures: '+JSON.stringify(captureSizes));
   await page.setViewportSize({width:1280,height:720});
   await page.evaluate(()=>window.scrollTo(0,0));
