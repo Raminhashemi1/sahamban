@@ -67,14 +67,8 @@
  function validateProvenance(value){
   const errors=[];
   if(!isObject(value)){return {errors:['PROVENANCE_OBJECT_REQUIRED']};}
-  let sourceUrl=null;
-  try{
-   const url=new URL(value.sourceUrl);
-   if(url.protocol!=='https:'||url.hostname!=='webgw.tse.ir'||url.port||url.username||url.password||
-    url.pathname!=='/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa'||url.search||url.hash)
-    errors.push('UNAPPROVED_SOURCE_URL');
-   else sourceUrl=SOURCE_URL;
-  }catch{errors.push('UNAPPROVED_SOURCE_URL');}
+  const sourceUrl=value.sourceUrl===SOURCE_URL?SOURCE_URL:null;
+  if(!sourceUrl)errors.push('UNAPPROVED_SOURCE_URL');
   if(!validIsoWithZone(value.retrievedAt))errors.push('RETRIEVED_AT_MUST_BE_ISO8601_WITH_TIMEZONE');
   if(value.sourceUpdatedAt!==undefined&&value.sourceUpdatedAt!==null&&!validIsoWithZone(value.sourceUpdatedAt))
    errors.push('SOURCE_UPDATED_AT_MUST_BE_ISO8601_WITH_TIMEZONE');
