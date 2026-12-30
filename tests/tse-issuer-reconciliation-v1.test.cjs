@@ -158,7 +158,8 @@ test('keeps ETFs, rights, debt and unknown instruments out of the ordinary-share
 test('supports two distinct human attestations but still requires a separate allowlist decision',()=>{
  const result=reconcile(snapshot(),input({reviews:[review('reviewer-a'),review('reviewer-b')]}));
  assert.equal(result.status,'MANUAL_ATTESTATION_COMPLETE_PENDING_ALLOWLIST');
- assert.equal(result.reviewSummary.independentReviewers,2);
+ assert.equal(result.reviewSummary.distinctReviewerIds,2);
+ assert.equal(result.reviewSummary.reviewerIdentityAuthenticated,false);
  assert.equal(result.reviewSummary.attestationComplete,true);
  assert.equal(result.assurance.peerUniverseEligible,false);
 });
@@ -215,4 +216,23 @@ test('validates timestamp and national identifier patterns rather than accepting
  assert.ok(badTimestamp.errors.includes('REVIEWED_AT_INVALID'));
  const badNationalId=reconcile(snapshot(),input({issuerNationalId:'\\\\d'.repeat(11)}));
  assert.ok(badNationalId.errors.includes('ISSUER_NATIONAL_ID_MUST_BE_11_DIGITS_FORMAT_ONLY'));
+});
+
+test('does not expose mutable host or security-type allowlists',()=>{
+ const api=require('../tse-issuer-reconciliation-v1.js');
+ assert.equal(Object.isFrozen(api.SECURITY_TYPES),true);
+ assert.equal(Object.isFrozen(api.EVIDENCE_HOSTS),true);
+ assert.equal(Object.isFrozen(api.EVIDENCE_HOSTS.CODAL_ISSUER_DISCLOSURE),true);
+ assert.throws(()=>api.SECURITY_TYPES.push('FAKE_SECURITY'),TypeError);
+ assert.throws(()=>api.EVIDENCE_HOSTS.CODAL_ISSUER_DISCLOSURE.push('attacker.example'),TypeError);
+});
+
+test('bounds evidence URLs and does not claim reviewer identity authentication',()=>{
+ const result=reconcile(snapshot(),input({
+  evidence:REQUIRED_EVIDENCE.map(kind=>evidence(kind,{
+   url:kind==='CODAL_ISSUER_DISCLOSURE'?'https://codal.ir/'+ 'a'.repeat(2100):evidence(kind).url
+  }))
+ }));
+ assert.ok(result.errors.includes('EVIDENCE_URL_INVALID'));
+ assert.equal(result.assurance.peerUniverseEligible,false);
 });
