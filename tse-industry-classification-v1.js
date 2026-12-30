@@ -46,7 +46,12 @@
   return ISIN_PATTERN.test(id)?id:null;
  }
  function validIsoWithZone(value){
-  return typeof value==='string'&&ISO_WITH_ZONE.test(value)&&Number.isFinite(Date.parse(value));
+  if(typeof value!=='string'||!ISO_WITH_ZONE.test(value)||!Number.isFinite(Date.parse(value)))return false;
+  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T/);
+  if(!match)return false;
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const calendarDate=new Date(Date.UTC(year,month-1,day));
+  return calendarDate.getUTCFullYear()===year&&calendarDate.getUTCMonth()===month-1&&calendarDate.getUTCDate()===day;
  }
  function symbolKey(value){
   return value.normalize('NFKC').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
