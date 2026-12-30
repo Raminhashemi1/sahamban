@@ -380,6 +380,13 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 
 - Added `tools/audit-tse-issuer-reconciliation-batch-v1.cjs` and `tests/tse-issuer-reconciliation-batch-v1.test.cjs`; usage and input envelope are documented in `docs/TSE-ISSUER-RECONCILIATION-V1.md`.
 - The CLI re-reads the raw MarketWatchCash response from a private local file, recomputes SHA-256 from exact bytes, normalizes it offline, and checks each submitted manual reconciliation against the normalized snapshot by ISIN. It rejects partial captures, duplicate reconciliation ISINs, missing instruments, invalid evidence, and unresolved reviews. Non-ordinary securities are counted as explicit exclusions.
-- It does not write/copy/delete either input file, fetch network resources, echo raw JSON, authenticate evidence or reviewers, or enable peer/trading flags. All remaining unsubmitted snapshot rows are counted as unreconciled.
-- Exact-head tests: industry adapter **9/9**, capture audit CLI **12/12**, issuer reconciliation validator **20/20**, batch reconciliation CLI **15/15**. Smoke, browser, WebKit and all other required checks passed: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped**.
+- It does not write/copy/delete either input file, fetch network resources, echo raw JSON, authenticate evidence or reviewers, or enable peer/trading flags. All remaining unsubmitted snapshot rows are counted as unreconciled. It opens each final input path with `O_NOFOLLOW`, validates the opened file descriptor with `fstat`, bounds file size, and verifies file identity and size remain stable across the read.
+- Exact-head tests: industry adapter **9/9**, capture audit CLI **12/12**, issuer reconciliation validator **20/20**, batch reconciliation CLI **16/16**. Smoke, browser, WebKit and all other required checks passed: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped**.
 - No real issuer reconciliation or live TSE capture was performed. Raw captures and source evidence remain private-only; PR #354 is still awaiting `APPROVED` human review.
+
+
+### Private batch input hardening — exact-head verification
+
+- The batch CLI now opens private inputs through a non-following file descriptor (`O_NOFOLLOW`), validates the descriptor as a regular file, enforces size bounds before reading, and checks file identity/size after reading.
+- Added regression coverage for empty and oversized files. Batch CLI suite: **16/16 passed**; exact-head smoke and syntax checks passed.
+- This is local-file handling hardening only. It does not authenticate source evidence or make a private capture available to the project.
