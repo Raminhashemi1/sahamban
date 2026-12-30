@@ -247,7 +247,7 @@ test('CLI emits only the sanitized diagnostic and has no filesystem persistence 
   const code = await main([], io, async () => response(200, HTML));
   assert.equal(code, 0);
   assert.equal(stderr, '');
-  assert.equal(stdout.endsWith('\\n'), true);
+  assert.equal(stdout.endsWith('\n'), true);
   assert.equal(stdout.includes('نام محرمانه آزمایشی'), false);
   assert.equal(JSON.parse(stdout).status, 'OFFICIAL_PAGE_CAPTURED_REVIEW_ONLY');
   const source = fs.readFileSync(path.resolve(__dirname, '../tools/probe-tse-industry-listing-v1.cjs'), 'utf8');
