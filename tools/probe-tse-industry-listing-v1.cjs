@@ -78,7 +78,7 @@ function decodeHtmlText(value) {
 
 function getAttribute(tag, name) {
   const wanted = String(name).toLowerCase();
-  for (const match of String(tag).matchAll(/([^\\s=]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/g)) {
+  for (const match of String(tag).matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
     if (match[1].toLowerCase() === wanted) return match[2] ?? match[3] ?? match[4] ?? '';
   }
   return null;
