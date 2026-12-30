@@ -52,7 +52,7 @@ test('v87 supports deep links directly and all module ids are backed by HTML',()
  assert.match(html,/id="sahambanHubV87"/);assert.match(html,/id="sahambanModulesV87"/);
  assert.match(html,/module-hub-v87\.js\?v=130\.6/);
  for(const id of ['fundamentalAnalysisModuleV1','candlestickAnalysisV1','livePortfolioSection','brokerImportSection','portfolioSection','technicalAnalysisV50','marketSection','watchlistSection','professionalRiskV49'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(sw,/module-hub-v87\.js\?v=130\.6/);assert.match(sw,/const CACHE='sahamban-static-v150-179'/);
+ assert.match(sw,/module-hub-v87\.js\?v=130\.6/);assert.match(sw,/const CACHE='sahamban-static-v150-180'/);
 });
 
 test('fundamental and candlestick are independent top-level cards with direct navigation',()=>{
@@ -87,4 +87,10 @@ test('CODAL lookup and original intake are independently accessible from home',(
  assert.equal(a.ids.codalEvidenceV137.hidden,true);
  a.change('#codalRowsV139');assert.equal(a.ids.codalRowsV139.hidden,false);
  assert.equal(a.ids.codalOriginalV138.hidden,true);
+});
+
+test('v87 reserves a separate top row for module number badges on narrow cards',()=>{
+ assert.match(html,/\\.sahamban-module-link-v87\\{position:relative;min-height:97px;[^}]*padding:31px 12px 8px\\}/);
+ assert.match(html,/\\.sahamban-module-number-v87\\{position:absolute;top:7px;inset-inline-start:10px;/);
+ assert.match(html,/@media\\(max-width:360px\\)\\{\\.sahamban-module-link-v87\\{min-height:103px;padding:31px 8px 8px\\}/);
 });
