@@ -76,6 +76,27 @@ A controlled manual browser inspection (preferably from a network that can acces
 
 Repeat the capture at a later date and compare records. Only after the page structure, coverage and update semantics are verified should an adapter be registered as an active source. Any parser must fail closed on missing identifiers, duplicate ISINs, unknown instrument types, incomplete pagination or unrecognized schema changes.
 
+## Controlled one-shot page probe — added, not yet executed
+
+A separate read-only diagnostic has been added:
+
+- `tools/probe-tse-industry-listing-v1.cjs`
+- `tests/tse-industry-official-listing-probe-v1.test.cjs`
+
+Run it manually from a network that can reach the TSE site:
+
+```sh
+node tools/probe-tse-industry-listing-v1.cjs
+```
+
+The probe is intentionally separate from the MarketWatchCash JSON capture adapter. It performs one GET to the historically referenced listing URL, follows at most three HTTPS redirects within the `tse.ir` domain, enforces a 15-second timeout and a 2 MiB response limit, and sends no cookies or credentials. It does not follow script/API links.
+
+For an HTML response it emits only a sanitized diagnostic: final URL path, status/content type, retrieval time, response hash over fetch-decoded entity-body bytes, cache/ETag/Last-Modified headers, page title/language/canonical URL, table and row counts, table-header labels, same-domain script paths, external script hostnames, and boolean framework/API/industry hints. It never prints or writes raw HTML or row values, and it cannot append to the history ledger.
+
+A successful result is named `OFFICIAL_PAGE_CAPTURED_REVIEW_ONLY`; this is not source authentication, completeness evidence, or permission to ingest. JSON, non-success HTTP responses, invalid UTF-8, oversize bodies, unsafe redirects, timeouts, and network failures remain explicit non-acceptance states. All ingestion, peer, and trading flags remain false.
+
+The probe has not been run against the live TSE site. Its CI tests use mocked responses only. A successful local diagnostic is the next evidence needed to inspect the actual page contract before any parser or official-source adapter is written.
+
 ## Historical industry master design constraints
 
 The historical master must be append-only and distinguish three separate times:
