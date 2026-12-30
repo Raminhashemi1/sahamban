@@ -37,7 +37,41 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'sb105MainContent');
   // Verify compact launcher and a beginner's guide before starting the existing workflows.
-  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),16);
+  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),18);
+  // P1: preserve real mobile viewport captures for owner handoff (synthetic browser state only).
+  const captureDir=path.join(process.cwd(),'test-artifacts');
+  fs.mkdirSync(captureDir,{recursive:true});
+  await page.addStyleTag({content:'html{scroll-behavior:auto!important}'});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:path.join(captureDir,'p1-home-top.png'),fullPage:false});
+  const captureMetrics=await page.evaluate(()=>({
+   height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),
+   viewport:window.innerHeight
+  }));
+  assert.ok(captureMetrics.height>captureMetrics.viewport+100,
+   'P1 homepage must be tall enough to capture distinct top, middle and bottom views');
+  const middleY=Math.floor((captureMetrics.height-captureMetrics.viewport)/2);
+  await page.evaluate(y=>window.scrollTo(0,y),middleY);
+  await page.screenshot({path:path.join(captureDir,'p1-home-middle.png'),fullPage:false});
+  const bottomY=Math.max(0,captureMetrics.height-captureMetrics.viewport);
+  await page.evaluate(y=>window.scrollTo(0,y),bottomY);
+  await page.screenshot({path:path.join(captureDir,'p1-home-bottom.png'),fullPage:false});
+  const captureSizes=Object.fromEntries(['p1-home-top.png','p1-home-middle.png','p1-home-bottom.png']
+   .map(name=>[name,fs.statSync(path.join(captureDir,name)).size]));
+  for(const [name,size] of Object.entries(captureSizes))assert.ok(size>5000,name+' should be a non-empty visual capture');
+  fs.writeFileSync(path.join(captureDir,'p1-home-capture-manifest.json'),JSON.stringify({
+   purpose:'P1 owner handoff — homepage visual evidence',
+   commit:process.env.GITHUB_SHA||null,
+   viewport:{width:390,height:844},
+   scrollY:{top:0,middle:middleY,bottom:bottomY},
+   documentHeight:captureMetrics.height,
+   files:captureSizes,
+   note:'Chromium emulation; synthetic browser state; not physical-device acceptance or live-market evidence.'
+  },null,2)+'\n');
+  console.log('SAVED P1 homepage captures: '+JSON.stringify(captureSizes));
+  await page.setViewportSize({width:1280,height:720});
+  await page.evaluate(()=>window.scrollTo(0,0));
   // v129: synthetic history without an approved price-basis verifier must be blocked without touching holdings.
   assert.equal(await page.locator('#decisionSupportV129').count(),1);
   await page.locator('#sahambanModulesV87 a[href="#decisionSupportV129"]').click();
@@ -173,14 +207,14 @@ async function main(){
   }
   await page.setViewportSize({width:1280,height:800});
   assert.equal(await page.locator('#sb92Tour').isVisible(),false);
-  // v94: search is UI-only and restores all thirteen modules when cleared.
+  // v94: search is UI-only and restores all eighteen modules when cleared.
   await page.locator('#sb94ModuleSearch').fill('nav');
   assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),1);
   await page.locator('#sb94ModuleSearch').fill('بدون تطابق');
   assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),0);
   assert.match(await page.locator('#sb94ModuleSearchStatus').innerText(),/پیدا نشد/);
   await page.getByRole('button',{name:'پاک کردن'}).click();
-  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),16);
+  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),18);
   await page.getByRole('button',{name:'آموزش اولین استفاده (۴ قدم)'}).click();
   assert.equal(await page.locator('#sb92Tour').isVisible(),true);
   assert.match(await page.locator('#sb92TourTitle').innerText(),/سبدتان/);
