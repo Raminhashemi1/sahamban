@@ -42,8 +42,8 @@ test('v92 is safe, keyboard navigable and offline-ready',()=>{
  assert.match(css,/@media\(max-width:360px\)/);
  assert.match(css,/:focus-visible/);
  assert.match(html,/compact-dashboard-v92\.js\?v=92\.0/);
- assert.match(html,/compact-dashboard-v92\.css\?v=92\.0/);
+ assert.match(html,/compact-dashboard-v92\.css\?v=92\.2/);
  assert.match(sw,/sahamban-static-v150-[1-9][0-9]*/);
  assert.match(sw,/compact-dashboard-v92\.js\?v=92\.0/);
- assert.match(sw,/compact-dashboard-v92\.css\?v=92\.0/);
+ assert.match(sw,/compact-dashboard-v92\.css\?v=92\.2/);
 });
