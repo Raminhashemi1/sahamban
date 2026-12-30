@@ -320,7 +320,7 @@ Modules 8 and 9 remain **INCOMPLETE on main** until PR #354 is independently rev
 ### Current repository and PR state
 
 - Current `main`: `a405b4b30695cbbdea8344a33355a567148013ef`; branch protection and required-review enforcement are disabled at this observation.
-- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `c99971bd77c3ea1d076a3c2b236ed456eeafebac`; base `main`; **546 ahead / 0 behind**, 72 changed files. Code head `cf1fcdd000925067f706010c62509b53aced3876` passed 18/18 workflows and 19 successful checks plus 3 intentional skips. Later commits are documentation-only source-assessment and matrix synchronization; their exact-head CI is tracked separately. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
+- PR #354: **OPEN / READY FOR REVIEW / unmerged**; current head `a7edccec972db33c9fee083925c074d090b597f3`; base `main`; **547 ahead / 0 behind**, 72 changed files. Code head `cf1fcdd000925067f706010c62509b53aced3876` passed 18/18 workflows and 19 successful checks plus 3 intentional skips. Later commits are documentation-only source-assessment and matrix synchronization; their exact-head CI is tracked separately. No `APPROVED` review is recorded; existing reviews are `COMMENTED`.
 - PR #358: MERGED; the current matrix itself is already on main.
 - PR #359: MERGED; Module 11 security classification/private-only artifact controls are on main. This did not implement a private live-capture route.
 - PR #360: MERGED; automatic TEST-ONLY APK retention is reduced from 7 to 3 days; manual retention remains 7 days. This does not prove quota recovery.
