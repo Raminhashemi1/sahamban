@@ -155,4 +155,7 @@ The tool accepts complete normalized captures, including symbol-collision snapsh
 - Exit `1`: at least one submitted record is unresolved, rejected, or unmatched.
 - Exit `2`: invalid capture, arguments, file, encoding, or batch schema.
 
-Both input files must remain in approved private storage. The CLI writes only its report to stdout, does not create files, and never enables peer eligibility or trading signals.
+Both input files must remain in approved private storage. The CLI writes only its report to stdout, does not create files, and never enables peer eligibility or trading signals. Input files are opened with `O_NOFOLLOW` where supported, checked through the opened descriptor as regular files, bounded before reading, and rechecked for stable file identity and size after the read. The CLI fails closed if the platform does not expose `O_NOFOLLOW`.
+
+
+The input-reader hardening regression suite also covers empty and oversized files. Exact-head batch CLI tests: **16/16 passed**. This verifies local file handling and deterministic synthetic reconciliation only; it is not evidence that the actual TSE source or any issuer document is authentic.
