@@ -390,3 +390,12 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - The batch CLI now opens private inputs through a non-following file descriptor (`O_NOFOLLOW`), validates the descriptor as a regular file, enforces size bounds before reading, and checks file identity/size after reading.
 - Added regression coverage for empty and oversized files. Batch CLI suite: **16/16 passed**; exact-head smoke and syntax checks passed.
 - This is local-file handling hardening only. It does not authenticate source evidence or make a private capture available to the project.
+
+
+### Official TSE industry-listing source discovery — 30 Dec 2026
+
+- Public research identified the TSE-branded Telegram channel `@tse_co_ir`; its profile lists `www.tse.ir` and TSE contact details. A post dated 15 Jan 2019 directs users to `https://new.tse.ir/listing.html` for company information grouped by industry and symbol.
+- The current listing page and TSE root did not return page content through the available web inspection path over HTTP or HTTPS. This is not proof of outage or of inaccessibility from an Iranian network. No direct TSE/CODAL request or production fetch was made.
+- Current DOM/schema, fields, pagination, market coverage, instrument coverage, update cadence, effective dates and history remain unverified. Source status is `OFFICIAL_REFERENCE_DISCOVERED_BUT_NOT_OPERATIONALLY_VERIFIED`; no automated ingestion is enabled.
+- A community GitHub note describes `webgw.tse.ir` as a gateway/fallback with industry fields, but it is not an official TSE API contract and is not promoted to an authoritative source.
+- Historical master must be append-only and separate `observedAt` from official `effectiveFrom`/`effectiveTo`. ISIN is the identity key; symbol is not. No effective date may be inferred from capture time. Full evidence and acceptance steps are in `docs/TSE-INDUSTRY-SOURCE-RESEARCH-2026-12-30.md`.
