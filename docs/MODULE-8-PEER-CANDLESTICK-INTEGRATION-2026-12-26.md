@@ -141,3 +141,55 @@ The public community repository `BabakEslami/tse-market-data` describes `webgw.t
 ### Acceptance boundary
 
 This commit adds only a deterministic offline parser and synthetic tests. It does not establish that the current live endpoint matches the captured contract, that all ordinary shares are present, that the displayed company name is a legal issuer identifier, that market-type fields are an adequate security allowlist, or that the classification was effective on any historical date. The adapter output must not be passed into the peer engine as verified membership. Owner approval, an authorized live read-only capture from an allowed network, issuer/CODAL reconciliation, multi-date snapshots, security-type validation, and an independently reviewed effective-date policy remain mandatory before peer comparison can be enabled.
+
+
+## Local TSE capture audit CLI — 2026-12-30
+
+### Tool
+
+Added `tools/audit-tse-industry-capture-v1.cjs`. It accepts a locally saved UTF-8 JSON response body, requires an explicit timezone-aware `--retrieved-at`, optionally accepts `--source-updated-at`, computes SHA-256 from the exact input bytes, and passes that digest into the existing offline adapter.
+
+The CLI:
+- reads only a regular, non-symlink local file, with a 16 MiB maximum;
+- rejects empty files, oversized files, malformed UTF-8 and malformed JSON;
+- never calls a network endpoint, browser API, storage API or application persistence layer;
+- never modifies, copies, deletes, or echoes the raw response envelope;
+- writes a normalized audit report to stdout, including byte length, digest, supplied observation time and explicit unverified acceptance gates;
+- does not authenticate TLS/HTTP origin, verify an HTTP status or headers, recompute a source-provided digest, prove issuer identity, classify ordinary-share eligibility, or establish historical effective dates.
+
+### Operator procedure
+
+1. From an authorized network and permitted access path, save the **response body only** for the exact MarketWatchCash URL as a UTF-8 JSON file. Do not put the raw capture in this public repository, GitHub Actions artifacts, issue comments, or a public PR.
+2. Keep the raw file in an approved private evidence location. Record the actual retrieval time with an explicit Tehran offset (or UTC); do not substitute the file modification time or invent a source update timestamp.
+3. Run the local audit from the repository root:
+
+```sh
+node tools/audit-tse-industry-capture-v1.cjs \
+  --input /secure/private/MarketWatchCash.json \
+  --retrieved-at 2026-12-30T12:30:00+03:30
+```
+
+If the source response itself explicitly provides a trustworthy update timestamp, add `--source-updated-at <ISO-8601-with-timezone>`. Do not infer this field from a browser capture time.
+
+4. Redirect stdout only to an approved private location if a persistent report is required:
+
+```sh
+node tools/audit-tse-industry-capture-v1.cjs \
+  --input /secure/private/MarketWatchCash.json \
+  --retrieved-at 2026-12-30T12:30:00+03:30 \
+  > /secure/private/MarketWatchCash.audit.json
+```
+
+The CLI does not create the output file itself; shell redirection is an operator action. Keep both raw input and normalized report private.
+
+### Exit codes and acceptance
+
+- `0`: all rows normalized into `NORMALIZED_REVIEW_ONLY`; this is not source or issuer approval.
+- `1`: partial rows or duplicate display-symbol collisions; manual reconciliation required.
+- `2`: invalid arguments/file/size/UTF-8/JSON/provenance or invalid snapshot.
+
+The output hard-codes `sourceAuthenticated=false`, `issuerIdentityVerified=false`, `ordinaryShareEligibilityVerified=false`, `classificationEffectiveDateVerified=false`, `peerUniverseEligible=false`, and `tradingSignalsEnabled=false`. A successful CLI exit is only a local integrity/normalization result. The operator must independently verify capture origin/status, then reconcile instrument ISIN to the correct legal CODAL publisher and official security type. The tool is not a live-ingestion service and must not be wired into the browser or CI as a market-data fetcher.
+
+### Regression coverage
+
+Added `tests/tse-industry-capture-audit-v1.test.cjs` and wired it into the smoke workflow. Tests cover exact-byte SHA-256, strict UTF-8/JSON parsing, input-size limits, required timestamp metadata, partial/collision exit codes, no raw-envelope echo, symlink/directory rejection, no input mutation, and the absence of network/storage/persistence operations.
