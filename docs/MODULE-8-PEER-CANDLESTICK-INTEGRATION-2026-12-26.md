@@ -80,3 +80,40 @@ The fundamental evidence contract now carries a 40th metric, `beginning_inventor
 The candlestick engine now retains the validated user-supplied price-basis and volume-basis references and their normalized coverage dates in the review result. The Persian summary exposes both references and coverage windows. References are bounded to 240 characters and array-shaped evidence objects are rejected.
 
 This improves traceability only: both evidence objects remain `UNVERIFIED_USER_SUPPLIED`; no source authenticity, licence, price/volume adjustment basis, or Tehran trading-calendar status is inferred. Pattern rules are unchanged (`RULE_VERSION=1.5.0`). Engine asset is `1.10`, UI asset is `1.7`, and static cache is `sahamban-static-v150-141`.
+
+
+## Industry-classification source assessment — 2026-12-30
+
+### Evidence reviewed
+
+| Candidate | What is established | What is not established | Decision |
+|---|---|---|---|
+| `https://new.tse.ir/listing.html` | A Tehran Securities Exchange-branded Telegram post dated 2019-01-15 links to this page specifically for company information by industry and symbol. | The page was not retrievable in the 2026-12-30 review. Current schema, update timestamp, coverage, instrument/issuer identifiers and historical classification changes are unknown. | Primary official-source lead; not yet operationally verified. |
+| `https://webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` | The hostname is under the TSE domain. A third-party public repository contains a recorded response dated 2026-11-05 with `instrumentId`, symbol, company name, market/security type, `industryid/name`, and `industrysubid/name`. Its sample distinguishes parent industry from sub-industry. | The response was not fetched independently by Sahamban in this review; the capture is third-party evidence, not an official API specification. Authentication, freshness, completeness, stability, historical behavior and service guarantees are not established. | Strongest technical candidate for a controlled read-only adapter, but still CANDIDATE / NOT VERIFIED. |
+| `https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch` plus `/StaticData/GetStaticData` | A third-party implementation documents `insID`, `insCode`, and a `csv` sector code, with static `IndustrialGroup` names. Sahamban already has a separate TSETMC public-HTTPS integration for market history. | The CDN surface is undocumented and was not live-verified for classification in this review. A sector code from this feed does not independently establish a sub-industry or legal issuer identity. | Secondary cross-check only; never silently promote to the authoritative classification record. |
+| Third-party aggregators / exported lists | Useful for discovering missing symbols, possible naming differences and discrepancies. | They are not the exchange's primary source and may have their own coverage, mapping and update delays. | Discovery / discrepancy checks only; excluded from authoritative ingestion. |
+
+The official-channel pointer establishes the existence of an official-source lead, not that the linked page is currently live or that any third-party captured API response is endorsed by the exchange. No successful live request to either TSE endpoint is claimed in this review.
+
+### Data contract required before activation
+
+1. **Instrument identity is not issuer identity.** Preserve the exact exchange instrument identifier (candidate gateway key: `instrumentId`) separately from the normalized trading symbol and legal issuer. Never join records by symbol alone. A gateway-to-TSETMC crosswalk may use exact `instrumentId` ↔ `insID` equality only after a live, multi-symbol verification; fuzzy symbol/name matching is discovery-only.
+2. **Security-type allowlist.** Validate the gateway's market and security-type fields against live examples and the official listing page. Ordinary shares only may enter the peer universe. Rights, funds/ETFs, debt, options, futures, commodities and non-equity instruments must be excluded. Do not assume the observed `securitiesid=O` and `marketid=20/30` values are a complete allowlist until confirmed against official current documentation or a sufficiently broad direct sample.
+3. **Classification hierarchy stays explicit.** Store parent industry ID/name and sub-industry ID/name separately. Direct peers must match the same classification scheme, hierarchy level, exact code and snapshot date. Never mix a parent-industry cohort with a sub-industry cohort. If the sub-industry cohort has fewer than five eligible peers, report insufficient coverage; any separately labelled parent-industry comparison would require a distinct owner-approved methodology.
+4. **Point-in-time integrity.** Record `retrievedAt` (timezone-aware), `sourceUpdatedAt` when supplied, source URL, adapter version, response SHA-256, instrument identifier, market/security type, classification IDs and labels. A current snapshot must not be backdated to a prior reporting or quote date. Historical membership requires archived official snapshots or explicit official effective dates; otherwise it is unknown.
+5. **Issuer cross-check.** Reconcile symbol and issuer name against the relevant CODAL publisher / original issuer disclosure. A market-watch label alone does not prove that the financial report belongs to the same legal entity. Consolidated subsidiaries and parent companies must not be collapsed into one issuer.
+6. **Fail-closed change handling.** Missing IDs/names, malformed JSON, duplicate instrument IDs, conflicting duplicate symbols, null classifications, unsupported security types, changed codes, stale snapshots and source disagreement must produce a withheld/needs-review state, never a guessed industry.
+7. **Valuation timing.** The current peer engine requires classification evidence to strictly pre-date the quote date for valuation multiples. A same-day date-only snapshot does not prove intraday ordering and must keep P/E, P/B and P/S peer comparison withheld. Ratio-only peer medians remain descriptive review outputs and still require the exact matching classification snapshot and financial-evidence gates.
+
+### Required acceptance tests
+
+- Directly fetch the official listing page and candidate gateway from the approved server-side environment; save only sanitized metadata and a response hash in the private evidence route, not raw market payloads in public CI artifacts.
+- Validate response schema, non-empty coverage, retrieval timestamp, duplicate handling, security-type filtering, exact instrument crosswalk and parent/sub-industry hierarchy.
+- Cross-check a stratified sample across multiple industries and both equity markets against the official listing page and CODAL issuer identity. No target symbol is selected by this work; owner selection remains required.
+- Repeat on at least two distinct trading dates and record code/name changes. Do not infer historical effective dates from first-observed dates.
+- Add deterministic fixture tests for missing/duplicate IDs, duplicate symbols, unsupported securities, null/mismatched industry IDs, stale snapshots, changed classifications and same-day quote timing.
+- Keep the peer UI disabled and the engine's `USER_SUPPLIED_UNVERIFIED` status unchanged until the owner accepts the source, schema, coverage, hierarchy and historical limitations.
+
+### Current implementation boundary
+
+No classification adapter, browser fetch, Worker/D1 write, secret, production setting, or peer-UI activation was made. Existing peer comparison continues to treat all supplied classification records as `USER_SUPPLIED_UNVERIFIED`; the five-peer threshold does not authenticate the classification source. This document records a source assessment and an acceptance plan, not a successful live integration.
