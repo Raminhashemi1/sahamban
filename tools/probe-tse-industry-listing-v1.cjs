@@ -21,10 +21,10 @@ const USAGE = [
   'No cookies, credentials, POST requests, automated schedule, or history-ledger writes are used.',
   '',
   'Run from a network that can reach the TSE website. The result is a diagnostic, not source authentication.'
-].join('\\n');
+].join('\n');
 
 function isAllowedHost(hostname) {
-  const host = String(hostname || '').toLowerCase().replace(/\\.$/, '');
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
   return host === ROOT_DOMAIN || host.endsWith('.' + ROOT_DOMAIN);
 }
 
@@ -51,7 +51,7 @@ function safeDisplayUrl(value) {
 function headerValue(headers, name, maxLength = 200) {
   const value = headers && typeof headers.get === 'function' ? headers.get(name) : null;
   if (typeof value !== 'string') return null;
-  return value.replace(/[\\u0000-\\u001f\\u007f]/g, ' ').trim().slice(0, maxLength) || null;
+  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, maxLength) || null;
 }
 
 function decodeHtmlText(value) {
@@ -63,7 +63,7 @@ function decodeHtmlText(value) {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
-    .replace(/&#(\\d+);/g, (_, n) => {
+    .replace(/&#(\d+);/g, (_, n) => {
       const code = Number(n);
       return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
     })
@@ -71,22 +71,22 @@ function decodeHtmlText(value) {
       const code = Number.parseInt(n, 16);
       return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
     })
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 200);
 }
 
 function getAttribute(tag, name) {
-  const escaped = name.replace(/[.*+?^{}()|[\\]\\\\]/g, '\\$&');
-  const match = String(tag).match(new RegExp('(?:^|\\\\s)' + escaped + '\\\\s*=\\\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\\\s>]+))', 'i'));
+  const escaped = name.replace(/[.*+?^{}()|[\]\\]/g, '\$&');
+  const match = String(tag).match(new RegExp('(?:^|\\s)' + escaped + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i'));
   return match ? (match[1] ?? match[2] ?? match[3] ?? '') : null;
 }
 
 function extractHtmlSignals(html, baseUrl) {
-  const titleMatch = html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i);
-  const htmlTag = html.match(/<html\\b[^>]*>/i)?.[0] || '';
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+  const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || '';
   const lang = getAttribute(htmlTag, 'lang');
-  const metaTags = [...html.matchAll(/<meta\\b[^>]*>/gi)].map(match => match[0]);
+  const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
   let generator = null;
   for (const tag of metaTags) {
     if ((getAttribute(tag, 'name') || '').toLowerCase() === 'generator') {
@@ -95,21 +95,21 @@ function extractHtmlSignals(html, baseUrl) {
     }
   }
   let canonicalUrl = null;
-  for (const tag of [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => match[0])) {
-    if ((getAttribute(tag, 'rel') || '').toLowerCase().split(/\\s+/).includes('canonical')) {
+  for (const tag of [...html.matchAll(/<link\b[^>]*>/gi)].map(match => match[0])) {
+    if ((getAttribute(tag, 'rel') || '').toLowerCase().split(/\s+/).includes('canonical')) {
       const href = getAttribute(tag, 'href');
       const canonical = href ? safeOfficialUrl(href, baseUrl) : null;
       canonicalUrl = canonical ? canonical.origin + canonical.pathname : null;
       break;
     }
   }
-  const headerCells = [...html.matchAll(/<th\\b[^>]*>([\\s\\S]*?)<\\/th\\s*>/gi)]
+  const headerCells = [...html.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th\s*>/gi)]
     .slice(0, 40)
     .map(match => decodeHtmlText(match[1]))
     .filter(Boolean);
   const scriptPaths = [];
   const externalScriptHosts = new Set();
-  for (const match of html.matchAll(/<script\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<script\b[^>]*>/gi)) {
     const src = getAttribute(match[0], 'src');
     if (!src || scriptPaths.length >= 40) continue;
     const scriptUrl = safeOfficialUrl(src, baseUrl);
@@ -128,23 +128,23 @@ function extractHtmlSignals(html, baseUrl) {
     language: lang ? lang.slice(0, 24) : null,
     generator,
     canonicalUrl,
-    tableCount: (html.match(/<table\\b/gi) || []).length,
-    rowTagCount: (html.match(/<tr\\b/gi) || []).length,
-    headerCellCount: (html.match(/<th\\b/gi) || []).length,
+    tableCount: (html.match(/<table\b/gi) || []).length,
+    rowTagCount: (html.match(/<tr\b/gi) || []).length,
+    headerCellCount: (html.match(/<th\b/gi) || []).length,
     tableHeaders: uniqueHeaders,
-    anchorCount: (html.match(/<a\\b/gi) || []).length,
-    scriptCount: (html.match(/<script\\b/gi) || []).length,
+    anchorCount: (html.match(/<a\b/gi) || []).length,
+    scriptCount: (html.match(/<script\b/gi) || []).length,
     sameDomainScriptPaths: scriptPaths,
     externalScriptHosts: [...externalScriptHosts].sort().slice(0, 20),
     hasIndustryKeyword: /صنعت|گروه صنعت|industry/i.test(html),
     hasSymbolKeyword: /نماد|symbol/i.test(html),
     hasCompanyKeyword: /شرکت|company/i.test(html),
-    hasApiPathHint: /\\/api\\//i.test(html),
+    hasApiPathHint: /\/api\//i.test(html),
     hasMarketWatchCashHint: /MarketWatchCash/i.test(html),
     frameworkHints: {
-      angular: /ng-app|angular\\.js/i.test(html),
-      react: /react(?:-dom)?(?:\\.min)?\\.js|__REACT_DEVTOOLS_GLOBAL_HOOK__/i.test(html),
-      vue: /vue(?:\\.runtime)?(?:\\.min)?\\.js|data-v-[a-f0-9]+/i.test(html),
+      angular: /ng-app|angular\.js/i.test(html),
+      react: /react(?:-dom)?(?:\.min)?\.js|__REACT_DEVTOOLS_GLOBAL_HOOK__/i.test(html),
+      vue: /vue(?:\.runtime)?(?:\.min)?\.js|data-v-[a-f0-9]+/i.test(html),
       next: /__NEXT_DATA__/i.test(html)
     }
   };
@@ -152,7 +152,7 @@ function extractHtmlSignals(html, baseUrl) {
 
 async function readBoundedBody(response, maxBytes) {
   const declaredLength = headerValue(response.headers, 'content-length', 32);
-  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
     try { await response.body?.cancel(); } catch {}
     throw new Error('RESPONSE_TOO_LARGE');
   }
@@ -331,21 +331,21 @@ async function main(argv, io = process, fetchImpl = globalThis.fetch) {
   try {
     args = parseArgs(argv);
   } catch (error) {
-    io.stderr.write(JSON.stringify({ status: 'INVALID_ARGUMENTS', error: error.message }) + '\\n');
+    io.stderr.write(JSON.stringify({ status: 'INVALID_ARGUMENTS', error: error.message }) + '\n');
     return 2;
   }
   if (args.help) {
-    io.stdout.write(USAGE + '\\n');
+    io.stdout.write(USAGE + '\n');
     return 0;
   }
   const report = await probeOfficialListing({ fetchImpl });
-  io.stdout.write(JSON.stringify(report) + '\\n');
+  io.stdout.write(JSON.stringify(report) + '\n');
   return exitCodeForReport(report);
 }
 
 if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code; }).catch(() => {
-    process.stderr.write(JSON.stringify({ status: 'UNEXPECTED_PROBE_FAILURE' }) + '\\n');
+    process.stderr.write(JSON.stringify({ status: 'UNEXPECTED_PROBE_FAILURE' }) + '\n');
     process.exitCode = 1;
   });
 }
