@@ -6,7 +6,7 @@ const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const {
- BATCH_SCHEMA,MAX_RECONCILIATION_BYTES,parseArgs,auditBatch,exitCodeForReport,main
+ BATCH_SCHEMA,MAX_RECONCILIATION_BYTES,parseArgs,readPrivateRegularFile,auditBatch,exitCodeForReport,main
 }=require('../tools/audit-tse-issuer-reconciliation-batch-v1.cjs');
 const {
  REQUIRED_EVIDENCE
@@ -189,6 +189,18 @@ test('validates regular non-symlink private input files and size bounds',()=>{
   assert.equal(linked,2);
   assert.throws(()=>require('../tools/audit-tse-issuer-reconciliation-batch-v1.cjs')
    .readPrivateRegularFile(dir,MAX_RECONCILIATION_BYTES),/REGULAR_NON_SYMLINK_FILE_REQUIRED/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('rejects empty and oversized private files before reading their contents',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sahamban-tse-batch-size-'));
+ try{
+  const empty=path.join(dir,'empty.json');
+  const large=path.join(dir,'large.json');
+  fs.writeFileSync(empty,'');
+  fs.writeFileSync(large,'123456');
+  assert.throws(()=>readPrivateRegularFile(empty,16),/FILE_SIZE_OUT_OF_RANGE/);
+  assert.throws(()=>readPrivateRegularFile(large,5),/FILE_SIZE_OUT_OF_RANGE/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
