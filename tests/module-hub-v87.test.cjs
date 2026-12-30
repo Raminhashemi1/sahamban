@@ -52,7 +52,7 @@ test('v87 supports deep links directly and all module ids are backed by HTML',()
  assert.match(html,/id="sahambanHubV87"/);assert.match(html,/id="sahambanModulesV87"/);
  assert.match(html,/module-hub-v87\.js\?v=130\.6/);
  for(const id of ['fundamentalAnalysisModuleV1','candlestickAnalysisV1','livePortfolioSection','brokerImportSection','portfolioSection','technicalAnalysisV50','marketSection','watchlistSection','professionalRiskV49'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(sw,/module-hub-v87\.js\?v=130\.6/);assert.match(sw,/const CACHE='sahamban-static-v150-181'/);
+ assert.match(sw,/module-hub-v87\.js\?v=130\.6/);assert.match(sw,/const CACHE='sahamban-static-v150-182'/);
 });
 
 test('fundamental and candlestick are independent top-level cards with direct navigation',()=>{

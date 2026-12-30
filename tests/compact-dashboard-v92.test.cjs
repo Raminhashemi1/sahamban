@@ -42,8 +42,15 @@ test('v92 is safe, keyboard navigable and offline-ready',()=>{
  assert.match(css,/@media\(max-width:360px\)/);
  assert.match(css,/:focus-visible/);
  assert.match(html,/compact-dashboard-v92\.js\?v=92\.0/);
- assert.match(html,/compact-dashboard-v92\.css\?v=92\.0/);
+ assert.match(html,/compact-dashboard-v92\.css\?v=92\.1/);
  assert.match(sw,/sahamban-static-v150-[1-9][0-9]*/);
  assert.match(sw,/compact-dashboard-v92\.js\?v=92\.0/);
- assert.match(sw,/compact-dashboard-v92\.css\?v=92\.0/);
+ assert.match(sw,/compact-dashboard-v92\.css\?v=92\.1/);
+});
+
+test('v92 reserves space above the compact card content for the module number badge',()=>{
+ assert.ok(css.includes('.sb92-home .sahamban-module-link-v87{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:8px;row-gap:1px;min-height:64px;padding:31px 9px 6px}'));
+ assert.ok(css.includes('@media(max-width:360px){.sb92-home .sahamban-module-link-v87{grid-template-columns:21px minmax(0,1fr);column-gap:5px;padding:31px 6px 6px}'));
+ assert.ok(html.includes('compact-dashboard-v92.css?v=92.1'));
+ assert.ok(sw.includes('compact-dashboard-v92.css?v=92.1'));
 });
