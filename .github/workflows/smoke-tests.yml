@@ -62,6 +62,7 @@ jobs:
             node --test tests/tse-industry-classification-v1.test.cjs
             node --test tests/tse-industry-history-v1.test.cjs
             node --test tests/append-tse-industry-history-v1.test.cjs
+            node --test tests/tse-industry-official-listing-probe-v1.test.cjs
             node --test tests/tse-industry-capture-audit-v1.test.cjs
             node --test tests/tse-issuer-reconciliation-v1.test.cjs
             node --test tests/tse-issuer-reconciliation-batch-v1.test.cjs
@@ -70,6 +71,7 @@ jobs:
             node --check tse-industry-classification-v1.js
             node --check tse-industry-history-v1.js
             node --check tools/append-tse-industry-history-v1.cjs
+            node --check tools/probe-tse-industry-listing-v1.cjs
             node --check tools/audit-tse-industry-capture-v1.cjs
             node --check tse-issuer-reconciliation-v1.js
             node --check tools/audit-tse-issuer-reconciliation-batch-v1.cjs
