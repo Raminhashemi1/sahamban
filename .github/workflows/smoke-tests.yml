@@ -119,6 +119,18 @@ jobs:
       - run: npm install --no-save playwright@1.56.1 axe-core@4.10.3 pdfjs-dist@4.10.38
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.cjs
+      - name: Preserve P1 homepage screenshots for owner handoff
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-p1-homepage-captures
+          path: |
+            test-artifacts/p1-home-top.png
+            test-artifacts/p1-home-middle.png
+            test-artifacts/p1-home-bottom.png
+            test-artifacts/p1-home-capture-manifest.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: node tests/module-16-history-analysis-v1.browser.cjs
       - run: node tests/codal-mobile-intake-v153.cjs
       - run: node tests/field-alert-talkback-v126.cjs
