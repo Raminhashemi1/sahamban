@@ -89,7 +89,7 @@ This improves traceability only: both evidence objects remain `UNVERIFIED_USER_S
 | Candidate | What is established | What is not established | Decision |
 |---|---|---|---|
 | `https://new.tse.ir/listing.html` | A Tehran Securities Exchange-branded Telegram post dated 2019-01-15 links to this page specifically for company information by industry and symbol. | The page was not retrievable in the 2026-12-30 review. Current schema, update timestamp, coverage, instrument/issuer identifiers and historical classification changes are unknown. | Primary official-source lead; not yet operationally verified. |
-| `https://webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` | The hostname is under the TSE domain. A third-party public repository contains a recorded response dated 2026-11-05 with `instrumentId`, symbol, company name, market/security type, `industryid/name`, and `industrysubid/name`. Its sample distinguishes parent industry from sub-industry. | The response was not fetched independently by Sahamban in this review; the capture is third-party evidence, not an official API specification. Authentication, freshness, completeness, stability, historical behavior and service guarantees are not established. | Strongest technical candidate for a controlled read-only adapter, but still CANDIDATE / NOT VERIFIED. |
+| `https://webgw.tse.ir/InstrumentProvider/api/v1/MarketWatch/MarketWatchCash/fa` | The host is under the TSE domain. Community-maintained endpoint notes describe it as a gateway used by `tse.ir` and show `Items` rows with `instrumentId` (ISIN), symbol/company display names, market metadata, and parent/sub-industry IDs and labels. One captured sample reports 533 rows; another independent project reports 582 shares in its own capture. | These are community observations, not an official API contract. The endpoint was not fetched by Sahamban in this review. The community documentation reports no SLA and says server access is restricted to Iranian IPs. The two observed counts are not a coverage guarantee and may reflect different capture times/filters. No explicit legal-issuer ID, ordinary-share allowlist, classification effective date, or historical membership is established. | Candidate for offline normalization and controlled read-only verification only; NOT APPROVED for peer eligibility. |
 | `https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch` plus `/StaticData/GetStaticData` | A third-party implementation documents `insID`, `insCode`, and a `csv` sector code, with static `IndustrialGroup` names. Sahamban already has a separate TSETMC public-HTTPS integration for market history. | The CDN surface is undocumented and was not live-verified for classification in this review. A sector code from this feed does not independently establish a sub-industry or legal issuer identity. | Secondary cross-check only; never silently promote to the authoritative classification record. |
 | Third-party aggregators / exported lists | Useful for discovering missing symbols, possible naming differences and discrepancies. | They are not the exchange's primary source and may have their own coverage, mapping and update delays. | Discovery / discrepancy checks only; excluded from authoritative ingestion. |
 
@@ -117,3 +117,27 @@ The official-channel pointer establishes the existence of an official-source lea
 ### Current implementation boundary
 
 No classification adapter, browser fetch, Worker/D1 write, secret, production setting, or peer-UI activation was made. Existing peer comparison continues to treat all supplied classification records as `USER_SUPPLIED_UNVERIFIED`; the five-peer threshold does not authenticate the classification source. This document records a source assessment and an acceptance plan, not a successful live integration.
+
+
+## Offline TSE industry adapter — 2026-12-30
+
+### Scope implemented
+
+- Added `tse-industry-classification-v1.js`, a pure offline normalizer for the community-documented `MarketWatchCash` response envelope (`Items`).
+- Added `tests/tse-industry-classification-v1.test.cjs` and wired its test plus `node --check` into the existing branch-local smoke workflow.
+- No network, browser fetch, local storage, IndexedDB, Worker, D1, Secrets, PWA registration, HTML script tag, or UI activation was added. The adapter is not loaded by the application.
+- The adapter requires the exact HTTPS endpoint URL, a timezone-aware retrieval timestamp, and a 64-hex SHA-256 field supplied by the caller. It validates the hash's format only; it does not calculate or authenticate the digest.
+- It preserves instrument ISIN separately from symbol and company display name; parent industry and sub-industry IDs/labels remain separate. Numeric identifiers must be safe integers; wrapper objects are accepted only in the explicit `{value, state}` shape.
+- Duplicate exact instrument IDs invalidate the whole snapshot. Invalid rows are returned as rejection codes; any partial snapshot is explicitly marked `PARTIAL_NEEDS_REVIEW`. Duplicate display symbols are flagged without merging instruments.
+- Every record remains `peerEligible: false`. No `asOfDate` is emitted. Observation time is not treated as an effective date or proof of historical membership. Legal issuer identity and ordinary-share/security-type eligibility remain unverified.
+
+### Source and coverage caveats
+
+The public community repository `BabakEslami/tse-market-data` describes `webgw.tse.ir` as a gateway observed through the official site's browser traffic, but explicitly states that its documentation is unofficial, has no SLA, and may change. It also reports server-side access limitations to Iranian IP addresses. Its documented MarketWatchCash capture reports 533 items. A separate community project, `msmahdinejad/iran-bourse-mcp`, reports 582 shares in its own observation. These counts are evidence of differing captures, not a guaranteed universe or proof of completeness. References:
+- `https://github.com/BabakEslami/tse-market-data`
+- `https://github.com/BabakEslami/tse-market-data/blob/main/ENDPOINTS.md`
+- `https://github.com/msmahdinejad/iran-bourse-mcp/blob/main/docs/DATA_SOURCES.fa.md`
+
+### Acceptance boundary
+
+This commit adds only a deterministic offline parser and synthetic tests. It does not establish that the current live endpoint matches the captured contract, that all ordinary shares are present, that the displayed company name is a legal issuer identifier, that market-type fields are an adequate security allowlist, or that the classification was effective on any historical date. The adapter output must not be passed into the peer engine as verified membership. Owner approval, an authorized live read-only capture from an allowed network, issuer/CODAL reconciliation, multi-date snapshots, security-type validation, and an independently reviewed effective-date policy remain mandatory before peer comparison can be enabled.
