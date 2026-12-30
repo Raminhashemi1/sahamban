@@ -191,6 +191,7 @@ test('keeps symbol collisions visible as a warning and uses ISIN rather than tic
  const result=reconcile(snapshot({symbolCollision:true}),input());
  assert.equal(result.checks.instrumentIdMatches,true);
  assert.equal(result.status,'READY_FOR_SECOND_REVIEW');
+ assert.deepEqual(result.warnings,['SNAPSHOT_SYMBOL_COLLISION_INSTRUMENT_ID_USED']);
  assert.equal(result.assurance.peerUniverseEligible,false);
 });
 
@@ -207,4 +208,11 @@ test('exports a browser/CommonJS module without network or persistence operation
  assert.equal(source.includes('localStorage'),false);
  assert.equal(source.includes('indexedDB'),false);
  assert.equal(source.includes('writeFileSync'),false);
+});
+
+test('validates timestamp and national identifier patterns rather than accepting escaped text',()=>{
+ const badTimestamp=reconcile(snapshot(),input({reviews:[review('reviewer-a',{reviewedAt:'not-a-time\\\\d'})]}));
+ assert.ok(badTimestamp.errors.includes('REVIEWED_AT_INVALID'));
+ const badNationalId=reconcile(snapshot(),input({issuerNationalId:'\\\\d'.repeat(11)}));
+ assert.ok(badNationalId.errors.includes('ISSUER_NATIONAL_ID_MUST_BE_11_DIGITS_FORMAT_ONLY'));
 });
