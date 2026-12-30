@@ -51,10 +51,25 @@ function parseArgs(argv){
 
 function readPrivateRegularFile(filePath,maxBytes){
  const absolute=path.resolve(filePath);
- const stat=fs.lstatSync(absolute);
- if(stat.isSymbolicLink()||!stat.isFile())throw new Error('REGULAR_NON_SYMLINK_FILE_REQUIRED');
- if(stat.size===0||stat.size>maxBytes)throw new Error('FILE_SIZE_OUT_OF_RANGE');
- return fs.readFileSync(absolute);
+ const noFollow=fs.constants.O_NOFOLLOW;
+ if(typeof noFollow!=='number')throw new Error('NOFOLLOW_NOT_SUPPORTED');
+ let fd;
+ try{
+  const flags=fs.constants.O_RDONLY|noFollow|(fs.constants.O_NONBLOCK||0);
+  fd=fs.openSync(absolute,flags);
+  const before=fs.fstatSync(fd);
+  if(!before.isFile())throw new Error('REGULAR_NON_SYMLINK_FILE_REQUIRED');
+  if(before.size===0||before.size>maxBytes)throw new Error('FILE_SIZE_OUT_OF_RANGE');
+  const buffer=fs.readFileSync(fd);
+  const after=fs.fstatSync(fd);
+  if(!after.isFile()||after.dev!==before.dev||after.ino!==before.ino||
+   after.size!==before.size||buffer.length!==before.size){
+   throw new Error('FILE_CHANGED_DURING_READ');
+  }
+  return buffer;
+ }finally{
+  if(fd!==undefined)fs.closeSync(fd);
+ }
 }
 
 function parseUtf8Json(buffer){
