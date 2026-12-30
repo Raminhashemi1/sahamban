@@ -47,7 +47,7 @@
  }
  function validIsoWithZone(value){
   if(typeof value!=='string'||!ISO_WITH_ZONE.test(value)||!Number.isFinite(Date.parse(value)))return false;
-  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T/);
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
   if(!match)return false;
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   const calendarDate=new Date(Date.UTC(year,month-1,day));
