@@ -408,3 +408,11 @@ Green software CI and synthetic/archive tests are the engine-start and test-trac
 - Observed industry/sub-industry changes are recorded as `OBSERVED_CLASSIFICATION_CHANGE_NOT_EFFECTIVE_DATE`. `observedAt` is never copied into `effectiveFrom` or `effectiveTo`; fabricated effective dates, partial captures, malformed records and enabled peer/trading flags are rejected.
 - The engine returns a new ledger without mutating its inputs and performs no network or persistent-storage writes. The capture hash remains `FORMAT_ONLY_NOT_RECOMPUTED`; source, issuer identity, security type and legal effective dates remain unverified. Persistence and source activation are not implemented.
 - Exact-head focused history regression suite: **14/14 passed**. Smoke and browser jobs passed; full exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
+
+
+### Versioned local industry-history persistence — 30 Dec 2026
+
+- Added `tools/append-tse-industry-history-v1.cjs` and `tests/append-tse-industry-history-v1.test.cjs`.
+- The CLI accepts a normalized snapshot, optional prior ledger, and a new output path. It reads local inputs only with `O_NOFOLLOW`, regular-file checks, size bounds and stable descriptor checks. It publishes a new mode-restricted version via a same-directory temporary file and exclusive hard-link creation; existing output files are never overwritten, and prior input/ledger files remain unchanged.
+- Invalid/partial snapshots, malformed ledgers, symlinks, empty/oversized files, invalid UTF-8/JSON, and path aliases are rejected before publishing. The CLI does not make network requests or echo raw input.
+- Exact-head CLI regression suite: **11/11 passed**. Pure history engine: **14/14 passed**. Full exact-head CI: **18/18 workflow runs successful; 22 check runs: 19 success, 3 intentionally skipped, 0 failure, 0 pending**.
