@@ -118,6 +118,14 @@ test('rejects fabricated effective dates even if attached to an otherwise valid 
  assert.ok(result.errors.includes('UNVERIFIED_EFFECTIVE_DATES_FORBIDDEN'));
 });
 
+test('rejects malformed normalized records without throwing or appending',()=>{
+ const snapshot=makeSnapshot();
+ snapshot.records[0].industry=null;
+ const result=appendSnapshot(createEmptyLedger(),snapshot);
+ assert.equal(result.status,'INVALID_HISTORY_UPDATE');
+ assert.ok(result.errors.includes('INDUSTRY_INVALID'));
+});
+
 test('rejects a snapshot that tries to enable peer or trading eligibility',()=>{
  const snapshot=makeSnapshot();
  snapshot.peerUniverseEligible=true;
