@@ -12,16 +12,20 @@
  const NATIONAL_ID_PATTERN=/^\d{11}$/;
  const ISO_WITH_ZONE=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/;
  const DATE_PATTERN=/^\d{4}-\d{2}-\d{2}$/;
- const SECURITY_TYPES=new Set([
+ const SECURITY_TYPES=Object.freeze([
   'ORDINARY_SHARE','PREFERRED_SHARE','RIGHTS','ETF','DEBT_SECURITY',
   'DEPOSIT_CERTIFICATE','DERIVATIVE','FUND_UNIT','OTHER','UNKNOWN'
  ]);
+ const SECURITY_TYPE_SET=new Set(SECURITY_TYPES);
  const EVIDENCE_HOSTS=Object.freeze({
-  CODAL_ISSUER_DISCLOSURE:new Set(['codal.ir','www.codal.ir']),
-  TSE_INSTRUMENT_PROFILE:new Set(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com']),
-  TSE_SECURITY_TYPE:new Set(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com','seo.ir','www.seo.ir']),
-  TSE_INDUSTRY_CLASSIFICATION:new Set(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com'])
+  CODAL_ISSUER_DISCLOSURE:Object.freeze(['codal.ir','www.codal.ir']),
+  TSE_INSTRUMENT_PROFILE:Object.freeze(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com']),
+  TSE_SECURITY_TYPE:Object.freeze(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com','seo.ir','www.seo.ir']),
+  TSE_INDUSTRY_CLASSIFICATION:Object.freeze(['tse.ir','www.tse.ir','new.tse.ir','tsetmc.com','www.tsetmc.com'])
  });
+ const EVIDENCE_HOST_LOOKUPS=Object.freeze(Object.fromEntries(
+  Object.entries(EVIDENCE_HOSTS).map(([kind,hosts])=>[kind,new Set(hosts)])
+ ));
  const REQUIRED_EVIDENCE=Object.freeze(Object.keys(EVIDENCE_HOSTS));
  function isObject(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
@@ -90,11 +94,15 @@
   if(!evidenceIsin||evidenceIsin!==instrumentId)errors.push('EVIDENCE_INSTRUMENT_ID_MISMATCH');
   if(!validIsoWithZone(entry.capturedAt))errors.push('EVIDENCE_CAPTURED_AT_INVALID');
   let parsed=null;
-  try{parsed=new URL(entry.url);}catch{}
+  if(typeof entry.url!=='string'||entry.url.length>2048){
+   errors.push('EVIDENCE_URL_INVALID');
+  }else{
+   try{parsed=new URL(entry.url);}catch{}
+  }
   if(!parsed||parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port||
    parsed.hostname!==parsed.hostname.toLowerCase()||parsed.pathname==='/'){
    errors.push('EVIDENCE_URL_INVALID');
-  }else if(REQUIRED_EVIDENCE.includes(kind)&&!EVIDENCE_HOSTS[kind].has(parsed.hostname)){
+  }else if(REQUIRED_EVIDENCE.includes(kind)&&!EVIDENCE_HOST_LOOKUPS[kind].has(parsed.hostname)){
    errors.push('EVIDENCE_HOST_NOT_ALLOWED_FOR_KIND');
   }
   let documentSha256=null;
@@ -148,14 +156,15 @@
    errors.push('ISSUER_NATIONAL_ID_MUST_BE_11_DIGITS_FORMAT_ONLY');
 
   const securityType=typeof input.securityType==='string'?input.securityType:null;
-  if(!SECURITY_TYPES.has(securityType))errors.push('SECURITY_TYPE_UNSUPPORTED');
+  if(!SECURITY_TYPE_SET.has(securityType))errors.push('SECURITY_TYPE_UNSUPPORTED');
   if(!validDate(input.classificationAsOf))errors.push('CLASSIFICATION_AS_OF_INVALID');
 
   if(!Array.isArray(input.evidence)||input.evidence.length<REQUIRED_EVIDENCE.length||input.evidence.length>MAX_EVIDENCE){
    errors.push('REQUIRED_EVIDENCE_SET_INCOMPLETE');
   }
   const evidenceReferences=[],seenKinds=new Set();
-  for(const entry of Array.isArray(input.evidence)?input.evidence:[]){
+  const evidenceRows=Array.isArray(input.evidence)?input.evidence.slice(0,MAX_EVIDENCE):[];
+  for(const entry of evidenceRows){
    const result=validateEvidence(entry,instrumentId);
    errors.push(...result.errors);
    if(result.reference){
@@ -169,9 +178,9 @@
   const reviews=Array.isArray(input.reviews)?input.reviews:[];
   if(reviews.length<1||reviews.length>MAX_REVIEWERS)errors.push('ONE_OR_TWO_REVIEW_ATTESTATIONS_REQUIRED');
   const reviewerIds=new Set(),validReviews=[];
-  for(const review of reviews){
+  for(const review of reviews.slice(0,MAX_REVIEWERS)){
    if(!isObject(review)){errors.push('REVIEW_ENTRY_MUST_BE_OBJECT');continue;}
-   const reviewerId=cleanText(review.reviewerId,80);
+   const reviewerId=cleanText(review.reviewerId,80)?.toLocaleLowerCase('en');
    if(!reviewerId){errors.push('REVIEWER_ID_REQUIRED');continue;}
    if(reviewerIds.has(reviewerId))errors.push('REVIEWERS_MUST_BE_INDEPENDENT');
    reviewerIds.add(reviewerId);
@@ -210,7 +219,8 @@
    warnings:snapshotRecord.symbolCollision?['SNAPSHOT_SYMBOL_COLLISION_INSTRUMENT_ID_USED']:[],
    reviewSummary:{
     reviewers:approvals.length,
-    independentReviewers:reviewerIds.size,
+    distinctReviewerIds:reviewerIds.size,
+    reviewerIdentityAuthenticated:false,
     attestationComplete:twoPersonAttestation,
     decisions:approvals.map(review=>({reviewerId:review.reviewerId,reviewedAt:review.reviewedAt,decision:review.decision}))
    },
@@ -224,7 +234,7 @@
     peerUniverseEligible:false,
     tradingSignalsEnabled:false
    },
-   note:'This validator checks consistency, evidence URL host allowlists, and human-attestation structure only. It does not fetch or authenticate evidence, verify issuer registry identity, verify ordinary-share status, establish effective dates, or approve peer-universe inclusion.'
+   note:'This validator checks consistency, evidence URL host allowlists, and caller-supplied reviewer-ID structure only. Reviewer identities are not authenticated; distinct IDs do not prove distinct people. It does not fetch or authenticate evidence, verify issuer registry identity, verify ordinary-share status, establish effective dates, or approve peer-universe inclusion.'
   };
  }
  return Object.freeze({
