@@ -44,6 +44,11 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  ]);
  assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102'));
  assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102_MANUAL_FALLBACK'));
+ assert.ok(pilot.includes("github.event.repository.private == true && steps.approval.outputs.mode == 'foladnextsession20270102'"));
+ assert.ok(pilot.includes("github.event.repository.private != true && steps.approval.outputs.mode == 'foladnextsession20270102'"));
+ assert.ok(pilot.includes('sahamban-tsetmc-iran-folad-live-20270102-manifest-v1'));
+ assert.ok(pilot.includes('path: test-artifacts/tsetmc-iran-folad-live-20270102-v1/capture.json'));
+
  assert.ok(pilot.includes('nextSessionManualFallbackOpen'));
  assert.ok(pilot.includes('run-name:'));
  assert.ok(pilot.includes('display_title == $title'));
