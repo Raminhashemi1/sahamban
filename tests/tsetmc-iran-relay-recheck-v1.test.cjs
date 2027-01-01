@@ -52,7 +52,7 @@ test('one fixed trade GET preserves raw numeric ID and never promotes historical
    return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261219/true','x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
   }});
   assert.equal(calls,1);assert.equal(r.transportStatus,'DATED_TRADE_PAYLOAD_CAPTURED');assert.equal(r.tradeDiagnostic.explicitlyIdentifiedSampleRows,1);assert.equal(r.quoteAcceptance,'UNVERIFIED');assert.equal(fs.readFileSync(path.join(dir,'trades-20261219.json'),'utf8'),raw);
- }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{console.log=originalLog;fs.rmSync(dir,{recursive:true,force:true});}
 });
 
 
@@ -148,7 +148,10 @@ test('13663 uses one fixed TSETMC attachment-metadata GET and persists only a sa
  const official='https://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456%3D%3D';
  const raw=JSON.stringify({fileAttachment:[{fileId:'R3gWQQQaQQQZ9tP0924FBrkxtaWQ==',fileName:'تصمیمات مجمع.pdf',fileSize:12345,contentType:'application/pdf',downloadUrl:official,personalName:'PRIVATE PERSON',nationalCode:'00123456789',url:'https://untrusted.invalid/private'}]});
  let calls=0;
+ const logged=[];
+ const originalLog=console.log;
  try{
+  console.log=(...args)=>logged.push(args.join(' '));
   const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',mode:'attachment13663',outputDir:dir,fetchImpl:async url=>{
    calls++;assert.equal(new URL(url).pathname,'/v1/tsetmc/folad/codal-13663-attachment-metadata');
    return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':upstream,'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
@@ -335,6 +338,15 @@ test('next-session mode performs only five fixed Iran-relay GETs and preserves r
      'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')
     }});
    }});
+  console.log=originalLog;
+  assert.equal(logged.length,1);
+  assert.ok(logged[0].startsWith('TSETMC_IRAN_PUBLIC_CAPTURE_MANIFEST:'));
+  assert.equal(logged[0].includes('TSETMC_IRAN_CAPTURE:'),false);
+  assert.equal(logged[0].includes('"quoteClosingPriceRial"'),false);
+  assert.equal(logged[0].includes('"lastTradeTime"'),false);
+  assert.equal(logged[0].includes('6000'),false);
+  assert.equal(logged[0].includes('6010'),false);
+  assert.equal(logged[0].includes('100000'),false);
   assert.equal(calls,5);
   assert.equal(result.transportStatus,'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED');
   assert.equal(result.nextSessionDiagnostic.strictLiveEvidenceMatched,true);

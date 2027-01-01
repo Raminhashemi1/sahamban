@@ -421,8 +421,10 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   if (mode === 'nextsession20270102') {
     const publicManifest = createPublicNextSessionManifest(report);
     fs.writeFileSync(path.join(outputDir,'public-manifest.json'),JSON.stringify(publicManifest,null,2)+'\n');
+    console.log('TSETMC_IRAN_PUBLIC_CAPTURE_MANIFEST: '+JSON.stringify(publicManifest));
+  } else {
+    console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   }
-  console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
 if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','NEXT_SESSION_FIVE_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED','CODAL_13663_ATTACHMENT_METADATA_EMPTY'].includes(r.transportStatus))process.exitCode=1;})
