@@ -201,10 +201,12 @@ test('13663 attachment sanitizer rejects duplicate, non-CODAL and non-DownloadFi
 });
 
 
-test('next-session 2026-12-28 is accepted only during the approved live Tehran session',()=>{
+test('next-session 2027-01-02 is accepted only during the approved live Tehran session',()=>{
  const {nextSessionWindowOpen}=require('./tsetmc-iran-relay-capture-v1.cjs');
- assert.equal(nextSessionWindowOpen(new Date('2026-12-28T06:30:00Z')),true); // 10:00 Tehran
- for(const iso of ['2026-12-28T05:29:59Z','2026-12-28T09:00:00Z','2026-12-28T09:00:01Z','2026-12-26T06:30:00Z','2026-12-27T06:30:00Z']){
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T06:30:00Z')),true); // Saturday 10:00 Tehran
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T09:29:59Z')),true); // 12:59:59 Tehran
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T09:30:00Z')),false); // 13:00 Tehran, regular session closed
+ for(const iso of ['2027-01-02T05:29:59Z','2027-01-02T09:30:00Z','2027-01-02T09:30:01Z','2026-12-26T06:30:00Z','2026-12-27T06:30:00Z']){
   assert.equal(nextSessionWindowOpen(new Date(iso)),false);
  }
 });
