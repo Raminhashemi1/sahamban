@@ -88,6 +88,6 @@ test('public Module 11 artifact uploads only the sanitized manifest', () => {
   const step = workflow.split('      - name: Preserve sanitized next-session manifest only for the public repository\n')[1]?.split('\n      - name:')[0];
   assert.ok(step, 'expected sanitized public manifest upload step');
   assert.match(step, /if: always\(\) && github\.event\.repository\.private != true && steps\.approval\.outputs\.mode == 'foladnextsession20270102'/);
-  assert.match(step, /path: test-artifacts\/tsetmc-iran-folad-live-20270102-v1\/capture\.json/);
+  assert.match(step, /path: test-artifacts\/tsetmc-iran-folad-live-20270102-v1\/public-manifest\.json/);
   assert.equal((step.match(/path: /g) || []).length, 1, 'public artifact must upload exactly one sanitized manifest file');
 });

@@ -250,6 +250,61 @@ function assessRecheck(payloads) {
     quoteAcceptance:'UNVERIFIED', liveAcceptance:false, physicalDeviceAccepted:false,
     priceAdjustmentAllowed:false,totalReturnApproved:false };
 }
+function createPublicNextSessionManifest(report) {
+  if (!report || report.mode !== 'nextsession20270102' || !Array.isArray(report.requests)) {
+    throw Error('PUBLIC_MARKET_MANIFEST_SOURCE_INVALID');
+  }
+  const diagnostic = report.nextSessionDiagnostic && typeof report.nextSessionDiagnostic === 'object'
+    ? report.nextSessionDiagnostic : {};
+  const marketwatch = diagnostic.marketwatch && typeof diagnostic.marketwatch === 'object'
+    ? diagnostic.marketwatch : {};
+  const safeCount = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const safeStatus = value => value === 'OFFICIAL_PAYLOAD_CAPTURED' ? value : 'INCOMPLETE';
+  const safeHash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) ? value : null;
+
+  return {
+    schema: 'sahamban.tsetmc.public-market-manifest.v1',
+    captureDate: String(nextSessionDate),
+    generatedAt: typeof report.finishedAt === 'string' ? report.finishedAt : null,
+    mode: 'nextsession20270102',
+    transportStatus: report.transportStatus === 'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED'
+      ? 'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED' : 'INCOMPLETE',
+    requestCount: report.requests.length,
+    requests: report.requests.map(record => ({
+      role: typeof record?.role === 'string' && /^[a-z0-9-]{1,64}$/.test(record.role)
+        ? record.role : 'UNKNOWN',
+      status: safeStatus(record?.status),
+      httpStatus: Number.isInteger(record?.httpStatus) && record.httpStatus >= 100 && record.httpStatus <= 599
+        ? record.httpStatus : null,
+      sha256: safeHash(record?.sha256),
+      byteCount: safeCount(record?.byteCount),
+      rowCount: safeCount(record?.rowCount)
+    })),
+    checks: {
+      instrumentMetadataVerified: diagnostic.instrumentMetadataVerified === true,
+      dailyRecordVerified: diagnostic.dailyRecordVerified === true,
+      quoteIdentityVerified: diagnostic.quoteIdentityVerified === true,
+      quoteClosingMatchesDaily: diagnostic.quoteClosingMatchesDaily === true,
+      quoteClosingMatchesMarketwatch: diagnostic.quoteClosingMatchesMarketwatch === true,
+      quoteLastMatchesMarketwatch: diagnostic.quoteLastMatchesMarketwatch === true,
+      quoteLastTradeTimeMatchesMarketwatch: diagnostic.quoteLastTradeTimeMatchesMarketwatch === true,
+      dailyClosingMatchesMarketwatch: diagnostic.dailyClosingMatchesMarketwatch === true,
+      marketwatchSymbolAndCodeMatched: marketwatch.symbolAndCodeMatched === true,
+      matchingIdentifiedTrade: marketwatch.matchingIdentifiedTrade === true,
+      strictLiveEvidenceMatched: diagnostic.strictLiveEvidenceMatched === true
+    },
+    acceptance: {
+      quoteAcceptance: 'UNVERIFIED',
+      liveAcceptance: false,
+      completeTradeSequenceVerified: false,
+      physicalDeviceAccepted: false,
+      priceAdjustmentAllowed: false,
+      totalReturnApproved: false
+    },
+    rawPayloadsIncluded: false
+  };
+}
+
 async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.CODAL_RELAY_TOKEN,
   fetchImpl = globalThis.fetch, mode = 'initial', clock=()=>new Date(), outputDir = path.join('test-artifacts',mode==='attachment13663'?'tsetmc-folad-13663-attachment-v1':mode==='followup20'?'tsetmc-iran-folad-followup-20261220-v1':mode==='nextsession20270102'?'tsetmc-iran-folad-live-20270102-v1':mode==='watch20'?'tsetmc-iran-folad-watch-20261220-v1':mode==='session20'?'tsetmc-iran-folad-session-20261220-v1':mode==='trades'?'tsetmc-iran-folad-trades-v1':mode==='recheck'?'tsetmc-iran-folad-recheck-v1':'tsetmc-iran-relay-v1') } = {}) {
   if(!['initial','recheck','trades','session20','watch20','nextsession20270102','followup20','attachment13663'].includes(mode)) throw Error('INVALID_CAPTURE_MODE');
@@ -363,9 +418,13 @@ async function run({ appName = process.env.LIARA_APP_NAME, token = process.env.C
   }catch(e){report.quoteError=String(e?.message||e).slice(0,160);}
   report.finishedAt=new Date().toISOString();
   fs.writeFileSync(path.join(outputDir,'capture.json'),JSON.stringify(report,null,2)+'\n');
+  if (mode === 'nextsession20270102') {
+    const publicManifest = createPublicNextSessionManifest(report);
+    fs.writeFileSync(path.join(outputDir,'public-manifest.json'),JSON.stringify(publicManifest,null,2)+'\n');
+  }
   console.log('TSETMC_IRAN_CAPTURE: '+JSON.stringify(report));
   return report;
 }
 if(require.main===module)run({mode:process.argv[2]||'initial'}).then(r=>{if(!['ALL_FIVE_OFFICIAL_PAYLOADS_CAPTURED','ALL_THREE_RECHECK_PAYLOADS_CAPTURED','DATED_TRADE_PAYLOAD_CAPTURED','SESSION_THREE_PAYLOADS_CAPTURED','WATCH_TWO_PAYLOADS_CAPTURED','NEXT_SESSION_FIVE_PAYLOADS_CAPTURED','FOLLOWUP_TRANSPORT_COMPLETE','CODAL_13663_ATTACHMENT_METADATA_CAPTURED','CODAL_13663_ATTACHMENT_METADATA_EMPTY'].includes(r.transportStatus))process.exitCode=1;})
   .catch(e=>{console.error('TSETMC_IRAN_CAPTURE_FATAL: '+String(e?.message||e).slice(0,160));process.exitCode=1;});
-module.exports={run,assessRecheck,assessTrades,sessionOpen,nextSessionWindowOpen,nextSessionManualFallbackOpen,assessNextSession,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl};
+module.exports={run,assessRecheck,assessTrades,sessionOpen,nextSessionWindowOpen,nextSessionManualFallbackOpen,assessNextSession,assessSession,assessWatch,assessFollowup,summarizeCodalAttachmentMetadata,safeOfficialCodalPdfUrl,createPublicNextSessionManifest};

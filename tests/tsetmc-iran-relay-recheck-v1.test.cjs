@@ -257,6 +257,48 @@ test('next-session cross-endpoint evidence requires exact identity, date, close,
  }
 });
 
+test('public next-session manifest is an explicit metadata/hash allowlist with no quote values or payload fields',()=>{
+ const {createPublicNextSessionManifest}=require('./tsetmc-iran-relay-capture-v1.cjs');
+ const report={
+  mode:'nextsession20270102',
+  finishedAt:'2027-01-02T06:31:00.000Z',
+  transportStatus:'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED',
+  requests:[{
+   role:'quote',status:'OFFICIAL_PAYLOAD_CAPTURED',httpStatus:200,
+   sha256:'a'.repeat(64),byteCount:321,rowCount:1,
+   upstreamUrl:'https://cdn.tsetmc.com/private?sentinel=987654321',
+   file:'quote.json',rawResponse:'RAW_RESPONSE_SENTINEL'
+  }],
+  nextSessionDiagnostic:{
+   instrumentMetadataVerified:true,dailyRecordVerified:true,quoteIdentityVerified:true,
+   quoteClosingMatchesDaily:true,quoteClosingMatchesMarketwatch:true,
+   quoteLastMatchesMarketwatch:true,quoteLastTradeTimeMatchesMarketwatch:true,
+   dailyClosingMatchesMarketwatch:true,strictLiveEvidenceMatched:true,
+   quoteClosingPriceRial:987654321,dailyClosingPriceRial:987654321,
+   quoteLastPriceRial:987654322,quoteLastTradeTime:123456,
+   marketwatch:{
+    symbolAndCodeMatched:true,matchingIdentifiedTrade:true,
+    closingPriceRial:987654321,lastPriceRial:987654322,
+    recordTime:123456,lastTradeTime:123456,freshness:{status:'FRESH'}
+   }
+  },
+  rawPayloads:{quote:{price:987654321}}
+ };
+ const manifest=createPublicNextSessionManifest(report);
+ assert.equal(manifest.schema,'sahamban.tsetmc.public-market-manifest.v1');
+ assert.equal(manifest.rawPayloadsIncluded,false);
+ assert.equal(manifest.checks.strictLiveEvidenceMatched,true);
+ assert.equal(manifest.acceptance.liveAcceptance,false);
+ assert.deepEqual(Object.keys(manifest.requests[0]).sort(),
+  ['role','status','httpStatus','sha256','byteCount','rowCount'].sort());
+ const json=JSON.stringify(manifest);
+ for(const forbidden of [
+  '987654321','987654322','123456','cdn.tsetmc.com',
+  'RAW_RESPONSE_SENTINEL','rawResponse','quoteClosingPriceRial',
+  'quoteLastTradeTime','lastTradeTime','freshness','upstreamUrl'
+ ]) assert.equal(json.includes(forbidden),false,forbidden);
+});
+
 test('next-session mode performs only five fixed Iran-relay GETs and preserves raw payload hashes',async()=>{
  const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
  const {run}=require('./tsetmc-iran-relay-capture-v1.cjs');
@@ -303,6 +345,13 @@ test('next-session mode performs only five fixed Iran-relay GETs and preserves r
   const manifest=JSON.parse(fs.readFileSync(path.join(dir,'capture.json'),'utf8'));
   assert.equal(manifest.requests.length,5);
   assert.ok(manifest.requests.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));
+  const publicManifestPath=path.join(dir,'public-manifest.json');
+  assert.ok(fs.existsSync(publicManifestPath));
+  const publicManifest=JSON.parse(fs.readFileSync(publicManifestPath,'utf8'));
+  assert.equal(publicManifest.requests.length,5);
+  assert.equal(publicManifest.checks.strictLiveEvidenceMatched,true);
+  assert.equal(publicManifest.rawPayloadsIncluded,false);
+  assert.equal(Object.hasOwn(publicManifest,'nextSessionDiagnostic'),false);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 

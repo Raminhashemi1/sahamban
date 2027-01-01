@@ -633,7 +633,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: sahamban-tsetmc-iran-folad-live-20270102-manifest-v1
-          path: test-artifacts/tsetmc-iran-folad-live-20270102-v1/capture.json
+          path: test-artifacts/tsetmc-iran-folad-live-20270102-v1/public-manifest.json
           if-no-files-found: warn
           retention-days: 30
       - name: Require strict next-session identity and cross-endpoint price agreement
