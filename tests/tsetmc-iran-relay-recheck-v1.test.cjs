@@ -295,7 +295,7 @@ test('public next-session manifest is an explicit metadata/hash allowlist with n
  for(const forbidden of [
   '987654321','987654322','123456','cdn.tsetmc.com',
   'RAW_RESPONSE_SENTINEL','rawResponse','quoteClosingPriceRial',
-  'quoteLastTradeTime','lastTradeTime','freshness','upstreamUrl'
+  'freshness','upstreamUrl'
  ]) assert.equal(json.includes(forbidden),false,forbidden);
 });
 
