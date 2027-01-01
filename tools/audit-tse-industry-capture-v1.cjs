@@ -128,6 +128,53 @@ function exitCodeForReport(report) {
   return 2;
 }
 
+function captureFileError(code) {
+  const error = new Error(code);
+  error.code = code;
+  return error;
+}
+
+function readPrivateCaptureFile(filePath) {
+  const absolutePath = path.resolve(filePath);
+  if (typeof fs.constants.O_NOFOLLOW !== 'number') {
+    throw captureFileError('NOFOLLOW_NOT_SUPPORTED');
+  }
+
+  let fd;
+  try {
+    try {
+      const flags = fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | (fs.constants.O_NONBLOCK || 0);
+      fd = fs.openSync(absolutePath, flags);
+    } catch (error) {
+      if (error && error.code === 'ELOOP') {
+        throw captureFileError('REGULAR_NON_SYMLINK_FILE_REQUIRED');
+      }
+      throw error;
+    }
+
+    const before = fs.fstatSync(fd, { bigint: true });
+    if (!before.isFile()) throw captureFileError('REGULAR_NON_SYMLINK_FILE_REQUIRED');
+    if (before.size === 0n || before.size > BigInt(MAX_CAPTURE_BYTES)) {
+      throw captureFileError('CAPTURE_SIZE_OUT_OF_RANGE');
+    }
+
+    const buffer = fs.readFileSync(fd);
+    const after = fs.fstatSync(fd, { bigint: true });
+    if (!after.isFile() ||
+        after.dev !== before.dev ||
+        after.ino !== before.ino ||
+        after.size !== before.size ||
+        after.mtimeNs !== before.mtimeNs ||
+        after.ctimeNs !== before.ctimeNs ||
+        BigInt(buffer.length) !== before.size) {
+      throw captureFileError('CAPTURE_CHANGED_DURING_READ');
+    }
+    return buffer;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
 function main(argv, io = process) {
   let args;
   try {
@@ -143,19 +190,16 @@ function main(argv, io = process) {
 
   let buffer;
   try {
-    const inputPath = path.resolve(args.inputPath);
-    const stat = fs.lstatSync(inputPath);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      io.stderr.write(JSON.stringify({ status: 'INVALID_CAPTURE_FILE', error: 'REGULAR_NON_SYMLINK_FILE_REQUIRED' }) + '\n');
-      return 2;
-    }
-    if (stat.size === 0 || stat.size > MAX_CAPTURE_BYTES) {
-      io.stderr.write(JSON.stringify({ status: 'INVALID_CAPTURE_SIZE', error: 'CAPTURE_SIZE_OUT_OF_RANGE' }) + '\n');
-      return 2;
-    }
-    buffer = fs.readFileSync(inputPath);
+    buffer = readPrivateCaptureFile(args.inputPath);
   } catch (error) {
-    io.stderr.write(JSON.stringify({ status: 'CAPTURE_READ_FAILED', error: error.code || 'IO_ERROR' }) + '\n');
+    const code = error.code || 'IO_ERROR';
+    if (code === 'REGULAR_NON_SYMLINK_FILE_REQUIRED') {
+      io.stderr.write(JSON.stringify({ status: 'INVALID_CAPTURE_FILE', error: code }) + '\n');
+    } else if (code === 'CAPTURE_SIZE_OUT_OF_RANGE') {
+      io.stderr.write(JSON.stringify({ status: 'INVALID_CAPTURE_SIZE', error: code }) + '\n');
+    } else {
+      io.stderr.write(JSON.stringify({ status: 'CAPTURE_READ_FAILED', error: code }) + '\n');
+    }
     return 2;
   }
 
@@ -174,6 +218,7 @@ module.exports = Object.freeze({
   USAGE,
   parseArgs,
   auditCaptureBuffer,
+  readPrivateCaptureFile,
   exitCodeForReport,
   main
 });

@@ -12,6 +12,7 @@ const {
   MAX_CAPTURE_BYTES,
   parseArgs,
   auditCaptureBuffer,
+  readPrivateCaptureFile,
   exitCodeForReport
 } = require('../tools/audit-tse-industry-capture-v1.cjs');
 
@@ -160,6 +161,29 @@ test('runs end-to-end against a local response body without changing the source 
     assert.equal(report.capture.sha256, crypto.createHash('sha256').update(bytes).digest('hex'));
     assert.deepEqual(fs.readFileSync(inputPath), bytes);
     assert.equal(report.acceptance.peerUniverseEligible, false);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('reads capture bytes through a non-following descriptor and rejects non-regular paths', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sahamban-tse-capture-fd-'));
+  try {
+    const actual = path.join(directory, 'actual.json');
+    const link = path.join(directory, 'linked.json');
+    const bytes = captureBuffer();
+    fs.writeFileSync(actual, bytes);
+
+    assert.deepEqual(readPrivateCaptureFile(actual), bytes);
+    fs.symlinkSync(actual, link);
+    assert.throws(
+      () => readPrivateCaptureFile(link),
+      error => error && error.code === 'REGULAR_NON_SYMLINK_FILE_REQUIRED'
+    );
+    assert.throws(
+      () => readPrivateCaptureFile(directory),
+      error => error && error.code === 'REGULAR_NON_SYMLINK_FILE_REQUIRED'
+    );
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
