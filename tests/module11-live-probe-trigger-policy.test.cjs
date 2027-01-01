@@ -31,7 +31,7 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(monitorTriggers.includes('schedule:'));
  assert.ok(monitor.includes('Guard recurring TSETMC monitor on the one-shot capture date'));
  assert.ok(monitor.includes('TZ=Asia/Tehran date +%F'));
- assert.ok(monitor.includes('if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" || "$tehran_date" == "2026-12-28" ]]'));
+ assert.ok(monitor.includes('if [[ "$tehran_date" == "2026-12-26" || "$tehran_date" == "2026-12-27" || "$tehran_date" == "2026-12-28" || "$tehran_date" == "2027-01-02" ]]'));
  const liveAt=monitor.indexOf('- name: Check live public quote (read-only; never reads portfolio)');
  assert.ok(liveAt>=0);
  const nextStep=monitor.indexOf('\n      - ',liveAt+1);
@@ -40,10 +40,10 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
  const scheduledCrons=[...pilot.matchAll(/cron: '([^']+)'/g)].map(match=>match[1]);
  assert.deepEqual(scheduledCrons,[
-  '30 6 28 12 *','45 6 28 12 *','0 7 28 12 *','15 7 28 12 *','30 7 28 12 *'
+  '30 6 2 1 *','45 6 2 1 *','0 7 2 1 *','15 7 2 1 *','30 7 2 1 *'
  ]);
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228'));
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102_MANUAL_FALLBACK'));
  assert.ok(pilot.includes('nextSessionManualFallbackOpen'));
  assert.ok(pilot.includes('run-name:'));
  assert.ok(pilot.includes('display_title == $title'));
@@ -54,7 +54,7 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('"${ACTOR,,}" == "raminhashemi1"'));
  assert.ok(pilot.includes('Manual Module 11 fallback is restricted to repository owner Raminhashemi1.'));
  assert.ok(pilot.includes('tehran_date="$(TZ=Asia/Tehran date +%F)"'));
- assert.ok(pilot.includes('[[ "$tehran_date" != "2026-12-28" ]]'));
+ assert.ok(pilot.includes('[[ "$tehran_date" != "2027-01-02" ]]'));
  assert.ok(pilot.includes('SKIP expired one-shot Module 11 capture'));
  assert.ok(pilot.includes('actions: read'));
  assert.ok(pilot.includes('schedule-dedupe:'));
@@ -63,19 +63,21 @@ test('recurring monitor skips the previous and rescheduled one-shot dates while 
  assert.ok(pilot.includes('name == "egress-test" and .started_at != null'));
  assert.equal(pilot.includes('name == "egress-test" and .conclusion != "skipped"'),false);
  assert.ok(pilot.includes('No earlier Module 11 schedule/manual egress-test attempt exists'));
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102" || "$APPROVAL" == "RUN_FOLAD_LIVE_NEXT_SESSION_20270102_MANUAL_FALLBACK'));
 });
 
 
-test('Module 11 28 December capture has a guarded owner-only manual fallback after the scheduled window',()=>{
+test('Module 11 2 January capture has a guarded owner-only manual fallback after the scheduled window',()=>{
  const pilot=read('.github/workflows/codal-iran-relay-pilot.yml');
  const capture=require('./tsetmc-iran-relay-capture-v1.cjs');
- assert.equal(capture.nextSessionWindowOpen(new Date('2026-12-28T06:30:00.000Z')),true); // Monday 10:00 Tehran
+ assert.equal(capture.nextSessionWindowOpen(new Date('2027-01-02T06:30:00.000Z')),true); // Saturday 10:00 Tehran
+ assert.equal(capture.nextSessionWindowOpen(new Date('2027-01-02T09:29:59.000Z')),true); // 12:59:59 Tehran
+ assert.equal(capture.nextSessionWindowOpen(new Date('2027-01-02T09:30:00.000Z')),false); // 13:00 Tehran, session closed
  assert.equal(capture.nextSessionWindowOpen(new Date('2026-12-27T06:30:00.000Z')),false); // wrong date
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T07:39:59.000Z')),false); // before 11:10 Tehran
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T07:40:00.000Z')),true); // 11:10 Tehran
- assert.equal(capture.nextSessionManualFallbackOpen(new Date('2026-12-28T09:00:00.000Z')),false); // 12:30 Tehran, session closed
- assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20261228_MANUAL_FALLBACK'));
+ assert.equal(capture.nextSessionManualFallbackOpen(new Date('2027-01-02T07:39:59.000Z')),false); // before 11:10 Tehran
+ assert.equal(capture.nextSessionManualFallbackOpen(new Date('2027-01-02T07:40:00.000Z')),true); // 11:10 Tehran
+ assert.equal(capture.nextSessionManualFallbackOpen(new Date('2027-01-02T09:30:00.000Z')),false); // 13:00 Tehran, session closed
+ assert.ok(pilot.includes('RUN_FOLAD_LIVE_NEXT_SESSION_20270102_MANUAL_FALLBACK'));
  assert.ok(pilot.includes('Manual Module 11 fallback must be dispatched from main.'));
 });
 
