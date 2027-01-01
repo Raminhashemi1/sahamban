@@ -322,7 +322,10 @@ test('next-session mode performs only five fixed Iran-relay GETs and preserves r
   'trades-current':{trade:[{insCode:code,dEven:20270102,hEven:100000,pTran:6010,qTitTran:50,nTran:10,canceled:0}]}
  };
  let calls=0;
+ const logged=[];
+ const originalLog=console.log;
  try{
+  console.log=(...args)=>logged.push(args.join(' '));
   const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',
    mode:'nextsession20270102',clock:()=>now,outputDir:dir,fetchImpl:async url=>{
     calls++;
