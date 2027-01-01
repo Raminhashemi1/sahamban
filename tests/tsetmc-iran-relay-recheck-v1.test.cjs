@@ -52,7 +52,7 @@ test('one fixed trade GET preserves raw numeric ID and never promotes historical
    return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':'https://cdn.tsetmc.com/api/Trade/GetTradeHistory/46348559193224090/20261219/true','x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
   }});
   assert.equal(calls,1);assert.equal(r.transportStatus,'DATED_TRADE_PAYLOAD_CAPTURED');assert.equal(r.tradeDiagnostic.explicitlyIdentifiedSampleRows,1);assert.equal(r.quoteAcceptance,'UNVERIFIED');assert.equal(fs.readFileSync(path.join(dir,'trades-20261219.json'),'utf8'),raw);
- }finally{console.log=originalLog;fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
 
@@ -364,7 +364,7 @@ test('next-session mode performs only five fixed Iran-relay GETs and preserves r
   assert.equal(publicManifest.checks.strictLiveEvidenceMatched,true);
   assert.equal(publicManifest.rawPayloadsIncluded,false);
   assert.equal(Object.hasOwn(publicManifest,'nextSessionDiagnostic'),false);
- }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{console.log=originalLog;fs.rmSync(dir,{recursive:true,force:true});}
 });
 
 test('next-session mode refuses every network request outside the approved date or regular session',async()=>{
