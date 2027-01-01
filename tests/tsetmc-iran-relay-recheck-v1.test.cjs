@@ -148,7 +148,10 @@ test('13663 uses one fixed TSETMC attachment-metadata GET and persists only a sa
  const official='https://codal.ir/Reports/DownloadFile.aspx?id=AbCdEf123456%3D%3D';
  const raw=JSON.stringify({fileAttachment:[{fileId:'R3gWQQQaQQQZ9tP0924FBrkxtaWQ==',fileName:'تصمیمات مجمع.pdf',fileSize:12345,contentType:'application/pdf',downloadUrl:official,personalName:'PRIVATE PERSON',nationalCode:'00123456789',url:'https://untrusted.invalid/private'}]});
  let calls=0;
+ const logged=[];
+ const originalLog=console.log;
  try{
+  console.log=(...args)=>logged.push(args.join(' '));
   const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',mode:'attachment13663',outputDir:dir,fetchImpl:async url=>{
    calls++;assert.equal(new URL(url).pathname,'/v1/tsetmc/folad/codal-13663-attachment-metadata');
    return new Response(raw,{headers:{'content-type':'application/json','x-sahamban-relay-transport':'iran','x-sahamban-relay-source':'TSETMC_DIRECT','x-sahamban-relay-upstream-status':'200','x-sahamban-relay-upstream-url':upstream,'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')}});
@@ -201,23 +204,25 @@ test('13663 attachment sanitizer rejects duplicate, non-CODAL and non-DownloadFi
 });
 
 
-test('next-session 2026-12-28 is accepted only during the approved live Tehran session',()=>{
+test('next-session 2027-01-02 is accepted only during the approved live Tehran session',()=>{
  const {nextSessionWindowOpen}=require('./tsetmc-iran-relay-capture-v1.cjs');
- assert.equal(nextSessionWindowOpen(new Date('2026-12-28T06:30:00Z')),true); // 10:00 Tehran
- for(const iso of ['2026-12-28T05:29:59Z','2026-12-28T09:00:00Z','2026-12-28T09:00:01Z','2026-12-26T06:30:00Z','2026-12-27T06:30:00Z']){
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T06:30:00Z')),true); // Saturday 10:00 Tehran
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T09:29:59Z')),true); // 12:59:59 Tehran
+ assert.equal(nextSessionWindowOpen(new Date('2027-01-02T09:30:00Z')),false); // 13:00 Tehran, regular session closed
+ for(const iso of ['2027-01-02T05:29:59Z','2027-01-02T09:30:00Z','2027-01-02T09:30:01Z','2026-12-26T06:30:00Z','2026-12-27T06:30:00Z']){
   assert.equal(nextSessionWindowOpen(new Date(iso)),false);
  }
 });
 
 test('next-session cross-endpoint evidence requires exact identity, date, close, last price and one matching trade',()=>{
  const {assessNextSession}=require('./tsetmc-iran-relay-capture-v1.cjs');
- const now=new Date('2026-12-28T06:30:00Z');
+ const now=new Date('2027-01-02T06:30:00Z');
  const fixture=()=>({
   instrument:{insCode:code,lVal18AFC:'فولاد',instrumentID:'IRO1FOLD0001'},
-  'daily-20261228':{insCode:code,dEven:20261228,pClosing:6000,pDrCotVal:6010},
-  quote:{insCode:code,dEven:20261228,lastHEven:100000,pClosing:6000,pDrCotVal:6010},
-  'marketwatch-session':[{lva:'فولاد',insCode:code,dEven:20261228,hEven:100000,lastHEven:100000,pcl:6000,pdv:6010}],
-  'trades-current':[{insCode:code,dEven:20261228,hEven:100000,pTran:6010,qTitTran:50,nTran:10,canceled:0}]
+  'daily-20270102':{insCode:code,dEven:20270102,pClosing:6000,pDrCotVal:6010},
+  quote:{insCode:code,dEven:20270102,lastHEven:100000,pClosing:6000,pDrCotVal:6010},
+  'marketwatch-session':[{lva:'فولاد',insCode:code,dEven:20270102,hEven:100000,lastHEven:100000,pcl:6000,pdv:6010}],
+  'trades-current':[{insCode:code,dEven:20270102,hEven:100000,pTran:6010,qTitTran:50,nTran:10,canceled:0}]
  });
  const good=assessNextSession(fixture(),now);
  assert.equal(good.instrumentMetadataVerified,true);
@@ -231,9 +236,9 @@ test('next-session cross-endpoint evidence requires exact identity, date, close,
  for(const change of [
   p=>p.instrument.insCode='0',
   p=>p.instrument.instrumentID='OTHER',
-  p=>p['daily-20261228'].insCode='0',
-  p=>p['daily-20261228'].dEven=20261225,
-  p=>p['daily-20261228'].pClosing=6001,
+  p=>p['daily-20270102'].insCode='0',
+  p=>p['daily-20270102'].dEven=20261225,
+  p=>p['daily-20270102'].pClosing=6001,
   p=>p.quote.insCode='0',
   p=>p.quote.dEven=20261225,
   p=>p.quote.pClosing=6001,
@@ -255,29 +260,74 @@ test('next-session cross-endpoint evidence requires exact identity, date, close,
  }
 });
 
+test('public next-session manifest is an explicit metadata/hash allowlist with no quote values or payload fields',()=>{
+ const {createPublicNextSessionManifest}=require('./tsetmc-iran-relay-capture-v1.cjs');
+ const report={
+  mode:'nextsession20270102',
+  finishedAt:'2027-01-02T06:31:00.000Z',
+  transportStatus:'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED',
+  requests:[{
+   role:'quote',status:'OFFICIAL_PAYLOAD_CAPTURED',httpStatus:200,
+   sha256:'a'.repeat(64),byteCount:321,rowCount:1,
+   upstreamUrl:'https://cdn.tsetmc.com/private?sentinel=987654321',
+   file:'quote.json',rawResponse:'RAW_RESPONSE_SENTINEL'
+  }],
+  nextSessionDiagnostic:{
+   instrumentMetadataVerified:true,dailyRecordVerified:true,quoteIdentityVerified:true,
+   quoteClosingMatchesDaily:true,quoteClosingMatchesMarketwatch:true,
+   quoteLastMatchesMarketwatch:true,quoteLastTradeTimeMatchesMarketwatch:true,
+   dailyClosingMatchesMarketwatch:true,strictLiveEvidenceMatched:true,
+   quoteClosingPriceRial:987654321,dailyClosingPriceRial:987654321,
+   quoteLastPriceRial:987654322,quoteLastTradeTime:123456,
+   marketwatch:{
+    symbolAndCodeMatched:true,matchingIdentifiedTrade:true,
+    closingPriceRial:987654321,lastPriceRial:987654322,
+    recordTime:123456,lastTradeTime:123456,freshness:{status:'FRESH'}
+   }
+  },
+  rawPayloads:{quote:{price:987654321}}
+ };
+ const manifest=createPublicNextSessionManifest(report);
+ assert.equal(manifest.schema,'sahamban.tsetmc.public-market-manifest.v1');
+ assert.equal(manifest.rawPayloadsIncluded,false);
+ assert.equal(manifest.checks.strictLiveEvidenceMatched,true);
+ assert.equal(manifest.acceptance.liveAcceptance,false);
+ assert.deepEqual(Object.keys(manifest.requests[0]).sort(),
+  ['role','status','httpStatus','sha256','byteCount','rowCount'].sort());
+ const json=JSON.stringify(manifest);
+ for(const forbidden of [
+  '987654321','987654322','123456','cdn.tsetmc.com',
+  'RAW_RESPONSE_SENTINEL','rawResponse','quoteClosingPriceRial',
+  'freshness','upstreamUrl'
+ ]) assert.equal(json.includes(forbidden),false,forbidden);
+});
+
 test('next-session mode performs only five fixed Iran-relay GETs and preserves raw payload hashes',async()=>{
  const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
  const {run}=require('./tsetmc-iran-relay-capture-v1.cjs');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'folad-next-session-'));
- const now=new Date('2026-12-28T06:30:00Z');
+ const now=new Date('2027-01-02T06:30:00Z');
  const targets={
   instrument:'/api/Instrument/GetInstrumentInfo/'+code,
-  'daily-20261228':'/api/ClosingPrice/GetClosingPriceDaily/'+code+'/20261228',
+  'daily-20270102':'/api/ClosingPrice/GetClosingPriceDaily/'+code+'/20270102',
   quote:'/api/ClosingPrice/GetClosingPriceInfo/'+code,
   'marketwatch-session':'/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0',
   'trades-current':'/api/Trade/GetTrade/'+code
  };
  const bodies={
   instrument:{instrumentInfo:{insCode:code,lVal18AFC:'فولاد',instrumentID:'IRO1FOLD0001'}},
-  'daily-20261228':{closingPriceDaily:{insCode:code,dEven:20261228,pClosing:6000,pDrCotVal:6010}},
-  quote:{closingPriceInfo:{insCode:code,dEven:20261228,lastHEven:100000,pClosing:6000,pDrCotVal:6010}},
-  'marketwatch-session':{marketwatch:[{lva:'فولاد',insCode:code,dEven:20261228,hEven:100000,lastHEven:100000,pcl:6000,pdv:6010}]},
-  'trades-current':{trade:[{insCode:code,dEven:20261228,hEven:100000,pTran:6010,qTitTran:50,nTran:10,canceled:0}]}
+  'daily-20270102':{closingPriceDaily:{insCode:code,dEven:20270102,pClosing:6000,pDrCotVal:6010}},
+  quote:{closingPriceInfo:{insCode:code,dEven:20270102,lastHEven:100000,pClosing:6000,pDrCotVal:6010}},
+  'marketwatch-session':{marketwatch:[{lva:'فولاد',insCode:code,dEven:20270102,hEven:100000,lastHEven:100000,pcl:6000,pdv:6010}]},
+  'trades-current':{trade:[{insCode:code,dEven:20270102,hEven:100000,pTran:6010,qTitTran:50,nTran:10,canceled:0}]}
  };
  let calls=0;
+ const logged=[];
+ const originalLog=console.log;
  try{
+  console.log=(...args)=>logged.push(args.join(' '));
   const result=await run({appName:'sahamban-codal-relay',token:'test-token-0123456789-abcdefghijklmnop',
-   mode:'nextsession28',clock:()=>now,outputDir:dir,fetchImpl:async url=>{
+   mode:'nextsession20270102',clock:()=>now,outputDir:dir,fetchImpl:async url=>{
     calls++;
     const role=new URL(url).pathname.split('/').pop();
     assert.ok(Object.hasOwn(targets,role),role);
@@ -291,25 +341,41 @@ test('next-session mode performs only five fixed Iran-relay GETs and preserves r
      'x-sahamban-relay-payload-sha256':crypto.createHash('sha256').update(raw).digest('hex')
     }});
    }});
+  console.log=originalLog;
+  assert.equal(logged.length,1);
+  assert.ok(logged[0].startsWith('TSETMC_IRAN_PUBLIC_CAPTURE_MANIFEST:'));
+  assert.equal(logged[0].includes('TSETMC_IRAN_CAPTURE:'),false);
+  assert.equal(logged[0].includes('"quoteClosingPriceRial"'),false);
+  assert.equal(logged[0].includes('"lastTradeTime"'),false);
+  assert.equal(logged[0].includes('6000'),false);
+  assert.equal(logged[0].includes('6010'),false);
+  assert.equal(logged[0].includes('100000'),false);
   assert.equal(calls,5);
   assert.equal(result.transportStatus,'NEXT_SESSION_FIVE_PAYLOADS_CAPTURED');
   assert.equal(result.nextSessionDiagnostic.strictLiveEvidenceMatched,true);
   assert.equal(result.quoteAcceptance,'UNVERIFIED');
-  for(const name of ['instrument.json','daily-20261228.json','quote.json','marketwatch-session.json','trades-current.json']){
+  for(const name of ['instrument.json','daily-20270102.json','quote.json','marketwatch-session.json','trades-current.json']){
    assert.ok(fs.existsSync(path.join(dir,name)),name);
   }
   const manifest=JSON.parse(fs.readFileSync(path.join(dir,'capture.json'),'utf8'));
   assert.equal(manifest.requests.length,5);
   assert.ok(manifest.requests.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));
- }finally{fs.rmSync(dir,{recursive:true,force:true});}
+  const publicManifestPath=path.join(dir,'public-manifest.json');
+  assert.ok(fs.existsSync(publicManifestPath));
+  const publicManifest=JSON.parse(fs.readFileSync(publicManifestPath,'utf8'));
+  assert.equal(publicManifest.requests.length,5);
+  assert.equal(publicManifest.checks.strictLiveEvidenceMatched,true);
+  assert.equal(publicManifest.rawPayloadsIncluded,false);
+  assert.equal(Object.hasOwn(publicManifest,'nextSessionDiagnostic'),false);
+ }finally{console.log=originalLog;fs.rmSync(dir,{recursive:true,force:true});}
 });
 
 test('next-session mode refuses every network request outside the approved date or regular session',async()=>{
  const {run}=require('./tsetmc-iran-relay-capture-v1.cjs');
  let calls=0;
- await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-28T05:29:59Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
- await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-26T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
- await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-28T09:00:01Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
- await assert.rejects(run({mode:'nextsession28',clock:()=>new Date('2026-12-27T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
+ await assert.rejects(run({mode:'nextsession20270102',clock:()=>new Date('2027-01-02T05:29:59Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
+ await assert.rejects(run({mode:'nextsession20270102',clock:()=>new Date('2026-12-26T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
+ await assert.rejects(run({mode:'nextsession20270102',clock:()=>new Date('2027-01-02T09:30:01Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
+ await assert.rejects(run({mode:'nextsession20270102',clock:()=>new Date('2026-12-27T06:30:00Z'),fetchImpl:async()=>{calls++;throw Error('unexpected');}}),/OUTSIDE_APPROVED_NEXT_TEHRAN_SESSION/);
  assert.equal(calls,0);
 });

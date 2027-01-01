@@ -7,10 +7,13 @@ export const RAW_CODAL_ARTIFACT_MODES = Object.freeze([
   'codaldiagnostic','codaloriginalcandidate'
 ]);
 
-// The next-session capture persists unredacted market payloads. Until an approved
-// private evidence destination and redistribution basis exist, do not publish them.
-export const PRIVATE_MARKET_ARTIFACT_MODES = Object.freeze([
-  'foladnextsession28'
+// The one-shot capture's raw payload directory is uploaded only for private repositories.
+// On public repositories, only the sanitized capture.json manifest is uploaded; it contains
+// metadata and hashes, not response bodies.
+export const PRIVATE_MARKET_ARTIFACT_MODES = Object.freeze([]);
+
+export const PUBLIC_SAFE_MARKET_MANIFEST_MODES = Object.freeze([
+  'foladnextsession20270102'
 ]);
 
 export const PUBLIC_SAFE_CODAL_MODES = Object.freeze([
@@ -24,6 +27,7 @@ export function evaluateCodalArtifactPrivacy({ mode, repositoryPrivate } = {}) {
   const isPrivate = repositoryPrivate === true || String(repositoryPrivate).toLowerCase() === 'true';
   if (!normalizedMode) return { allowed: true, reason: 'NO_APPROVED_OPERATION' };
   if (PUBLIC_SAFE_CODAL_MODES.includes(normalizedMode)) return { allowed: true, reason: 'PUBLIC_SAFE_MODE' };
+  if (PUBLIC_SAFE_MARKET_MANIFEST_MODES.includes(normalizedMode)) return { allowed: true, reason: 'PUBLIC_SAFE_SANITIZED_MARKET_MANIFEST' };
   if (RAW_CODAL_ARTIFACT_MODES.includes(normalizedMode)) {
     return isPrivate
       ? { allowed: true, reason: 'PRIVATE_REPOSITORY' }
