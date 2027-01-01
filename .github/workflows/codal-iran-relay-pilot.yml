@@ -628,6 +628,14 @@ jobs:
           path: test-artifacts/tsetmc-iran-folad-live-20270102-v1/
           if-no-files-found: warn
           retention-days: 30
+      - name: Preserve sanitized next-session manifest only for the public repository
+        if: always() && github.event.repository.private != true && steps.approval.outputs.mode == 'foladnextsession20270102' && steps.start-app.outputs.started == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sahamban-tsetmc-iran-folad-live-20270102-manifest-v1
+          path: test-artifacts/tsetmc-iran-folad-live-20270102-v1/capture.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Require strict next-session identity and cross-endpoint price agreement
         if: always() && steps.approval.outputs.mode == 'foladnextsession20270102' && steps.start-app.outputs.started == 'true'
         shell: bash
