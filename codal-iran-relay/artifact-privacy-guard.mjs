@@ -7,9 +7,9 @@ export const RAW_CODAL_ARTIFACT_MODES = Object.freeze([
   'codaldiagnostic','codaloriginalcandidate'
 ]);
 
-// The one-shot capture keeps raw payload files only in the ephemeral runner workspace.
-// On a public repository, only the sanitized capture.json manifest is uploaded.
-// The full raw payload artifact remains separately gated to private repositories.
+// The one-shot capture's raw payload directory is uploaded only for private repositories.
+// On public repositories, only the sanitized capture.json manifest is uploaded; it contains
+// metadata and hashes, not response bodies.
 export const PRIVATE_MARKET_ARTIFACT_MODES = Object.freeze([]);
 
 export const PUBLIC_SAFE_MARKET_MANIFEST_MODES = Object.freeze([
