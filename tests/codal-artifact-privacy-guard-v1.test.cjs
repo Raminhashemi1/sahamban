@@ -70,7 +70,7 @@ test('every Iran relay workflow approval mode has an explicit privacy classifica
   const modes = new Set([...workflow.matchAll(/echo "mode=([a-z0-9]+)" >> "\$GITHUB_OUTPUT"/g)].map(match => match[1]));
   assert.ok(modes.has('foladnextsession20270102'), 'must include the live capture mode');
   assert.ok(modes.size >= 23, 'approval-mode extraction must cover the existing workflow');
-  const classified = new Set([...guard.RAW_CODAL_ARTIFACT_MODES, ...guard.PUBLIC_SAFE_CODAL_MODES, ...guard.PRIVATE_MARKET_ARTIFACT_MODES]);
+  const classified = new Set([...guard.RAW_CODAL_ARTIFACT_MODES, ...guard.PUBLIC_SAFE_CODAL_MODES, ...guard.PRIVATE_MARKET_ARTIFACT_MODES, ...guard.PUBLIC_SAFE_MARKET_MANIFEST_MODES]);
   for (const mode of modes) assert.ok(classified.has(mode), 'unclassified approval mode: ' + mode);
 });
 
