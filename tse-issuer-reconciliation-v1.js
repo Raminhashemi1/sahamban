@@ -65,7 +65,10 @@
  }
  function normalizedComparable(value){
   const text=cleanText(value,200);
-  return text===null?null:text.toLocaleUpperCase('en');
+  return text===null?null:text
+   .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ')
+   .replace(/\s+/g,' ').trim().toLocaleUpperCase('en');
  }
  function fail(status,errors,checks={}){
   return {

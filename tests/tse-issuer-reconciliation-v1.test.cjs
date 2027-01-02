@@ -83,6 +83,13 @@ test('requires exact ISIN equality between the snapshot, reconciliation and each
  assert.ok(wrongEvidence.errors.includes('EVIDENCE_INSTRUMENT_ID_MISMATCH'));
 });
 
+test('normalizes Arabic/Persian yeh, kaf and zero-width formatting in feed issuer names',()=>{
+ const variantSnapshot=snapshot({issuerName:'شرکت‌ فولادي مباركه اصفهان'});
+ const result=reconcile(variantSnapshot,input({feedIssuerName:'شرکت فولادی مبارکه اصفهان'}));
+ assert.equal(result.status,'READY_FOR_SECOND_REVIEW',JSON.stringify(result.errors));
+ assert.equal(result.checks.feedIssuerNameMatches,true);
+});
+
 test('requires exact snapshot symbol, feed issuer and industry hierarchy matches',()=>{
  const symbol=reconcile(snapshot(),input({symbol:'فولاد 2'}));
  assert.ok(symbol.errors.includes('SYMBOL_MISMATCH'));

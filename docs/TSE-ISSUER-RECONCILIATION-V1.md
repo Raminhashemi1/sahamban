@@ -75,7 +75,7 @@ This is a schema illustration only; placeholder URLs and values are not real evi
 | TSE security type | TSE/TSETMC hosts above, plus `seo.ir`, `www.seo.ir` |
 | TSE industry classification | TSE/TSETMC hosts above |
 
-The validator checks hostnames and record structure only. It does not retrieve the URLs or verify that the referenced page actually supports the asserted fact. Preserve the original documents and their hashes in an approved private evidence location, not in this repository or public CI artifacts.
+Feed issuer-name consistency normalizes Arabic/Persian yeh and kaf variants and removes zero-width formatting marks before comparison; this is orthographic normalization, not legal-identity verification. The validator checks hostnames and record structure only. It does not retrieve the URLs or verify that the referenced page actually supports the asserted fact. Preserve the original documents and their hashes in an approved private evidence location, not in this repository or public CI artifacts.
 
 ## Security types and review states
 
