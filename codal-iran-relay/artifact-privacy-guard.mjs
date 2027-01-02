@@ -15,7 +15,7 @@ export const PRIVATE_MARKET_ARTIFACT_MODES = Object.freeze([
 
 export const PUBLIC_SAFE_CODAL_MODES = Object.freeze([
   'skip','cleanup','tsetmc','recheck','foladtrades','foladsession20','foladwatch20',
-  'foladfollowup20','folad13663','foladregistrationattachments','foladregistrationaudit','foladregistrationnotices','foladregistrationnoticepdfs',
+  'foladfollowup20','folad13663','foladregistrationattachments','foladregistrationaudit','foladregistrationnotices','foladregistrationnoticepdfs','foladfinancialstatementaudit',
   'codalpre2020','codaloldgaps'
 ]);
 
