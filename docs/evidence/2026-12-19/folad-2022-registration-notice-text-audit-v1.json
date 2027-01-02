@@ -9,7 +9,10 @@
     "pdfBytes": 36292,
     "pdfPages": 1,
     "captureManifestHashMatch": true,
-    "capturePackage": "sahamban-codal-iran-original-documents-v1"
+    "capturePackage": "sahamban-codal-iran-original-documents-v1",
+    "documentIssuerName": "فولاد مبارکه اصفهان",
+    "documentSymbol": "فولاد",
+    "industryCode": "271018"
   },
   "extractedFacts": {
     "documentTitle": "آگهی ثبت افزایش سرمایه",
@@ -28,12 +31,33 @@
     "legalEffectiveDateVerified": false,
     "exDateVerified": false,
     "priceAdjustmentAllowed": false,
-    "totalReturnApproved": false
+    "totalReturnApproved": false,
+    "issuerDisplayNameMatchesCodalSearchMetadata": true,
+    "symbolMatchesCodalSearchMetadata": true,
+    "issuerNationalIdPresentInRegistrationNotice": false,
+    "instrumentIsinPresentInRegistrationNotice": false,
+    "issuerIdentityVerified": false
   },
   "method": {
     "extraction": "pdftotext -layout",
     "retainedContent": "Only registration and financial facts",
     "rawTextRetained": false,
-    "identityBearingLinesRetained": false
+    "identityBearingLinesRetained": false,
+    "manualRecheck": {
+      "recheckedAt": "2027-01-02",
+      "archiveBytes": 3060964,
+      "archiveSha256": "672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420",
+      "archiveZipIntegrity": "PASS",
+      "archiveMemberCount": 9,
+      "registrationPdfSha256MatchesManifest": true,
+      "registrationPdfByteCount": 36292,
+      "registrationPdfPageCount": 1,
+      "textLayerExtraction": "pdftotext -layout",
+      "textLayerCharacters": 963,
+      "visualReview": "PAGE_1_RENDERED_AT_300_DPI_AND_REVIEWED",
+      "retainedRawPdf": false,
+      "retainedRawText": false,
+      "retainedIdentityBearingLines": false
+    }
   }
 }
