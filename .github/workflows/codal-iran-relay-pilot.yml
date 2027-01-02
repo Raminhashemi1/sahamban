@@ -49,7 +49,10 @@ on:
           attachment indexes and up to six literal advertised PDFs or RUN_CODAL_OLD_PAYMENT_PDFS for two exact
           payment attachment URLs or RUN_CODAL_OLD_FINANCIAL_PDFS for five exact financial disclosure PDFs or
           RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT for six fixed Module 16 registration PDFs, extracting text in
-          memory and retaining only sanitized metadata; all stop the dedicated app afterward
+          memory and retaining only sanitized metadata or RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT from main by repository owner Raminhashemi1 for the exact
+          parent-only 1405/06/31 Folad interim PDF and XLSX plus related N-26 notice metadata; process bytes in
+          memory and retain only SHA-256/provenance and allowlisted financial row/cell candidates, never raw files
+          or full text; all stop the dedicated app afterward
         required: true
         type: string
 permissions:
@@ -150,6 +153,7 @@ jobs:
             RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT) echo "mode=foladregistrationaudit" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_NOTICE_WINDOWS) echo "mode=foladregistrationnotices" >> "$GITHUB_OUTPUT" ;;
             RUN_FOLAD_REGISTRATION_NOTICE_PDFS) echo "mode=foladregistrationnoticepdfs" >> "$GITHUB_OUTPUT" ;;
+            RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT) [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" == "refs/heads/main" && "${ACTOR,,}" == "raminhashemi1" ]] || { echo "Folad financial audit requires workflow_dispatch from main by repository owner Raminhashemi1."; exit 1; }; echo "mode=foladfinancialstatementaudit" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_2026) echo "mode=codal2026" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_ATTACHMENT) echo "mode=codalattachment" >> "$GITHUB_OUTPUT" ;;
             RUN_CODAL_HISTORY) echo "mode=codalhistory" >> "$GITHUB_OUTPUT" ;;
@@ -182,6 +186,8 @@ jobs:
         run: node --check tests/codal-iran-relay-registration-notice-capture-v1.cjs && node --test tests/codal-iran-relay-registration-notice-capture-v1.test.cjs
       - name: Test fixed-scope Module 16 registration notice PDF audit
         run: node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs && node --test tests/codal-folad-registration-notice-pdf-audit-v1.test.cjs
+      - name: Test sanitized Folad financial statement audit
+        run: node --check tests/codal-folad-financial-statement-audit-v1.cjs && node --test tests/codal-folad-financial-statement-audit-v1.test.cjs
       - name: Test targeted historical recheck fail-closed rules
         run: node --test tests/tsetmc-iran-relay-recheck-v1.test.cjs
       - name: Test targeted 2026 CODAL capture
@@ -381,11 +387,11 @@ jobs:
             exit 1
           fi
       - name: Verify deployed relay and execute the selected read-only capture
-        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit' || steps.approval.outputs.mode == 'foladregistrationnotices' || steps.approval.outputs.mode == 'foladregistrationnoticepdfs' || steps.approval.outputs.mode == 'foladnextsession28'
+        if: steps.approval.outputs.mode == 'tsetmc' || steps.approval.outputs.mode == 'recheck' || steps.approval.outputs.mode == 'codal2026' || steps.approval.outputs.mode == 'codalattachment' || steps.approval.outputs.mode == 'codalhistory' || steps.approval.outputs.mode == 'codalpre2020' || steps.approval.outputs.mode == 'codalpre2020pdfs' || steps.approval.outputs.mode == 'codaloldgaps' || steps.approval.outputs.mode == 'codaloldpdfs' || steps.approval.outputs.mode == 'codaloldattachments' || steps.approval.outputs.mode == 'codaloldpayments' || steps.approval.outputs.mode == 'codaloldfinancial' || steps.approval.outputs.mode == 'foladtrades' || steps.approval.outputs.mode == 'foladsession20' || steps.approval.outputs.mode == 'foladwatch20' || steps.approval.outputs.mode == 'foladfollowup20' || steps.approval.outputs.mode == 'folad13663' || steps.approval.outputs.mode == 'foladregistrationattachments' || steps.approval.outputs.mode == 'foladregistrationaudit' || steps.approval.outputs.mode == 'foladregistrationnotices' || steps.approval.outputs.mode == 'foladregistrationnoticepdfs' || steps.approval.outputs.mode == 'foladfinancialstatementaudit' || steps.approval.outputs.mode == 'foladnextsession28'
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" || "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
+          if [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_AUDIT" || "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" || "$APPROVAL" == "RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT" ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng imagemagick
             command -v pdfinfo >/dev/null
@@ -418,6 +424,7 @@ jobs:
             node -e "if(process.env.SAHAMBAN_TESSDATA_BEST_DIR !== process.argv[1]) throw new Error('TESSDATA_BEST_ENV_NOT_EXPORTED')" "$TESSDATA_BEST_DIR"
             node --check tests/codal-folad-registration-attachment-audit-v1.cjs
             node --check tests/codal-folad-registration-notice-pdf-audit-v1.cjs
+            node --check tests/codal-folad-financial-statement-audit-v1.cjs
           else
             node --check tests/tsetmc-iran-relay-capture-v1.cjs
           fi
@@ -475,6 +482,8 @@ jobs:
             node tests/codal-folad-registration-notice-discovery-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_NOTICE_PDFS" ]]; then
             node tests/codal-folad-registration-notice-pdf-audit-v1.cjs
+          elif [[ "$APPROVAL" == "RUN_FOLAD_FINANCIAL_STATEMENT_AUDIT" ]]; then
+            node tests/codal-folad-financial-statement-audit-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_REGISTRATION_ATTACHMENT_INDEXES" ]]; then
             node tests/codal-folad-registration-attachments-v1.cjs
           elif [[ "$APPROVAL" == "RUN_FOLAD_CODAL_13663_ATTACHMENT" ]]; then
@@ -749,6 +758,101 @@ jobs:
           walk(report);
           console.log('PASS: both exact CODAL registration-notice PDFs, SHA-256, Iran-relay provenance and PII-minimized extraction verified.');
           NODE
+      - name: Require sanitized Folad parent-only financial statement review packet
+        id: validate-sanitized-financial-manifest
+        if: always() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { containsSensitiveText } = require('./tests/codal-folad-financial-statement-audit-v1.cjs');
+          const file = 'test-artifacts/codal-folad-financial-statement-audit-v1/capture.json';
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const expected = [
+            ['1612323', 'qV4MKXMUUbQQQaQQQ9cOOObOOO8qmo3wRg==', 6],
+            ['1618277', 'q1TwzvITsscrZmqLPHatbw==', 174]
+          ];
+          const requests = report.requests || [];
+          const categories = new Set([
+            'operating_revenue','cost_of_revenue','gross_profit','operating_profit','net_profit',
+            'finance_costs','operating_cash_flow','capital_expenditure','cash','trade_receivables',
+            'inventory','current_assets','total_assets','current_liabilities','total_liabilities',
+            'equity','borrowings','trade_payables'
+          ]);
+          if (report.schema !== 'sahamban.codal.folad-financial-statement-audit.v2' ||
+              report.status !== 'SANITIZED_FINANCIAL_REVIEW_PACKET_READY' ||
+              JSON.stringify(requests.map(x => x.tracingNo)) !== JSON.stringify(expected.map(x => x[0])) ||
+              requests.some((x, i) => x.letterSerial !== expected[i][1] || x.letterType !== expected[i][2] ||
+                x.status !== 'OFFICIAL_CODAL_SEARCH_METADATA_CAPTURED' || x.titleVerified !== true || Object.hasOwn(x, 'title')) ||
+              report.pdf?.format !== 'PDF' || report.xlsx?.format !== 'XLSX' ||
+              !/^[a-f0-9]{64}$/.test(report.pdf?.sha256 || '') ||
+              !/^[a-f0-9]{64}$/.test(report.xlsx?.sha256 || '') ||
+              report.pdf?.transportProvenanceVerified !== true ||
+              report.xlsx?.transportProvenanceVerified !== true ||
+              report.pdfIdentity?.issuerNamePresent !== true ||
+              report.pdfIdentity?.periodEndPresent !== true ||
+              report.pdfIdentity?.standaloneLabelPresent !== true ||
+              report.pdfIdentity?.consolidatedLabelPresent !== false ||
+              report.pdfIdentity?.auditStatus !== 'UNAUDITED' ||
+              report.pdfIdentity?.auditStatusAmbiguous !== false ||
+              report.xlsxIdentity?.auditStatus === 'AUDITED' ||
+              report.xlsxIdentity?.auditStatusAmbiguous !== false ||
+              report.identityConsistency?.auditStatusAgreement !== true ||
+              report.identityConsistency?.auditStatusUnambiguous !== true ||
+              report.identityConsistency?.auditStatusConsistent !== true ||
+              report.xlsxIdentity?.issuerNamePresent !== true ||
+              report.xlsxIdentity?.periodEndPresent !== true ||
+              report.xlsxIdentity?.standaloneLabelPresent !== true ||
+              report.xlsxIdentity?.consolidatedLabelPresent !== false ||
+              report.identityConsistency?.consistentDeclaredScope !== true ||
+              report.identityConsistency?.unitHintMatch !== true ||
+              report.pdfIdentity?.unitHint === 'UNKNOWN' || report.xlsxIdentity?.unitHint !== report.pdfIdentity?.unitHint ||
+              report.workbook?.workbookSheetCount !== report.workbook?.parsedSheetCount ||
+              report.workbook?.truncatedSheets !== false ||
+              report.workbook?.anySheetTruncated !== false ||
+              !Number.isSafeInteger(report.workbook?.sensitiveColumnValuesExcluded) || report.workbook.sensitiveColumnValuesExcluded < 0 ||
+              !Number.isSafeInteger(report.workbook?.sensitiveMergedRangesApplied) || report.workbook.sensitiveMergedRangesApplied < 0 ||
+              report.workbook?.rowsTruncated !== false ||
+              report.workbook?.valuesTruncated !== false ||
+              !Array.isArray(report.financialRows) || !report.financialRows.length ||
+              report.workbook?.financialRowCount !== report.financialRows.length ||
+              report.explanationNoticeMetadataCaptured !== true ||
+              report.explanatoryAttachmentRead !== false ||
+              report.rawPdfPersisted !== false || report.rawXlsxPersisted !== false ||
+              report.rawTextPersisted !== false || report.onlySanitizedMetadataPersisted !== true ||
+              report.humanReviewComplete !== false || report.issuerIdentityVerified !== false ||
+              report.statementScopeVerified !== false || report.financialFiguresVerified !== false ||
+              report.priceBasisAttested !== false || report.priceAdjustmentAllowed !== false || report.totalReturnApproved !== false ||
+              report.entryEligible !== false || report.tradingSignalsEnabled !== false) {
+            throw new Error('FOLAD_FINANCIAL_REVIEW_PACKET_INCOMPLETE_OR_UNSAFE');
+          }
+          for (const row of report.financialRows) {
+            if (!categories.has(row.category) || Object.hasOwn(row, 'label') || !Number.isSafeInteger(row.row) || row.row < 1 ||
+                !/^[A-Z]{1,3}[1-9][0-9]*$/.test(row.labelCell || '') ||
+                !Array.isArray(row.values) || row.values.some(cell =>
+                  !/^[A-Z]{1,3}[1-9][0-9]*$/.test(cell.cell || '') ||
+                  !/^-?(?:[0-9]+)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?$/.test(cell.value || ''))) {
+              throw new Error('FOLAD_FINANCIAL_ROW_PROVENANCE_INVALID');
+            }
+          }
+          const forbidden = new Set([
+            'matchedLetter','rawText','extractedText','pdfBytes','xlsxBytes',
+            'pdfBase64','xlsxBase64','personalName','nationalId'
+          ]);
+          const walk = value => {
+            if (typeof value === 'string' && containsSensitiveText(value)) {
+              throw new Error('SENSITIVE_TEXT_IN_MANIFEST');
+            }
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (forbidden.has(key) || containsSensitiveText(key)) throw new Error('UNSANITIZED_FIELD_PRESENT');
+              walk(child);
+            }
+          };
+          walk(report);
+          console.log('PASS: exact official Folad PDF/XLSX hashes, parent-only six-month identity, allowlisted row/cell provenance and sanitized-only retention verified; human and trading gates remain closed.');
+          NODE
       - name: Preserve sanitized Module 16 registration notice PDF audit manifest only
         if: always() && steps.approval.outputs.mode == 'foladregistrationnoticepdfs' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
@@ -757,6 +861,24 @@ jobs:
           path: test-artifacts/codal-folad-registration-notice-pdf-audit-v1/capture.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Publish sanitized Folad financial statement review manifest to workflow summary
+        if: success() && steps.approval.outputs.mode == 'foladfinancialstatementaudit' && steps.start-app.outputs.started == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="test-artifacts/codal-folad-financial-statement-audit-v1/capture.json"
+          test -s "$file"
+          bytes="$(wc -c < "$file" | tr -d ' ')"
+          test "$bytes" -le 500000 || { echo "Sanitized review manifest exceeds the 500 KB summary limit."; exit 1; }
+          {
+            echo "## Sanitized Folad financial statement review"
+            echo
+            echo "This bounded packet contains only official source hashes, provenance and allowlisted financial row/cell candidates. Original files and full OCR text are not retained."
+            echo
+            echo ' ```json'
+            cat "$file"
+            echo ' ```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve sanitized Module 16 registration document audit manifest only
         if: always() && steps.approval.outputs.mode == 'foladregistrationaudit' && steps.start-app.outputs.started == 'true'
         uses: actions/upload-artifact@v6
