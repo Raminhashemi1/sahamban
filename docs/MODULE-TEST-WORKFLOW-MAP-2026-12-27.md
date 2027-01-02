@@ -1,4 +1,4 @@
-# ماتریس ۱۶ ماژول main و دو کارت توسعه‌ای ۱۷ و ۱۸ سهمینو — بازبینی ۲۹ دسامبر ۲۰۲۶
+# ماتریس ۱۸ کارت سهمینو — وضعیت شاخه candidate در PR #354، بازبینی ۲ ژانویه ۲۰۲۷
 
 ## ترتیب نمایشی ۱۸ ماژول در رابط کاربری — تغییر در PR #354
 
@@ -30,9 +30,26 @@
 - ترتیب فیزیکی بخش‌ها در `index.html` و شناسه‌های فنی عمداً جابه‌جا یا تغییرنام داده نمی‌شوند تا deep linkها، تست‌ها، داده‌های محلی و سوابق قدیمی آسیب نبینند.
 - شماره‌های تاریخی مانند «ماژول ۸» و «ماژول ۹» در گزارش‌های قدیمی به همان معنای زمان ثبت باقی می‌مانند؛ برای گفت‌وگوهای جدید، شماره نمایشی جدید و عنوان روی کارت ملاک است.
 
-## به‌روزرسانی مستقیم GitHub — ۲۹ دسامبر ۲۰۲۶
 
-این بخش بر snapshot تاریخی پایین‌تر تقدم دارد. وضعیت‌ها از API واقعی GitHub در ۲۹ دسامبر ۲۰۲۶ خوانده شده‌اند؛ شمارش checkها برای SHA دقیق هر شاخه است.
+## وضعیت جاری PR #354 و پذیرش — ۲ ژانویه ۲۰۲۷
+
+این بخش و جدول ۱۸‌ردیفی پایین، وضعیت شاخه candidate را نشان می‌دهند؛ نه وضعیت منتشرشده روی main.
+
+- **main:** همچنان روی `a405b4b30695cbbdea8344a33355a567148013ef` است و در این بازبینی تغییر نکرده است. main هنوز ۱۶ کارت ناوبری و ۱۵ فصل آموزش دارد.
+- **PR #354:** باز، Ready for Review، mergeable و ادغام‌نشده؛ HEAD دقیق `34a576f3514ae4e0d086d3b561d47027de512b8d`، مبنا `a405b4b30695cbbdea8344a33355a567148013ef`، **۶۲۴ commit جلو / صفر عقب، ۹۲ فایل، ۱۲٬۳۱۷ افزودن و ۵۷۵ حذف**. شاخه candidate شامل ۱۸ کارت و ۲۰ فصل آموزشی است.
+- **CI دقیق HEAD:** ۱۸/۱۸ workflow موفق؛ ۲۲ check run شامل **۱۹ موفق، ۳ skipped عمدی، صفر شکست و صفر pending**. سه skip دقیقاً `cloudflare-ephemeral-codal-probe`، `cloudflare-ephemeral-codal-cleanup` و `module-3-live-three-mode` هستند. این نتیجه آزمون‌های نرم‌افزاری و fixture را تأیید می‌کند، نه دریافت زنده CODAL/TSETMC یا پذیرش سند واقعی.
+- **اصلاح آخر:** commit `34a576f` تحمل تطبیق ترازنامه و سود ناخالص را به دو واحد گزارش و تطبیق جریان نقد را به سه واحد گزارش محدود کرد؛ آستانه نسبی ۰٫۱٪ حذف شد. سه آزمون مرزی جدید، اختلاف بزرگ با درصد ظاهراً کوچک را رد می‌کنند و مرز سه/چهار واحد جریان نقد را می‌سنجند.
+- **پوشش آزمون ماژول بنیادی:** ۴۰ قلم مالی پشتیبانی‌شده؛ موتور شواهد ۸۳ آزمون، روند چنددوره‌ای ۲۶، گیت تصمیم ۱۵، ریسک بدهی ۳۰، تنش بدهی ۲۱ و مقایسه هم‌گروه ۱۷ آزمون. این شمارش‌ها، آزمون‌های کد هستند و صحت ارقام یک ناشر واقعی را ثابت نمی‌کنند.
+- **کندل‌شناسی:** ۱۵ الگوی پشتیبانی‌شده و ۲۳ آزمون؛ منبع OHLCV و مبنای قیمت/حجم همچنان `UNVERIFIED_USER_SUPPLIED`، تقویم معاملاتی متصل‌نشده و `alertsEnabled=false` و `tradingSignalsEnabled=false`.
+- **آموزش:** ۲۰ فصل در candidate؛ دو فصل جدید تحلیل بنیادی و کندل‌شناسی به آموزش اضافه شده‌اند. آزمون مرورگر، ناوبری و نمایش واکنش‌گرا را پوشش می‌دهد؛ پذیرش TalkBack و دستگاه فیزیکی Android جداگانه لازم است.
+- **وضعیت شواهد فولاد:** آرشیو بررسی‌شده ۹ عضو دارد و PDF/XLSX اصل رهگیری `1612323` یا پیوست `1618277` در آن نیست. PDF/Excel رسمی در این بررسی دریافت و SHA-256 آن‌ها ثبت نشده است؛ OCR محلی از fixture تست، اصالت یا محتوای اصل سند را ثابت نمی‌کند. رهگیری `1649400` متعلق به شرکت زیرمجموعه است، نه شرکت مادر. متن رهگیری `1652717` و ارقام فروش ماهانه فعلاً ثانویه و provisional هستند؛ گزارش شش‌ماهه حسابرسی‌نشده و غیرتلفیقی `1612323` جایگزین الزام صورت مالی تلفیقی حسابرسی‌شده شرکت مادر نمی‌شود.
+- **بازبینی انسانی:** هیچ review رسمی `APPROVED` ثبت نشده؛ reviewهای موجود `COMMENTED` هستند. یک thread مربوط به یکتایی provenance بدهی توسط نویسنده خود PR حل و outdated شده است؛ این موضوع تأیید مستقل محسوب نمی‌شود.
+- **مرز تغییر:** هیچ merge یا deploy انجام نشده و main، Production، Worker، D1، Secrets، داده کاربر و Billing تغییر نکرده‌اند. گیت بنیادی و مجوز معامله بسته می‌مانند تا اسناد رسمی، داده مستقل و بازبینی انسانی تکمیل شوند.
+
+
+## snapshot تاریخی GitHub — ۲۹ دسامبر ۲۰۲۶
+
+این بخش فقط snapshot تاریخی ۲۹ دسامبر ۲۰۲۶ است؛ برای وضعیت جاری PR #354، بخش «وضعیت جاری PR #354 و پذیرش» در بالاترین قسمت سند ملاک است.
 
 - **HEAD جاری main:** `a405b4b30695cbbdea8344a33355a567148013ef`. CI دقیق همین SHA: **۱۵ موفق، ۱ skipped، صفر شکست و صفر pending**.
 - **PR #358:** ادغام شده؛ ماتریس ۱۶ ماژول و نقشه آزمون در main قرار دارد. این سند، همان مرجع ماتریس است و گزارش موازی ساخته نمی‌شود.
@@ -70,19 +87,21 @@ CI روی Head فعلی PR #354 (۱۹ موفق، ۳ skipped) و Head فعلی PR
 - ماتریس قبلی: `docs/MODULE-TEST-WORKFLOW-MAP-2026-12-25.md`؛ این سند snapshot نرم‌افزاری main در ۲۷ دسامبر و اصلاحیه‌های candidate در PR #354 و نتایج آزمون‌ها تا ۲۹ دسامبر را ثبت می‌کند.
 - در snapshot مبنای main در ۲۷ دسامبر، هشت فایل نسبت به مبنای قبلی ماتریس تغییر کرده‌اند؛ این تغییرات به workflow، تست‌ها، helper و مستندات ماژول ۱۱ و به‌روزرسانی همین ماتریس محدودند؛ کد ماژول‌های دیگر در این بازه تغییر نکرده است.
 - فایل تست موجود به‌تنهایی PASS نیست؛ فقط اجرای موفق همان فایل روی همان HEAD در Run مشخص، شاهد PASS محسوب می‌شود.
-- `COMPLETE_WITH_RESTRICTIONS`: دامنه نرم‌افزاری پذیرفته شده، اما محدودیت داده/دستگاه/منشأ مشخص دارد.
-- `INCOMPLETE`: شکاف نرم‌افزاری قابل توسعه در main باقی است.
-- `OWNER/LIVE-EVIDENCE REQUIRED`: ادامه پذیرش به داده زنده، سند رسمی، دستگاه واقعی یا اقدام مالک وابسته است.
+- `COMPLETE_WITH_RESTRICTIONS`: دامنه نرم‌افزاری مشخص با محدودیت داده/دستگاه/منشأ ثبت شده است؛ این وضعیت به‌تنهایی مجوز معامله نیست.
+- `CANDIDATE_REVIEW_REQUIRED`: پیاده‌سازی در شاخه PR وجود دارد و آزمون‌های همان HEAD موفق‌اند، اما هنوز ادغام نشده یا review مستقل/پذیرش مالک کامل نیست.
+- `INCOMPLETE`: شکاف نرم‌افزاری قابل توسعه در دامنه ثبت‌شده باقی است.
+- `OWNER/LIVE-EVIDENCE REQUIRED`: ادامه پذیرش به سند رسمی، داده زنده، دستگاه واقعی یا اقدام مالک وابسته است.
 
-## خلاصه وضعیت
+## خلاصه وضعیت ۱۸ کارت در شاخه candidate PR #354
 
 | وضعیت | تعداد |
 |---|---:|
 | COMPLETE | ۰ |
 | COMPLETE_WITH_RESTRICTIONS | ۱۲ |
-| INCOMPLETE | ۲ |
-| OWNER/LIVE-EVIDENCE REQUIRED | ۲ |
-| مجموع | ۱۶ |
+| CANDIDATE_REVIEW_REQUIRED | ۲ |
+| INCOMPLETE | ۰ |
+| OWNER/LIVE-EVIDENCE REQUIRED | ۴ |
+| مجموع | ۱۸ |
 
 ## شواهد CI روی HEAD تاریخی main (99dc49...)
 
@@ -106,26 +125,30 @@ Smoke روی همین HEAD آزمون‌های `fundamental-evidence`، `fundame
 
 **مرز شواهد:** CI سبز، صحت ارقام ناشر، اصالت اصل سند CODAL، مجوز استفاده از OHLCV، quote زنده معتبر یا پذیرش فیزیکی Android را اثبات نمی‌کند. در Run مربوط به CODAL، گام‌های شبکه‌ای واقعی skipped بودند؛ موفقیت job به معنی موفقیت اتصال زنده نیست.
 
-## ماتریس ۱۶ ماژول
+## ماتریس ۱۸ کارت — وضعیت candidate در PR #354
 
-| # | ماژول | وضعیت | شواهد نرم‌افزاری main | گیت/کار باقی‌مانده |
+این جدول مطابق ترتیب نمایشی فعلی ۱۸ کارت است. وضعیت دو کارت تازه‌توسعه‌یافته ۰۸ و ۱۰ تا review مستقل، ادغام و پذیرش شواهد واقعی، candidate باقی می‌ماند.
+
+| # | ماژول | وضعیت | شواهد نرم‌افزاری در candidate | گیت/کار باقی‌مانده |
 |---:|---|---|---|---|
-| ۱ | جست‌وجوی نمادهای جدید | COMPLETE_WITH_RESTRICTIONS | `external-screener-v130`، آزمون‌های exact/ambiguous و Browser؛ smoke و WebKit. | صحت منبع زنده و تعمیم داده به تمام نمادها تأیید نشده است. |
-| ۲ | آموزش کامل سهمینو | COMPLETE_WITH_RESTRICTIONS | `learning-v128` و `module-hub-v87`؛ ۱۷ فصل آموزشی، شامل دو فصل مستقل تحلیل بنیادی و کندل‌شناسی (کارت‌های ۱۷ و ۱۸)؛ پذیرش مالک برای محتوای پیشین ثبت شده است. | TalkBack و دسترس‌پذیری native روی دستگاه‌های هدف جداگانه تأیید نشده‌اند. |
-| ۳ | دستیار تصمیم‌گیری خرید و فروش | COMPLETE_WITH_RESTRICTIONS | `decision-support-v129`، prospective ledger، fixed-rule evaluator، ranking، signal audit و temporal holdout؛ پذیرش نهایی در `docs/MODULE-3-FINAL-ACCEPTANCE-2026-12-24.md`. | SAFE-MODE پذیرفته است؛ adjusted-price attestation، total-return و سیگنال قابل اقدام Production مجاز نیستند. |
-| ۴ | سبد من | COMPLETE_WITH_RESTRICTIONS | lifecycleهای ۲۰/۱۰۰ دارایی، editing، undo، backup، holdings UI و Browser/WebKit proxy. | پذیرش روی گوشی مالک و هم‌ترازی داده واقعی باز است؛ fixture مصنوعی پذیرش سبد واقعی نیست. |
-| ۵ | ورود دارایی‌ها | COMPLETE_WITH_RESTRICTIONS | CSV parser، security، race، bulk transfer و safe amount tests در main و smoke. | فایل واقعی همه کارگزاری‌ها جداگانه پذیرفته نشده است. |
-| ۶ | ریسک سبد | COMPLETE_WITH_RESTRICTIONS | professional risk، allocation، NAV، نقدشوندگی، تمرکز و quote-basis tests. | خروجی واقعی به quote/NAV هم‌هویت، تازه و تأییدشده وابسته است. |
-| ۷ | تحلیل تکنیکال | COMPLETE_WITH_RESTRICTIONS | technical indicators، selector bridge، market history و freshness tests. | verifier مستقل raw/adjusted basis هنوز گیت است؛ تاریخچه فاقد attestation نباید خروجی قابل اقدام بسازد. |
-| ۸ | جست‌وجو و بررسی بنیادی CODAL | INCOMPLETE | `fundamental-evidence.js`، gate v150، trend v151، trend UI v151 و audit findings v159 در main؛ smoke روی HEAD فعلی موفق است. | تحلیل کامل صورت‌های مالی، پوشش کامل اقلام، valuation و peer comparison معتبر در main تکمیل نشده‌اند. PR #354 هنوز ادغام نشده؛ peer output باید غیرفعال بماند تا طبقه‌بندی رسمی و شرایط استفاده تأیید شود. |
-| ۹ | ردیف‌های مالی CODAL | INCOMPLETE | source rows v139، XLSX preview v141، XLSX match v142 و audit review v159؛ provenance سلول/صفحه و پنج ردیف نقدینگی در main. | اصل سند رسمی، نسخه اصلاحی و صحت ارقام ناشر نیازمند احراز مستقل و بررسی انسانی‌اند. OCR/hash محلی جایگزین این گیت نیست. |
-| ۱۰ | اصل سند CODAL | OWNER/LIVE-EVIDENCE REQUIRED | original intake v138، official document v143، PDF preview/OCR، audit recheck و final acceptance tests؛ privacy guard در CI. | اصل سند، attachment، نسخه اصلاحی و منشأ رسمی باید با شواهد رسمی تأیید شوند؛ TSETMC mirror منبع رسمی CODAL نیست. |
-| ۱۱ | اطلاعات بورس | OWNER/LIVE-EVIDENCE REQUIRED | market symbol/validation/connectivity، freshness/date، capture helper، recheck و trigger-policy tests؛ workflow `codal-iran-relay-pilot.yml`. | تلاش یگانه ۲۸ دسامبر در گیت privacy متوقف شد؛ retry ممنوع. دریافت/تطبیق واقعی داده، مقصد خصوصی قابل استفاده، توقف و تأیید `scale=0` در اجرای آینده و پذیرش Android همچنان بازند. |
-| ۱۲ | محاسبه حجم معامله | COMPLETE_WITH_RESTRICTIONS | `position-size-safe-numbers-v280` و smoke؛ محاسبات exact BigInt/safe integer. | پذیرش نهایی دستگاهی و حالت‌های واقعی کاربر جداگانه لازم است. |
-| ۱۳ | هشدار چندنمادی | COMPLETE_WITH_RESTRICTIONS | watchlist sync، partial sync، check-all runtime و Browser/Android proxy tests. | پذیرش روی گوشی مالک و منبع زنده جداست. |
-| ۱۴ | هشدار قیمت | COMPLETE_WITH_RESTRICTIONS | field-alert، quote/history/freshness و Browser alert/voice tests. | پذیرش دستگاهی جداست؛ اعلان پس‌زمینه/native در این ماتریس ادعا نشده است. |
-| ۱۵ | کنترل ریسک پیشرفته | COMPLETE_WITH_RESTRICTIONS | professional risk v49 و آزمون‌های NAV، نقدشوندگی، تمرکز، گردش و داشبورد. | اعتبار خروجی به کیفیت، تازگی و مبنای داده ورودی محدود است. |
-| ۱۶ | تاریخچه بازار | COMPLETE_WITH_RESTRICTIONS | `market-history-analysis-v1`، parser tests، Browser test و market-data-quality integration؛ پذیرش نرم‌افزار آفلاین در `docs/MODULE-16-SOFTWARE-ACCEPTANCE-CLOSURE-2026-12-22.md`. | گپ منشأ/حقوقی raw و adjusted و پذیرش APK فیزیکی، خارج از پذیرش نرم‌افزار آفلاین و همچنان باز هستند. |
+| ۰۱ | آموزش کامل سهمینو | COMPLETE_WITH_RESTRICTIONS | `learning-v128` و `module-hub-v87`؛ ۲۰ فصل آموزشی و راهنمای ۱۸ کارت؛ آزمون مرورگر برای محتوا، ناوبری و نمایش واکنش‌گرا. | TalkBack، صفحه‌خوان و دسترس‌پذیری native روی دستگاه‌های هدف هنوز جداگانه پذیرفته نشده‌اند. |
+| ۰۲ | ورود دارایی‌ها | COMPLETE_WITH_RESTRICTIONS | `broker-import.js`؛ CSV/XLSX parsing، کنترل واحد و اعداد امن، race و bulk-transfer regressions. | قالب خروجی همه کارگزاری‌ها و فایل واقعی کاربر جداگانه پذیرفته نشده‌اند؛ اطلاعات واقعی فقط پس از تطبیق دستی اعمال شوند. |
+| ۰۳ | سبد من | COMPLETE_WITH_RESTRICTIONS | lifecycleهای مصنوعی ۲۰/۱۰۰ دارایی، ویرایش، undo، backup، holdings UI و Browser/WebKit proxy. | fixture مصنوعی جای آزمون سبد واقعی و پذیرش روی گوشی مالک را نمی‌گیرد؛ اعتبار ارزش روز به quote تازه و هم‌هویت وابسته است. |
+| ۰۴ | اطلاعات بورس | OWNER/LIVE-EVIDENCE REQUIRED | جست‌وجوی نماد، شناسه ابزار، connectivity/freshness و helperهای capture/recheck؛ آزمون‌های policy و fixture موفق‌اند. | دریافت زنده معتبر، تطبیق شناسه/قیمت/زمان و مسیر امن نگهداری شواهد هنوز اثبات نشده؛ اجرای یگانه ۲۸ دسامبر در گیت privacy متوقف شد و retry آن مجاز نیست. |
+| ۰۵ | جست‌وجوی کدال | OWNER/LIVE-EVIDENCE REQUIRED | جست‌وجوی دستی CODAL و فیلتر دقیق نام ناشر؛ metadata در مسیرهای JSON/XML/native/worker/browser mirror حفظ می‌شود و mismatch/missing با نام مورد انتظار fail-closed است. | metadata انتخاب اطلاعیه، اصالت سند یا محتوای آن نیست؛ دریافت زنده و تطبیق اطلاعیه رسمی شرکت مادر هنوز انجام نشده است. |
+| ۰۶ | اثر انگشت گزارش کدال | OWNER/LIVE-EVIDENCE REQUIRED | intake فایل اصلی، SHA-256 محلی، preview و OCR PDF؛ آزمون‌های محلی و fixture در CI موفق‌اند. | فایل اصل PDF/XLSX رهگیری‌های موردنیاز دریافت و هش نشده؛ OCR/هش به‌تنهایی منشأ رسمی، نسخه اصلاحی یا صحت ارقام را تأیید نمی‌کند. |
+| ۰۷ | ردیف‌های مالی کدال | OWNER/LIVE-EVIDENCE REQUIRED | `codal-source-rows-v139`، XLSX preview/match و audit review؛ ارجاع صفحه/سلول و یکتایی provenance بین ردیف‌ها و دسته‌های بدهی آزموده شده است. | اصل سند رسمی و پیوست‌ها، نام حقوقی ناشر، دوره و ارقام باید با PDF/XLSX واقعی تطبیق و توسط انسان بازبینی شوند؛ آرشیو فعلی فایل‌های `1612323` و `1618277` را ندارد. |
+| ۰۸ | تحلیل بنیادی | CANDIDATE_REVIEW_REQUIRED | `fundamental-evidence.js` با ۴۰ قلم مالی و ۸۳ آزمون؛ روند چنددوره‌ای ۲۶، گیت تصمیم ۱۵، ریسک بدهی ۳۰، تنش بدهی ۲۱ و peer comparison ۱۷ آزمون. exact-integer/BigInt و حفظ هویت ناشر و مبنای صورت مالی نیز پوشش داده شده‌اند. | PR هنوز ادغام و مستقل APPROVED نشده است. داده‌های واقعی فولاد و اصل CODAL احراز نشده‌اند؛ طبقه‌بندی هم‌گروه user-supplied/unverified است؛ حتی حالت review-ready نیز `entryEligible=false` نگه می‌دارد. |
+| ۰۹ | تحلیل تکنیکال | COMPLETE_WITH_RESTRICTIONS | technical indicators، selector bridge، تاریخچه بازار و آزمون‌های freshness/quality؛ مسیر تصمیم‌یار از تاریخچه دارای حداقل پوشش استفاده می‌کند. | attestation مستقل مبنای RAW/ADJUSTED و حقوق/منشأ داده هنوز لازم است؛ تاریخچه فاقد تأیید نباید خروجی قابل اقدام بسازد. |
+| ۱۰ | کندل‌شناسی | CANDIDATE_REVIEW_REQUIRED | `candlestick-analysis-v1.js` و UI؛ schema روزانه OHLCV v2، کاتالوگ ۱۵ الگو و ۲۳ آزمون regression برای کندل، زمینه روند/حجم و داده ناقص. | منبع و مبنای قیمت/حجم `UNVERIFIED_USER_SUPPLIED` است؛ تقویم معاملاتی تهران و تأیید مستقل نهایی‌شدن جلسه متصل نیست؛ `alertsEnabled=false` و `tradingSignalsEnabled=false` باقی می‌مانند. |
+| ۱۱ | تاریخچه بازار | COMPLETE_WITH_RESTRICTIONS | `market-history-analysis-v1`، parser tests، Browser test و market-data-quality integration؛ پذیرش نرم‌افزار آفلاین مستند شده است. | منشأ و حقوق داده خام/تعدیل‌شده و پذیرش APK روی دستگاه فیزیکی همچنان بازند. |
+| ۱۲ | هشدار چند نماد | COMPLETE_WITH_RESTRICTIONS | watchlist sync، partial sync، check-all runtime و Browser/Android proxy tests. | پایش خودکار فقط تا وقتی برنامه باز و صفحه قابل مشاهده است ادامه دارد؛ پذیرش دستگاهی و quote زنده جداست. |
+| ۱۳ | هشدار قیمت | COMPLETE_WITH_RESTRICTIONS | هشدار دستی با قیمت ورودی کاربر، حد ضرر/سود و آزمون‌های Browser/voice. | قیمت را کاربر وارد می‌کند؛ اعلان پس‌زمینه/native و دریافت خودکار قیمت در این ماژول ادعا نشده‌اند. |
+| ۱۴ | حجم معامله | COMPLETE_WITH_RESTRICTIONS | `position-size-safe-numbers-v280`، safe-integer/BigInt و آزمون مرز مبلغ کارگزاری. | کارمزد، مالیات، لغزش و نقدشوندگی به‌طور کامل در تعداد نظری لحاظ نشده‌اند؛ پذیرش دستگاهی جداست. |
+| ۱۵ | ریسک سبد | COMPLETE_WITH_RESTRICTIONS | سناریوهای ریسک، تمرکز و افت فرضی با ورودی مستقل؛ آزمون‌های محاسباتی و رابط. | اطلاعات این صفحه خودکار از فایل ورود دارایی پر نمی‌شود؛ خروجی به کیفیت ورودی و فرض فروش در قیمت حد ضرر محدود است. |
+| ۱۶ | کنترل ریسک پیشرفته | COMPLETE_WITH_RESTRICTIONS | `professional-risk-v49` و آزمون‌های NAV، نقدشوندگی، تمرکز، گردش و داشبورد. | اعتبار خروجی به quote/NAV تازه، هم‌هویت و داده کامل وابسته است؛ نبود داده به معنی نبود ریسک نیست. |
+| ۱۷ | دستیار تصمیم‌گیری خرید و فروش | COMPLETE_WITH_RESTRICTIONS | `decision-support-v129`، prospective ledger، fixed-rule evaluator، ranking، signal audit و temporal holdout؛ SAFE-MODE و gateهای ورودی. | امتیاز احتمال سود نیست؛ نامزد ورود دستور خرید نیست؛ adjusted-price attestation، total-return و سیگنال قابل اقدام Production مجاز نیستند. |
+| ۱۸ | جست‌وجوی نمادهای جدید | COMPLETE_WITH_RESTRICTIONS | `external-screener-v130`؛ غربال نمادهای ورودی کاربر، exact/ambiguous handling و Browser/WebKit tests. | فقط ۱ تا ۸ نماد انتخابی یا فهرست نمونه محدود را بررسی می‌کند؛ جست‌وجوی تمام بازار و صحت/پوشش منبع زنده تضمین نشده است. |
 
 ## ماژول ۱۱ — پنجره یکتای ۲۸ دسامبر
 
