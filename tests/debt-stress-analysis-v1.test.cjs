@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeDebtRisk,BUCKETS,INSTRUMENTS}=require('../debt-risk-analysis-v1.js');
 const {analyzeDebtStress}=require('../debt-stress-analysis-v1.js');
-const {calculateFinancialRatios}=require('../fundamental-evidence.js');
+const {calculateFinancialRatios,marketOrdinal}=require('../fundamental-evidence.js');
 const END='1404/12/29';
 const src=(source_row,source_page=18)=>({source_row,source_page});
 function xlsxSource(row,roles,rowNumber){
@@ -194,6 +194,25 @@ test('interim reporting periods are not annualized into a twelve-month stress ba
  const result=analyzeDebtStress(risk,packet());
  assert.ok(result.errors.includes('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION'));
 });
+test('re-derives full-year eligibility from the report dates instead of trusting a supplied flag',()=>{
+ const risk=debtRisk();
+ const interimEnd='1404/06/31';
+ const duration=marketOrdinal(interimEnd)-marketOrdinal('1404/01/01')+1;
+ assert.equal(duration,186);
+ risk.identity.periodEnd=interimEnd;
+ risk.coverage.fullYearPeriod=true;
+ risk.coverage.periodDurationDays=duration;
+ const p=packet();
+ p.period_end=interimEnd;
+ p.measurement_date=interimEnd;
+ p.floating_rate_exposure.measurement_date=interimEnd;
+ p.opening_unrestricted_cash.measurement_date=interimEnd;
+ p.cash_interest_treatment.measurement_date=interimEnd;
+ const result=analyzeDebtStress(risk,p);
+ assert.equal(result.status,'INSUFFICIENT_EVIDENCE');
+ assert.ok(result.errors.includes('MATCHED_FULL_YEAR_PERIOD_REQUIRED_NO_ANNUALIZATION'));
+});
+
 test('base evidence must be fully ready and include a positive contractual service schedule',()=>{
  const risk=debtRisk();risk.status='PARTIAL_EVIDENCE';
  assert.ok(analyzeDebtStress(risk,packet()).errors.includes('BASE_DEBT_RISK_REVIEW_NOT_READY'));
