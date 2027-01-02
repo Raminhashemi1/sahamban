@@ -189,6 +189,54 @@ test('reads capture bytes through a non-following descriptor and rejects non-reg
   }
 });
 
+test('rejects empty and oversized on-disk capture files before reading', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sahamban-tse-capture-size-'));
+  try {
+    const empty = path.join(directory, 'empty.json');
+    const oversized = path.join(directory, 'oversized.json');
+    fs.writeFileSync(empty, Buffer.alloc(0));
+    fs.writeFileSync(oversized, Buffer.from('x'));
+    fs.truncateSync(oversized, MAX_CAPTURE_BYTES + 1);
+
+    assert.throws(
+      () => readPrivateCaptureFile(empty),
+      error => error && error.code === 'CAPTURE_SIZE_OUT_OF_RANGE'
+    );
+    assert.throws(
+      () => readPrivateCaptureFile(oversized),
+      error => error && error.code === 'CAPTURE_SIZE_OUT_OF_RANGE'
+    );
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('rejects a capture modified between descriptor validation and byte read', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sahamban-tse-capture-race-'));
+  const input = path.join(directory, 'capture.json');
+  const originalReadFileSync = fs.readFileSync;
+  let mutationInjected = false;
+  try {
+    fs.writeFileSync(input, captureBuffer());
+    fs.readFileSync = function (fileOrFd, ...args) {
+      if (typeof fileOrFd === 'number' && !mutationInjected) {
+        mutationInjected = true;
+        fs.appendFileSync(input, Buffer.from('tamper', 'utf8'));
+      }
+      return originalReadFileSync.call(fs, fileOrFd, ...args);
+    };
+
+    assert.throws(
+      () => readPrivateCaptureFile(input),
+      error => error && error.code === 'CAPTURE_CHANGED_DURING_READ'
+    );
+    assert.equal(mutationInjected, true);
+  } finally {
+    fs.readFileSync = originalReadFileSync;
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('rejects symbolic links and directories as capture inputs', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sahamban-tse-capture-path-'));
   try {
