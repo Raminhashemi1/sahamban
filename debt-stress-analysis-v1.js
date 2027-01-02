@@ -81,8 +81,8 @@
   if(!identity||!identity.symbol||!identity.tracingNo||!identity.periodStart||!identity.periodEnd||
    typeof identity.documentSha256!=='string'||!(/^[a-f0-9]{64}$/i.test(identity.documentSha256))||
    !date(identity.periodStart)||!date(identity.periodEnd)||!Object.hasOwn(SCALE,identity.unit))errors.push('BASE_DEBT_RISK_IDENTITY_INCOMPLETE');
-  const periodStartOrdinal=identity?.periodStart?core.marketOrdinal(identity.periodStart):null;
-  const periodEndOrdinal=identity?.periodEnd?core.marketOrdinal(identity.periodEnd):null;
+  const periodStartOrdinal=identity?.periodStart?core?.marketOrdinal?.(identity.periodStart)??null:null;
+  const periodEndOrdinal=identity?.periodEnd?core?.marketOrdinal?.(identity.periodEnd)??null:null;
   const periodDurationDays=periodStartOrdinal!==null&&periodEndOrdinal!==null&&periodEndOrdinal>=periodStartOrdinal
    ?periodEndOrdinal-periodStartOrdinal+1:null;
   const calendarFullYearPeriod=periodDurationDays===365||periodDurationDays===366;
