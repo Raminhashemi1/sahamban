@@ -146,3 +146,18 @@ EPS در همین جدول دو ردیف مجزا دارد و نباید با ه
 این ترکیب نشان می‌دهد بخش بزرگی از دارایی جاری در دریافتنی‌ها، موجودی و پیش‌پرداخت‌ها متمرکز است؛ نسبت جاری به‌تنهایی تصویر نقدینگی فوری را کامل نمی‌کند. این یک مشاهدهٔ تحلیلی روی دادهٔ HTML است، نه نتیجه‌گیری درباره کیفیت وصول یا ریسک نکول. جریان نقد عملیاتی در این جدول عمداً استفاده نشده، چون تنها داده‌نامه ثانویه آن را گزارش کرده است.
 
 **اثر بر وضعیت پذیرش:** تطبیق ۵۱ قلم خام و ۶ نسبت، اطمینان به خواندن و نرمال‌سازی snapshot HTML را بالا می‌برد، اما اصل PDF/XLSX، هش مستقل، هویت ناشر در سند اصلی و پیوست ن-۲۶ را جایگزین نمی‌کند. در نتیجه هیچ رکوردی به `VERIFIED` سهمینو ارتقا نمی‌یابد؛ `original_document_read` همچنان false، دروازه بنیادی همچنان مسدود و `entryEligible=false` باقی می‌ماند.
+
+## 9. Cross-check against a separate primary registration notice — 2027-01-02
+
+A private owner-controlled archive was re-opened and integrity-checked. Its ZIP is 3,060,964 bytes with SHA-256 `672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420`; ZIP CRC passed. The one-page official CODAL PDF for tracing number `948692` is 36,292 bytes and its SHA-256 matches the capture manifest: `833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d`.
+
+The PDF text layer and a 300-DPI visual review show:
+- Document issuer label: **فولاد مبارکه اصفهان**; symbol: **فولاد**.
+- Document industry code: `271018` (recorded as printed; not independently mapped to the current TSE industry hierarchy).
+- Permit date: `1401/04/08`; extraordinary-meeting date: `1401/05/11`.
+- Registered capital before/after: `293,000,000` / `530,000,000` million Rial; increase: `237,000,000` million Rial.
+- The notice states that the increase was registered with the Companies Registration Office on **`1401/07/30`**.
+
+This confirms the **date stated in this specific CODAL notice**, and the displayed issuer name/symbol agree with the CODAL search metadata. It does **not** establish an independent registry extract, a national identifier or ISIN, the legal effective/ex-date, or the correction precedence of other corporate actions. The sanitized fact manifest and hash are retained; the original PDF and raw text remain outside public Git.
+
+This is a different filing from the six-month 1405/06/31 statement (tracing `1612323`). It does not authenticate that statement's issuer identity, period, audit status, consolidation scope, units, or financial amounts. The original `1612323` PDF/XLSX and the explanatory attachment for `1618277` were not present in the archive reviewed; those items remain unverified, the fundamental gate remains blocked, and no price adjustment or trading eligibility is authorized.

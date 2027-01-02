@@ -17,7 +17,7 @@ test('binds the Folad registration notice facts to the exact official CODAL PDF 
  assert.equal(evidence.source.pdfSha256,'833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d');
  assert.equal(evidence.source.documentIssuerName,'فولاد مبارکه اصفهان');
  assert.equal(evidence.source.documentSymbol,'فولاد');
- assert.equal(evidence.source.industryCode,'271018');
+ assert.equal(evidence.source.documentIndustryCode,'271018');
  assert.equal(evidence.source.captureManifestHashMatch,true);
  assert.equal(evidence.method.manualRecheck.archiveZipIntegrity,'PASS');
  assert.equal(evidence.method.manualRecheck.archiveSha256,'672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420');
