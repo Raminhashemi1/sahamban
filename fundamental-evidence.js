@@ -265,13 +265,14 @@ function validateFinancialEvidence(data,expectedSymbol,exactIntegerReview=false)
  const absInteger=n=>n<0n?-n:n;
  function reconcile(difference,reference,formula){
   if(exactIntegerReview){
-   // Preserve the existing tolerance in IRR: max(2 reported units, 0.1% of reference).
-   const twoReportedUnits=2000n*BigInt(MONEY_SCALE[data.unit]);
-   const scaledTolerance=absInteger(reference)>twoReportedUnits?absInteger(reference):twoReportedUnits;
+   // Three independently rounded line items: cap the balance-sheet/gross-profit
+   // reconciliation at two reported units. A relative tolerance can hide material errors
+   // for large issuers.
+   const scaledTolerance=2000n*BigInt(MONEY_SCALE[data.unit]);
    return {status:absInteger(difference)*1000n<=scaledTolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',
     differenceRial:difference.toString(),toleranceRial:{numerator:scaledTolerance.toString(),denominator:'1000'},formula};
   }
-  const tolerance=Math.max(2,Math.abs(reference)*0.001);
+  const tolerance=2; // Two reported units; never scale tolerance with issuer size.
   return {status:Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH',difference,tolerance,formula};
  }
  let accountingCheck=null;
@@ -722,7 +723,9 @@ function calculateFinancialRatios(data,expectedSymbol,{marketPriceEvidence,asOfD
  if(!cashFlowReconciliationMissingInputs.length){
   const calculated=safeIntegerSum(operatingCashFlow,investingCashFlow,financingCashFlow,exchangeRateEffect);
   const difference=calculated===null?null:safeIntegerDifference(netChangeInCash,calculated);
-  const tolerance=calculated===null?null:Math.max(2*scale,Math.max(Math.abs(netChangeInCash),Math.abs(calculated))*0.001);
+  // Four signed components plus the reported total can contribute at most 2.5
+  // reported units of rounding; allow three units, not a relative percentage.
+  const tolerance=calculated===null?null:3*scale;
   if(calculated!==null&&difference!==null&&Number.isFinite(tolerance)){
    const status=Math.abs(difference)<=tolerance?'PASS_WITH_ROUNDING_TOLERANCE':'MISMATCH';
    cashFlowReconciliation={...cashFlowReconciliation,status,calculatedNetChangeRial:calculated,

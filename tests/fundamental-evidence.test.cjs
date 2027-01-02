@@ -81,6 +81,25 @@ test('reconciles gross profit to revenue less cost of revenue with a filing-unit
  assert.ok(fail.errors.includes('GROSS_PROFIT_RECONCILIATION_MISMATCH'));
  assert.equal(fail.fields.length,0);
 });
+test('caps balance-sheet and gross-profit reconciliation at two reported units for large statements',()=>{
+ const balance=sample();
+ balance.fields={
+  total_assets:{amount:8000000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع دارایی‌ها',source_page:3},
+  total_liabilities:{amount:3500000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'جمع بدهی‌ها',source_page:3},
+  equity:{amount:4499000000,measurement_date:'۱۴۰۵/۰۶/۳۱',source_row:'حقوق صاحبان سهام',source_page:3}
+ };
+ const balanceResult=checkFinancialEvidence(balance,'ونوین');
+ assert.ok(balanceResult.errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
+ const income=sample();
+ income.fields={
+  revenue:{amount:8000000000,source_row:'درآمد',source_page:4},
+  cost_of_revenue:{amount:4000000000,reported_amount:-4000000000,sign_convention:'EXPENSE_POSITIVE',source_row:'بهای تمام‌شده',source_page:4},
+  gross_profit:{amount:3999000000,source_row:'سود ناخالص',source_page:4}
+ };
+ const incomeResult=checkFinancialEvidence(income,'ونوین');
+ assert.ok(incomeResult.errors.includes('GROSS_PROFIT_RECONCILIATION_MISMATCH'));
+});
+
 test('cost-of-revenue ratio requires positive revenue and tax benefits are explicitly flagged',()=>{
  const a=sample();
  a.fields={
@@ -806,6 +825,28 @@ test('cash-flow reconciliation mismatch is surfaced and missing components fail 
  assert.equal(missing.cashFlowReconciliation.calculatedNetChangeRial,null);
 });
 
+test('cash-flow reconciliation allows at most three reported units, independent of statement size',()=>{
+ const makeResult=reportedNetChange=>{
+  const a=sample();
+  a.fields={
+   operating_cash_flow:{amount:9000000000,source_row:'جریان نقد عملیاتی',source_page:7},
+   investing_cash_flow:{amount:-3000000000,source_row:'جریان نقد سرمایه‌گذاری',source_page:8},
+   financing_cash_flow:{amount:2000000000,source_row:'جریان نقد تأمین مالی',source_page:9},
+   exchange_rate_effect_on_cash:{amount:-1000000000,source_row:'اثر نرخ ارز',source_page:9},
+   net_change_in_cash:{amount:reportedNetChange,source_row:'خالص تغییر وجه نقد',source_page:9}
+  };
+  return calculateFinancialRatios(a,'ونوین').cashFlowReconciliation;
+ };
+ const within=makeResult(7000000003);
+ assert.equal(within.status,'PASS_WITH_ROUNDING_TOLERANCE');
+ assert.equal(within.toleranceRial,3000000);
+ assert.equal(within.differenceRial,3000000);
+ const beyond=makeResult(7000000004);
+ assert.equal(beyond.status,'MISMATCH');
+ assert.equal(beyond.toleranceRial,3000000);
+ assert.equal(beyond.differenceRial,4000000);
+});
+
 test('working-capital ratios require dated opening and closing balances and positive denominators',()=>{
  const a=sample();
  a.period_start='۱۴۰۵/۰۱/۰۱';a.period_end='۱۴۰۵/۰۳/۳۱';
@@ -1213,6 +1254,8 @@ test('exact review handles a large synthetic consolidated issuer without enablin
  assert.equal(calculateFinancialRatios(data,'ونوین').status,'INSUFFICIENT_EVIDENCE');
  const mismatch={...data,fields:{...data.fields,equity:{...data.fields.equity,amount:4000000000}}};
  assert.ok(calculateExactFinancialSummary(mismatch,'ونوین').errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
+ const belowRelativeTolerance={...data,fields:{...data.fields,equity:{...data.fields.equity,amount:5129000000}}};
+ assert.ok(calculateExactFinancialSummary(belowRelativeTolerance,'ونوین').errors.includes('BALANCE_SHEET_EQUATION_MISMATCH'));
  const wrongDate={...data,fields:{...data.fields,total_assets:{...data.fields.total_assets,measurement_date:'1405/06/30'}}};
  assert.ok(calculateExactFinancialSummary(wrongDate,'ونوین').errors.includes('CLOSING_BALANCE_DATE_MISMATCH'));
 });
