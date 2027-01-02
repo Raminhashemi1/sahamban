@@ -21,6 +21,21 @@ test('exact Persian and Arabic symbol match yields metadata only',()=>{
  assert.equal(r.items[0].hasPdf,false);
  assert.equal(r.items[0].excelUrl,excel);
 });
+test('strict issuer-name filter rejects same-symbol subsidiary and missing names without claiming source authenticity',()=>{
+ const name='شرکت فولاد مبارکه اصفهان';
+ const records=[row({Symbol:'فولاد',CompanyName:'شرکت فولاد مباركه اصفهان',TracingNo:'1'}),row({Symbol:'فولاد',CompanyName:'صندوق پژوهش فولاد مبارکه اصفهان',TracingNo:'2'}),row({Symbol:'فولاد',TracingNo:'3'})];
+ const r=codal.review(body(records),'فولاد',{expectedIssuerName:name});
+ assert.equal(r.items.length,1);assert.equal(r.issuerRejected,2);
+ assert.equal(r.items[0].issuerName,name);
+ assert.equal(r.items[0].expectedIssuerName,name);
+ assert.equal(r.items[0].issuerNameStatus,'EXACT_METADATA_NAME_MATCH_UNVERIFIED');
+ assert.equal(r.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ assert.equal(r.tradingSignalsEnabled,false);
+ const legacy=codal.review(body(records),'فولاد');
+ assert.equal(legacy.items.length,3);assert.equal(legacy.items[0].issuerNameStatus,undefined);
+ const xml='<SearchReportListDto><Total>1</Total><CodalLetterHeaderDto><Symbol>فولاد</Symbol><CompanyName>شرکت فولاد مبارکه اصفهان</CompanyName><TracingNo>1</TracingNo><Title>گزارش</Title><PublishDateTime>1405/08/12</PublishDateTime></CodalLetterHeaderDto></SearchReportListDto>';
+ assert.equal(codal.review(codal.parsePayload(xml,'application/xml'),'فولاد',{expectedIssuerName:name}).items.length,1);
+});
 test('wrong symbol cannot be accepted',()=>{
  const r=codal.review(body([row({Symbol:'فولاد'})]),'ونوین');
  assert.equal(r.items.length,0);assert.equal(r.status,'UNVERIFIED_NO_VALID_LETTERS');
@@ -201,8 +216,8 @@ test('browser script uses Worker, not direct CODAL fetch, and is wired to PWA pr
  const sw=fs.readFileSync('sw.js','utf8');
  new vm.Script(js);
  for(const id of ['codalEvidenceV137','codalEvidenceSymbolV137','codalEvidenceRunV137','codalEvidenceStatusV137','codalEvidenceResultsV137'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(html.includes('./codal-disclosure-v137.js?v=163.1'));
- assert.ok(sw.includes('./codal-disclosure-v137.js?v=163.1'));
+ assert.ok(html.includes('./codal-disclosure-v137.js?v=163.2'));
+ assert.ok(sw.includes('./codal-disclosure-v137.js?v=163.2'));
  assert.doesNotMatch(js,/fetch(?:Impl)?\([^)]*search\.codal\.ir/);
  assert.match(js,/sahambanNativeCodal/);assert.match(js,/ANDROID_NATIVE/);
  assert.doesNotMatch(js,/localStorage|sessionStorage|sahamban-broker-holdings|dispatchEvent\(/);

@@ -9,16 +9,17 @@ const {chromium,webkit}=require('playwright');
 
 function u16(b,o,v){b.writeUInt16LE(v,o);}
 function u32(b,o,v){b.writeUInt32LE(v>>>0,o);}
+function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function storedZip(files){
  const local=[],central=[];let offset=0;
  for(const [name,value] of Object.entries(files)){
   const n=Buffer.from(name,'utf8'),raw=Buffer.from(value,'utf8');
   const lh=Buffer.alloc(30),ch=Buffer.alloc(46);
   u32(lh,0,0x04034b50);u16(lh,6,0);u16(lh,8,0);
-  u32(lh,14,0);u32(lh,18,raw.length);u32(lh,22,raw.length);
+  u32(lh,14,crc32(raw));u32(lh,18,raw.length);u32(lh,22,raw.length);
   u16(lh,26,n.length);u16(lh,28,0);
   u32(ch,0,0x02014b50);u16(ch,8,0);u16(ch,10,0);
-  u32(ch,16,0);u32(ch,20,raw.length);u32(ch,24,raw.length);
+  u32(ch,16,crc32(raw));u32(ch,20,raw.length);u32(ch,24,raw.length);
   u16(ch,28,n.length);u16(ch,30,0);u16(ch,32,0);u32(ch,42,offset);
   local.push(lh,n,raw);central.push(ch,n);
   offset+=lh.length+n.length+raw.length;
@@ -38,7 +39,7 @@ function simplePdf(text='Net income 1234'){
  const objects=[
   '<< /Type /Catalog /Pages 2 0 R >>',
   '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1600 144] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   '<< /Length '+Buffer.byteLength(stream,'binary')+' >>\nstream\n'+stream+'\nendstream'
  ];
@@ -197,7 +198,7 @@ const server=http.createServer((req,res)=>{
   }
   const previewFile=realPdfBytes
    ?{name:path.basename(realPdfPath),mimeType:'application/pdf',buffer:realPdfBytes}
-   :{name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234')};
+   :{name:'report.pdf',mimeType:'application/pdf',buffer:simplePdf('Net income 1234. Revenue 5678. Total assets 9012. Financial statement review test fixture with sufficient text layer coverage.')};
   await page.locator('#codalOriginalFileV138').setInputFiles(previewFile);
   await page.locator('#codalPdfRunV155').click();
   await page.waitForFunction(()=>{
@@ -235,12 +236,14 @@ const server=http.createServer((req,res)=>{
   }else{
    assert.match(normalizedPdfPreview,/Net income 1234/,'local PDF text layer should be previewed after Persian-digit normalization');
    assert.match(normalizedStatus,/متن 1 از 1 صفحه استخراج شد/,'PDF.js must extract the local test PDF: '+normalizedStatus);
+   const extractedTextChars=Number(normalizedStatus.match(/و (\d+) نویسه/)?.[1]||0);
+   assert.ok(extractedTextChars>=60,'synthetic PDF fixture must exercise the text-rich no-OCR path: '+normalizedStatus);
    await page.locator('#codalPdfOcrRunV156').click();
    await page.waitForFunction(()=>document.getElementById('codalPdfOcrStatusV156')?.textContent.includes('پردازش محلی تمام شد'));
    const ocrStatus=await page.locator('#codalPdfOcrStatusV156').innerText();
    const ocrResult=await page.locator('#codalPdfOcrResultV156').innerText();
    console.log('CODAL_LOCAL_OCR_STATUS '+ocrStatus);
-   assert.match(ocrStatus,/۰ از ۰ صفحه اسکن‌شده OCR شد/,'text-layer PDF must not load OCR engine unnecessarily');
+   assert.match(ocrStatus,/[۰0] از [۰0] صفحه اسکن‌شده\/کم‌متن OCR شد/,'text-rich PDF must not load OCR engine unnecessarily');
    assert.match(ocrResult,/نوع گزارش: نوع گزارش نامشخص/,'unknown report text must remain unclassified');
    assert.match(ocrResult,/هیچ رقم مالی از OCR|اصالت مستقیم کدال/,'OCR output must retain the unverified-evidence warning');
     assert.equal(await page.locator('#codalPdfOcrApplyV156').isEnabled(),false,'unknown OCR must not transfer a classification into the fundamental gate');

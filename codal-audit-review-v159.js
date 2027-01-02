@@ -1,5 +1,5 @@
 'use strict';
-/* v159: local, source-bound human review ledger for CODAL auditor findings. No cloud sync or automatic clearance. */
+/* v159.17: retain exact local financial row snapshots in audit-review records. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -24,12 +24,30 @@
   const match=text.match(/^(\d{1,5})\s*(?:تا|الی|-)\s*(\d{1,5})$/);
   return Boolean(match&&Number(match[1])===1&&Number(match[2])===total);
  }
+ function normalizeIssuerName(value){
+  if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
+  return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+ }
+ function issuerMetadataOf(record){
+  const supplied=record?.issuerName!==undefined,expectedSupplied=record?.expectedIssuerName!==undefined;
+  const issuerName=normalizeIssuerName(record?.issuerName),expectedIssuerName=normalizeIssuerName(record?.expectedIssuerName);
+  if((supplied&&!issuerName)||(expectedSupplied&&(!expectedIssuerName||issuerName!==expectedIssuerName)))return null;
+  return {...(supplied?{issuerName}:{}),...(expectedSupplied?{expectedIssuerName}:{})};
+ }
+ function sameIssuerMetadata(left,right){
+  const a=issuerMetadataOf(left),b=issuerMetadataOf(right);
+  return a!==null&&b!==null&&a.issuerName===b.issuerName&&a.expectedIssuerName===b.expectedIssuerName;
+ }
+ function validDeclaredBasis(value){return value===undefined||['STANDALONE','CONSOLIDATED','UNKNOWN'].includes(value);}
+ function sameDeclaredBasis(left,right){return validDeclaredBasis(left)&&validDeclaredBasis(right)&&left===right;}
  function identityOf(findings){
-  const filing=findings?.filingIdentity;
-  return filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
-   /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)
+  const filing=findings?.filingIdentity,issuerMetadata=issuerMetadataOf(filing);
+  return issuerMetadata!==null&&filing&&typeof filing.symbol==='string'&&filing.symbol.trim()&&
+   /^\d{1,20}$/.test(normalize(filing.tracingNo))&&validHash(findings.documentSha256)&&validDeclaredBasis(filing.statementBasis)
    ?{symbol:normalize(filing.symbol),tracingNo:normalize(filing.tracingNo),published:normalize(filing.published||''),
-     auditReportSha256:String(findings.documentSha256).toLowerCase()}:null;
+     auditReportSha256:String(findings.documentSha256).toLowerCase(),...issuerMetadata,
+     ...(filing.statementBasis!==undefined?{statementBasis:filing.statementBasis}:{})}:null;
  }
  function validExcelCell(value){
   const match=String(value??'').trim().toUpperCase().match(/^([A-Z]{1,3})([1-9][0-9]{0,6})$/);
@@ -54,7 +72,7 @@
   const sheetIndex=sheetText?Number(sheetText):NaN;
   const validSheet=/^[1-9][0-9]*$/.test(sheetText)&&Number.isSafeInteger(sheetIndex)&&sheetIndex>=1&&sheetIndex<=20&&
    sheetName.length>0&&sheetName.length<=80&&!/[\u0000-\u001f\u007f]/.test(sheetName)&&
-   validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell;
+   validExcelCell(labelCell)&&validExcelCell(valueCell)&&labelCell!==valueCell&&Number(labelCell.match(/[0-9]+$/)[0])===Number(valueCell.match(/[0-9]+$/)[0]);
   return validSheet?{sourceSheetIndex:sheetIndex,sourceSheetName:sheetName,sourceLabelCell:labelCell,sourceValueCell:valueCell}:null;
  }
  function sameSourceLocation(a,b){
@@ -66,6 +84,50 @@
   if(!source)return 'موقعیت منبع نامعتبر';
   return source.sourcePage?'صفحه '+source.sourcePage:'کاربرگ '+source.sourceSheetIndex+' ('+source.sourceSheetName+')، سلول عنوان '+source.sourceLabelCell+' / مبلغ '+source.sourceValueCell;
  }
+ // A canonical, bounded row snapshot binds a local review to its exact financial inputs.
+ // This is consistency checking, not an authenticated signature or proof of document origin.
+ function canonicalDecimal(value){
+  if(typeof value!=='number'&&typeof value!=='string')return null;
+  const text=normalize(value);
+  if(text.length>24||!/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(text))return null;
+  const cleaned=text.includes('.')?text.replace(/0+$/,'').replace(/\.$/,''):text;
+  return cleaned==='-0'?'0':cleaned;
+ }
+ function canonicalMeasurementDate(value){
+  const text=normalize(value),match=text.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  return match?match[1]+match[2].padStart(2,'0')+match[3].padStart(2,'0'):/^\d{8}$/.test(text)?text:null;
+ }
+ function financialRowsSnapshot(rows){
+  if(!Array.isArray(rows)||rows.length<1||rows.length>40)return null;
+  const seen=new Set(),out=[];
+  for(const row of rows){
+   const amount=canonicalDecimal(row?.amount),location=sourceLocation(row);
+   if(!row||typeof row.metric!=='string'||!row.metric||row.metric.length>80||seen.has(row.metric)||
+    amount===null||!location||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
+    typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>240||/[\u0000-\u001f\u007f]/.test(row.sourceRow))return null;
+   const record={metric:row.metric,amount,unit:row.unit,...location,sourceRow:row.sourceRow.trim()};
+   if(row.reportedAmount!==undefined){
+    const reportedAmount=canonicalDecimal(row.reportedAmount);if(reportedAmount===null)return null;
+    record.reportedAmount=reportedAmount;
+   }
+   for(const key of ['signConvention','reportedSignConvention']){
+    if(row[key]!==undefined){
+     if(typeof row[key]!=='string'||!row[key]||row[key].length>80)return null;
+     record[key]=row[key];
+    }
+   }
+   if(row.measurementDate!==undefined){
+    const measurementDate=canonicalMeasurementDate(row.measurementDate);if(!measurementDate)return null;
+    record.measurementDate=measurementDate;
+   }
+   seen.add(row.metric);out.push(record);
+  }
+  return out.sort((a,b)=>a.metric<b.metric?-1:a.metric>b.metric?1:0);
+ }
+ function sameFinancialRows(left,right){
+  const a=financialRowsSnapshot(left),b=financialRowsSnapshot(right);
+  return a!==null&&b!==null&&JSON.stringify(a)===JSON.stringify(b);
+ }
  function validateFinancialPacket(payload,currentFindings){
   const doc=payload?.schema==='sahamban.codal.row-audit.v1'?payload.document:null;
   const filing=currentFindings?.filingIdentity;
@@ -74,30 +136,61 @@
    normalize(doc.tracingNo)!==normalize(filing.tracingNo)||
    !normalizeDate(doc.publicationDate)||normalizeDate(doc.publicationDate)!==normalizeDate(filing.published)||
    !validHash(doc.sha256)||!['XLSX_ZIP_CONTAINER_UNINSPECTED','XLS_OLE_CONTAINER_UNINSPECTED','HTML_XLS_COMPAT_UNINSPECTED'].includes(doc.format)||
-   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>20)
+   !Array.isArray(payload.fields)||payload.fields.length<1||payload.fields.length>40)
    return {valid:false,reason:'FINANCIAL_PACKET_NOT_LINKED_TO_SELECTED_AUDIT_NOTICE'};
+  if(!sameIssuerMetadata(doc,filing))return {valid:false,reason:'ISSUER_NAME_MISMATCH_OR_UNCONFIRMED'};
+  if(!validDeclaredBasis(doc.statementBasis)||!validDeclaredBasis(filing.statementBasis)||
+   (filing.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(filing.statementBasis)||doc.statementBasis!==filing.statementBasis)))
+   return {valid:false,reason:'STATEMENT_BASIS_MISMATCH_OR_INVALID'};
   const rows=[],seen=new Set();
   const metrics=new Set(['revenue','operating_profit','net_income','net_income_attributable_to_parent',
-   'total_assets','total_liabilities','current_assets','current_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
-   'equity','equity_attributable_to_parent','operating_cash_flow',
+   'total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents',
+   'beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_inventories','capital_expenditures_ppe','gross_profit','investing_cash_flow','financing_cash_flow','net_change_in_cash','exchange_rate_effect_on_cash','cost_of_revenue','trade_receivables','beginning_trade_receivables','trade_payables','beginning_trade_payables','finance_costs','profit_before_tax','income_tax_expense','equity','equity_attributable_to_parent','operating_cash_flow',
    'shares_outstanding','weighted_average_shares','cash_dividend_approved_total','dividend_eligible_shares']);
   const shareMetrics=new Set(['shares_outstanding','weighted_average_shares','dividend_eligible_shares']);
+  const openingMetrics=new Set(['beginning_total_assets','beginning_equity','beginning_equity_attributable_to_parent','beginning_trade_receivables','beginning_trade_payables','beginning_inventories']);
+  const closingMetrics=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','equity','equity_attributable_to_parent','trade_receivables','trade_payables']);
+  const nonnegativeClosingMetrics=new Set(['total_assets','total_liabilities','current_assets','current_liabilities','current_borrowings','non_current_borrowings','current_lease_liabilities','non_current_lease_liabilities','inventories','prepaid_expenses','cash_and_cash_equivalents','trade_receivables','trade_payables']);
+  const measurementDateMetrics=new Set([...openingMetrics,...closingMetrics]);
   for(const row of payload.fields){
    const amount=normalize(row?.amount);
    const validAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(amount)&&amount.length<=24&&
     Number.isFinite(Number(amount))&&Number.isSafeInteger(Math.trunc(Number(amount)));
+   const reportedAmount=normalize(row?.reportedAmount);
+   const validReportedAmount=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,3})?$/.test(reportedAmount)&&reportedAmount.length<=24&&
+    Number.isFinite(Number(reportedAmount))&&Number.isSafeInteger(Math.trunc(Number(reportedAmount)));
+   const reportedSignConvention=String(row?.reportedSignConvention??'');
+   const expenseMetadataValid=row?.metric==='capital_expenditures_ppe'
+    ? row.signConvention==='OUTFLOW_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
+    : ['cost_of_revenue','finance_costs'].includes(row?.metric)
+     ? row.signConvention==='EXPENSE_POSITIVE'&&validReportedAmount&&Math.abs(Number(reportedAmount))===Number(amount)
+     : row?.metric==='income_tax_expense'
+      ? row.signConvention==='EXPENSE_POSITIVE_BENEFIT_NEGATIVE'&&validReportedAmount&&
+       ['EXPENSE_NEGATIVE_BENEFIT_POSITIVE','EXPENSE_POSITIVE_BENEFIT_NEGATIVE'].includes(reportedSignConvention)&&
+       (reportedSignConvention==='EXPENSE_NEGATIVE_BENEFIT_POSITIVE'?-Number(reportedAmount):Number(reportedAmount))===Number(amount)
+      : row?.reportedAmount===undefined&&row?.signConvention===undefined&&row?.reportedSignConvention===undefined;
+   const measurementDate=normalizeDate(row?.measurementDate),periodStart=normalizeDate(doc.periodStart),periodEnd=normalizeDate(doc.periodEnd);
+   const stockDateMetadataValid=openingMetrics.has(row?.metric)
+    ? (row.metric==='beginning_total_assets'?Number(amount)>0:['beginning_trade_receivables','beginning_trade_payables','beginning_inventories'].includes(row.metric)?Number(amount)>=0:true)&&!!measurementDate&&!!periodStart&&measurementDate===periodStart
+    : closingMetrics.has(row?.metric)
+     ? (!nonnegativeClosingMetrics.has(row.metric)||Number(amount)>=0)&&!!measurementDate&&!!periodEnd&&measurementDate===periodEnd
+     : row?.measurementDate===undefined;
    if(!row||typeof row.metric!=='string'||!metrics.has(row.metric)||seen.has(row.metric)||
     typeof row.sourceRow!=='string'||!row.sourceRow.trim()||row.sourceRow.length>160||/[\u0000-\u001f\u007f]/.test(row.sourceRow)||
     !sourceLocation(row)||
     typeof row.unit!=='string'||!['IRR','THOUSAND_IRR','MILLION_IRR','SHARES'].includes(row.unit)||
-    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount)
+    (shareMetrics.has(row.metric)?row.unit!=='SHARES':row.unit==='SHARES')||!validAmount||!expenseMetadataValid||!stockDateMetadataValid)
     return {valid:false,reason:'FINANCIAL_PACKET_ROW_INVALID'};
    seen.add(row.metric);
    rows.push({metric:row.metric,amount,unit:row.unit,
-    ...sourceLocation(row),sourceRow:row.sourceRow.trim()});
+    ...sourceLocation(row),sourceRow:row.sourceRow.trim(),
+    ...(['capital_expenditures_ppe','cost_of_revenue','finance_costs'].includes(row.metric)?{reportedAmount,signConvention:row.signConvention}:{}),
+    ...(row.metric==='income_tax_expense'?{reportedAmount,signConvention:row.signConvention,reportedSignConvention}:{}),
+    ...(measurementDateMetrics.has(row.metric)&&measurementDate?{measurementDate}:{})});
   }
   return {valid:true,identity:{symbol:normalize(doc.symbol),tracingNo:normalize(doc.tracingNo),
-   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase()},
+   published:normalize(doc.publicationDate),sha256:String(doc.sha256).toLowerCase(),...issuerMetadataOf(doc),
+   ...(doc.statementBasis!==undefined?{statementBasis:doc.statementBasis}:{})},
    rows,unit:doc.unit||null,auditStatus:doc.auditStatus||'UNKNOWN',
    assuranceConclusion:doc.assuranceConclusion||'UNKNOWN',statementBasis:doc.statementBasis||'UNKNOWN'};
  }
@@ -121,7 +214,7 @@
     JSON.stringify([...entry.sourceParagraphs].sort((a,b)=>a-b))!==JSON.stringify(paragraphRefsOf(currentFinding)))return false;
   }
   if(entry.financialRowLinks!==undefined){
-   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>20||
+   if(!Array.isArray(entry.financialRowLinks)||entry.financialRowLinks.length>40||
     new Set(entry.financialRowLinks.map(x=>x?.metric)).size!==entry.financialRowLinks.length||!currentFindings||
     !Array.isArray(currentFindings.financialRows))return false;
    for(const link of entry.financialRowLinks){
@@ -129,7 +222,11 @@
      !currentFinding.candidateMetrics.includes(link.metric)||typeof link.amount!=='string'||typeof link.unit!=='string'||
      !sourceLocation(link)||typeof link.sourceRow!=='string'||!link.sourceRow.trim()||
      !currentFindings.financialRows.some(row=>row.metric===link.metric&&String(row.amount)===link.amount&&
-      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow))return false;
+      row.unit===link.unit&&sameSourceLocation(row,link)&&row.sourceRow===link.sourceRow&&
+       normalize(row.reportedAmount)===normalize(link.reportedAmount)&&
+       String(row.signConvention??'')===String(link.signConvention??'')&&
+       String(row.reportedSignConvention??'')===String(link.reportedSignConvention??'')&&
+       normalizeDate(row.measurementDate)===normalizeDate(link.measurementDate)))return false;
    }
   }
   return true;
@@ -140,7 +237,7 @@
    !pkg.identity||normalize(pkg.identity.symbol)!==identity.symbol||
    normalize(pkg.identity.tracingNo)!==identity.tracingNo||
    String(pkg.identity.auditReportSha256||'').toLowerCase()!==identity.auditReportSha256||
-   normalize(pkg.identity.published||'')!==identity.published||
+   normalize(pkg.identity.published||'')!==identity.published||!sameIssuerMetadata(pkg.identity,identity)||!sameDeclaredBasis(pkg.identity.statementBasis,identity.statementBasis)||
    !Array.isArray(pkg.findingReviews)||pkg.findingReviews.length>100||
    typeof pkg.crossDocumentNote!=='string'||!pkg.crossDocumentNote.trim()||pkg.crossDocumentNote.length>2000||
    pkg.reportType!==currentFindings.reportType||pkg.assuranceConclusion!==currentFindings.assuranceConclusion||
@@ -150,7 +247,13 @@
    String(pkg.financialDocumentIdentity.sha256||'').toLowerCase()!==String(currentFindings.financialDocumentIdentity.sha256||'').toLowerCase()||
    normalize(pkg.financialDocumentIdentity.symbol)!==normalize(currentFindings.financialDocumentIdentity.symbol)||
    normalize(pkg.financialDocumentIdentity.tracingNo)!==normalize(currentFindings.financialDocumentIdentity.tracingNo)||
-   normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+   normalizeDate(pkg.financialDocumentIdentity.published)!==normalizeDate(currentFindings.financialDocumentIdentity.published)||
+   !sameDeclaredBasis(pkg.financialDocumentIdentity.statementBasis,currentFindings.financialDocumentIdentity.statementBasis)||
+   !sameIssuerMetadata(pkg.financialDocumentIdentity,currentFindings.financialDocumentIdentity)||
+   !sameIssuerMetadata(identity,currentFindings.financialDocumentIdentity)||
+   (identity.statementBasis!==undefined&&(!['STANDALONE','CONSOLIDATED'].includes(identity.statementBasis)||identity.statementBasis!==currentFindings.financialDocumentIdentity.statementBasis)))return {valid:false,reason:'REVIEW_PACKAGE_IDENTITY_OR_SCHEMA_MISMATCH'};
+  if(!sameFinancialRows(pkg.financialRowsSnapshot,currentFindings.financialRows))
+   return {valid:false,reason:'REVIEW_FINANCIAL_ROWS_CHANGED_OR_MISSING'};
   const expected=(currentFindings.findings||[]).map(x=>String(x.id));
   const supplied=pkg.findingReviews.map(x=>String(x?.findingId||''));
   if(new Set(supplied).size!==supplied.length||supplied.some(id=>!expected.includes(id)))
@@ -182,6 +285,7 @@
   if(!identity)throw new Error('AUDIT_REPORT_IDENTITY_OR_SHA256_MISSING');
   return {schema:SCHEMA,sourceSchema:findings.schema,identity,
    financialDocumentIdentity:findings.financialDocumentIdentity?{...findings.financialDocumentIdentity}:null,
+   financialRowsSnapshot:financialRowsSnapshot(findings.financialRows),
    reportType:findings.reportType,assuranceConclusion:findings.assuranceConclusion,
    pageCount:findings.pageCount??null,
    findingReviews:entries,overallReview,crossDocumentNote,
@@ -397,5 +501,5 @@
   win.addEventListener('sahamban:codal-audit-findings-cleared-v159',()=>{win.SahambanCurrentAuditReviewV159=null;setCurrent(null);});
   setCurrent(win.SahambanCurrentAuditFindingsV157||null);
  }
- return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
+ return Object.freeze({SCHEMA,DISPOSITIONS,normalize,identityOf,sameIssuerMetadata,sameFinancialRows,paragraphRefsOf,validateFinancialPacket,validateEntry,validatePackage,createPackage,mount});
 });

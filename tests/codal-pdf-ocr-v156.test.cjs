@@ -3,6 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ocr=require('../codal-pdf-ocr-v156.js');
+const debtIntake=require('../debt-document-intake-v1.js');
+const auditFindings=require('../codal-audit-findings-v157.js');
 // OCR excerpts captured from the actual TSETMC-mirror PDF, physical pages 3–8.
 const reportText=fs.readFileSync(require('node:path').join(__dirname,'fixtures/codal-review-v156.ocr.txt'),'utf8');
 
@@ -110,7 +112,7 @@ test('OCR processes only image-only pages locally and classifies the combined te
   };
  }};
  const result=await ocr.extractAndOcr(file(),{
-  pdfjs:mockPdfjs([{text:'متن لایه PDF'},{text:''}]),tesseract:engine,win:fakeWindow(),
+  pdfjs:mockPdfjs([{text:reportText},{text:''}]),tesseract:engine,win:fakeWindow(),
   metadataTitle:'گزارش حسابرسی شده',onProgress(){progress++;}
  });
  assert.equal(result.status,'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED');
@@ -125,6 +127,84 @@ test('OCR processes only image-only pages locally and classifies the combined te
  assert.equal(result.originVerified,false);
  assert.equal(result.tradingSignalsEnabled,false);
  assert.equal(created,1);assert.equal(terminated,1);assert.equal(progress,1);
+});
+
+test('sparse PDF text layers are OCRed instead of being counted as complete page coverage',async()=>{
+ let recognized=0;
+ const engine={async createWorker(){return {async recognize(){recognized++;return {data:{text:reportText,confidence:82.4}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'گزارش حسابرس مستقل'}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.deepEqual(result.sparseTextPages,[1]);
+ assert.deepEqual(result.ocrPages,[1]);
+ assert.equal(result.pageTexts.length,1,'each physical page must have one primary text record');
+ assert.equal(result.pageTexts[0].source,'LOCAL_PERSIAN_OCR');
+ assert.equal(result.pageTexts[0].textLayerText,'گزارش حسابرس مستقل','the sparse PDF text layer remains available as provenance');
+ assert.equal(result.ocrRequiredCount,1);
+ assert.equal(result.pagesWithText,1);
+ assert.equal(result.ocrCoverageComplete,true);
+ assert.deepEqual(result.ocrFailedPages,[]);
+ assert.equal(result.auditReport.ocrCoverageComplete,true);
+ assert.equal(recognized,1);
+});
+test('sparse-page OCR replaces the page primary text without duplicating audit or debt candidates',async()=>{
+ const recognizedText='گزارش بررسی اجمالی حسابرس مستقل\nمبانی نتیجه‌گیری مشروط\n۳ - بدهی مالیاتی مورد مطالبه سازمان امور مالیاتی\nجدول سررسید تسهیلات بانکی تا یک سال اصل ۱۲۳٬۴۵۶ سود ۷٬۸۹۰';
+ const engine={async createWorker(){return {async recognize(){return {data:{text:recognizedText,confidence:84.2}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'بدهی مالیاتی'}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.status,'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED');
+ assert.equal(result.pageTexts.length,1);
+ assert.equal(result.pageTexts[0].page,1);
+ assert.equal(result.pageTexts[0].source,'LOCAL_PERSIAN_OCR');
+ assert.equal(result.pageTexts[0].textLayerText,'بدهی مالیاتی');
+ const audit=auditFindings.analyze({pageTexts:result.pageTexts,pageCount:result.pageCount,auditReport:result.auditReport});
+ const tax=audit.findings.find(item=>item.id==='TAX_CONTINGENCY');
+ assert.ok(tax);
+ assert.equal(tax.evidence.length,1,'the same page must not duplicate auditor evidence');
+ const candidates=debtIntake.analyzePdfResult(result);
+ assert.equal(candidates.status,'CANDIDATES_FOR_MANUAL_REVIEW');
+ assert.ok(candidates.candidates.some(item=>item.candidateTypes.includes('MATURITY_SCHEDULE_ROW')));
+ assert.ok(candidates.candidates.every(item=>item.sourceType==='LOCAL_PERSIAN_OCR'));
+});
+
+test('failed OCR on a sparse text-layer page preserves one primary source record and remains partial',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'۱',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:'بدهی مالیاتی'}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.pageTexts.length,1);
+ assert.equal(result.pageTexts[0].source,'PDF_TEXT_LAYER');
+ assert.equal(result.pageTexts[0].text,'بدهی مالیاتی');
+ assert.equal(result.pageTexts[0].ocrAttemptText,'۱');
+ assert.equal(result.pageTexts[0].ocrAttemptConfidence,99);
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(debtIntake.analyzePdfResult(result).status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
+});
+
+test('high-confidence but empty or very short OCR output does not count as complete coverage',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'۱',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(result.status,'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED');
+ assert.equal(result.auditReport.ocrCoverageComplete,false);
+ assert.equal(result.auditReport.confidenceGate,'LOW_CONFIDENCE');
+ assert.equal(ocr.formClassification(result.auditReport),null);
+});
+
+test('an image-only page with empty OCR output has no primary text record and remains partial',async()=>{
+ const engine={async createWorker(){return {async recognize(){return {data:{text:'',confidence:99}};},async terminate(){}};}};
+ const result=await ocr.extractAndOcr(file(),{
+  pdfjs:mockPdfjs([{text:''}]),tesseract:engine,win:fakeWindow()
+ });
+ assert.equal(result.pageTexts.length,0);
+ assert.deepEqual(result.ocrFailedPages,[1]);
+ assert.equal(result.ocrCoverageComplete,false);
+ assert.equal(debtIntake.analyzePdfResult(result).status,'PARTIAL_CANDIDATES_FOR_MANUAL_REVIEW');
 });
 
 test('weakest scanned-page confidence controls the gate; one weak page blocks transfer',async()=>{

@@ -7,8 +7,18 @@ const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+
 const importer = require('../market-history-xlsx-v1.js');
 const quality = require('../market-data-quality-v1.js');
+
+function crc32(data) {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function zip(files) {
   const local = [], central = [];
@@ -19,15 +29,18 @@ function zip(files) {
     const nameBytes = Buffer.from(name);
     const raw = Buffer.from(text, 'utf8');
     const compressed = zlib.deflateRawSync(raw);
+    const crc = crc32(raw);
     const localHeader = Buffer.alloc(30);
     const centralHeader = Buffer.alloc(46);
     u32(localHeader, 0, 0x04034b50);
     u16(localHeader, 8, 8);
+    u32(localHeader, 14, crc);
     u32(localHeader, 18, compressed.length);
     u32(localHeader, 22, raw.length);
     u16(localHeader, 26, nameBytes.length);
     u32(centralHeader, 0, 0x02014b50);
     u16(centralHeader, 10, 8);
+    u32(centralHeader, 16, crc);
     u32(centralHeader, 20, compressed.length);
     u32(centralHeader, 24, raw.length);
     u16(centralHeader, 28, nameBytes.length);
@@ -258,7 +271,8 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(html, /id="historyFile"[^>]*\.xlsx/);
   assert.match(html, /id="historyImportSummary"/);
-  assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4') < html.indexOf('market-history-xlsx-v1.js?v=1.2'));
+  const previewIndex=html.indexOf('codal-xlsx-preview-v141.js?v=141.12'),historyIndex=html.indexOf('market-history-xlsx-v1.js?v=1.2');
+  assert.ok(previewIndex>=0 && historyIndex>previewIndex, 'current XLSX preview must exist and load before market history');
   assert.match(app, /extractTseDbHistory/);
   assert.match(app, /tradingRows\.map/);
   assert.match(app, /historyImportSummary/);
@@ -268,7 +282,7 @@ test('Module 16 UI accepts TSEDB XLSX, loads the parser after its dependency and
   assert.ok(cacheGeneration, 'versioned static cache must be declared');
   assert.ok(Number(cacheGeneration[1]) >= 87, 'cache generation must include the Module 11 timestamp fix');
   assert.match(worker, /market-history-xlsx-v1\.js\?v=1\.2/);
-  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.4','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
+  assert.match(worker, /codal-xlsx-preview-v141\.js\?v=141\.12','\.\/market-history-xlsx-v1\.js\?v=1\.2/);
 });
 
 console.log('PASS Module 16 TSEDB XLSX: bounded workbook parsing, Jalali dates, trade-day filtering and fail-closed provenance');

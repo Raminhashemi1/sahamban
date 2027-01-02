@@ -6,6 +6,11 @@
  if(root&&root.document){root.SahambanCodalIntakeV138=api;api.mount(root);}
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  const MAX_BYTES=15*1024*1024;
+ function normalizeIssuerName(value){
+  if(typeof value!=='string'||value.length>240||/[\u0000-\u001f\u007f]/.test(value))return '';
+  return value.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+   .replace(/[\u200c\u200e\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim();
+ }
  function safeFiling(record){
   if(!record||typeof record!=='object'||typeof record.symbol!=='string'||!record.symbol.trim()||
      !/^[0-9]{1,20}$/.test(String(record.tracingNo||''))||BigInt(record.tracingNo)<=0n||
@@ -26,6 +31,10 @@
     if(!leap)return null;
    }catch{return null;}
   }
+  const issuerName=normalizeIssuerName(record.issuerName),expectedIssuerName=normalizeIssuerName(record.expectedIssuerName);
+  const requiresName=record.expectedIssuerName!==undefined&&record.expectedIssuerName!==null&&record.expectedIssuerName!=='';
+  if(requiresName&&(!expectedIssuerName||issuerName!==expectedIssuerName))return null;
+  const issuerMetadata={...(issuerName?{issuerName}:{}),...(requiresName?{expectedIssuerName,issuerNameStatus:'EXACT_METADATA_NAME_MATCH_UNVERIFIED'}:{})};
   const metadataSource=String(record.metadataSource||record.source||'');
   if(metadataSource==='TSETMC_CODAL_MIRROR'){
    const raw=typeof record.metadataSourceUrl==='string'?record.metadataSourceUrl:record.sourceUrl;
@@ -36,7 +45,7 @@
     if(u.protocol!=='https:'||!['cdn.tsetmc.com','cdn10.tsetmc.com'].includes(u.hostname.toLowerCase())||
        u.username||u.password||u.port||u.search||u.hash||!match||
        (record.instrumentId!==undefined&&String(record.instrumentId)!==match[1]))return null;
-    return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,
+    return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,...issuerMetadata,
      reportUrl:null,metadataSource:'TSETMC_CODAL_MIRROR',metadataSourceUrl:u.href,instrumentId:match[1]};
    }catch{return null;}
   }
@@ -46,7 +55,7 @@
   try{
    const u=new URL(url);
    if(u.username||u.password||u.port||!u.searchParams.size)return null;
-   return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,
+   return {symbol:record.symbol,tracingNo:String(record.tracingNo),published:record.published,...issuerMetadata,
     reportUrl:u.href,metadataSource:'CODAL_OFFICIAL_REPORT_LINK',metadataSourceUrl:null,instrumentId:null};
   }catch{return null;}
  }
@@ -98,7 +107,7 @@
   let current=null,version=0;
   function select(record){
    version++;win.SahambanCurrentAuditFindingsV157=null;win.SahambanCurrentAuditReviewV159=null;if(typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('sahamban:codal-audit-findings-cleared-v159'));win.SahambanCodalRowsV139?.reset?.();current=safeFiling(record);fileInput.value='';status.textContent='فایل اصلی هنوز انتخاب و بررسی نشده است. تحلیل بنیادی: اطلاعات ناکافی.';
-   selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published+
+   selected.textContent=current?'اطلاعیه منتخب: '+current.symbol+' | ناشر در فراداده: '+(current.issuerName||'نامشخص')+' | شناسه: '+current.tracingNo+' | انتشار: '+current.published+
     (current.metadataSource==='TSETMC_CODAL_MIRROR'?' | فراداده از آینه TSETMC؛ اصل فایل باید دستی از کدال دریافت شود و هنوز به این اطلاعیه منتسب/تأیید نشده است.':''):'اطلاعیه با هویت و نشانی معتبر انتخاب نشده است.';
    fileInput.disabled=!current;button.disabled=!current;
    if(current?.metadataSource==='TSETMC_CODAL_MIRROR')

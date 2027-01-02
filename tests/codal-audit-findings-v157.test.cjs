@@ -186,12 +186,23 @@ test('a report with no recognized issue returns no findings rather than fabricat
  assert.equal(result.materialityAssessed,false);
  assert.equal(result.manualReviewRequired,true);
 });
-test('page coverage is not claimed unless page count and extracted page numbers support it',()=>{
- const result=findings.analyze({pageTexts:[
+test('page coverage requires the exact 1..pageCount set and rejects gaps masked by out-of-range pages',()=>{
+ const gap=findings.analyze({pageTexts:[
+  {page:2,text:'صفحه دوم گزارش'},
+  {page:3,text:'صفحه سوم گزارش'}
+ ],pageCount:2});
+ assert.equal(gap.textCoverage,'PARTIAL_OR_UNCONFIRMED');
+ const extra=findings.analyze({pageTexts:[
+  {page:1,text:'صفحه اول گزارش'},
+  {page:2,text:'صفحه دوم گزارش'},
+  {page:3,text:'صفحه اضافی'}
+ ],pageCount:2});
+ assert.equal(extra.textCoverage,'PARTIAL_OR_UNCONFIRMED');
+ const complete=findings.analyze({pageTexts:[
   {page:1,text:'گزارش بررسی اجمالی حسابرس مستقل'},
   {page:2,text:'مبانی نتیجه‌گیری مشروط'}
- ],pageCount:5});
- assert.equal(result.textCoverage,'PARTIAL_OR_UNCONFIRMED');
+ ],pageCount:2});
+ assert.equal(complete.textCoverage,'ALL_PAGES_HAVE_EXTRACTED_TEXT');
 });
 test('module is safe to load in browser and is wired after local OCR without network or storage access',()=>{
  const js=fs.readFileSync(path.join(__dirname,'..','codal-audit-findings-v157.js'),'utf8');
@@ -199,13 +210,13 @@ test('module is safe to load in browser and is wired after local OCR without net
  const sw=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
  const ocr=fs.readFileSync(path.join(__dirname,'..','codal-pdf-ocr-v156.js'),'utf8');
  assert.doesNotMatch(js,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
- assert.ok(html.includes('codal-audit-findings-v157.js?v=157.1'));
- assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.1'));
+ assert.ok(html.includes('codal-audit-findings-v157.js?v=157.2'));
+ assert.ok(sw.includes('codal-audit-findings-v157.js?v=157.2'));
  assert.ok(ocr.includes('SahambanCodalAuditFindingsV157?.analyze'));
  assert.ok(ocr.includes('بندهای مبانی نتیجه‌گیری مشروط'));
  assert.ok(ocr.includes('finding.paragraphReferences'));
  assert.ok(ocr.includes('BLOCKED_BY_OCR_CONFIDENCE_OR_COVERAGE'));
  assert.ok(ocr.includes('اثر مالی و اهمیت: هنوز قابل کمی‌سازی یا تعیین نیست.'));
- assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.2')<html.indexOf('codal-audit-findings-v157.js?v=157.1'));
- assert.ok(html.indexOf('codal-audit-findings-v157.js?v=157.1')<html.indexOf('codal-audit-review-v159.js?v=159.2'));
+ assert.ok(html.indexOf('codal-pdf-ocr-v156.js?v=156.5')<html.indexOf('codal-audit-findings-v157.js?v=157.2'));
+ assert.ok(html.indexOf('codal-audit-findings-v157.js?v=157.2')<html.indexOf('codal-audit-review-v159.js?v=159.17'));
 });

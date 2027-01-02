@@ -1,5 +1,5 @@
 'use strict';
-/* v142.3: require exact decimal round-trip before comparing fingerprinted XLSX cells. */
+/* v142.6: require unique cell references and exact decimal round-trip for local unverified matches. */
 (function(root,factory){
  const parser=typeof module==='object'&&module.exports?require('./codal-xlsx-preview-v141.js'):root?.SahambanCodalXlsxV141;
  const api=factory(parser);
@@ -21,9 +21,19 @@
   if(!/^[1-9][0-9]*$/.test(sheetRaw)||!Number.isSafeInteger(sheet)||sheet<1||sheet>preview.sheets.length||
    !/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(labelRef)||!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(valueRef)||
    labelRef===valueRef)return fail('INVALID_CELL_REFERENCE');
-  const cells=preview.sheets[sheet-1].cells;
+  if(Number(labelRef.match(/[0-9]+$/)[0])!==Number(valueRef.match(/[0-9]+$/)[0]))
+   return fail('LABEL_VALUE_ROW_MISMATCH');
+  const cells=preview.sheets[sheet-1]?.cells;
+  if(!Array.isArray(cells)||cells.some(x=>!x||typeof x.cell!=='string'||typeof x.text!=='string'||!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(x.cell)))
+   return fail('INVALID_WORKSHEET_CELLS');
+  const seen=new Set();
+  for(const cell of cells){
+   if(seen.has(cell.cell))return fail('DUPLICATE_WORKSHEET_CELL_REFERENCE');
+   seen.add(cell.cell);
+  }
   const label=cells.find(x=>x.cell===labelRef),value=cells.find(x=>x.cell===valueRef);
   if(!label||!value)return fail('CELL_MISSING_OR_PREVIEW_LIMIT');
+  if(label.formula===true||value.formula===true)return fail('FORMULA_CACHED_VALUE_NOT_RECALCULATED');
   const target=String(claim?.expectedLabel||'').trim();
   if(!target||target.length>160||String(label.text??'').length>160||!norm(label.text)||norm(label.text)!==norm(target))return fail('LABEL_MISMATCH');
   const amount=digits(claim?.expectedAmount).trim(),source=digits(value.text).trim();

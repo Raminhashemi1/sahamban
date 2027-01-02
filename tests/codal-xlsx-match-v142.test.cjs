@@ -18,6 +18,13 @@ test('changed numbers, dates or labels do not match',()=>{
   const r=compare(source(),{...claim(),...patch});assert.notEqual(r.status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
  }
 });
+test('label and numeric value must be in the same worksheet row',()=>{
+ const preview=source();preview.sheets[0].cells.push({cell:'B2',text:'123456.50'});
+ const result=compare(preview,{...claim(),valueCell:'B2'});
+ assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+ assert.equal(result.reason,'LABEL_VALUE_ROW_MISMATCH');
+ assert.equal(result.figuresVerified,false);
+});
 test('unsupported formats and ambiguous numbers fail closed',()=>{
  for(const amount of ['1,234.50','12e3','Infinity','','١٢٬٣٤٥']){
   assert.notEqual(compare(source(),{...claim(),expectedAmount:amount}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
@@ -33,6 +40,16 @@ test('decimal values that lose precision during Number conversion fail closed',(
  assert.equal(compare(exactInteger,{...claim(),expectedAmount:'9007199254740991.0'}).status,'LOCAL_XLSX_CELL_MATCH_UNVERIFIED');
 });
 
+test('formula cached values are not accepted as recalculated amounts',()=>{
+ for(const patch of [{cell:'B1',text:'123456.50',formula:true},{cell:'A1',text:'سود خالص',formula:true}]){
+  const preview=source();const index=patch.cell==='A1'?0:1;preview.sheets[0].cells[index]=patch;
+  const result=compare(preview,claim());
+  assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+  assert.equal(result.reason,'FORMULA_CACHED_VALUE_NOT_RECALCULATED');
+  assert.equal(result.figuresVerified,false);
+  assert.equal(result.financialEvidence,'INSUFFICIENT_EVIDENCE');
+ }
+});
 test('missing source preview never matches',()=>{
  assert.equal(compare(null,claim()).status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
 });
@@ -89,13 +106,34 @@ test('browser UI and local cache available without portfolio or external network
  for(const id of ['codalXlsxCompareV142','codalXlsxTransferV142','codalXlsxSheetV142','codalXlsxLabelCellV142','codalXlsxValueCellV142','codalXlsxExpectedLabelV142','codalXlsxExpectedAmountV142','codalXlsxCompareStatusV142'])
  assert.ok(html.includes('id="'+id+'"'),id);
  for(const id of ['codalRowsSheetIndexV139','codalRowsSheetNameV139','codalRowsLabelCellV139','codalRowsValueCellV139'])assert.ok(html.includes('id="'+id+'"'),id);
- assert.ok(html.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(sw.includes('codal-source-rows-v139.js?v=139.10'));
- assert.ok(html.includes('fundamental-evidence.js?v=150.7'));
- assert.ok(sw.includes('fundamental-evidence.js?v=150.7'));
- assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.3'));
- assert.ok(html.indexOf('codal-xlsx-preview-v141.js?v=141.4')<html.indexOf('codal-xlsx-match-v142.js?v=142.3'));
+ assert.ok(html.includes('codal-source-rows-v139.js?v=139.25'));
+ assert.ok(sw.includes('codal-source-rows-v139.js?v=139.25'));
+ assert.ok(html.includes('fundamental-evidence.js?v=150.28'));
+ assert.ok(sw.includes('fundamental-evidence.js?v=150.28'));
+ assert.ok(sw.includes('codal-xlsx-match-v142.js?v=142.6'));
+ const previewIndex=html.indexOf('codal-xlsx-preview-v141.js?v=141.12');
+ const matcherIndex=html.indexOf('codal-xlsx-match-v142.js?v=142.6');
+ assert.ok(previewIndex>=0&&matcherIndex>previewIndex,'PWA must load the current XLSX parser before the matcher');
+ const cachedPreviewIndex=sw.indexOf('codal-xlsx-preview-v141.js?v=141.12');
+ const cachedMatcherIndex=sw.indexOf('codal-xlsx-match-v142.js?v=142.6');
+ assert.ok(cachedPreviewIndex>=0&&cachedMatcherIndex>cachedPreviewIndex,'Service Worker must cache the current XLSX parser before the matcher');
  assert.doesNotMatch(code,/localStorage|sessionStorage|XMLHttpRequest|sendBeacon|fetch\(/);
  assert.match(code,/getSelectedFile/,'cell matching can reuse the selected local CODAL intake file');
   assert.match(code,/getSelectedFile\?\.\(\)\|\|source\.files/,'cell matching must prefer the fingerprinted original file');
+});
+
+test('ambiguous duplicate label, value or other cell references cannot match a local claim',()=>{
+ for(const duplicate of [{cell:'B1',text:'999'},{cell:'B1',text:'123456.50'},{cell:'A1',text:'دارایی'},{cell:'C1',text:'بانک'}]){
+  const preview=source();preview.sheets[0].cells.push(duplicate);
+  const result=compare(preview,claim());
+  assert.equal(result.status,'LOCAL_CELL_MATCH_UNVERIFIED_FAILED');
+  assert.equal(result.reason,'DUPLICATE_WORKSHEET_CELL_REFERENCE');
+  assert.equal(result.figuresVerified,false);
+ }
+});
+test('malformed worksheet cells return a structured failure instead of throwing',()=>{
+ for(const cells of [null,{},[null],[{cell:'B1',text:123}],[{cell:'bad',text:'123'}]]){
+  const preview=source();preview.sheets[0].cells=cells;
+  assert.equal(compare(preview,claim()).reason,'INVALID_WORKSHEET_CELLS');
+ }
 });

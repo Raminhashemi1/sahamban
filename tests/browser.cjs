@@ -37,7 +37,31 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'sb105MainContent');
   // Verify compact launcher and a beginner's guide before starting the existing workflows.
-  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),16);
+  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87').count(),18);
+  assert.deepEqual(await page.locator('#sahambanModulesV87 a.sahamban-module-link-v87').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href'))),[
+   '#educationSectionV128','#brokerImportSection','#livePortfolioSection','#marketSection','#codalEvidenceV137','#codalOriginalV138','#codalRowsV139',
+   '#fundamentalAnalysisModuleV1','#technicalAnalysisV50','#candlestickAnalysisV1','#historicalSectionV87','#watchlistSection','#manualAlertsSectionV87',
+   '#positionSizeSectionV87','#portfolioSection','#professionalRiskV49','#decisionSupportV129','#externalScreenerV130'
+  ]);
+  assert.deepEqual(await page.locator('#sahambanModulesV87 .sahamban-module-number-v87').allTextContents(),[
+   'ماژول ۰۱','ماژول ۰۲','ماژول ۰۳','ماژول ۰۴','ماژول ۰۵','ماژول ۰۶','ماژول ۰۷','ماژول ۰۸','ماژول ۰۹',
+   'ماژول ۱۰','ماژول ۱۱','ماژول ۱۲','ماژول ۱۳','ماژول ۱۴','ماژول ۱۵','ماژول ۱۶','ماژول ۱۷','ماژول ۱۸'
+  ]);
+  assert.equal(await page.locator('#sahambanModulesV87 a[href="#fundamentalAnalysisModuleV1"]').count(),1);
+  assert.equal(await page.locator('#sahambanModulesV87 a[href="#candlestickAnalysisV1"]').count(),1);
+  await page.locator('#sahambanModulesV87 a[href="#fundamentalAnalysisModuleV1"]').click();
+  await page.waitForFunction(()=>document.getElementById('fundamentalAnalysisModuleV1')?.hidden===false);
+  assert.equal(await page.locator('#fundamentalReviewPanelV150').isVisible(),true);
+  assert.equal(await page.locator('#fundamentalAnalysisModuleV1 .sahamban-module-number-panel-v87').innerText(),'شماره ماژول ۰۸');
+  assert.equal(await page.locator('#decisionSupportV129').isVisible(),false);
+  await page.locator('#sahambanHomeControlV87').click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+  await page.locator('#sahambanModulesV87 a[href="#candlestickAnalysisV1"]').click();
+  await page.waitForFunction(()=>document.getElementById('candlestickAnalysisV1')?.hidden===false);
+  assert.equal(await page.locator('#candlestickFileV1').isVisible(),true);
+  assert.equal(await page.locator('#candlestickAnalysisV1 .sahamban-module-number-panel-v87').innerText(),'شماره ماژول ۱۰');
+  await page.locator('#sahambanHomeControlV87').click();
+  await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
   // v129: synthetic history without an approved price-basis verifier must be blocked without touching holdings.
   assert.equal(await page.locator('#decisionSupportV129').count(),1);
   await page.locator('#sahambanModulesV87 a[href="#decisionSupportV129"]').click();
@@ -173,14 +197,14 @@ async function main(){
   }
   await page.setViewportSize({width:1280,height:800});
   assert.equal(await page.locator('#sb92Tour').isVisible(),false);
-  // v94: search is UI-only and restores all thirteen modules when cleared.
+  // v94: search is UI-only and restores all eighteen modules when cleared.
   await page.locator('#sb94ModuleSearch').fill('nav');
   assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),1);
   await page.locator('#sb94ModuleSearch').fill('بدون تطابق');
   assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),0);
   assert.match(await page.locator('#sb94ModuleSearchStatus').innerText(),/پیدا نشد/);
   await page.getByRole('button',{name:'پاک کردن'}).click();
-  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),16);
+  assert.equal(await page.locator('#sahambanModulesV87 .sahamban-module-v87:visible').count(),18);
   await page.getByRole('button',{name:'آموزش اولین استفاده (۴ قدم)'}).click();
   assert.equal(await page.locator('#sb92Tour').isVisible(),true);
   assert.match(await page.locator('#sb92TourTitle').innerText(),/سبدتان/);

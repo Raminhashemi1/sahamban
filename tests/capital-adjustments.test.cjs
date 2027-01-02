@@ -201,7 +201,7 @@ test('capital-adjusted weighted-average shares flow into EPS with issuer and per
  const missingFinancialStart={...financial};delete missingFinancialStart.period_start;
  assert.ok(calculateEPS(missingFinancialStart,'ونوین',basis).errors.includes('INVALID_OR_MISMATCHED_CAPITAL_ADJUSTED_SHARE_BASIS'));
  const invalidFinancialStart={...financial,period_start:'۱۴۰۵/۱۳/۰۱'};
- assert.ok(calculateEPS(invalidFinancialStart,'ونوین',basis).errors.includes('INVALID_OR_MISMATCHED_CAPITAL_ADJUSTED_SHARE_BASIS'));
+ assert.ok(calculateEPS(invalidFinancialStart,'ونوین',basis).errors.includes('INVALID_PERIOD_START'));
  const missingBasisStart={...basis};delete missingBasisStart.periodStart;
  assert.ok(calculateEPS(financial,'ونوین',missingBasisStart).errors.includes('INVALID_OR_MISMATCHED_CAPITAL_ADJUSTED_SHARE_BASIS'));
  const normalizedBasis={...basis,periodStart:'1405/1/1',periodEnd:'1405/6/31'};

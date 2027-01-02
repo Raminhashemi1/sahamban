@@ -127,7 +127,7 @@ test('Android CODAL bridge is wired to the PWA page loaded by the APK',()=>{
  assert.ok(gradle.includes("pilotStartUrl.startsWith('https://raminhashemi1.github.io/sahamban/')"));
  const html=read('index.html');
  const js=read('codal-disclosure-v137.js');
- assert.ok(html.includes('codal-disclosure-v137.js?v=163.1'));
+ assert.ok(html.includes('codal-disclosure-v137.js?v=163.2'));
  assert.ok(js.includes('nativeBridge:win.sahambanNativeCodal'));
  assert.ok(js.includes("response.transport==='ANDROID_NATIVE'"));
  const java=read('android-pilot/app/src/main/java/ir/sahamban/pilot/MainActivity.java');
@@ -160,7 +160,7 @@ test('education-only Android pilot pins PR learning assets without deploying or 
  assert.ok(gradle.includes('Expected exactly one Service Worker registration'));
  const html=read('index.html');
  const guide=read('learning-v128.js');
- assert.ok(html.includes('learning-v128.js?v=130.3'));
+ assert.ok(html.includes('learning-v128.js?v=130.5'));
  assert.ok(html.includes('.sb128-actions'));
  for(const forbidden of ['localStorage','sessionStorage','indexedDB','fetch(','XMLHttpRequest','sendBeacon'])
   assert.ok(!guide.includes(forbidden),'education guide must remain read-only: '+forbidden);

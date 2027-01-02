@@ -1,5 +1,5 @@
 'use strict';
-/* v156: local Persian OCR for scanned CODAL PDF pages and cautious review/audit classification. No upload or financial certification. */
+/* v156.4: unique per-page OCR selection and downstream provenance integrity; local Persian OCR for scanned CODAL PDF pages and cautious review/audit classification. No upload or financial certification. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -10,7 +10,7 @@
  const TESSERACT_WORKER='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESSERACT_VERSION+'/dist/worker.min.js';
  const TESSERACT_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TESSERACT_VERSION;
  const TESSERACT_LANG='https://cdn.jsdelivr.net/npm/@tesseract.js-data/fas@1.0.0/4.0.0_best_int';
- const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_HIGH_QUALITY_OCR_PAGES=8,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000,HIGH_RENDER_SIDE=2400,HIGH_PIXELS=4500000;
+ const MAX_FILE=15*1024*1024,MAX_PAGES=200,MAX_OCR_PAGES=24,MAX_HIGH_QUALITY_OCR_PAGES=8,MAX_TEXT=600000,MAX_RENDER_SIDE=1600,MAX_PIXELS=2200000,HIGH_RENDER_SIDE=2400,HIGH_PIXELS=4500000,MIN_TEXT_LAYER_CHARS=60,MIN_OCR_TEXT_CHARS=20;
  function normalize(value){
   return String(value??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
    .replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u200c\u200e\u200f\ufeff]/g,' ')
@@ -119,14 +119,16 @@
    pdf=await loadingTask.promise;
    if(!Number.isSafeInteger(pdf.numPages)||pdf.numPages<1||pdf.numPages>maxPages)
     return failure('PDF_PAGE_COUNT_INVALID',{pageCount:pdf.numPages});
-   const pageTexts=[];let ocrTargets=[];
+   const pageTexts=[];let ocrTargets=[];const sparseTextPages=[];
    let textChars=0,pagesWithText=0;
    for(let n=1;n<=pdf.numPages;n++){
     const page=await pdf.getPage(n),content=await page.getTextContent({includeMarkedContent:false});
     const items=(content.items||[]).filter(x=>x&&typeof x.str==='string'&&x.str.trim());
     const text=items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/[ \t]+/g,' ').trim();
-    if(text){pageTexts.push({page:n,source:'PDF_TEXT_LAYER',text});textChars+=text.length;pagesWithText++;}
-    else ocrTargets.push(n);
+    if(text){
+     pageTexts.push({page:n,source:'PDF_TEXT_LAYER',text});textChars+=text.length;pagesWithText++;
+     if(normalize(text).replace(/\s/g,'').length<MIN_TEXT_LAYER_CHARS){ocrTargets.push(n);sparseTextPages.push(n);}
+    }else ocrTargets.push(n);
     page.cleanup?.();
     if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
    }
@@ -139,7 +141,7 @@
     return failure('OCR_PAGE_LIMIT_EXCEEDED',{pageCount:pdf.numPages,ocrRequiredPages:ocrTargets,ocrRequiredCount:ocrTargets.length,maxOcrPages});
    }
    const ocrOmittedPages=allOcrTargets.filter(n=>!ocrTargets.includes(n));
-   const ocrCoverageComplete=ocrOmittedPages.length===0;
+   let ocrCoverageComplete=ocrOmittedPages.length===0;
    if(ocrTargets.length){
     const engine=tesseract||await loadTesseract(win);
     if(typeof engine?.createWorker!=='function')return failure('TESSERACT_API_INVALID');
@@ -149,7 +151,7 @@
      logger:m=>{if(m&&typeof m.status==='string')onProgress?.({phase:'engine',status:m.status,progress:Number(m.progress)||0});}
     });
     if(worker.setParameters)await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
-    let minimumConfidence=Infinity,confidencePages=0;
+    let minimumConfidence=Infinity,confidencePages=0;const ocrFailedPages=[],ocrPageConfidence=[];
     for(let i=0;i<ocrTargets.length;i++){
      const n=ocrTargets[i],page=await pdf.getPage(n),base=page.getViewport({scale:1});
      const maxSide=ocrQuality==='high'?HIGH_RENDER_SIDE:MAX_RENDER_SIDE,
@@ -164,22 +166,38 @@
      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
      await page.render({canvasContext:ctx,viewport,background:'rgb(255,255,255)'}).promise;
      const recognized=await worker.recognize(canvas),ocrText=String(recognized?.data?.text||'').trim();
-     const confidence=Number(recognized?.data?.confidence);
-     if(ocrText){pageTexts.push({page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText});textChars+=ocrText.length;}
+     const confidence=Number(recognized?.data?.confidence),recognizedChars=normalize(ocrText).replace(/\s/g,'').length;
+     if(ocrText){
+      const existingIndex=pageTexts.findIndex(item=>item.page===n),previous=existingIndex>=0?pageTexts[existingIndex]:null;
+      const ocrRecord={page:n,source:'LOCAL_PERSIAN_OCR',confidence:Number.isFinite(confidence)?confidence:null,text:ocrText};
+      if(previous?.source==='PDF_TEXT_LAYER')ocrRecord.textLayerText=previous.text;
+      // Keep at most one primary text record per physical page. Prefer OCR only when it
+      // produced a minimally usable result; retain the sparse PDF layer if OCR failed.
+      if(recognizedChars>=MIN_OCR_TEXT_CHARS||!previous){
+       if(existingIndex>=0)pageTexts[existingIndex]=ocrRecord;else pageTexts.push(ocrRecord);
+      }else{
+       pageTexts[existingIndex]={...previous,ocrAttemptText:ocrText,
+        ocrAttemptConfidence:Number.isFinite(confidence)?confidence:null};
+      }
+      textChars+=ocrText.length;
+     }
+     if(recognizedChars<MIN_OCR_TEXT_CHARS)ocrFailedPages.push(n);
+     ocrPageConfidence.push({page:n,confidence:Number.isFinite(confidence)?confidence:null,textCharacters:recognizedChars});
      if(Number.isFinite(confidence)){minimumConfidence=Math.min(minimumConfidence,confidence);confidencePages++;}
      canvas.width=0;canvas.height=0;page.cleanup?.();
      if(textChars>maxTextChars)return failure('PDF_TEXT_LIMIT_EXCEEDED',{pageCount:pdf.numPages});
      onProgress?.({phase:'ocr',page:n,index:i+1,total:ocrTargets.length,confidence:Number.isFinite(confidence)?confidence:null});
     }
-    const confidenceForGate=confidencePages===ocrTargets.length&&confidencePages>0?minimumConfidence:null;
+    if(ocrFailedPages.length)ocrCoverageComplete=false;
+    const confidenceForGate=confidencePages===ocrTargets.length&&confidencePages>0&&ocrFailedPages.length===0?minimumConfidence:null;
     const combined=pageTexts.sort((a,b)=>a.page-b.page).map(p=>p.text).join('\n');
     const auditReport=classifyAuditReport({text:combined,metadataTitle,ocrConfidence:confidenceForGate,ocrUsed:ocrTargets.length>0});
-    auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;
+    auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;auditReport.ocrFailedPages=ocrFailedPages.slice();
     return {
      status:ocrCoverageComplete?'LOCAL_PDF_OCR_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',ocrQuality,fileName:String(file.name).slice(0,180),
      fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:ocrTargets.length,
-     ocrPages:ocrTargets,ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,
-     ocrPageConfidence:pageTexts.filter(p=>p.source==='LOCAL_PERSIAN_OCR').map(p=>({page:p.page,confidence:p.confidence,textCharacters:p.text.length})),
+     ocrPages:ocrTargets,ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,sparseTextPages,ocrFailedPages,
+     ocrPageConfidence,
      ocrConfidence:auditReport.ocrConfidence,textCharacters:textChars,
      pageTexts:pageTexts.sort((a,b)=>a.page-b.page),auditReport,
      financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
@@ -188,11 +206,11 @@
    }
    const combined=pageTexts.map(p=>p.text).join('\n');
    const auditReport=classifyAuditReport({text:combined,metadataTitle});
-   auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;
+   auditReport.ocrCoverageComplete=ocrCoverageComplete;auditReport.ocrOmittedPageCount=ocrOmittedPages.length;auditReport.ocrFailedPages=[];
    return {
     status:ocrCoverageComplete?'LOCAL_PDF_TEXT_COMPLETE_UNVERIFIED':'LOCAL_PDF_OCR_PARTIAL_COMPLETE_UNVERIFIED',ocrQuality,fileName:String(file.name).slice(0,180),
     fileSizeBytes:bytes.byteLength,pageCount:pdf.numPages,pagesWithText,pagesOcr:0,ocrPages:[],
-    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,ocrPageConfidence:[],
+    ocrRequiredCount:allOcrTargets.length,ocrOmittedPages,ocrCoverageComplete,sparseTextPages,ocrFailedPages:[],ocrPageConfidence:[],
     textCharacters:textChars,pageTexts,auditReport,
     financialEvidence:'INSUFFICIENT_EVIDENCE',figuresVerified:false,originVerified:false,tradingSignalsEnabled:false,
     note:'PDF متن قابل استخراج داشت؛ این نتیجه اصالت کدال یا صحت ارقام مالی را تأیید نمی‌کند.'
@@ -241,7 +259,7 @@
      return;
     }
     const a=result.auditReport;pendingClassification=formClassification(a);if(apply)apply.disabled=!pendingClassification||!audit||!conclusion;
-    status.textContent='پردازش محلی تمام شد: '+result.pageCount+' صفحه؛ '+result.pagesWithText+' صفحه دارای لایه متن؛ '+result.pagesOcr+' از '+(result.ocrRequiredCount??result.pagesOcr)+' صفحه اسکن‌شده OCR شد. '+(result.ocrCoverageComplete===false?'نتیجه ناقص است و انتقال به فرم بنیادی مسدود می‌ماند. ':'')+'این نتیجه تأیید مالی نیست.';
+    status.textContent='پردازش محلی تمام شد: '+result.pageCount+' صفحه؛ '+result.pagesWithText+' صفحه دارای لایه متن؛ '+result.pagesOcr+' از '+(result.ocrRequiredCount??result.pagesOcr)+' صفحه اسکن‌شده/کم‌متن OCR شد. '+(result.sparseTextPages?.length?'صفحات دارای لایه متن کم: '+result.sparseTextPages.join('، ')+'. ':'')+(result.ocrFailedPages?.length?'صفحات با خروجی OCR ناکافی: '+result.ocrFailedPages.join('، ')+'. ':'')+(result.ocrCoverageComplete===false?'نتیجه ناقص است و انتقال به فرم بنیادی مسدود می‌ماند. ':'')+'این نتیجه تأیید مالی نیست.';
     const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;output.append(p);};
     const labels={LIMITED_REVIEW:'بررسی اجمالی (اطمینان محدود)',AUDIT_REPORT_CANDIDATE:'گزارش حسابرسی؛ نیازمند بازبینی',UNDETERMINED:'نوع گزارش نامشخص'};
     const conclusions={QUALIFIED:'مشروط',UNQUALIFIED_OR_NOT_DETECTED:'مشروط بودن تشخیص داده نشد',UNDETERMINED:'نامشخص'};
@@ -256,6 +274,8 @@
     add('کمترین اطمینان OCR در صفحات اسکن‌شده',a.ocrConfidence===null?'ناموجود':a.ocrConfidence+' از ۱۰۰');
     add('صفحات OCR شده',result.ocrPages?.length?result.ocrPages.join('، '):'هیچ');
     add('صفحات اسکن‌شده پردازش‌نشده',result.ocrOmittedPages?.length?result.ocrOmittedPages.join('، '):'هیچ');
+    add('صفحات دارای لایه متن کم که OCR شدند',result.sparseTextPages?.length?result.sparseTextPages.join('، '):'هیچ');
+    add('صفحات با خروجی OCR ناکافی',result.ocrFailedPages?.length?result.ocrFailedPages.join('، '):'هیچ');
     const note=doc.createElement('p');note.className='notice';note.textContent=a.note+' هیچ رقم مالی از OCR به سبد یا دستیار معامله منتقل نمی‌شود.';output.append(note);
     const auditFindings=win.SahambanCodalAuditFindingsV157?.analyze?.({
      pageTexts:result.pageTexts,pageCount:result.pageCount,auditReport:a
@@ -267,7 +287,9 @@
      if(stamp!==generation)return;
      const auditFindingsRecord={
       ...auditFindings,
-      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published}:null,
+      filingIdentity:selectedFiling?{symbol:selectedFiling.symbol,tracingNo:selectedFiling.tracingNo,published:selectedFiling.published,
+       ...(selectedFiling.issuerName!==undefined?{issuerName:selectedFiling.issuerName}:{}),
+       ...(selectedFiling.expectedIssuerName!==undefined?{expectedIssuerName:selectedFiling.expectedIssuerName}:{})}:null,
       documentSha256:localFingerprint?.status==='LOCAL_FILE_FINGERPRINT_ONLY'?localFingerprint.sha256:null,
       localFingerprintStatus:localFingerprint?.status||'UNAVAILABLE',
       fileName:result.fileName,fileSizeBytes:result.fileSizeBytes
@@ -349,5 +371,5 @@
   });
  }
  return Object.freeze({TESSERACT_VERSION,TESSERACT_SCRIPT,TESSERACT_WORKER,TESSERACT_CORE,TESSERACT_LANG,
-  MAX_FILE,MAX_PAGES,MAX_OCR_PAGES,MAX_TEXT,normalize,parsePageSelection,classifyAuditReport,formClassification,loadTesseract,extractAndOcr,mount});
+  MAX_FILE,MAX_PAGES,MAX_OCR_PAGES,MAX_TEXT,MIN_TEXT_LAYER_CHARS,MIN_OCR_TEXT_CHARS,normalize,parsePageSelection,classifyAuditReport,formClassification,loadTesseract,extractAndOcr,mount});
 });

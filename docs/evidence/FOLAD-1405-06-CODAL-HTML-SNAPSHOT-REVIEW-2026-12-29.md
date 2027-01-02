@@ -146,3 +146,73 @@ EPS در همین جدول دو ردیف مجزا دارد و نباید با ه
 این ترکیب نشان می‌دهد بخش بزرگی از دارایی جاری در دریافتنی‌ها، موجودی و پیش‌پرداخت‌ها متمرکز است؛ نسبت جاری به‌تنهایی تصویر نقدینگی فوری را کامل نمی‌کند. این یک مشاهدهٔ تحلیلی روی دادهٔ HTML است، نه نتیجه‌گیری درباره کیفیت وصول یا ریسک نکول. جریان نقد عملیاتی در این جدول عمداً استفاده نشده، چون تنها داده‌نامه ثانویه آن را گزارش کرده است.
 
 **اثر بر وضعیت پذیرش:** تطبیق ۵۱ قلم خام و ۶ نسبت، اطمینان به خواندن و نرمال‌سازی snapshot HTML را بالا می‌برد، اما اصل PDF/XLSX، هش مستقل، هویت ناشر در سند اصلی و پیوست ن-۲۶ را جایگزین نمی‌کند. در نتیجه هیچ رکوردی به `VERIFIED` سهمینو ارتقا نمی‌یابد؛ `original_document_read` همچنان false، دروازه بنیادی همچنان مسدود و `entryEligible=false` باقی می‌ماند.
+
+## 9. Cross-check against a separate primary registration notice — 2027-01-02
+
+A private owner-controlled archive was re-opened and integrity-checked. Its ZIP is 3,060,964 bytes with SHA-256 `672c29a469e32d500cd0259766cec9dff9ce3eb6132f8e66c45971ddc384c420`; ZIP CRC passed. The one-page official CODAL PDF for tracing number `948692` is 36,292 bytes and its SHA-256 matches the capture manifest: `833068927920cbfc320181a0335f832c3b7ce83af27023d2f097f0456156d62d`.
+
+The PDF text layer and a 300-DPI visual review show:
+- Document issuer label: **فولاد مبارکه اصفهان**; symbol: **فولاد**.
+- Document industry code: `271018` (recorded as printed; not independently mapped to the current TSE industry hierarchy).
+- Permit date: `1401/04/08`; extraordinary-meeting date: `1401/05/11`.
+- Registered capital before/after: `293,000,000` / `530,000,000` million Rial; increase: `237,000,000` million Rial.
+- The notice states that the increase was registered with the Companies Registration Office on **`1401/07/30`**.
+
+This confirms the **date stated in this specific CODAL notice**, and the displayed issuer name/symbol agree with the CODAL search metadata. It does **not** establish an independent registry extract, a national identifier or ISIN, the legal effective/ex-date, or the correction precedence of other corporate actions. The sanitized fact manifest and hash are retained; the original PDF and raw text remain outside public Git.
+
+This is a different filing from the six-month 1405/06/31 statement (tracing `1612323`). It does not authenticate that statement's issuer identity, period, audit status, consolidation scope, units, or financial amounts. The original `1612323` PDF/XLSX and the explanatory attachment for `1618277` were not present in the archive reviewed; those items remain unverified, the fundamental gate remains blocked, and no price adjustment or trading eligibility is authorized.
+## 10. Subsequent exchange compliance notice — 2027-01-02
+
+A later notice associated with issuer **فولاد مبارکه اصفهان**, tracing number `1652717`, was identified in the public Codal360 channel archive. The channel transcription states that, due to non-compliance with Article 38 of the Tehran Stock Exchange Listing Rules and the requirement in Article 7(4) of the disclosure implementation directive for **audited consolidated six-month financial statements through `1405/06/31`**, the exchange granted the issuer a **45-day extension through `1405/10/30`**. The transcription timestamps the notice at `1405/09/16 10:30:26`.
+
+- Secondary-source transcription: [Codal360 channel archive](https://t.me/s/Codal360_ir?after=311811&q=%23%D9%81%D9%88%D9%84%D8%A7%D8%AF_%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87_%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86).
+- Candidate official CODAL notice page: [tracing 1652717](https://www.codal.ir/Reports/Decision.aspx?LetterSerial=6DiAWXYwJE8gQQQaQQQOM2QLvajg%3D%3D&ct=0&ft=-1&let=132&rt=0).
+- Candidate official notice PDF: [tracing 1652717 PDF](https://www.codal.ir/DownloadFile.aspx?ft=1005&hs=6DiAWXYwJE8gQQQaQQQOM2QLvajg%3D%3D&let=132).
+
+**Evidence limitation:** the Codal page/PDF could not be fetched in this runtime. The text above is a third-party transcription of a notice that links to CODAL; it is not an independently hash-verified official PDF. A search for a later consolidated six-month filing did not produce a verifiable primary document. This is not proof that no later filing exists.
+
+**Effect on financial acceptance:** the earlier `1612323` statement is explicitly an unaudited, company-only/non-consolidated interim statement. It must not be treated as satisfying the separately stated audited consolidated six-month reporting requirement. As of `2027-01-02` (approximately `1405/10/12`), the extension deadline `1405/10/30` had not yet elapsed; do not mark the issuer overdue based on this notice. Recheck CODAL after the deadline and obtain the audited consolidated statement, its audit report, PDF and Excel bytes, hashes, and page/sheet/cell provenance before changing the fundamental gate.
+
+**EPS interpretation clarification:** the existing HTML snapshot has two distinct rows: `B27` “سود(زیان) پایه هر سهم” = `308` Rial, and `B28` “سود(زیان) خالص هر سهم” = `306` Rial. These are differently labelled measures, not a conflicting transcription of one EPS value. Neither is promoted to accepted evidence until the original PDF/Excel is independently checked.
+## 11. Subsequent filing disambiguation and latest monthly activity — 2027-01-02
+
+### 11.1 An audited consolidated six-month filing exists for a subsidiary, not the parent
+
+A search result initially appeared to be the missing audited consolidated six-month statement. Inspection of the filing detail shows that tracing number `1649400`, published `1405/09/14 15:55`, is explicitly titled:
+
+`اطلاعات و صورت‌های مالی میاندوره‌ای تلفیقی دوره ۶ ماهه منتهی به ۱۴۰۵/۰۶/۳۱ (حسابرسی شده) (شرکت تامین و فرآوری مواد معدنی فولاد مبارکه)`
+
+The named reporting entity is **شرکت تأمین و فرآوری مواد معدنی فولاد مبارکه**, a subsidiary; it is not the parent issuer فولاد مبارکه اصفهان. The secondary filing page identifies the entity in its formal title and links to the official CODAL page.
+
+- Secondary filing detail: [tracing 1649400 — Boorsi](https://boorsi.net/codal/%D9%81%D9%88%D9%84%D8%A7%D8%AF/letter/%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D8%A7%D8%B7%D9%84%D8%A7%D8%B9%D8%A7%D8%AA-%D9%88-%D8%B5%D9%88%D8%B1%D8%AA-%D9%87%D8%A7%DB%8C-%D9%85%D8%A7%D9%84%DB%8C-%D9%85%DB%8C%D8%A7%D9%86%D8%AF%D9%88%D8%B1%D9%87-%D8%A7%DB%8C-%D8%AA%D9%84%D9%81%DB%8C%D9%82%DB%8C-%D8%AF%D9%88%D8%B1%D9%87-6-%D9%85%D8%A7%D9%87%D9%87-%D9%85%D9%86%D8%AA%D9%87%DB%8C-%D8%A8%D9%87-1405-06-31-4htqsw).
+- Linked official CODAL page: [tracing 1649400](https://codal.ir/Reports/Decision.aspx?LetterSerial=7I0Oh53BCMbL7QcD4HTQsw%3D%3D&ct=0&ft=-1&let=6&rt=5).
+
+**Control:** do not use this subsidiary filing as evidence that the parent issuer fulfilled notice `1652717`. The CODAL page itself could not be fetched in this runtime, and the subsidiary PDF/XLSX bytes were not independently downloaded or hashed. As of this review, no primary-source evidence of the parent issuer's audited consolidated six-month filing was located. This is a bounded search result, not proof of non-publication.
+
+### 11.2 Latest monthly operating report candidate — period ended 1405/09/30
+
+The latest monthly data page located for the parent issuer reports the following figures, in million Rial:
+
+| Item | 1405/09/30 | 1405/08/30 | Month-on-month |
+|---|---:|---:|---:|
+| Domestic sales | 531,246,677 | 441,117,218 | +20.43% |
+| Export sales | 47,288,444 | 75,450,405 | -37.33% |
+| Service revenue | 147,716,683 | 179,723,839 | -17.81% |
+| Total | 726,251,804 | 696,291,462 | +4.30% |
+
+The three components sum exactly to the reported total. December mix of the reported total is approximately 73.15% domestic sales, 6.51% exports, and 20.34% service revenue. Total revenue was also 9.60% above the October 1405 total of `662,639,489` million Rial.
+
+- Secondary monthly-data page: [Foolad monthly reports — Fundai](https://fundai.ir/company/foulad/report/monthly), which displays periods `1405/09/30`, `1405/08/30`, and `1405/07/30`.
+- A market-notice listing also identifies the `1405/09/30` monthly activity report as published on `1405/10/08`: [Foolad notice list — Shakhesban](https://www.shakhesban.com/markets/stock/%D9%81%D9%88%D9%84%D8%A7%D8%AF/news).
+
+**Interpretation limit:** the 4.30% monthly increase was driven by higher domestic sales, while export sales and service revenue declined. This is a monthly operating-revenue observation only; it does not establish margins, cash conversion, audited consolidated earnings, or parent-level compliance with the audited-report requirement.
+
+**Evidence status:** the monthly values are a secondary-source transcription/aggregation. The original CODAL notice, tracing number, PDF/XLSX bytes, SHA-256 hashes, and sheet/cell provenance have not been independently obtained in this review. Keep these values `PROVISIONAL_SECONDARY_MONTHLY_DATA`; do not promote them to `VERIFIED`, use them as accepted earnings, or use them to clear the fundamental gate.
+
+### 11.3 Required next checks
+
+1. Re-query CODAL for the parent issuer's audited consolidated six-month filing, using issuer identity and tracing number rather than title keywords alone.
+2. If a candidate appears, verify the exact legal issuer name, symbol, reporting scope, audit status, period, and filing title on CODAL before downloading.
+3. Obtain original PDF and Excel bytes, record byte counts and SHA-256, and map each accepted field to PDF page and Excel sheet/cell.
+4. Obtain the original monthly report for `1405/09/30` and reconcile the four totals above to its source cells.
+5. Keep the parent fundamental gate blocked until the parent audited consolidated report and the original source evidence pass the existing provenance gate.

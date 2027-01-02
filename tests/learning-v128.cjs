@@ -19,8 +19,8 @@ async function main(){
   assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest|sendBeacon/);
   const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   assert.match(html,/lang="fa"/);
-  assert.match(html,/learning-v128.js\?v=130\.3/);
-  assert.match(sw,/learning-v128.js\?v=130\.3/);
+  assert.match(html,/learning-v128.js\?v=130\.5/);
+  assert.match(sw,/learning-v128.js\?v=130\.5/);
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:790},locale:'fa-IR',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
@@ -33,9 +33,9 @@ async function main(){
   await link.click();
   await page.waitForFunction(()=>document.getElementById('educationSectionV128')&&!document.getElementById('educationSectionV128').hidden);
   const tutorials=page.locator('#sahambanLearningChaptersV128 details');
-  assert.equal(await tutorials.count(),15);
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),15);
-  for(let i=0;i<15;i++){
+  assert.equal(await tutorials.count(),20);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details summary').count(),20);
+  for(let i=0;i<20;i++){
    const chapter=tutorials.nth(i);
    assert.ok((await chapter.locator('summary').innerText()).trim().length>0,'chapter '+(i+1)+' needs a title');
    assert.ok(((await chapter.locator('p').first().textContent())||'').trim().length>0,'chapter '+(i+1)+' needs an introduction');
@@ -49,8 +49,8 @@ async function main(){
   assert.equal(await tutorials.nth(2).getAttribute('open'),'','chapter index must work with Enter');
   assert.equal(await tutorials.nth(1).getAttribute('open'),null);
   const chapterJumps=page.locator('#sahambanLearningIndexV128 button');
-  assert.equal(await chapterJumps.count(),15,'chapter index must contain all fifteen jump buttons');
-  for(let i=0;i<15;i++){
+  assert.equal(await chapterJumps.count(),20,'chapter index must contain all twenty jump buttons');
+  for(let i=0;i<20;i++){
    // Exercise every index mapping without re-running the separate disclosure open/close test.
    await chapterJumps.nth(i).evaluate(button=>button.click());
    assert.equal(await tutorials.nth(i).getAttribute('open'),'','chapter jump '+(i+1)+' must open its matching chapter');
@@ -64,7 +64,7 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await valueChapter.getAttribute('open'),null,'native chapter disclosure must close from keyboard');
   await page.locator('#sb128ExpandAll').click();
-  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),15);
+  assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),20);
   await page.locator('#sb128CollapseAll').click();
   assert.equal(await page.locator('#sahambanLearningChaptersV128 details[open]').count(),0);
   await valueChapter.locator('summary').click();
@@ -99,17 +99,60 @@ async function main(){
   const externalText=await externalChapter.innerText();
   assert.match(externalText,/نمونه ۶ نماد پربازدید/);
   assert.match(externalText,/بهترین سهم یا پیشنهاد خرید نیست/);
+  const codalSearchChapter=page.locator('#sb128-codalEvidenceV137');
+  await codalSearchChapter.locator('summary').click();
+  const codalSearchText=await codalSearchChapter.innerText();
+  assert.match(codalSearchText,/نام حقوقی ناشر/);
+  assert.match(codalSearchText,/شماره رهگیری/);
+  assert.match(codalSearchText,/SEARCH_METADATA_VALIDATED/);
+  assert.match(codalSearchText,/سبد، فایل کارگزاری/);
+  const codalOriginalChapter=page.locator('#sb128-codalOriginalV138');
+  await codalOriginalChapter.locator('summary').click();
+  const codalOriginalText=await codalOriginalChapter.innerText();
+  assert.match(codalOriginalText,/SHA-(?:256|۲۵۶)/);
+  assert.match(codalOriginalText,/۱۵ مگابایت/);
+  assert.match(codalOriginalText,/LOCAL_FILE_FINGERPRINT_ONLY/);
+  assert.match(codalOriginalText,/اصالت صادرکننده/);
+  const codalRowsChapter=page.locator('#sb128-codalRowsV139');
+  await codalRowsChapter.locator('summary').click();
+  const codalRowsText=await codalRowsChapter.innerText();
+  assert.match(codalRowsText,/LOCAL_ROW_REFERENCES_UNVERIFIED/);
+  assert.match(codalRowsText,/شماره صفحه PDF/);
+  assert.match(codalRowsText,/نام کاربرگ/);
+  assert.match(codalRowsText,/حافظه همان صفحه/);
+  const fundamentalChapter=page.locator('#sb128-fundamentalAnalysisModuleV1');
+  await fundamentalChapter.locator('summary').click();
+  const fundamentalText=await fundamentalChapter.innerText();
+  assert.match(fundamentalText,/۴۰ فیلدی/);
+  assert.match(fundamentalText,/نام قانونی شرکت/);
+  assert.match(fundamentalText,/۲ تا ۱۲ گزارش/);
+  assert.match(fundamentalText,/۳۶۵\/۳۶۶ روزه/);
+  assert.match(fundamentalText,/P\/E، P\/B و P\/S/);
+  assert.match(fundamentalText,/مقایسه هم‌گروه/);
+  const candlestickChapter=page.locator('#sb128-candlestickAnalysisV1');
+  await candlestickChapter.locator('summary').click();
+  const candlestickText=await candlestickChapter.innerText();
+  assert.match(candlestickText,/sahamban\.candlestick\.daily-ohlcv\.v۲/);
+  assert.match(candlestickText,/۱۵ شناسه الگو/);
+  assert.match(candlestickText,/تقویم معاملاتی تهران/);
+  assert.match(candlestickText,/تأیید کندل بعدی/);
+  assert.match(candlestickText,/هشدار، اعلان، سیگنال/);
   const chapterRoutes=[
    ['brokerImportSection','brokerImportSection'],
    ['livePortfolioSection','livePortfolioSection'],
-   ['portfolioSection','portfolioSection'],
-   ['technicalAnalysisV50','technicalAnalysisV50'],
    ['marketSection','marketSection'],
-   ['positionSizeSectionV87','positionSizeSectionV87'],
+   ['codalEvidenceV137','codalEvidenceV137'],
+   ['codalOriginalV138','codalOriginalV138'],
+   ['codalRowsV139','codalRowsV139'],
+   ['fundamentalAnalysisModuleV1','fundamentalAnalysisModuleV1'],
+   ['technicalAnalysisV50','technicalAnalysisV50'],
+   ['candlestickAnalysisV1','candlestickAnalysisV1'],
+   ['historicalSectionV87','historicalSectionV87'],
    ['watchlistSection','watchlistSection'],
    ['manualAlertsSectionV87','manualAlertsSectionV87'],
+   ['positionSizeSectionV87','positionSizeSectionV87'],
+   ['portfolioSection','portfolioSection'],
    ['professionalRiskV49','professionalRiskV49'],
-   ['historicalSectionV87','historicalSectionV87'],
    ['decisionSupportV129','decisionSupportV129'],
    ['externalScreenerV130','externalScreenerV130']
   ];
@@ -121,6 +164,16 @@ async function main(){
   assert.equal(valueLinks.length,11);
   assert.equal(new Set(valueLinks.map(x=>x.href)).size,11,'the eleven module links must have unique targets');
   const homeControl=page.locator('#sahambanHomeControlV87');
+  for(const id of ['codalEvidenceV137','codalOriginalV138','codalRowsV139','fundamentalAnalysisModuleV1','candlestickAnalysisV1']){
+   const chapter=page.locator('#sb128-'+id);
+   await chapter.evaluate(el=>{el.open=true;});
+   await chapter.locator('a.sb128-open[href="#'+id+'"]').click();
+   await page.waitForFunction(target=>document.getElementById(target)?.hidden===false,id);
+   await homeControl.click();
+   await page.waitForFunction(()=>document.getElementById('sahambanHubV87')?.hidden===false);
+   await page.locator('#sahambanModulesV87 a[href="#educationSectionV128"]').click();
+   await page.waitForFunction(()=>document.getElementById('educationSectionV128')?.hidden===false);
+  }
   for(const item of valueLinks){
    const targetId=item.href.slice(1);
    assert.ok(item.label.length>0,'module link needs a visible label');
@@ -153,7 +206,7 @@ async function main(){
   }
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),storageBefore);
   assert.deepEqual(errors,[]);
-  console.log('PASS Persian tutorial: 15 complete chapters, keyboard navigation, 13 chapter routes, 11 cross-module routes, responsive mobile/tablet layout, audit/OCR safeguards, no holdings mutation');
+  console.log('PASS Persian tutorial: 20 complete chapters, keyboard navigation, 17 module routes, 11 cross-module routes, responsive mobile/tablet layout, audit/OCR safeguards, no holdings mutation');
   await context.close();
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 }
